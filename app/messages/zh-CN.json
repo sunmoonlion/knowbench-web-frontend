@@ -243,7 +243,8 @@
       "operation_changed": "登记的操作与冻结实现不同。",
       "operation_unverified": "当前操作、参数或费用依据未通过核对。",
       "quote_unavailable": "此步骤尚缺可核验的报价。",
-      "budget_exceeded": "已知步骤的费用上限超过本次预算。"
+      "budget_exceeded": "已知步骤的费用上限超过本次预算。",
+      "slot_source_policy_required": "此输入槽要求经过已核验的前置供数步骤或绑定资料链路，不能直接手工填写。"
     },
     "savePreparation": "保存准备清单",
     "savedPreparation": "已保存第 {revision} 版准备清单，尚未授权执行。",
@@ -2051,7 +2052,11 @@
     "planningScope": "按当前账号的正式使用资格列出的已登记方法版本。",
     "previousPage": "上一页",
     "nextPage": "下一页",
-    "chooseVersion": "为此步骤选用"
+    "chooseVersion": "为此步骤选用",
+    "intakeModesTitle": "可选输入供数入口",
+    "intakeModeDirect": "直接传结构化输入",
+    "intakeModeSupply": "从资料自动取数",
+    "askWithIntakeMode": "按「{mode}」发起委托"
   },
   "directRegistry": {
     "wrapInKnowLab": "去 KnowLab 封装为正式工具",

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { directoryBrowseSchema, type Facet } from '@/lib/directory-facets'
+import { directoryBrowseSchema, toolIntakeModeSchema, type Facet } from '@/lib/directory-facets'
 import { getJson, sendJson } from './http'
 import { formalMethodReferenceSchema } from './formal-method-reference'
 
@@ -32,6 +32,15 @@ const method = z.object({
   source_entry: z.string().nullable(),
   source_digest: z.string().nullable(),
   dependencies: z.array(formalMethodReferenceSchema),
+  variant: z
+    .object({
+      variant_of: formalMethodReferenceSchema,
+      variant_kind: z.enum(['direct', 'supply']),
+      label: z.string(),
+      supply_recipe: z.record(z.string(), z.unknown()).nullable().optional(),
+    })
+    .nullable()
+    .optional(),
 })
 const inventory = z.object({
   installed: z.array(installation),
@@ -112,6 +121,7 @@ const planningPage = z.object({
       method_kind: z.enum(['tool', 'expert']),
       title: z.string(),
       summary: z.string(),
+      intake_modes: z.array(toolIntakeModeSchema).optional(),
     }),
   ),
   next: z.number().int().nonnegative().nullable(),

@@ -291,20 +291,50 @@ export function MethodSkillCenterSection() {
   const [tab, setTab] = useState<'formal' | 'installed' | 'activity'>('formal')
   const [term, setTerm] = useState('')
   const [showPlanningSearch, setShowPlanningSearch] = useState(false)
+  const [selectedVariantByParent, setSelectedVariantByParent] = useState<Record<string, string>>({})
   const query = useQuery({ queryKey: methodSkillCenterKey, queryFn: methodSkillCenterInventory })
   const client = useQueryClient()
   const data = query.data
+  const parentRefKeys = new Set(
+    (data?.formal ?? [])
+      .filter((m) => !m.variant)
+      .map((m) => `${m.reference.method_id}:${m.reference.version}:${m.reference.digest}`),
+  )
+  const variantsForParent = (ref: RegisteredMethod['reference']) =>
+    (data?.formal ?? [])
+      .filter(
+        (v) =>
+          v.variant &&
+          v.variant.variant_of.method_id === ref.method_id &&
+          v.variant.variant_of.version === ref.version &&
+          v.variant.variant_of.digest === ref.digest,
+      )
+      .sort((a, b) => {
+        const ak = a.variant?.variant_kind === 'direct' ? 0 : 1
+        const bk = b.variant?.variant_kind === 'direct' ? 0 : 1
+        return ak - bk || (a.variant?.label ?? '').localeCompare(b.variant?.label ?? '')
+      })
   const matches = (...parts: (string | null)[]) =>
     parts.join(' ').toLowerCase().includes(term.trim().toLowerCase())
-  const methods = data?.formal.filter((m) =>
-    matches(
+  const methods = data?.formal.filter((m) => {
+    if (
+      m.variant &&
+      parentRefKeys.has(
+        `${m.variant.variant_of.method_id}:${m.variant.variant_of.version}:${m.variant.variant_of.digest}`,
+      )
+    ) {
+      return false
+    }
+    const childLabels = variantsForParent(m.reference).map((v) => v.variant?.label ?? v.title)
+    return matches(
       m.title,
       m.reference.method_id,
       m.source_entry,
       t('methodKind.' + m.method_kind),
       t('runnerRoute.' + m.runner_route),
-    ),
-  )
+      ...childLabels,
+    )
+  })
   return (
     <section className="space-y-4">
       <header className="flex items-start justify-between gap-3">
@@ -411,6 +441,14 @@ export function MethodSkillCenterSection() {
               <p className="text-muted-foreground text-sm">{t('qualification')}</p>
               {methods?.map((m) => {
                 const asset = data.installed.find((a) => a.asset_id === m.source_asset_id)
+                const parentKey = `${m.reference.method_id}:${m.reference.version}`
+                const variants = variantsForParent(m.reference)
+                const activeVariant =
+                  variants.find(
+                    (v) =>
+                      `${v.reference.method_id}:${v.reference.version}` ===
+                      selectedVariantByParent[parentKey],
+                  ) ?? variants[0]
                 return (
                   <article
                     className={panel}
@@ -435,6 +473,28 @@ export function MethodSkillCenterSection() {
                           >
                             {t('askVersion')}
                           </Link>
+                        ) : activeVariant ? (
+                          <Link
+                            className="font-medium underline"
+                            href={
+                              routes.home(locale) +
+                              '?' +
+                              new URLSearchParams({
+                                mode: 'expert',
+                                formalReference: JSON.stringify(activeVariant.reference),
+                              })
+                            }
+                          >
+                            {t('askWithIntakeMode', {
+                              mode:
+                                activeVariant.variant?.label ??
+                                t(
+                                  activeVariant.variant?.variant_kind === 'direct'
+                                    ? 'intakeModeDirect'
+                                    : 'intakeModeSupply',
+                                ),
+                            })}
+                          </Link>
                         ) : null}
                         <CrossAppLink
                           to="knowlab.methods"
@@ -448,6 +508,45 @@ export function MethodSkillCenterSection() {
                         </CrossAppLink>
                       </div>
                     </div>
+                    {variants.length > 0 && (
+                      <div className="bg-muted/40 space-y-2 rounded-lg border p-3 text-sm">
+                        <div className="font-medium">{t('intakeModesTitle')}</div>
+                        <div className="flex flex-wrap gap-2">
+                          {variants.map((v) => {
+                            const vKey = `${v.reference.method_id}:${v.reference.version}`
+                            const selected = activeVariant
+                              ? `${activeVariant.reference.method_id}:${activeVariant.reference.version}` ===
+                                vKey
+                              : false
+                            return (
+                              <Button
+                                key={vKey}
+                                type="button"
+                                size="sm"
+                                variant={selected ? 'default' : 'outline'}
+                                aria-pressed={selected}
+                                onClick={() =>
+                                  setSelectedVariantByParent((prev) => ({
+                                    ...prev,
+                                    [parentKey]: vKey,
+                                  }))
+                                }
+                              >
+                                {v.variant?.label ||
+                                  t(
+                                    v.variant?.variant_kind === 'direct'
+                                      ? 'intakeModeDirect'
+                                      : 'intakeModeSupply',
+                                  )}
+                              </Button>
+                            )
+                          })}
+                        </div>
+                        {activeVariant && (
+                          <FiveElementDrawer reference={activeVariant.reference} />
+                        )}
+                      </div>
+                    )}
                     <p className="text-sm">
                       {t('methodKind.' + m.method_kind)} · {t('runnerRoute.' + m.runner_route)}
                     </p>

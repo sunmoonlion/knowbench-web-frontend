@@ -1,8 +1,16 @@
 import { z } from 'zod'
+import { formalMethodReferenceSchema } from './workbench/formal-method-reference'
 
 export type MethodKind = '' | 'tool' | 'expert'
 export type Facet = { kind: MethodKind; group: string; category: string }
 export const allMethods: Facet = { kind: '', group: '', category: '' }
+export const toolIntakeModeSchema = z.object({
+  variant_kind: z.enum(['direct', 'supply']),
+  label: z.string(),
+  reference: formalMethodReferenceSchema,
+  public_inputs: z.array(z.string()),
+})
+export type ToolIntakeMode = z.infer<typeof toolIntakeModeSchema>
 export const directoryBrowseSchema = z.object({
   items: z.array(
     z.object({
@@ -14,6 +22,7 @@ export const directoryBrowseSchema = z.object({
       summary: z.string(),
       usable: z.boolean(),
       category: z.string(),
+      intake_modes: z.array(toolIntakeModeSchema).optional(),
     }),
   ),
   total: z.number().int().nonnegative(),

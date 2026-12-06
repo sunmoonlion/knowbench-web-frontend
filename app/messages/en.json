@@ -243,7 +243,8 @@
       "operation_changed": "The registered operation differs from the frozen implementation.",
       "operation_unverified": "The operation, arguments or price evidence could not be verified.",
       "quote_unavailable": "No verified quote for this step.",
-      "budget_exceeded": "Known step costs exceed the task budget."
+      "budget_exceeded": "Known step costs exceed the task budget.",
+      "slot_source_policy_required": "This input slot requires a verified upstream supply step or pinned material lineage and cannot take raw manual input."
     },
     "savePreparation": "Save preparation",
     "savedPreparation": "Saved preparation revision {revision}. Execution has not been authorized.",
@@ -2051,7 +2052,11 @@
     "planningScope": "Registered method versions available for planning under your current use rights.",
     "previousPage": "Previous page",
     "nextPage": "Next page",
-    "chooseVersion": "Use for this step"
+    "chooseVersion": "Use for this step",
+    "intakeModesTitle": "Input intake modes",
+    "intakeModeDirect": "Direct structured input",
+    "intakeModeSupply": "Automatic supply from materials",
+    "askWithIntakeMode": "Start delegation via “{mode}”"
   },
   "directRegistry": {
     "wrapInKnowLab": "Wrap as formal tool in KnowLab",

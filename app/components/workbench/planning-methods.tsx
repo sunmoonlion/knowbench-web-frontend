@@ -99,6 +99,7 @@ export function PlanningMethods({
     forQuestion === undefined ? searchBasis : { stage: 'composition', question: forQuestion }
   const [facet, setFacet] = useState(allMethods)
   const [pages, setPages] = useState([0])
+  const [selectedModeByTool, setSelectedModeByTool] = useState<Record<string, string>>({})
   const offset = pages[pages.length - 1]
   const search = (next: PlanningQuery) => {
     setPages([0])
@@ -183,62 +184,123 @@ export function PlanningMethods({
         <p>{t('loading')}</p>
       ) : (
         <>
-          {query.data.items.map((m) => (
-            <article className={panel} key={m.method_id + ':' + m.latest_version}>
-              <h3>
-                {m.title} · v{m.latest_version}
-              </h3>
-              <p>
-                {t('methodKind.' + m.method_kind)} · {m.summary}
-              </p>
-              {forQuestion === undefined && m.method_kind === 'expert' && (
-                <Link
-                  className="underline"
-                  href={
-                    routes.home(locale) +
-                    '?' +
-                    new URLSearchParams({
-                      mode: 'expert',
-                      formalReference: JSON.stringify({
-                        method_id: m.method_id,
-                        version: m.latest_version,
-                        digest: m.digest,
-                      }),
-                    }) + (basis.stage === 'directory' ? '' : '#' + new URLSearchParams({ question: basis.question }))
-                  }
-                >
-                  {t('askVersion')}
-                </Link>
-              )}
-              {onPick && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    onPick({
-                      title: m.title,
-                      reference: {
-                        method_id: m.method_id,
-                        version: m.latest_version,
-                        digest: m.digest,
-                      },
-                    })
-                  }
-                >
-                  {t('chooseVersion')}
-                </Button>
-              )}
-              <CandidateDeclaration
-                reference={{ method_id: m.method_id, version: m.latest_version, digest: m.digest }}
-              />
-              <details>
-                <summary>{t('identity')}</summary>
-                <code className="break-all">
-                  {m.method_id} · {m.digest}
-                </code>
-              </details>
-            </article>
-          ))}
+          {query.data.items.map((m) => {
+            const toolKey = `${m.method_id}:${m.latest_version}`
+            const intakeModes = m.intake_modes ?? []
+            const activeMode =
+              intakeModes.find(
+                (im) =>
+                  `${im.reference.method_id}:${im.reference.version}` ===
+                  selectedModeByTool[toolKey],
+              ) ?? intakeModes[0]
+            return (
+              <article className={panel} key={toolKey}>
+                <h3>
+                  {m.title} · v{m.latest_version}
+                </h3>
+                <p>
+                  {t('methodKind.' + m.method_kind)} · {m.summary}
+                </p>
+                {forQuestion === undefined && m.method_kind === 'expert' && (
+                  <Link
+                    className="underline"
+                    href={
+                      routes.home(locale) +
+                      '?' +
+                      new URLSearchParams({
+                        mode: 'expert',
+                        formalReference: JSON.stringify({
+                          method_id: m.method_id,
+                          version: m.latest_version,
+                          digest: m.digest,
+                        }),
+                      }) +
+                      (basis.stage === 'directory'
+                        ? ''
+                        : '#' + new URLSearchParams({ question: basis.question }))
+                    }
+                  >
+                    {t('askVersion')}
+                  </Link>
+                )}
+                {forQuestion === undefined && m.method_kind === 'tool' && activeMode && (
+                  <div className="bg-muted/40 space-y-2 rounded-lg border p-3 text-sm">
+                    <div className="font-medium">{t('intakeModesTitle')}</div>
+                    <div className="flex flex-wrap gap-2">
+                      {intakeModes.map((im) => {
+                        const imKey = `${im.reference.method_id}:${im.reference.version}`
+                        const isSelected =
+                          `${activeMode.reference.method_id}:${activeMode.reference.version}` ===
+                          imKey
+                        return (
+                          <Button
+                            key={imKey}
+                            type="button"
+                            size="sm"
+                            variant={isSelected ? 'default' : 'outline'}
+                            aria-pressed={isSelected}
+                            onClick={() =>
+                              setSelectedModeByTool((prev) => ({ ...prev, [toolKey]: imKey }))
+                            }
+                          >
+                            {im.label}
+                          </Button>
+                        )
+                      })}
+                    </div>
+                    {activeMode.public_inputs.length > 0 && (
+                      <p className="text-muted-foreground text-xs">
+                        {t('promiseInputs')} · {activeMode.public_inputs.join(', ')}
+                      </p>
+                    )}
+                    <Link
+                      className="inline-block underline"
+                      href={
+                        routes.home(locale) +
+                        '?' +
+                        new URLSearchParams({
+                          mode: 'expert',
+                          formalReference: JSON.stringify(activeMode.reference),
+                        }) +
+                        (basis.stage === 'directory'
+                          ? ''
+                          : '#' + new URLSearchParams({ question: basis.question }))
+                      }
+                    >
+                      {t('askWithIntakeMode', { mode: activeMode.label })}
+                    </Link>
+                  </div>
+                )}
+                {onPick && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      onPick({
+                        title: m.title,
+                        reference: {
+                          method_id: m.method_id,
+                          version: m.latest_version,
+                          digest: m.digest,
+                        },
+                      })
+                    }
+                  >
+                    {t('chooseVersion')}
+                  </Button>
+                )}
+                <CandidateDeclaration
+                  reference={{ method_id: m.method_id, version: m.latest_version, digest: m.digest }}
+                />
+                <details>
+                  <summary>{t('identity')}</summary>
+                  <code className="break-all">
+                    {m.method_id} · {m.digest}
+                  </code>
+                </details>
+              </article>
+            )
+          })}
           {!query.data.items.length && <p>{t('empty')}</p>}
           <div className="flex gap-2">
             {offset > 0 && (
