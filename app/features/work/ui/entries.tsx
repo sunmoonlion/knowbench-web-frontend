@@ -1,5 +1,6 @@
 'use client'
 
+import { AgentDetails } from '@/components/workbench/agent-details'
 import { ChevronRightIcon, LoaderIcon, ShieldAlertIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -365,6 +366,7 @@ export function TimelineEntry({
       return (
         <div className="bg-muted rounded-lg px-3 py-2 text-sm whitespace-pre-wrap">
           {entry.text}
+          <AgentDetails assignment={entry.assignment} />
         </div>
       )
     case 'model':

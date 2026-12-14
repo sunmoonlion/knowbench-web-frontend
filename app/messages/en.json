@@ -214,7 +214,10 @@
     "blind": "Blind review",
     "comparison": "Comparison with sealed findings",
     "revision": "Revised submission",
-    "independentReviewOf": "Independent single-round review of {step}. Only the named outputs below are shared.",
+    "executorDuty": "AI duty: execute the step as instructed.",
+      "programDuty": "Program only. No AI required.",
+      "reviewDuty": "AI duty: review.",
+      "independentReviewOf": "Independent single-round review of {step}. Only the named outputs below are shared.",
     "fromOutput": "{name} will use {output} from {step}.",
     "unknownPrice": "Some steps have no verified price.",
     "scriptEnvironment": "The script uses the configured isolated environment. Review the rate and maximum charge in the execution preview.",
@@ -370,8 +373,8 @@
   "workbench": {
     "settings": {
       "title": "Settings",
-      "keys": "Model keys",
-      "keysHint": "A key is submitted once over HTTPS, stored encrypted server-side, never kept or echoed here; revoke any time.",
+      "keys": "Model connections",
+      "keysHint": "Several roles can use one connection. Keys are encrypted. Only the last four characters are displayed.",
       "provider": "Provider",
       "apiKey": "API key",
       "submitKey": "Submit key",
@@ -379,8 +382,8 @@
       "revoked": "revoked",
       "revoke": "Revoke",
       "noKeys": "No keys registered.",
-      "thread": "Defaults for new conversations",
-      "threadHint": "New conversations use the model and approval policy set here. Conversations already open are not affected.",
+      "thread": "Model and approvals",
+      "threadHint": "Roles use the default model unless you choose another one. Approval changes apply to new conversations.",
       "model": "Model",
       "approvalPolicy": "Approval policy",
       "policy": {
@@ -430,7 +433,15 @@
       "lead": "Register your own model key and set the model and approval policy for new conversations.",
       "machineEntry": "Cloud sandbox",
       "machineEntryHint": "The cloud sandbox only starts, updates and is removed here. Connecting a computer is in My computer below.",
-      "toMachines": "Connect computer"
+      "toMachines": "Connect computer",
+      "advanced": "Advanced · Role model bindings",
+      "roleModels": "Model by role",
+      "connectionName": "Connection name (optional)",
+      "connectionExample": "Project account",
+      "modelNames": "Model names (comma separated)",
+      "followModel": "Use default · {model}",
+      "connectionUnavailable": "Connection unavailable. Choose again.",
+      "roleHint": "Choose a model from the connections above. Chat and work use the current sandbox connection. Review also requires permission and a price quote. Changes apply to new assignments."
     }
   },
   "shell": {
@@ -587,6 +598,35 @@
       "invalid": "This expert version cannot run in the workbench. Please contact us.",
       "failed": "Could not summon it. Please try again.",
       "again": "Pick again in knowmart"
+    }
+  },
+  "agentDispatch": {
+    "owner": "Requested by the session owner",
+    "automatic": "No manual action required for this step",
+    "details": "Execution details",
+    "description": "Default Agent v{version} · {role} v{roleVersion}",
+    "paused": "The original agent version is unavailable. Progress is saved until a compatible version is available.",
+    "role": {
+      "interactor": "Interactor",
+      "planner": "Planner",
+      "executor": "Executor",
+      "reviewer": "Reviewer",
+      "synthesizer": "Synthesizer",
+      "coordinator": "Coordinator"
+    },
+    "purpose": {
+      "interactor": "Clarify requests and explain results",
+      "planner": "Propose steps and methods",
+      "executor": "Perform the assigned work",
+      "reviewer": "Check results against the criteria",
+      "synthesizer": "Combine results and flag disagreements",
+      "coordinator": "Suggest responsibilities and handoffs"
+    },
+    "phase": {
+      "blind": "Blind review",
+      "comparison": "Sealed comparison",
+      "review": "Review",
+      "revision": "Revision"
     }
   },
   "chat": {
@@ -1620,7 +1660,7 @@
     },
     "cloud": {
       "title": "Models",
-      "lead": "Model keys and base URL, defaults for new conversations, the data sources Codex may use, and long-term memory. They follow your account on any computer.",
+      "lead": "Manage connections, review model assignments, and set approvals and long-term memory.",
       "memory": "Long-term memory",
       "memoryHint": "A few facts about you, carried into every conversation.",
       "memoryOpen": "Open"

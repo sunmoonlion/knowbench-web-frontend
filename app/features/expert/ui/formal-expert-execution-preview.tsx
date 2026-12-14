@@ -105,6 +105,15 @@ export function ExecutionPreview({
             {result.steps.map((s) => (
               <li key={s.path.join('/')}>
                 <strong>{s.title}</strong> · {s.path.join(' / ')} · v{s.reference.version}
+                <p>
+                  {t(
+                    s.ai_role === 'reviewer'
+                      ? 'reviewDuty'
+                      : s.ai_role === 'executor'
+                        ? 'executorDuty'
+                        : 'programDuty',
+                  )}
+                </p>
                 {s.review_phase && <p>{t(s.review_phase)}</p>}
                 {s.independent_review_of && (
                   <p>{t('independentReviewOf', { step: s.independent_review_of })}</p>

@@ -1,5 +1,6 @@
 // 事件 → 聊天页上要显示的东西。纯函数，不取数、不渲染。
 // 一轮：用户的一句话，模型在回答之前做的事（查数据、读文件、顺口说的话），最后的回答。
+import { turnAssignments, type AgentAssignment } from '@/lib/workbench/agent-dispatch'
 import type { ConversationEvent } from '@/contracts/workbench-v2'
 import {
   commandStep,
@@ -21,6 +22,7 @@ export type TurnStatus = 'queued' | 'running' | 'completed' | 'interrupted' | 'f
 export type Activity = 'waiting' | 'thinking' | 'data' | 'file' | 'writing'
 
 export type TurnView = {
+  assignment?: AgentAssignment
   key: string
   turnId: string | null
   text: string
@@ -33,6 +35,7 @@ export type TurnView = {
 
 export function thread(events: readonly ConversationEvent[]): TurnView[] {
   const turns: TurnView[] = []
+  const assignments = turnAssignments(events)
   const accepted = new Map<string, string>()
   for (const event of events) {
     if (event.type !== 'turn/accepted') continue
@@ -64,6 +67,7 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
       turns.push({
         key: text(payload.request_id) || event.id,
         turnId: accepted.get(text(payload.request_id)) ?? null,
+        assignment: assignments.get(text(payload.request_id)),
         text: text(payload.text),
         at: event.created_at,
         steps: [],

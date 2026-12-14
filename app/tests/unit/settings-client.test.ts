@@ -8,6 +8,7 @@ import {
 } from '@/features/settings/api/client'
 
 import { WorkbenchError } from '@/lib/workbench/http'
+import prefs from '@/preview/fixtures/empty/0011.json'
 
 const id = '00000000-0000-5000-8000-000000000001'
 const csrf = 'csrf-token-value-that-is-long-enough-1234'
@@ -23,7 +24,7 @@ describe('设置页的接口', () => {
   it('改动类的请求：同源、带 CSRF、带一次一个的追踪号', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
-      .mockResolvedValue(json({ model: 'kimi-k3', approval_policy: 'on-request' }))
+      .mockResolvedValue(json({ ...prefs, approval_policy: 'on-request' }))
     await savePrefs({ model: 'kimi-k3', approval_policy: 'on-request' }, csrf, fetchImpl)
     const [url, init] = fetchImpl.mock.calls[0]
     expect(url).toBe('/api/workbench/prefs')

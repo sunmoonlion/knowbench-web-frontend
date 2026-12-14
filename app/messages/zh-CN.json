@@ -214,7 +214,10 @@
     "blind": "独立复核（隐藏自评）",
     "comparison": "对照已封存的发现与自评",
     "revision": "按复核意见返工",
-    "independentReviewOf": "独立单轮复核 {step}，仅交接下列已验收的命名输出。",
+    "executorDuty": "AI 职责为执行，按本步指令交回结果。",
+      "programDuty": "程序直接执行，无需 AI。",
+      "reviewDuty": "AI 职责为复核。",
+      "independentReviewOf": "独立单轮复核 {step}，仅交接下列已验收的命名输出。",
     "fromOutput": "{name} 将取自 {step} 的成果 {output}。",
     "unknownPrice": "仍有步骤无法报价。",
     "scriptEnvironment": "脚本使用已配置的隔离环境。核对步骤时可查看单价和费用上限。",
@@ -370,8 +373,8 @@
   "workbench": {
     "settings": {
       "title": "设置",
-      "keys": "模型 key",
-      "keysHint": "key 只经 HTTPS 提交一次，服务端加密保存，页面不留、不回显；可随时撤换。",
+      "keys": "模型连接",
+      "keysHint": "一条连接可供多个角色使用。密钥加密保存，提交后只显示末四位。",
       "provider": "厂商",
       "apiKey": "API key",
       "submitKey": "提交 key",
@@ -379,8 +382,8 @@
       "revoked": "已撤销",
       "revoke": "撤销",
       "noKeys": "还没有登记 key。",
-      "thread": "新对话的默认",
-      "threadHint": "新开的对话会用这里的模型与审批策略。已经开着的对话不受影响。",
+      "thread": "模型与审批",
+      "threadHint": "默认模型适用于未单独设置的角色。审批策略对新对话生效。",
       "model": "模型",
       "approvalPolicy": "审批策略",
       "policy": {
@@ -430,7 +433,15 @@
       "lead": "登记你自己的模型 key，设置新对话的模型与审批策略。",
       "machineEntry": "云端沙箱",
       "machineEntryHint": "云端沙箱只负责拉起、更新和回收。连接电脑在下面的「我的电脑」。",
-      "toMachines": "接入电脑"
+      "toMachines": "接入电脑",
+      "advanced": "高级 · 角色与模型绑定",
+      "roleModels": "按角色选择模型",
+      "connectionName": "连接名称（选填）",
+      "connectionExample": "例如项目账号",
+      "modelNames": "模型名称（多个用逗号分隔）",
+      "followModel": "跟随默认 · {model}",
+      "connectionUnavailable": "连接不可用，请重选",
+      "roleHint": "从上方登记的模型中选择。普通对话和工作使用当前沙箱的连接，复核另需授权和报价。改动保存后对新派工生效。"
     }
   },
   "shell": {
@@ -587,6 +598,35 @@
       "invalid": "这一版专家在工作台跑不了，请联系我们。",
       "failed": "没请来，请再试一次。",
       "again": "回 knowmart 重新选"
+    }
+  },
+  "agentDispatch": {
+    "owner": "由会话本人发起",
+    "automatic": "本步无需人工操作",
+    "details": "执行信息",
+    "description": "默认 Agent 第 {version} 版 · {role} 第 {roleVersion} 版",
+    "paused": "原 Agent 版本暂不可用。已保留进度，等待平台恢复兼容版本。",
+    "role": {
+      "interactor": "交互者",
+      "planner": "规划者",
+      "executor": "执行者",
+      "reviewer": "复核者",
+      "synthesizer": "综合者",
+      "coordinator": "协调者"
+    },
+    "purpose": {
+      "interactor": "澄清问题，解释结果",
+      "planner": "拟定步骤和方法",
+      "executor": "按要求完成具体工作",
+      "reviewer": "按约定独立核对",
+      "synthesizer": "汇总多份结果，保留分歧",
+      "coordinator": "提议参与者分工和交接"
+    },
+    "phase": {
+      "blind": "盲审",
+      "comparison": "封存后对照",
+      "review": "复核",
+      "revision": "返修"
     }
   },
   "chat": {
@@ -1620,7 +1660,7 @@
     },
     "cloud": {
       "title": "模型",
-      "lead": "模型 key 与接入地址、新对话的默认、Codex 能用的数据源、长期记忆。都跟着账号走，在哪台电脑登录都一样。",
+      "lead": "管理模型连接、角色绑定、审批策略和长期记忆。",
       "memory": "长期记忆",
       "memoryHint": "关于你的几条事实，每段对话开头都带上。",
       "memoryOpen": "去看"

@@ -14,7 +14,12 @@ export function fetchPrefs(fetchImpl: Fetch = fetch): Promise<Prefs> {
   return getJson(prefsSchema, '/api/workbench/prefs', fetchImpl)
 }
 export function savePrefs(
-  prefs: Prefs,
+  prefs: Partial<Pick<Prefs, 'model' | 'approval_policy' | 'mcp_sources'>> & {
+    role_bindings?: Record<
+      string,
+      Pick<Prefs['model_options'][number], 'credential_id' | 'model' | 'provider'> | null
+    >
+  },
   csrfToken: string,
   fetchImpl: Fetch = fetch,
 ): Promise<Prefs> {
@@ -35,7 +40,14 @@ export async function listCredentials(fetchImpl: Fetch = fetch): Promise<Credent
   ).credentials
 }
 export function addCredential(
-  input: { provider: string; api_key: string; sandbox_id?: string; base_url?: string | null },
+  input: {
+    provider: string
+    connection_name?: string
+    model_names?: string[]
+    api_key: string
+    sandbox_id?: string
+    base_url?: string | null
+  },
   csrfToken: string,
   fetchImpl: Fetch = fetch,
 ): Promise<Credential> {

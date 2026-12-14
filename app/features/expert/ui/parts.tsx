@@ -1,9 +1,11 @@
 'use client'
 
+import { AgentDetails } from '@/components/workbench/agent-details'
 import { CheckIcon, LoaderIcon, MinusIcon, XIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
+import type { AgentAssignment } from '@/lib/workbench/agent-dispatch'
 import type { Attempt, Now, RunSheet, RunStep } from '@/contracts/workbench-v2'
 import { money, symbol, toMicros } from '@/lib/workbench/money'
 import { cn } from '@/lib/utils'
@@ -282,7 +284,15 @@ function Checks({ attempt }: { attempt: Attempt }) {
 }
 
 // 中间：一步的细节。用了什么、每一次交回了什么、验收的每一条。
-export function StepDetail({ step, loading }: { step: RunStep | undefined; loading: boolean }) {
+export function StepDetail({
+  step,
+  loading,
+  assignments,
+}: {
+  step: RunStep | undefined
+  loading: boolean
+  assignments?: ReadonlyMap<string, AgentAssignment>
+}) {
   const t = useTranslations('expert')
   if (!step) {
     return <p className="text-muted-foreground p-6 text-sm">{loading ? t('detail.loading') : ''}</p>
@@ -377,6 +387,7 @@ export function StepDetail({ step, loading }: { step: RunStep | undefined; loadi
             <div>
               <h3 className={heading}>{t('detail.returned')}</h3>
               <Returned attempt={attempt} />
+              <AgentDetails assignment={assignments?.get(attempt.attempt_id)} />
             </div>
             {attempt.outcome !== 'running' ? (
               <div>

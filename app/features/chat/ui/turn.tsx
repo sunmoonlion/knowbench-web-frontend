@@ -1,5 +1,6 @@
 'use client'
 
+import { AgentDetails } from '@/components/workbench/agent-details'
 import { ChevronRightIcon, LoaderIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -80,6 +81,7 @@ export function Turn({ turn }: { turn: TurnView }) {
       <Message>
         <MessageContent>
           <Process turn={turn} />
+          <AgentDetails assignment={turn.assignment} />
           {turn.answer ? <Markdown>{turn.answer.text}</Markdown> : null}
           {turn.status === 'interrupted' ? (
             <Marker>

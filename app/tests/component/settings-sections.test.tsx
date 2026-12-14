@@ -13,6 +13,7 @@ import { PANE_WIDTHS_KEY, usePaneWidths } from '@/lib/pane-widths'
 import { readPreferences, DEFAULT_PREFERENCES, usePreferences } from '@/lib/preferences'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
+import bindingFixture from '@/preview/fixtures/empty/0011.json'
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -52,7 +53,7 @@ function page(children: React.ReactNode, user?: { name: string; email: string | 
 }
 
 beforeEach(() => {
-  prefs = { model: null, approval_policy: 'on-request', mcp_sources: {} }
+  prefs = { ...bindingFixture }
   puts.length = 0
   localPuts.length = 0
   posts.length = 0
@@ -249,6 +250,56 @@ describe('设置分三类（0021）', () => {
     const avatar = await screen.findByLabelText(signedIn)
     expect(avatar.textContent).toBe('分')
     view.unmount()
+  })
+
+  it('模型设置按需展开业务角色，不提供未开通的模型或协作分工', async () => {
+    page(<SettingsScreen section="cloud" />)
+    const toggle = await screen.findByText('高级 · 角色与模型绑定')
+    const details = toggle.closest('details')!
+    expect(details.open).toBe(false)
+    fireEvent.click(toggle)
+    expect(within(details).getByText('按角色选择模型')).toBeVisible()
+    expect(within(details).getAllByText('跟随默认 · kimi-k3')).toHaveLength(6)
+    for (const name of ['交互者', '规划者', '执行者', '综合者', '协调者']) {
+      expect(within(details).getByText(name)).toBeVisible()
+    }
+    expect(within(details).getByText('复核者')).toBeVisible()
+    expect(within(details).queryByText('协作规划师')).toBeNull()
+    expect(within(details).queryByText('成果综合分析师')).toBeNull()
+    expect(puts).toHaveLength(0)
+  })
+
+  it('同名模型按连接选择，只提交改动的角色和连接引用', async () => {
+    const options = ['个人', '项目'].map((connection_name, i) => ({
+      connection_name,
+      credential_id: '0f79a87c-7bf3-5956-be15-01e3988797e' + i,
+      provider: 'kimi',
+      model: 'kimi-k3',
+      sandbox: true,
+      review: false,
+    }))
+    prefs.model_options = options
+    page(<SettingsScreen section="cloud" />)
+    fireEvent.click(await screen.findByText('高级 · 角色与模型绑定'))
+    const select = screen.getByRole('combobox', { name: '执行者' })
+    const account = within(select).getByRole('option', {
+      name: 'kimi-k3 · 项目',
+    }) as HTMLOptionElement
+    fireEvent.change(select, { target: { value: account.value } })
+    expect(
+      within(screen.getByRole('combobox', { name: '复核者' })).getAllByRole('option'),
+    ).toHaveLength(1)
+    fireEvent.click(within(select.closest('form')!).getByRole('button', { name: '保存' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0]).toEqual({
+      role_bindings: {
+        executor: {
+          credential_id: options[1].credential_id,
+          provider: 'kimi',
+          model: 'kimi-k3',
+        },
+      },
+    })
   })
 
   it('云端与模型：key 可带接入地址；MCP 开关写回偏好', async () => {

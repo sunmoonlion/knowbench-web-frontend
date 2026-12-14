@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import { WorkSidePanel } from '@/components/workbench/side-panel'
 import { TaskDataPanel } from '@/components/workbench/task-data-panel'
+import { taskAssignments } from '@/lib/workbench/agent-dispatch'
 import { useConversationEvents } from '@/lib/workbench/conversation-events'
 import { useTaskData } from '@/lib/workbench/task-data'
 import { byFile, timeline } from '@/lib/workbench/timeline'
@@ -33,6 +34,8 @@ import { ReviewPanel } from './review-panel'
 export function ExpertRunScreen({ task }: { task: string }) {
   const t = useTranslations('expert')
   const { events, state } = useConversationEvents()
+  const dispatch = taskAssignments(events, task)
+  const ta = useTranslations('agentDispatch')
   const clock = useClock()
   // 每来一条事件就重取一次：步骤的状态、花了多少、现在在干什么都跟着变
   const beat = events.length
@@ -112,7 +115,13 @@ export function ExpertRunScreen({ task }: { task: string }) {
         ) : null}
       </header>
 
-      {now ? <NowStrip now={now} clock={clock} /> : null}
+      {live && dispatch.paused ? (
+        <p role="status" className="border-b px-4 py-2 text-sm">
+          {ta('paused')}
+        </p>
+      ) : now ? (
+        <NowStrip now={now} clock={clock} />
+      ) : null}
       <TaskPlan plan={sheet.plan} live={live} />
       {sheet.chosen_data?.length ? (
         <p
@@ -136,6 +145,7 @@ export function ExpertRunScreen({ task }: { task: string }) {
             <TaskDataPanel task={task} data={data.data} />
           ) : null}
           <StepDetail
+            assignments={dispatch.attempts}
             step={detail.data ?? steps.find((step) => step.index === shown)}
             loading={shown !== null && detail.isPending}
           />

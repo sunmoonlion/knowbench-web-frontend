@@ -2,14 +2,13 @@
 
 // 设置导航在桌面左列、窄屏上方；连接与技能和既有设置共用同一布局。
 // 「模型」的路由名仍是 cloud；沙箱从「模型」挪到「电脑与沙箱」。
-import { ReviewerPreference } from './reviewer-preference'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 
 import { ServiceProblem } from '@/components/workbench/file-tree'
-import { reviewerKey } from '@/lib/workbench/reviewer'
+import { pinKey, reviewerKey, type ReviewerPin } from '@/lib/workbench/reviewer'
 import { CapabilitySettings } from './capabilities-section'
 
 import type { Prefs } from '@/contracts/workbench-settings'
@@ -87,7 +86,6 @@ function CloudSection({ csrfToken }: { csrfToken: string }) {
         <p className="text-muted-foreground mt-1 text-sm">{t('lead')}</p>
       </header>
       <KeysSection csrfToken={csrfToken} />
-      <ReviewerPreference csrfToken={csrfToken} />
       {prefs.isError && <ServiceProblem error={prefs.error} />}
       {prefs.data ? (
         <ThreadSection
@@ -112,12 +110,24 @@ function CloudSection({ csrfToken }: { csrfToken: string }) {
 function ThreadSection({ csrfToken, initial }: { csrfToken: string; initial: Prefs }) {
   const t = useTranslations('workbench.settings')
   const queryClient = useQueryClient()
-  const [model, setModel] = useState(initial.model ?? '')
+  const duty = useTranslations('agentDispatch.role')
+  const purpose = useTranslations('agentDispatch.purpose')
   const [policy, setPolicy] = useState<Prefs['approval_policy']>(initial.approval_policy)
+  const [changes, setChanges] = useState<Record<string, ReviewerPin | null>>({})
   const save = useMutation({
     mutationFn: () =>
-      savePrefs({ model: model.trim() || null, approval_policy: policy }, csrfToken),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['wb-prefs'] }),
+      savePrefs(
+        {
+          ...(policy !== initial.approval_policy ? { approval_policy: policy } : {}),
+          role_bindings: changes,
+        },
+        csrfToken,
+      ),
+    onSuccess: (data) => {
+      queryClient.setQueryData(['wb-prefs'], data)
+      setChanges({})
+      void queryClient.invalidateQueries({ queryKey: reviewerKey })
+    },
   })
   return (
     <section className="rounded-xl border p-5" aria-labelledby="settings-thread">
@@ -132,21 +142,96 @@ function ThreadSection({ csrfToken, initial }: { csrfToken: string; initial: Pre
           save.mutate()
         }}
       >
-        <label className="block text-sm font-medium">
-          {t('model')}
-          <input
-            className={input}
-            value={model}
-            placeholder="kimi-k3"
-            onChange={(e) => setModel(e.target.value)}
-          />
-        </label>
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span>{t('model')}</span>
+          <strong className="break-all">{initial.model}</strong>
+        </div>
+        <details className="rounded-lg border px-3 py-2 text-sm">
+          <summary className="cursor-pointer font-medium">{t('advanced')}</summary>
+          <h4 className="mt-3 font-medium">{t('roleModels')}</h4>
+          <p className="text-muted-foreground mt-1">{t('roleHint')}</p>
+          <div className="mt-3 divide-y">
+            {initial.role_models.map((binding) => {
+              const role = binding.ai_role
+              const options = initial.model_options.filter((o) =>
+                role === 'reviewer' ? o.review : o.sandbox,
+              )
+              const current =
+                role in changes
+                  ? changes[role]
+                  : binding.credential_id
+                    ? {
+                        credential_id: binding.credential_id,
+                        provider: binding.provider,
+                        model: binding.model,
+                      }
+                    : null
+              const value = current ? pinKey(current) : ''
+              const stale = current && !options.some((o) => pinKey(o) === value)
+              return (
+                <label
+                  key={role}
+                  className="grid min-w-0 items-center gap-2 py-2 md:grid-cols-[minmax(8rem,1fr)_minmax(0,2fr)]"
+                >
+                  <span>
+                    <span>{duty(role)}</span>
+                    <small className="text-muted-foreground block">{purpose(role)}</small>
+                  </span>
+                  <select
+                    aria-label={duty(role)}
+                    className={cn(input, 'max-w-full min-w-0')}
+                    disabled={save.isPending}
+                    value={value}
+                    onChange={(e) => {
+                      const opt = options.find((o) => pinKey(o) === e.target.value)
+                      setChanges((prev) => ({
+                        ...prev,
+                        [role]: opt
+                          ? {
+                              credential_id: opt.credential_id,
+                              provider: opt.provider,
+                              model: opt.model,
+                            }
+                          : null,
+                      }))
+                      save.reset()
+                    }}
+                  >
+                    <option value="">{t('followModel', { model: initial.model })}</option>
+                    {stale && (
+                      <option value={value} disabled>
+                        {current.model} · {binding.connection_name} · {t('connectionUnavailable')}
+                      </option>
+                    )}
+                    {options.map((o) => (
+                      <option key={pinKey(o)} value={pinKey(o)}>
+                        {o.model} · {o.connection_name}
+                        {options.some(
+                          (other) =>
+                            other.model === o.model &&
+                            other.connection_name === o.connection_name &&
+                            other.credential_id !== o.credential_id,
+                        )
+                          ? ' · ' + o.credential_id.slice(-6)
+                          : ''}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )
+            })}
+          </div>
+        </details>
         <label className="block text-sm font-medium">
           {t('approvalPolicy')}
           <select
             className={input}
             value={policy}
-            onChange={(e) => setPolicy(e.target.value as Prefs['approval_policy'])}
+            disabled={save.isPending}
+            onChange={(e) => {
+              setPolicy(e.target.value as Prefs['approval_policy'])
+              save.reset()
+            }}
           >
             {POLICIES.map((p) => (
               <option key={p} value={p}>
@@ -172,21 +257,33 @@ function KeysSection({ csrfToken }: { csrfToken: string }) {
   const queryClient = useQueryClient()
   const creds = useQuery({ queryKey: ['wb-credentials'], queryFn: () => listCredentials() })
   const [provider, setProvider] = useState('kimi')
+  const [name, setName] = useState('')
+  const [modelNames, setModelNames] = useState('kimi-k3')
+  const models = [...new Set(modelNames.split(/[,，\s]+/).filter(Boolean))]
   const [apiKey, setApiKey] = useState('')
   const inputRevision = useRef(0)
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['wb-credentials'] }),
+      queryClient.invalidateQueries({ queryKey: ['wb-prefs'] }),
       queryClient.invalidateQueries({ queryKey: reviewerKey }),
     ])
   const [baseUrl, setBaseUrl] = useState('')
   const add = useMutation({
-    mutationFn: (_revision: number) =>
-      addCredential(
-        { provider: provider.trim(), api_key: apiKey, base_url: baseUrl.trim() || null },
+    mutationFn: async (revision: number) => {
+      await addCredential(
+        {
+          provider: provider.trim(),
+          connection_name: name.trim() || undefined,
+          model_names: models,
+          api_key: apiKey,
+          base_url: baseUrl.trim() || null,
+        },
         csrfToken,
-      ),
-    onSuccess: (_, revision) => {
+      )
+      return revision
+    },
+    onSuccess: (revision) => {
       if (inputRevision.current === revision) setApiKey('')
       void refresh()
     },
@@ -206,12 +303,31 @@ function KeysSection({ csrfToken }: { csrfToken: string }) {
         className="mt-4 space-y-3"
         onSubmit={(e) => {
           e.preventDefault()
-          if (apiKey.length >= 8) add.mutate(inputRevision.current)
+          if (apiKey.length >= 8 && models.length) add.mutate(inputRevision.current)
         }}
       >
         <label className="block text-sm font-medium">
+          {t('connectionName')}
+          <input
+            className={input}
+            maxLength={64}
+            placeholder={t('connectionExample')}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label className="block text-sm font-medium">
           {t('provider')}
           <input className={input} value={provider} onChange={(e) => setProvider(e.target.value)} />
+        </label>
+        <label className="block text-sm font-medium">
+          {t('modelNames')}
+          <input
+            className={input}
+            required
+            value={modelNames}
+            onChange={(e) => setModelNames(e.target.value)}
+          />
         </label>
         <label className="block text-sm font-medium">
           {t('apiKey')}
@@ -243,7 +359,7 @@ function KeysSection({ csrfToken }: { csrfToken: string }) {
         <button
           type="submit"
           className={primaryButton}
-          disabled={add.isPending || apiKey.length < 8}
+          disabled={add.isPending || apiKey.length < 8 || !models.length}
         >
           {t('submitKey')}
         </button>
@@ -263,7 +379,8 @@ function KeysSection({ csrfToken }: { csrfToken: string }) {
             data-credential-status={c.status}
           >
             <span className="min-w-0 truncate">
-              {c.provider} · ****{c.hint} · {c.status === 'active' ? t('active') : t('revoked')}
+              {c.connection_name || c.provider} · {c.model_names?.join('、')} · ****{c.hint} ·{' '}
+              {c.status === 'active' ? t('active') : t('revoked')}
               {c.base_url ? (
                 <span className="text-muted-foreground font-mono text-xs"> · {c.base_url}</span>
               ) : null}

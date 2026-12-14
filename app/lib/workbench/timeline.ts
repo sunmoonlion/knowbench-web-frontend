@@ -2,6 +2,7 @@
 // 时间线不是气泡：重点是「它在我的目录里做了什么」。
 // 一段过程（它说了一句要做什么，接着跑了几条命令）收成一行，点开才看细节；
 // 改文件、等你批准、没有数据这三样一直摆在外面，不收起来。
+import { turnAssignments, type AgentAssignment } from './agent-dispatch'
 import { z } from 'zod'
 import type { ConversationEvent } from '@/contracts/workbench-v2'
 import {
@@ -90,7 +91,7 @@ export type Question = {
 }
 
 export type Entry =
-  | { kind: 'user'; key: string; text: string }
+  | { kind: 'user'; key: string; text: string; assignment?: AgentAssignment }
   | { kind: 'model'; key: string; text: string; turn: string | null }
   | {
       kind: 'phase'
@@ -193,6 +194,7 @@ export function queuedTaskOf(events: readonly ConversationEvent[]) {
 export function timeline(events: readonly ConversationEvent[]): Timeline {
   const entries: Entry[] = []
   const changes = new Map<string, ChangeStep>()
+  const assignments = turnAssignments(events)
   let live: Activity | null = null
   let last: Timeline['last'] = 'none'
   let asked = 0
@@ -278,7 +280,12 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         break
       }
       case 'turn/requested':
-        entries.push({ kind: 'user', key: `user:${event.cursor}`, text: text(payload.text) })
+        entries.push({
+          kind: 'user',
+          key: `user:${event.cursor}`,
+          text: text(payload.text),
+          assignment: assignments.get(text(payload.request_id)),
+        })
         asked += 1
         live = 'waiting'
         break

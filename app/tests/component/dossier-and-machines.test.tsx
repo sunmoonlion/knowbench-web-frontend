@@ -201,10 +201,10 @@ describe('我的电脑', () => {
 })
 
 describe('设置', () => {
-  it('模型：模型 key、新对话的默认（MCP 连接 10-18 撤了；沙箱 10-23 挪到「电脑与沙箱」）。给用户看的字里没有「会话」', async () => {
+  it('模型：模型 key、模型与审批（MCP 连接 10-18 撤了；沙箱 10-23 挪到「电脑与沙箱」）。给用户看的字里没有「会话」', async () => {
     page(<SettingsScreen section="cloud" />)
     expect(await screen.findByRole('heading', { name: '设置' })).toBeInTheDocument()
-    for (const name of ['模型 key', '新对话的默认']) {
+    for (const name of ['模型连接', '模型与审批']) {
       expect(await screen.findByRole('heading', { name })).toBeInTheDocument()
     }
     expect(screen.queryByRole('heading', { name: '云端沙箱' })).toBeNull()

@@ -107,6 +107,8 @@ const preview = z.object({
       reference: methodRef,
       material: material.optional(),
       independent_review_of: z.string().optional(),
+      human_role: z.literal('not_required'),
+      ai_role: z.enum(['executor', 'reviewer', 'not_required']),
       review_phase: z.enum(['blind', 'comparison', 'revision']).optional(),
       from_outputs: z.record(
         z.string(),

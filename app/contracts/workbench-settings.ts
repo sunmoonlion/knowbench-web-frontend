@@ -82,9 +82,45 @@ export const pairingDecisionSchema = z
 export type InstallCommand = z.infer<typeof installCommandSchema>
 export type PairingLookup = z.infer<typeof pairingLookupSchema>
 
+export const aiRoleSchema = z.enum([
+  'interactor',
+  'planner',
+  'executor',
+  'reviewer',
+  'synthesizer',
+  'coordinator',
+])
+
+const roleBinding = z
+  .object({
+    ai_role: aiRoleSchema,
+    credential_id: uuid.optional(),
+    connection_name: z.string().optional(),
+    role_version: z.string().min(1),
+    provider: z.string().min(1),
+    model: z.string().min(1),
+  })
+  .strict()
+
 export const prefsSchema = z
   .object({
-    model: z.string().nullable(),
+    model: z.string().min(1),
+    model_options: z.array(
+      z
+        .object({
+          credential_id: uuid,
+          provider: z.string(),
+          model: z.string(),
+          connection_name: z.string(),
+          sandbox: z.boolean(),
+          review: z.boolean(),
+        })
+        .strict(),
+    ),
+    role_models: z
+      .array(roleBinding)
+      .length(aiRoleSchema.options.length)
+      .refine((rows) => new Set(rows.map((row) => row.ai_role)).size === rows.length),
     approval_policy: z.enum(['untrusted', 'on-request', 'never']),
     // Codex 在云端能用哪些数据源（0021 §二之 2）
     mcp_sources: z.record(z.string(), z.boolean()).optional(),
@@ -96,6 +132,8 @@ export const credentialSchema = z
     id: uuid,
     provider: z.string(),
     hint: z.string(),
+    model_names: z.array(z.string()).optional(),
+    connection_name: z.string().nullable().optional(),
     status: z.enum(['active', 'revoked']),
     sandbox_id: uuid.nullable().optional(),
     // 自建或代理的接入地址；空 = 厂商默认

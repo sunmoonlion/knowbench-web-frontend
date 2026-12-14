@@ -148,6 +148,8 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
             {
               title: '发送结果',
               path: ['send'],
+              human_role: 'not_required',
+              ai_role: 'not_required',
               kind: 'mcp',
               reference: refs[1],
               account: '发件账号',
@@ -165,6 +167,8 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
             {
               title: '核对回执',
               path: ['audit'],
+              human_role: 'not_required',
+              ai_role: 'reviewer',
               kind: 'registered_instruction',
               reference: refs[0],
               account: null,
