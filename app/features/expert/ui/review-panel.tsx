@@ -35,6 +35,7 @@ export function ReviewPanel({
   onAnswer: (answer: ReviewAnswer) => void
 }) {
   const t = useTranslations('expert')
+  const pendingText = useTranslations('shell.pending')
   const format = useFormatter()
   const pending = review.pending
   const [note, setNote] = useState('')
@@ -92,6 +93,13 @@ export function ReviewPanel({
         <p className="text-[13px] font-medium">
           {isQuestion ? t('review.answered') : t('review.decided', { choice: chosen ?? '' })}
         </p>
+      ) : !isQuestion && !pending.options.length ? (
+        <div className="text-[13px]">
+          <p>{pending.question}</p>
+          <p role="status" className="mt-2 font-medium">
+            {pendingText('noOptions')}
+          </p>
+        </div>
       ) : isQuestion ? (
         <div>
           <ol className="space-y-3">

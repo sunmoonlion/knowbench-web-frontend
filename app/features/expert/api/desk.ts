@@ -1,17 +1,46 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
-import { eventsPageSchema, overviewSchema, reviewPlaceSchema } from '@/contracts/workbench-v2'
+import { eventsPageSchema, expertPendingPageSchema, overviewSchema } from '@/contracts/workbench-v2'
 import { getJson, seg } from '@/lib/workbench/http'
 import { text } from '@/lib/workbench/items'
 
 // 专家首页：等我决定的、进行中的、最近交回的
 export function useOverview() {
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: ['workbench', 'expert', 'overview'],
-    queryFn: () => getJson(overviewSchema, '/api/workbench/expert/overview'),
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }) => {
+      if (!pageParam) return getJson(overviewSchema, '/api/workbench/expert/overview')
+      const page = await getJson(
+        expertPendingPageSchema,
+        '/api/workbench/interactions?expert_only=true&after=' + seg(pageParam),
+      )
+      return {
+        waiting: page.interactions,
+        waiting_total: page.total,
+        waiting_next: page.next,
+        running: [],
+        returned: [],
+      }
+    },
+    getNextPageParam: (page) => page.waiting_next ?? undefined,
+    refetchInterval: 30000,
+    retry: false,
   })
+  const pages = query.data?.pages
+  const first = pages?.[0]
+  const rows = pages?.flatMap((page) => page.waiting) ?? []
+  const waiting = query.isError
+    ? []
+    : [...new Map(rows.map((row) => [row.interaction_id, row])).values()]
+  return {
+    ...query,
+    data: first
+      ? { ...first, waiting, waiting_total: pages?.at(-1)?.waiting_total ?? waiting.length }
+      : undefined,
+  }
 }
 
 // 有哪些专家。给的是名字、白话、每一步的名字与不过时怎么办；没有方法的原文
@@ -33,14 +62,5 @@ export function useSaid(conversation: string | null) {
         .at(-1)
       return { eventId: said?.id ?? null, last: text(said?.payload.text) }
     },
-  })
-}
-
-// 这件待办在哪：哪个项目、哪段对话（单独的审查面要用）
-export function useReviewPlace(pending: string) {
-  return useQuery({
-    queryKey: ['workbench', 'review-place', pending],
-    queryFn: async () =>
-      (await getJson(reviewPlaceSchema, `/api/workbench/interactions/${seg(pending)}`)).interaction,
   })
 }

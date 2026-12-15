@@ -491,7 +491,16 @@
     "chats": "Chats",
     "pending": {
       "title": "Waiting for me",
-      "urgent": "urgent",
+      "more": "Load more requests",
+      "failed": "Requests have changed or are unavailable. Refresh the list.",
+      "refresh": "Refresh list",
+      "home": "Back to workbench",
+      "version": "Version {version}",
+      "noOptions": "This request has no available choices. It will stay on your pending list until it can be answered.",
+      "missing": "This request is no longer available in this conversation.",
+      "back": "Back to conversation",
+      "done": "Decision recorded",
+      "closed": "This request expired or was cancelled",
       "minutes": "{minutes} min left"
     },
     "conversation": {

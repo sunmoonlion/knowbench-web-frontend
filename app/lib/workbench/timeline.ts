@@ -66,7 +66,7 @@ export type Approval = {
   reason: string
   state: 'pending' | 'answered' | 'expired'
   decision: string | null
-  // 后端给的按钮；没有就用默认的两个
+  // 只显示后端为这项请求提供的选项
   options: { id: string; label: string }[]
   // 任务运行时驾驶时：属于哪一步、之后哪些步骤依赖它、同一步里是不是刚拒绝过
   step: { index: number; title: string } | null
@@ -376,7 +376,9 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
             state: 'pending',
             decision: null,
             options: Array.isArray(prompt.options)
-              ? (prompt.options as Item[]).map((o) => ({ id: text(o.id), label: text(o.label) }))
+              ? (prompt.options as Item[])
+                  .map((o) => ({ id: text(o.id) || text(o.value), label: text(o.label) }))
+                  .filter((o) => o.id && o.label)
               : [],
             step: step ? { index: Number(step.index ?? 0), title: text(step.title) } : null,
             dependents: Array.isArray(subject.dependents)

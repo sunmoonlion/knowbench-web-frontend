@@ -46,6 +46,23 @@ export function conversationRoute(
     : routes.projectConversation(locale, conversation.project_id, conversation.id)
 }
 
+// Resolve the task and step from the request after checking current access.
+export function pendingRoute(
+  locale: string,
+  interactionId: string,
+  where: {
+    conversation?: { id: string; kind: ConversationKind } | null
+    project?: { id: string } | null
+  },
+) {
+  if (!where.conversation) return null
+  const href = conversationRoute(locale, {
+    ...where.conversation,
+    project_id: where.project?.id ?? null,
+  })
+  return href + '?interaction=' + encodeURIComponent(interactionId)
+}
+
 // 第 7 步是一页一页做的。还没做的页不给链接：不放点了没反应的东西。做好一页，在这里加一项。
 export type Page =
   | 'home'

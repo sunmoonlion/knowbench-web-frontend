@@ -1,6 +1,6 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import {
@@ -84,11 +84,28 @@ export function useConversations() {
 }
 
 export function usePending() {
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: workbenchKeys.pending,
-    queryFn: async () =>
-      (await getJson(pendingListSchema, '/api/workbench/interactions')).interactions,
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) =>
+      getJson(
+        pendingListSchema,
+        '/api/workbench/interactions' +
+          (pageParam ? '?after=' + encodeURIComponent(pageParam) : ''),
+        (url, options) => fetch(url, { ...options, signal }),
+      ),
+    getNextPageParam: (last) => last.next ?? undefined,
+    refetchInterval: 30000,
+    retry: false,
   })
+  const pages = query.isError ? undefined : query.data?.pages
+  const rows = pages?.flatMap((page) => page.interactions)
+  return {
+    ...query,
+    data: rows ? [...new Map(rows.map((r) => [r.interaction_id, r])).values()] : undefined,
+    total: pages?.at(-1)?.total ?? rows?.length ?? 0,
+    projectCounts: pages?.at(-1)?.project_counts ?? {},
+  }
 }
 
 export function useMachines(refetchInterval: number | false = false) {

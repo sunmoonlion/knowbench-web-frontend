@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
+import { PendingLocation } from '@/features/expert'
 import { getTranslations } from 'next-intl/server'
-
 
 import { ConversationView } from './conversation-view'
 
@@ -12,9 +12,20 @@ export async function generateMetadata(): Promise<Metadata> {
 // 项目里的对话：聊天或工作。
 export default async function ProjectConversationPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ interaction?: string | string[] }>
   params: Promise<{ project: string; conversation: string }>
 }) {
   const { project, conversation } = await params
+  const { interaction } = await searchParams
+  if (interaction !== undefined)
+    return (
+      <PendingLocation
+        conversation={conversation}
+        project={project}
+        request={typeof interaction === 'string' ? interaction : ''}
+      />
+    )
   return <ConversationView conversation={conversation} project={project} />
 }

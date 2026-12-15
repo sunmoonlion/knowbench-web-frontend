@@ -491,7 +491,16 @@
     "chats": "聊天",
     "pending": {
       "title": "等我决定的事",
-      "urgent": "急",
+      "more": "查看更多待办",
+      "failed": "待办已变化或暂时无法读取，请重新查询。",
+      "refresh": "重新查询",
+      "home": "返回工作台",
+      "version": "版本 {version}",
+      "noOptions": "原请求没有可选的处理方式，暂时无法答复。事项仍保留在待办中。",
+      "missing": "这条待办已失效或不在当前会话中。",
+      "back": "返回会话",
+      "done": "该事项已办结",
+      "closed": "该事项已过期或撤销",
       "minutes": "还剩 {minutes} 分钟"
     },
     "conversation": {

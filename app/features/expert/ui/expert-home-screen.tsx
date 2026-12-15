@@ -7,7 +7,8 @@ import { CrossAppLink } from '@/components/common/cross-app-link'
 import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { useWorkbench } from '@/lib/workbench/context'
 import { useMachines, useProjects } from '@/lib/workbench/queries'
-import { conversationRoute, routes } from '@/lib/workbench/routes'
+import { PendingPages } from '@/components/workbench/pending-pages'
+import { pendingRoute, routes } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 
 import { buttonVariants } from '@/components/ui/button'
@@ -49,7 +50,7 @@ export function ExpertHomeScreen() {
             <h2 className={heading}>
               {t('waiting')}
               <span className="bg-foreground text-background ml-2 rounded-full px-1.5 text-xs">
-                {data.waiting.length}
+                {data.waiting_total}
               </span>
             </h2>
             <ul className="space-y-2">
@@ -67,7 +68,9 @@ export function ExpertHomeScreen() {
                           · {each.where.task.expert}
                           {each.where.step
                             ? ` · ${t('step', { index: each.where.step.index, title: each.where.step.title })}`
-                            : ''}
+                            : each.where.origin
+                              ? ` · ${each.where.origin.step_id}`
+                              : ''}
                         </span>
                       ) : null}
                     </p>
@@ -78,11 +81,7 @@ export function ExpertHomeScreen() {
                   {/* 答题只在事发处：回到那段对话，审查面就在它发生的位置 */}
                   {each.where.conversation ? (
                     <Link
-                      href={conversationRoute(locale, {
-                        id: each.where.conversation.id,
-                        project_id: each.where.project?.id ?? null,
-                        kind: each.where.conversation.kind,
-                      })}
+                      href={pendingRoute(locale, each.interaction_id, each.where)!}
                       className={cn(buttonVariants({ size: 'sm' }))}
                     >
                       {t('handle')}
@@ -94,6 +93,7 @@ export function ExpertHomeScreen() {
           </section>
         ) : null}
 
+        <PendingPages query={overview} />
         {data && data.running.length > 0 ? (
           <section className={section} aria-label={t('running')}>
             <h2 className={heading}>{t('running')}</h2>

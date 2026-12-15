@@ -32,7 +32,13 @@ import { ReportRuntimeIssue } from './report-runtime-issue'
 
 // 专家处理中。三栏：步骤、这一步的细节、委托单。
 // 顶上一直摆着：做到第几步、花了多少、现在在干什么、为什么、没有卡住；随时能停。
-export function ExpertRunScreen({ task }: { task: string }) {
+export function ExpertRunScreen({
+  task,
+  focus,
+}: {
+  task: string
+  focus?: { id: string; step: number | null }
+}) {
   const t = useTranslations('expert')
   const { events, state } = useConversationEvents()
   const dispatch = taskAssignments(events, task)
@@ -43,14 +49,14 @@ export function ExpertRunScreen({ task }: { task: string }) {
   const run = useRun(task, beat)
   const data = useTaskData(task, beat)
   const act = useRunActions(task)
-  const [picked, setPicked] = useState<number | null>(null)
+  const [picked, setPicked] = useState<number | null>(focus?.step ?? null)
   const [confirming, setConfirming] = useState(false)
 
   const shown = shownStep(run.data, picked)
   const detail = useRunStep(task, shown, beat)
   // 成稿写在项目文件里（0015）：右边栏「改动」就是产出视图，和工作页同一个
   const line = timeline(events)
-  const pending = run.data?.task.active_interaction_id ?? null
+  const pending = focus?.id ?? run.data?.task.active_interaction_id ?? null
   const review = useReview(pending)
 
   if (!run.data) {
@@ -71,7 +77,10 @@ export function ExpertRunScreen({ task }: { task: string }) {
   const stopping = live && (sheet.cancel_requested === true || act.stop.isSuccess)
   // 审查面摆在停住的那一步下面；看别的步骤时不摆
   const reviewHere =
-    review.data &&
+    !review.isError &&
+    review.data?.interaction_id === pending &&
+    review.data.where.task?.id === task &&
+    review.data.status === 'pending' &&
     ((!position && !review.data.where.step) ||
       shown === (review.data.where.step?.index ?? position?.step ?? null))
 

@@ -39,7 +39,16 @@ export const waitingSchema = z
     kind: z.string(),
     prompt: z
       .object({
-        options: z.array(z.object({ id: z.string(), label: z.string() }).loose()).optional(),
+        options: z
+          .array(
+            z.union([
+              z.object({ id: z.string().min(1), label: z.string() }),
+              z
+                .object({ value: z.string().min(1), label: z.string() })
+                .transform(({ value, label }) => ({ id: value, label })),
+            ]),
+          )
+          .optional(),
       })
       .loose(),
   })
@@ -81,15 +90,37 @@ export const projectsSchema = z.object({ projects: z.array(projectSchema) }).loo
 
 const namedSchema = z.object({ id: uuid, title: z.string().nullable() }).loose()
 
+const requestOriginSchema = z
+  .object({
+    step_id: z.string(),
+    step_version: z.string().nullable(),
+  })
+  .nullable()
+  .optional()
+
 export const pendingSchema = z
   .object({
     interaction_id: uuid,
+    attempt_id: uuid.nullable().optional(),
+    target_state_version: z.number().int().nullable().optional(),
     kind: z.string(),
+    expires_at: z.string().nullable().optional(),
     status: z.string(),
     where: z
       .object({
         project: namedSchema.nullable(),
+        task: z
+          .object({ id: uuid, question: z.string(), expert: z.string() })
+          .loose()
+          .nullable()
+          .optional(),
+        step: z
+          .object({ index: z.number().int(), title: z.string() })
+          .loose()
+          .nullable()
+          .optional(),
         conversation: namedSchema.extend({ kind: conversationKindSchema }).loose().nullable(),
+        origin: requestOriginSchema,
         about: z.string().nullable(),
       })
       .loose(),
@@ -98,7 +129,15 @@ export const pendingSchema = z
   })
   .loose()
 export type Pending = z.infer<typeof pendingSchema>
-export const pendingListSchema = z.object({ interactions: z.array(pendingSchema) }).loose()
+// The recorded pre-pagination preview has no counters or cursor.
+const pageFields = {
+  total: z.number().int().nonnegative().optional(),
+  project_counts: z.record(uuid, z.number().int().nonnegative()).optional(),
+  next: uuid.nullable().optional(),
+}
+export const pendingListSchema = z
+  .object({ interactions: z.array(pendingSchema), ...pageFields })
+  .loose()
 
 export const machineSchema = z
   .object({
@@ -436,11 +475,20 @@ export const reviewSchema = z
     interaction: z
       .object({
         interaction_id: uuid,
+        attempt_id: uuid.nullable().optional(),
+        target_state_version: z.number().int().nullable().optional(),
         kind: z.string(),
         status: z.string(),
         where: z
           .object({
+            project: namedSchema.nullable(),
+            conversation: namedSchema.extend({ kind: conversationKindSchema }).loose(),
+            task: z
+              .object({ id: uuid, question: z.string(), expert: z.string() })
+              .loose()
+              .nullable(),
             step: z.object({ index: z.number().int(), title: z.string() }).loose().nullable(),
+            origin: requestOriginSchema,
             about: z.string().nullable(),
           })
           .loose(),
@@ -463,7 +511,13 @@ export const reviewSchema = z
           })
           .loose(),
         validity: z.object({ expires_at: z.string().nullable(), after_expiry: z.string() }).loose(),
-        decision: z.object({ decided: z.boolean(), chosen: z.string().nullable() }).loose(),
+        decision: z
+          .object({
+            decided: z.boolean(),
+            chosen: z.string().nullable(),
+            at: z.string().nullable().optional(),
+          })
+          .loose(),
         // 工具级审批与提问卡多带的：哪一步、后面谁依赖、刚拒绝过、问题清单
         subject: z
           .object({
@@ -577,6 +631,8 @@ export type DelegationRow = z.infer<typeof delegationRowSchema>
 const waitingRowSchema = z
   .object({
     interaction_id: uuid,
+    attempt_id: uuid.nullable().optional(),
+    target_state_version: z.number().int().nullable().optional(),
     kind: z.string(),
     where: z
       .object({
@@ -587,6 +643,7 @@ const waitingRowSchema = z
           .nullable(),
         task: z.object({ id: uuid, question: z.string(), expert: z.string() }).loose().nullable(),
         step: z.object({ index: z.number().int(), title: z.string() }).loose().nullable(),
+        origin: requestOriginSchema,
         about: z.string().nullable(),
       })
       .loose(),
@@ -597,9 +654,15 @@ const waitingRowSchema = z
   .loose()
 export type WaitingRow = z.infer<typeof waitingRowSchema>
 
+export const expertPendingPageSchema = z
+  .object({ interactions: z.array(waitingRowSchema), ...pageFields })
+  .loose()
+
 export const overviewSchema = z
   .object({
     waiting: z.array(waitingRowSchema),
+    waiting_total: pageFields.total,
+    waiting_next: pageFields.next,
     running: z.array(delegationRowSchema),
     returned: z.array(delegationRowSchema),
   })
@@ -641,37 +704,6 @@ export const projectDetailSchema = z
 export type ProjectDetail = z.infer<typeof projectDetailSchema>
 
 export const delegatedSchema = z.object({ task_id: uuid, session_id: uuid.optional() }).loose()
-
-// 单独的审查面还要知道这件事在哪：哪个项目、哪段对话
-export const reviewPlaceSchema = z
-  .object({
-    interaction: z
-      .object({
-        where: z
-          .object({
-            project: z.object({ id: uuid, title: z.string().nullable() }).loose().nullable(),
-            conversation: z
-              .object({ id: uuid, title: z.string().nullable(), kind: conversationKindSchema })
-              .loose()
-              .nullable(),
-            task: z
-              .object({ id: uuid, question: z.string(), expert: z.string() })
-              .loose()
-              .nullable(),
-          })
-          .loose(),
-        subject: z
-          .object({
-            digest: z.string().nullable().optional(),
-            connector_call_id: uuid.optional(),
-            command: z.string().nullable().optional(),
-            cwd: z.string().nullable().optional(),
-          })
-          .loose(),
-      })
-      .loose(),
-  })
-  .loose()
 
 export const createdProjectSchema = z.object({ id: uuid }).loose()
 

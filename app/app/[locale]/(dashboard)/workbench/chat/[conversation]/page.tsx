@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { PendingLocation } from '@/features/expert'
 import { getTranslations } from 'next-intl/server'
 
 import { ChatScreen } from '@/features/chat'
@@ -11,8 +12,23 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // 不属于项目的聊天。页面只把功能拼起来：对话、花费各是各的。
-export default async function ChatPage({ params }: { params: Promise<{ conversation: string }> }) {
+export default async function ChatPage({
+  params,
+  searchParams,
+}: {
+  searchParams: Promise<{ interaction?: string | string[] }>
+  params: Promise<{ conversation: string }>
+}) {
   const { conversation } = await params
+  const { interaction } = await searchParams
+  if (interaction !== undefined)
+    return (
+      <PendingLocation
+        conversation={conversation}
+        project={null}
+        request={typeof interaction === 'string' ? interaction : ''}
+      />
+    )
   return (
     <ConversationEventsProvider conversation={conversation}>
       <ChatScreen conversation={conversation} cost={<CostLine conversation={conversation} />} />

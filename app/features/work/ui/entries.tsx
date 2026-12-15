@@ -79,6 +79,7 @@ function ApprovalCard({
   onAnswer: (approval: Approval, answer: Answer) => void
 }) {
   const t = useTranslations('work')
+  const pendingText = useTranslations('shell.pending')
   const [noteFor, setNoteFor] = useState<string | null>(null)
   const [note, setNote] = useState('')
   if (approval.state !== 'pending') {
@@ -96,14 +97,7 @@ function ApprovalCard({
       </Marker>
     )
   }
-  const options =
-    waiting?.prompt.options ??
-    (approval.options.length
-      ? approval.options
-      : [
-          { id: 'accept', label: t('approval.answered.accept') },
-          { id: 'decline', label: t('approval.answered.decline') },
-        ])
+  const options = waiting?.prompt.options ?? approval.options
   const send = (id: string) =>
     onAnswer(
       approval,
@@ -164,29 +158,35 @@ function ApprovalCard({
           </>
         ) : null}
       </dl>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {options.map((option) => (
+      {options.length === 0 ? (
+        <p role="status" className="mt-3">
+          {pendingText('noOptions')}
+        </p>
+      ) : (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {options.map((option) => (
+            <Button
+              key={option.id}
+              size="sm"
+              variant={option.id === 'decline' || option.id === 'cancel' ? 'outline' : 'default'}
+              disabled={answering}
+              onClick={() => send(option.id)}
+            >
+              {option.label}
+            </Button>
+          ))}
           <Button
-            key={option.id}
             size="sm"
-            variant={option.id === 'decline' || option.id === 'cancel' ? 'outline' : 'default'}
+            variant="ghost"
             disabled={answering}
-            onClick={() => send(option.id)}
+            aria-pressed={noteFor !== null}
+            onClick={() => setNoteFor(noteFor === null ? 'note' : null)}
           >
-            {option.label}
+            {t('approval.noteToggle')}
           </Button>
-        ))}
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={answering}
-          aria-pressed={noteFor !== null}
-          onClick={() => setNoteFor(noteFor === null ? 'note' : null)}
-        >
-          {t('approval.noteToggle')}
-        </Button>
-      </div>
-      {noteFor !== null ? (
+        </div>
+      )}
+      {options.length > 0 && noteFor !== null ? (
         <div className="mt-2">
           <Textarea
             value={note}

@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { KnowbotArrival } from '@/components/workbench/knowbot-arrival'
+import { PendingPages } from '@/components/workbench/pending-pages'
 import { ProjectPicker } from '@/components/workbench/project-picker'
 import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { Button } from '@/components/ui/button'
@@ -20,7 +21,14 @@ import {
   useProjects,
   useSandboxes,
 } from '@/lib/workbench/queries'
-import { conversationRoute, isBuilt, MODES, routes, type Mode } from '@/lib/workbench/routes'
+import {
+  conversationRoute,
+  pendingRoute,
+  isBuilt,
+  MODES,
+  routes,
+  type Mode,
+} from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 
 import { FormalExpertStart } from '@/components/workbench/formal-expert-start'
@@ -55,11 +63,20 @@ export function HomeScreen() {
   const conversations = useConversations()
   const start = useStart()
 
-  const fragment = useSyncExternalStore(onHashChange, () => window.location.hash, () => '')
+  const fragment = useSyncExternalStore(
+    onHashChange,
+    () => window.location.hash,
+    () => '',
+  )
   const reference = mode === 'expert' ? query.get('formalReference') : null
-  const incoming = reference ? new URLSearchParams(fragment.slice(1)).get('question') ?? '' : ''
-  const [edit, setEdit] = useState<{ incoming: string; reference: string | null; text: string } | null>(null)
-  const text = edit && edit.incoming === incoming && edit.reference === reference ? edit.text : incoming
+  const incoming = reference ? (new URLSearchParams(fragment.slice(1)).get('question') ?? '') : ''
+  const [edit, setEdit] = useState<{
+    incoming: string
+    reference: string | null
+    text: string
+  } | null>(null)
+  const text =
+    edit && edit.incoming === incoming && edit.reference === reference ? edit.text : incoming
   const setText = (value: string) => setEdit({ incoming, reference, text: value })
   const [chosen, setProjectId] = useState<string | null | undefined>(undefined)
   // 聊天什么都不选（0017）：带进来的项目只对工作、专家有效
@@ -241,7 +258,7 @@ export function HomeScreen() {
             <h2 className="mb-2 text-sm font-medium">
               {t('pending.title')}
               <span className="bg-foreground text-background ml-2 rounded-full px-1.5 text-xs">
-                {pending.data.length}
+                {pending.total}
               </span>
             </h2>
             <ul className="divide-y rounded-xl border border-amber-300 bg-amber-50/60 dark:border-amber-900 dark:bg-amber-950/30">
@@ -253,7 +270,13 @@ export function HomeScreen() {
                         {each.where.about ?? each.kind}
                       </span>
                       <span className="text-muted-foreground block truncate text-[13px]">
-                        {[each.where.project?.title, each.where.conversation?.title, each.why]
+                        {[
+                          each.where.project?.title,
+                          each.where.conversation?.title,
+                          each.where.task?.question,
+                          each.where.step?.title ?? each.where.origin?.step_id,
+                          each.why,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </span>
@@ -262,14 +285,7 @@ export function HomeScreen() {
                   </>
                 )
                 // 答题只在事发处：点行回到那段对话，审查面就在它发生的位置
-                const where = each.where.conversation
-                const href = where
-                  ? conversationRoute(locale, {
-                      id: where.id,
-                      project_id: each.where.project?.id ?? null,
-                      kind: where.kind,
-                    })
-                  : null
+                const href = pendingRoute(locale, each.interaction_id, each.where)
                 return (
                   <li key={each.interaction_id}>
                     {href ? (
@@ -288,6 +304,7 @@ export function HomeScreen() {
             </ul>
           </section>
         ) : null}
+        <PendingPages query={pending} />
       </div>
 
       <ProjectPicker

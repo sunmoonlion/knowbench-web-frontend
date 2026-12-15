@@ -32,6 +32,7 @@ import {
 } from '@/lib/workbench/queries'
 import { usePreferences } from '@/lib/preferences'
 import { clampWidth, PANE_LIMITS, usePaneWidths } from '@/lib/pane-widths'
+import { PendingPages } from '@/components/workbench/pending-pages'
 import type { WorkbenchError } from '@/lib/workbench/http'
 import { useRemove } from '@/lib/workbench/remove'
 import { MODES, routes } from '@/lib/workbench/routes'
@@ -170,7 +171,7 @@ export function Sidebar() {
   const allProjects = projects.data ?? []
   const here = (conversations.data ?? []).find((c) => pathname.includes(c.id))
   const mode = modeOf(pathname, search, here)
-  const waiting = pending.data?.length ?? 0
+  const waiting = pending.total
   // 侧栏只留电脑名与项目，不挂连没连着这类状态（会合点备忘第六节，账 143）；要用户做事时工作台顶上单独提示
   const tree = computerTree(
     machines.data ?? [],
@@ -230,8 +231,7 @@ export function Sidebar() {
   const isOpen = (key: string, fallback: boolean) => toggled[key] ?? fallback
   const flip = (key: string, fallback: boolean) =>
     setToggled({ ...toggled, [key]: !isOpen(key, fallback) })
-  const waitingIn = (projectId: string) =>
-    (pending.data ?? []).filter((each) => each.where.project?.id === projectId).length
+  const waitingIn = (projectId: string) => pending.projectCounts[projectId] ?? 0
 
   if (narrow ? mobileOpenAt !== pathname : panes.sidebarCollapsed) {
     return (
@@ -250,7 +250,13 @@ export function Sidebar() {
           <PanelLeftOpenIcon />
         </Button>
         {user ? (
-          <AccountMenu csrfToken={csrfToken} locale={locale} initial={user.name} signedIn={tAuth('signedInAs', {name: user.name})} compact />
+          <AccountMenu
+            csrfToken={csrfToken}
+            locale={locale}
+            initial={user.name}
+            signedIn={tAuth('signedInAs', { name: user.name })}
+            compact
+          />
         ) : null}
       </aside>
     )
@@ -634,25 +640,23 @@ export function Sidebar() {
                 <Destination href={item.href} className="flex-col items-start gap-0.5 py-2">
                   <span className="flex w-full items-center gap-2">
                     <span className="truncate font-medium">{item.about}</span>
-                    {item.urgent ? (
-                      <span className="rounded bg-amber-100 px-1 text-[10px] text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
-                        {t('pending.urgent')}
-                      </span>
-                    ) : null}
-                    {item.minutesLeft !== null && item.urgent ? (
+                    {item.minutesLeft !== null ? (
                       <span className="text-muted-foreground ml-auto text-xs">
                         {t('pending.minutes', { minutes: item.minutesLeft })}
                       </span>
                     ) : null}
                   </span>
                   <span className="text-muted-foreground truncate text-xs">
-                    {[item.project, item.conversation, item.step].filter(Boolean).join(' · ')}
+                    {[item.project, item.conversation, item.task, item.step]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
                 </Destination>
               </li>
             ))}
           </ul>
         ) : null}
+        {showPending ? <PendingPages query={pending} /> : null}
         {FOOT.map((entry) => {
           const href = footHref(entry, locale)
           if (entry.key === 'pending') {

@@ -1,6 +1,13 @@
 // 侧栏里有什么、指到哪。纯函数：数据进来，要显示的东西出去。
 import type { Conversation, Machine, Project, Workspace } from '@/contracts/workbench-v2'
-import { conversationRoute, isBuilt, routes, type Mode, type Page } from '@/lib/workbench/routes'
+import {
+  conversationRoute,
+  pendingRoute,
+  isBuilt,
+  routes,
+  type Mode,
+  type Page,
+} from '@/lib/workbench/routes'
 
 // ---------------- 当前在哪个功能 ----------------
 export function modeOf(pathname: string, search: string, conversation?: Conversation): Mode {
@@ -189,11 +196,11 @@ export function footHref(entry: FootEntry, locale: string): string | null {
 // 工具级审批与模型提问挂着时 Codex 那一轮在等，一小时就停，算「急」；验收失败与预算可以放几天
 export type PendingPointer = {
   id: string
-  urgent: boolean
   about: string
   project: string | null
   conversation: string | null
   step: string | null
+  task: string | null
   minutesLeft: number | null
   href: string | null
 }
@@ -205,8 +212,10 @@ export type PendingLike = {
   expires_at?: string | null
   where: {
     about?: string | null
+    task?: { question: string } | null
     project?: { id: string; title: string | null } | null
     conversation?: { id: string; title: string | null; kind: Conversation['kind'] } | null
+    origin?: { step_id: string } | null
     step?: { index: number; title: string } | null
   }
 }
@@ -216,28 +225,20 @@ export function pendingPointers(
   locale: string,
   now: number = Date.now(),
 ): PendingPointer[] {
-  return rows
-    .map((row) => {
-      const where = row.where
-      const expires = row.expires_at ? Date.parse(row.expires_at) : NaN
-      return {
-        id: row.interaction_id,
-        urgent: row.kind === 'tool_approval' || row.kind === 'question',
-        about: where.about ?? row.kind,
-        project: where.project?.title ?? null,
-        conversation: where.conversation?.title ?? null,
-        step: where.step ? `${where.step.index}. ${where.step.title}` : null,
-        minutesLeft: Number.isNaN(expires)
-          ? null
-          : Math.max(0, Math.round((expires - now) / 60000)),
-        href: where.conversation
-          ? conversationRoute(locale, {
-              id: where.conversation.id,
-              project_id: where.project?.id ?? null,
-              kind: where.conversation.kind,
-            })
-          : null,
-      }
-    })
-    .sort((a, b) => Number(b.urgent) - Number(a.urgent))
+  return rows.map((row) => {
+    const where = row.where
+    const expires = row.expires_at ? Date.parse(row.expires_at) : NaN
+    return {
+      id: row.interaction_id,
+      about: where.about ?? row.kind,
+      project: where.project?.title ?? null,
+      conversation: where.conversation?.title ?? null,
+      step: where.step
+        ? `${where.step.index}. ${where.step.title}`
+        : (where.origin?.step_id ?? null),
+      task: where.task?.question ?? null,
+      minutesLeft: Number.isNaN(expires) ? null : Math.max(0, Math.round((expires - now) / 60000)),
+      href: pendingRoute(locale, row.interaction_id, where),
+    }
+  })
 }
