@@ -482,6 +482,26 @@ describe('测试委托（SDD 0046 第三节）', () => {
 describe('项目看板（请专家方案设计第 4.8 节）', () => {
   it('委托按列排，等你确认数据的在卡片上直接确认', async () => {
     const PROJECT = '22222222-2222-4222-8222-222222222222'
+    const item = {
+      id: TASK,
+      task_id: TASK,
+      project_id: PROJECT,
+      match_id: null,
+      phase: 'execution',
+      session_id: '44444444-4444-4444-8444-444444444444',
+      question: '分析茅台',
+      expert: '财务分析与预测',
+      state: 'WAITING',
+      state_word: null,
+      pending_ids: [],
+      partial_count: 0,
+      cost_verified: true,
+      costs: [{ currency: 'CNY', spent: '0' }],
+      last_active_at: '2026-10-28T00:00:00Z',
+      created_at: '2026-10-28T00:00:00Z',
+      delivered_at: null,
+      ended_at: null,
+    }
     replies[`GET /api/workbench/projects/${PROJECT}`] = {
       project: {
         id: PROJECT,
@@ -497,20 +517,10 @@ describe('项目看板（请专家方案设计第 4.8 节）', () => {
         online: true,
       },
       conversations: [],
-      tasks: [
-        {
-          id: TASK,
-          session_id: '44444444-4444-4444-8444-444444444444',
-          question: '分析茅台',
-          expert: '财务分析与预测',
-          state: 'WAITING',
-          state_word: null,
-          spent: '0',
-          currency: 'CNY',
-          created_at: '2026-10-28T00:00:00Z',
-          ended_at: null,
-        },
-      ],
+      actor_id: PROJECT,
+      filters: { title: '', kind: null },
+      active_commission_id: TASK,
+      commissions: [item],
       active_task_id: TASK,
     }
     replies[`GET /api/workbench/projects/${PROJECT}/board`] = {
@@ -522,12 +532,7 @@ describe('项目看板（请专家方案设计第 4.8 节）', () => {
           key: 'waiting_you',
           cards: [
             {
-              task_id: TASK,
-              session_id: '44444444-4444-4444-8444-444444444444',
-              question: '分析茅台',
-              expert: '财务分析与预测',
-              state: 'WAITING',
-              state_word: null,
+              ...item,
               waiting: { who: 'you', what: 'confirm_data' },
             },
           ],

@@ -8,13 +8,13 @@ import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { useWorkbench } from '@/lib/workbench/context'
 import { useMachines, useProjects } from '@/lib/workbench/queries'
 import { PendingPages } from '@/components/workbench/pending-pages'
-import { pendingRoute, routes } from '@/lib/workbench/routes'
+import { pendingRoute, commissionRoute } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 
 import { buttonVariants } from '@/components/ui/button'
 import { FormalExpertDirectory } from './formal-expert-directory'
 import { useOverview } from '../api/desk'
-import { amountText } from './parts'
+import { CommissionFacts } from '@/components/workbench/commission-facts'
 
 const section = 'space-y-2'
 const heading = 'text-sm font-medium'
@@ -99,13 +99,9 @@ export function ExpertHomeScreen() {
             <h2 className={heading}>{t('running')}</h2>
             <ul className="divide-y rounded-xl border">
               {data.running.map((each) => (
-                <li key={each.task_id}>
+                <li key={each.id}>
                   <Link
-                    href={
-                      each.project_id
-                        ? routes.projectConversation(locale, each.project_id, each.session_id)
-                        : routes.home(locale)
-                    }
+                    href={commissionRoute(locale, each)}
                     className="hover:bg-muted/60 flex items-center gap-4 px-4 py-2.5 text-sm"
                   >
                     <span className="min-w-0 flex-1 truncate">{each.question}</span>
@@ -115,11 +111,7 @@ export function ExpertHomeScreen() {
                         {t('position', { step: each.position.step, of: each.position.of })}
                       </span>
                     ) : null}
-                    <span className="shrink-0 tabular-nums">
-                      {t('spent', {
-                        amount: amountText(each.budget.spent, each.budget.currency),
-                      })}
-                    </span>
+                    <CommissionFacts item={each} />
                   </Link>
                 </li>
               ))}
@@ -149,31 +141,25 @@ export function ExpertHomeScreen() {
           ) : (
             <ul className="divide-y rounded-xl border">
               {(data?.returned ?? []).map((each) => (
-                <li key={each.task_id} className="flex items-center gap-4 px-4 py-2.5 text-sm">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate">{each.question}</span>
-                    <span className="text-muted-foreground block truncate text-[13px]">
-                      {[
-                        each.project_id ? names.get(each.project_id) : null,
-                        each.expert || null,
-                        each.reason_text || null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </span>
-                  <span
-                    className={
-                      each.state === 'SUCCEEDED'
-                        ? 'shrink-0 text-green-700 dark:text-green-400'
-                        : 'text-muted-foreground shrink-0'
-                    }
+                <li key={each.id}>
+                  <Link
+                    href={commissionRoute(locale, each)}
+                    className="hover:bg-muted/60 flex flex-wrap items-center gap-4 px-4 py-2.5 text-sm"
                   >
-                    {each.state_word}
-                  </span>
-                  <span className="w-20 shrink-0 text-right tabular-nums">
-                    {amountText(each.budget.spent, each.budget.currency)}
-                  </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{each.question}</span>
+                      <span className="text-muted-foreground block truncate text-[13px]">
+                        {[
+                          each.project_id ? names.get(each.project_id) : null,
+                          each.expert || null,
+                          each.reason_text || null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </span>
+                    <CommissionFacts item={each} />
+                  </Link>
                 </li>
               ))}
             </ul>

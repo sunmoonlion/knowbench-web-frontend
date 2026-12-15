@@ -1,0 +1,75 @@
+{
+ "contract_version": 2,
+ "selected": {
+  "id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+  "project_id": "69268fa0-44c9-5bb1-8187-e0ddab71455f",
+  "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+  "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+  "match_id": null,
+  "question": "中国平安 2025 年的偿付能力怎么样？",
+  "expert": "",
+  "phase": "ended",
+  "state": "REJECTED",
+  "state_word": "打回",
+  "pending_ids": [],
+  "delivered_at": null,
+  "partial_count": 0,
+  "costs": [
+   {
+    "currency": "CNY",
+    "spent": "0.00"
+   }
+  ],
+  "cost_verified": true,
+  "created_at": "2026-12-15T13:41:35.910140Z",
+  "last_active_at": "2026-12-15T13:41:35.966086Z",
+  "ended_at": "2026-12-15T13:41:35.966086Z",
+  "delivery": null,
+  "history": [
+   {
+    "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+    "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+    "role": "standalone",
+    "state": "REJECTED",
+    "question": "中国平安 2025 年的偿付能力怎么样？",
+    "at": "2026-12-15T13:41:35.910140Z",
+    "spent": "0.00",
+    "currency": "CNY"
+   }
+  ]
+ },
+ "commissions": [
+  {
+   "id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+   "project_id": "69268fa0-44c9-5bb1-8187-e0ddab71455f",
+   "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+   "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+   "match_id": null,
+   "question": "中国平安 2025 年的偿付能力怎么样？",
+   "expert": "",
+   "phase": "ended",
+   "state": "REJECTED",
+   "state_word": "打回",
+   "pending_ids": [],
+   "delivered_at": null,
+   "partial_count": 0,
+   "costs": [
+    {
+     "currency": "CNY",
+     "spent": "0.00"
+    }
+   ],
+   "cost_verified": true,
+   "created_at": "2026-12-15T13:41:35.910140Z",
+   "last_active_at": "2026-12-15T13:41:35.966086Z",
+   "ended_at": "2026-12-15T13:41:35.966086Z"
+  }
+ ],
+ "actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+ "filters": {
+  "project_id": "69268fa0-44c9-5bb1-8187-e0ddab71455f",
+  "session_id": "813f98ed-b657-51f2-b839-114584a68d86"
+ },
+ "cursor": null,
+ "next_cursor": null
+}

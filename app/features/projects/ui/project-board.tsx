@@ -7,7 +7,8 @@ import { RequestFailure } from '@/components/common/request-failure'
 import { TaskDataPanel } from '@/components/workbench/task-data-panel'
 import type { BoardCard } from '@/contracts/workbench-v2'
 import { useWorkbench } from '@/lib/workbench/context'
-import { routes } from '@/lib/workbench/routes'
+import { commissionRoute } from '@/lib/workbench/routes'
+import { CommissionFacts } from '@/components/workbench/commission-facts'
 import { useTaskData } from '@/lib/workbench/task-data'
 import { cn } from '@/lib/utils'
 
@@ -46,7 +47,7 @@ export function ProjectBoard({ project }: { project: string }) {
           ) : (
             <ul className="space-y-2">
               {column.cards.map((card) => (
-                <Card key={card.task_id} project={project} card={card} />
+                <Card key={card.id} card={card} />
               ))}
             </ul>
           )}
@@ -56,16 +57,15 @@ export function ProjectBoard({ project }: { project: string }) {
   )
 }
 
-function Card({ project, card }: { project: string; card: BoardCard }) {
+function Card({ card }: { card: BoardCard }) {
   const t = useTranslations('projects.board')
   const { locale } = useWorkbench()
   const here = card.waiting !== null && ON_CARD.has(card.waiting.what)
   return (
     <li className="bg-background rounded-lg border p-2 text-sm" data-testid="board-card">
       <p className="line-clamp-2">{card.question}</p>
-      <p className="text-muted-foreground mt-0.5 text-xs">
-        {[card.expert, card.state_word].filter(Boolean).join(' · ')}
-      </p>
+      <p className="text-muted-foreground mt-0.5 text-xs">{card.expert}</p>
+      <CommissionFacts item={card} />
       {card.waiting ? (
         <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
           {t(`who.${card.waiting.who}`)}：{t(`what.${card.waiting.what}`)}
@@ -73,7 +73,7 @@ function Card({ project, card }: { project: string; card: BoardCard }) {
       ) : null}
       {here ? <CardData task={card.task_id} /> : null}
       <Link
-        href={routes.projectConversation(locale, project, card.session_id)}
+        href={commissionRoute(locale, card)}
         className="text-muted-foreground mt-1 inline-block text-xs underline underline-offset-3"
       >
         {t('open')}

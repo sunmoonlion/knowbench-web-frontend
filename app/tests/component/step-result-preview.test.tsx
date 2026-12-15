@@ -3,7 +3,11 @@ import { NextIntlClientProvider } from 'next-intl'
 import { expect, it } from 'vitest'
 import { StepDetail } from '@/features/expert/ui/parts'
 import { runStepDetailSchema } from '@/contracts/workbench-v2'
-import sample from '@/preview/fixtures/full/0157.json'
+import { previewSample } from '../preview-sample'
+const sample = previewSample('full', /\/steps\/2$/, (data) => {
+  const step = data.step as { title: string; attempts: { returned: unknown }[] }
+  return step.title === '数据摸底' && Boolean(step.attempts[0]?.returned)
+})
 import messages from '@/messages/zh-CN.json'
 
 it('已验结果带九列和十三条依据，核对页面可见内容', () => {

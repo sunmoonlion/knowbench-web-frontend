@@ -1,0 +1,46 @@
+{
+ "contract_version": 2,
+ "model": "kimi-k3",
+ "approval_policy": "on-request",
+ "mcp_sources": {},
+ "updated_at": "2026-12-15T13:41:48.968481+00:00",
+ "role_models": [
+  {
+   "ai_role": "interactor",
+   "role_version": "1",
+   "provider": "kimi",
+   "model": "kimi-k3"
+  },
+  {
+   "ai_role": "planner",
+   "role_version": "1",
+   "provider": "kimi",
+   "model": "kimi-k3"
+  },
+  {
+   "ai_role": "executor",
+   "role_version": "1",
+   "provider": "kimi",
+   "model": "kimi-k3"
+  },
+  {
+   "ai_role": "reviewer",
+   "role_version": "1",
+   "provider": "kimi",
+   "model": "kimi-k3"
+  },
+  {
+   "ai_role": "synthesizer",
+   "role_version": "1",
+   "provider": "kimi",
+   "model": "kimi-k3"
+  },
+  {
+   "ai_role": "coordinator",
+   "role_version": "1",
+   "provider": "kimi",
+   "model": "kimi-k3"
+  }
+ ],
+ "model_options": []
+}

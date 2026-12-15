@@ -1492,8 +1492,8 @@
       "loading": "加载中…",
       "failed": "没有取到这个项目。",
       "problem": "没有做成，请再试一次。",
-      "handbacks": "专家交回",
-      "noHandbacks": "专家还没有交回过。成稿都在项目文件里。",
+      "handbacks": "专家委托",
+      "noHandbacks": "还没有委托。",
       "unbound": "项目已创建，可以直接聊天。需要操作文件时再选择目录。",
       "prepare": "准备目录",
       "unverified": "（待核对）"
@@ -2238,5 +2238,52 @@
       "requirements": "权限",
       "approvals": "批准"
     }
+  },
+  "commission": {
+    "search": "按会话标题查找",
+    "query": "查找",
+    "kind": "会话类型",
+    "all": "全部类型",
+    "pending": "待处理 {n} 项",
+    "partial": "已分批签收 {n} 项",
+    "spent": "实际消耗",
+    "checkCosts": "费用待核对",
+    "busy": "当前占用项目的委托 · {title}",
+    "back": "返回项目列表",
+    "phase": {
+      "matching": "匹配中",
+      "planning": "拟定计划中",
+      "review": "待核对",
+      "execution": "执行中",
+      "delivered": "已交付",
+      "ended": "已结束",
+      "closed": "已关闭",
+      "unverified": "归属待查"
+    },
+    "history": "查看办理记录",
+    "task": "任务号",
+    "backProject": "返回项目",
+    "loading": "读取委托中…",
+    "empty": "本会话还没有委托。",
+    "unnamed": "未命名委托",
+    "switch": "切换委托",
+    "readFailed": "读取下一页失败。",
+    "retry": "重试",
+    "more": "加载更多委托",
+    "continue": "回到本单的办理会话",
+    "unknown": "原任务的委托关系尚待查证。请在办理记录中核对原号。",
+    "openMatch": "查看匹配和计划",
+    "role": {
+      "match": "初次匹配",
+      "revision": "改题",
+      "planning": "拟定计划",
+      "execution": "确认执行",
+      "standalone": "委托",
+      "unknown": "待查"
+    },
+    "showResult": "返回交付成果",
+    "showProcess": "查看执行过程",
+    "delivery": "交付成果",
+    "version": "版本 {n}"
   }
 }

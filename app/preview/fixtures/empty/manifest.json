@@ -4,7 +4,8 @@
  "description": "没有机器、没有沙箱、没有项目。看各个页面空着的样子。",
  "signed_in": true,
  "user": {
-  "display_name": "样例用户"
+  "display_name": "样例用户",
+  "actor_id": "97b2caf5-c1f0-58f3-bbf7-1e209323583e"
  },
  "pages": [
   {
@@ -35,11 +36,19 @@
  "responses": [
   {
    "method": "GET",
+   "path": "/api/workbench/agent/download",
+   "query": "",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0001-37002b92af5f0f8b2861533471a0878cab53aed7e154d2b20154e15eaee36013.json"
+  },
+  {
+   "method": "GET",
    "path": "/api/workbench/workspaces",
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0002.json"
+   "file": "0002-9309394c9de9ede2e8f64db07f25d814b810339d6b0b09eabda445b746af4633.json"
   },
   {
    "method": "GET",
@@ -47,7 +56,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0003.json"
+   "file": "0003-e11f571518dcb6596bd2c53c17ce618843e278ade8c939475a1fb9530339097c.json"
   },
   {
    "method": "GET",
@@ -55,7 +64,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0004.json"
+   "file": "0004-38d6905e1ff776be3961b74785d66ee7869230a7ce4ea4832cd1899e0f0d33d1.json"
   },
   {
    "method": "GET",
@@ -63,7 +72,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0005.json"
+   "file": "0005-4b3600d82316bede7e15ce7426a46ac675520f0cc49078037848345aba534f52.json"
   },
   {
    "method": "GET",
@@ -71,7 +80,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0006.json"
+   "file": "0006-96e1fcec7d778afee53a65d28bde5fa1fa8dda22e46c436f4b29bdf5a372d0aa.json"
   },
   {
    "method": "GET",
@@ -79,7 +88,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0007.json"
+   "file": "0007-03c9d988523d0d61a4406ddfdd63ba36229981c8beb9d5c75ef73a5ae965f291.json"
   },
   {
    "method": "GET",
@@ -87,7 +96,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0008.json"
+   "file": "0008-c740edc9872a75b63ab615cc6fd5ccb8101975be3d682c737b57afb4edfadfe2.json"
   },
   {
    "method": "GET",
@@ -95,7 +104,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0009.json"
+   "file": "0009-94dadfbb1389e38a18651f86c6e9432415e492bd8503c728c00472241d63f44e.json"
   },
   {
    "method": "GET",
@@ -103,7 +112,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0010.json"
+   "file": "0010-3644fd1151d892d0e3471a860f19d9b165dc24f5dbd857ae57830528c063afca.json"
   },
   {
    "method": "GET",
@@ -111,7 +120,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0011.json"
+   "file": "0011-35b9ccfe86ebfc757c498eeb64220cb203149c63692c78e459c0097bfdd7ae44.json"
   },
   {
    "method": "GET",
@@ -119,7 +128,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0012.json"
+   "file": "0012-e7bf6fcbef7d984ee89d17d01ef1f1bfdfc5e3ecb53878ed4716cc0fd2984f71.json"
   },
   {
    "method": "GET",
@@ -127,7 +136,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0013.json"
+   "file": "0013-63f2ce73f12513a9531d44915b716e933d1d6b71c18a3b0cc85ed624396c94fc.json"
   },
   {
    "method": "POST",
@@ -135,15 +144,31 @@
    "query": "",
    "status": 409,
    "content_type": "application/problem+json",
-   "file": "0014.json"
+   "file": "0014-705d85aaa379d8917fd0d90aa8f93ff2c832866038a95ddb0a9b09e1a34407e6.json"
   },
   {
    "method": "GET",
-   "path": "/api/workbench/agent/download",
-   "query": "",
+   "path": "/api/workbench/projects",
+   "query": "limit=20",
    "status": 200,
    "content_type": "application/json",
-   "file": "agent-download.json"
+   "file": "0015-28b26438648afbdeb14ff58e9e490eebe1e5d0596a1f60d62da35c0be3b74cb8.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/sessions",
+   "query": "limit=1",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0016-9d95013836723bc63efca3fa9b55ac06351a4f87fbc0e3bec6daf9b2db483eb6.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/sessions",
+   "query": "limit=20&without_project=true",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0017-b34ebea3706661a11269ac919fb9e221ddfc06faa8b244719061b940f90c2463.json"
   },
   {
    "method": "POST",

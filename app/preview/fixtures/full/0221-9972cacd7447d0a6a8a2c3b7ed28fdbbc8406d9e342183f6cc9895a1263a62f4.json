@@ -1,0 +1,11 @@
+{
+ "contract_version": 2,
+ "sessions": [],
+ "actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+ "filters": {
+  "project_id": "9ad11c49-7c3f-50c2-a2b9-23ab785e8cca",
+  "without_project": false
+ },
+ "cursor": null,
+ "next_cursor": null
+}

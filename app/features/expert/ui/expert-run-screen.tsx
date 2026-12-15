@@ -35,7 +35,9 @@ import { ReportRuntimeIssue } from './report-runtime-issue'
 export function ExpertRunScreen({
   task,
   focus,
+  scope,
 }: {
+  scope?: { project: string; conversation: string }
   task: string
   focus?: { id: string; step: number | null }
 }) {
@@ -55,7 +57,7 @@ export function ExpertRunScreen({
   const shown = shownStep(run.data, picked)
   const detail = useRunStep(task, shown, beat)
   // 成稿写在项目文件里（0015）：右边栏「改动」就是产出视图，和工作页同一个
-  const line = timeline(events)
+  const line = timeline(scope ? events.filter((e) => e.task_id === task) : events)
   const pending = focus?.id ?? run.data?.task.active_interaction_id ?? null
   const review = useReview(pending)
 
@@ -68,6 +70,15 @@ export function ExpertRunScreen({
     )
   }
   const { task: sheet, now, position, steps } = run.data
+  if (
+    scope &&
+    (sheet.task_id !== task ||
+      sheet.session_id !== scope.conversation ||
+      sheet.project_id !== scope.project ||
+      run.isError)
+  ) {
+    return <RequestFailure error={run.error ?? { status: 404 }} retry={() => void run.refetch()} />
+  }
   const waiting = sheet.state === 'WAITING'
   // 操作权看任务状态。机器断开、实时快照暂缺时仍须能取消。
   const live = ['RECEIVED', 'VALIDATING', 'QUEUED', 'RUNNING', 'WAITING'].includes(sheet.state)

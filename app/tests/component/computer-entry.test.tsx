@@ -467,6 +467,10 @@ it('设备列表错误不影响侧栏，项目读取失败可原地重试', asyn
   expect(calls.some((c) => c.path.endsWith('/environments'))).toBe(false)
 })
 
+const [firstProject, secondProject] = fixture('full', '/api/workbench/projects').projects as Array<{
+  title: string
+}>
+
 it.each(['actor', 'cursor', 'scope', 'denied'] as const)(
   'does not append or retain a page after a %s mismatch',
   async (reason) => {
@@ -491,11 +495,11 @@ it.each(['actor', 'cursor', 'scope', 'denied'] as const)(
       }),
     )
     page(<Sidebar />)
-    expect(await screen.findByText('上海机场')).toBeVisible()
+    expect(await screen.findByText(firstProject.title)).toBeVisible()
     fireEvent.click(screen.getByText(zh.shell.loadMore))
     expect(await screen.findByText(zh.shell.readFailed)).toBeVisible()
-    expect(screen.queryByText('中国平安')).toBeNull()
-    expect(screen.queryByText('上海机场')).toBeNull()
+    expect(screen.queryByText(secondProject.title)).toBeNull()
+    expect(screen.queryByText(firstProject.title)).toBeNull()
     expect(navigation.push).not.toHaveBeenCalled()
   },
 )
@@ -523,10 +527,10 @@ it('翻页失败保留第一批项目，重试仍从同一个游标继续', asyn
   page(<Sidebar />)
   fireEvent.click(await screen.findByText(zh.shell.loadMore))
   expect(await screen.findByText(zh.shell.readFailed)).toBeVisible()
-  expect(screen.getByText('上海机场')).toBeVisible()
+  expect(screen.getByText(firstProject.title)).toBeVisible()
   fireEvent.click(screen.getByText(zh.shell.retry))
-  expect(await screen.findByText('中国平安')).toBeVisible()
-  expect(screen.getAllByText('上海机场')).toHaveLength(1)
+  expect(await screen.findByText(secondProject.title)).toBeVisible()
+  expect(screen.getAllByText(firstProject.title)).toHaveLength(1)
   expect(cursors).toEqual([null, 'second', 'second'])
 })
 

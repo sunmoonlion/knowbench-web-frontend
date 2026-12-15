@@ -1,0 +1,103 @@
+{
+ "contract_version": 2,
+ "selected": {
+  "id": "8b109ead-42d9-513b-be23-d3fa0e086069",
+  "project_id": "68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
+  "session_id": "e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e",
+  "task_id": "8b109ead-42d9-513b-be23-d3fa0e086069",
+  "match_id": null,
+  "question": "恒瑞医药 2023 到 2025 年的盈利能力怎么样？",
+  "expert": "财报体检",
+  "phase": "delivered",
+  "state": "SUCCEEDED",
+  "state_word": "已完成",
+  "pending_ids": [],
+  "delivered_at": "2026-12-15T13:41:50.134768Z",
+  "partial_count": 0,
+  "costs": [
+   {
+    "currency": "CNY",
+    "spent": "0.35"
+   }
+  ],
+  "cost_verified": true,
+  "created_at": "2026-12-15T13:41:49.006988Z",
+  "last_active_at": "2026-12-15T13:41:50.160199Z",
+  "ended_at": "2026-12-15T13:41:50.160199Z",
+  "delivery": {
+   "id": "f3325c32-ee09-530a-9a3e-464cda8c8b02",
+   "version": 1,
+   "content": {
+    "answer": "恒瑞医药 2023 到 2025 年年报：毛利率分别为 84.6%、85.9%、86.2%，净利率分别为 18.8%、20.1%、21.4%。2024 年的数是追溯调整后的口径，与 2023、2025 年的原始披露口径不同，三年之间不能直接相比。本次体检只列事实与口径，不给投资建议。",
+    "tables": [],
+    "caveats": [
+     "样例数据：数字是为了预览编的，不是这家公司的真实数据",
+     "2023 年与 2024 年之间、2024 年与 2025 年之间口径不同：2024 年年报的数是追溯调整后的口径，公司当年变更了收入确认的会计政策",
+     "净资产收益率三年都标为不适用：第一年没有上一年的期末数，后两年与上一年口径不同",
+     "2024 年期初现金与上一年期末现金相差 1,204.00 元，数据集的说明里有解释"
+    ],
+    "citations": [
+     "sh600276-financials，数据版本 sh600276-financials-sample600276，数据到 2025-12-31",
+     "恒瑞医药2023年、2024年、2025年年度报告，第 6 页「主要会计数据」"
+    ],
+    "conclusion": "",
+    "limitations": [
+     "没有做附注与经营数据",
+     "现金流量表的项目没有与公司披露的原文对照"
+    ],
+    "data_version": "sh600276-financials-sample600276",
+    "observations": [
+     "营业收入 2023 到 2025 年逐年增加",
+     "毛利率 2023 年为 84.6%，2025 年为 86.2%",
+     "经营活动现金流量净额高于净利润的年数为 3"
+    ]
+   }
+  },
+  "history": [
+   {
+    "task_id": "8b109ead-42d9-513b-be23-d3fa0e086069",
+    "session_id": "e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e",
+    "role": "standalone",
+    "state": "SUCCEEDED",
+    "question": "恒瑞医药 2023 到 2025 年的盈利能力怎么样？",
+    "at": "2026-12-15T13:41:49.006988Z",
+    "spent": "0.35",
+    "currency": "CNY"
+   }
+  ]
+ },
+ "commissions": [
+  {
+   "id": "8b109ead-42d9-513b-be23-d3fa0e086069",
+   "project_id": "68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
+   "session_id": "e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e",
+   "task_id": "8b109ead-42d9-513b-be23-d3fa0e086069",
+   "match_id": null,
+   "question": "恒瑞医药 2023 到 2025 年的盈利能力怎么样？",
+   "expert": "财报体检",
+   "phase": "delivered",
+   "state": "SUCCEEDED",
+   "state_word": "已完成",
+   "pending_ids": [],
+   "delivered_at": "2026-12-15T13:41:50.134768Z",
+   "partial_count": 0,
+   "costs": [
+    {
+     "currency": "CNY",
+     "spent": "0.35"
+    }
+   ],
+   "cost_verified": true,
+   "created_at": "2026-12-15T13:41:49.006988Z",
+   "last_active_at": "2026-12-15T13:41:50.160199Z",
+   "ended_at": "2026-12-15T13:41:50.160199Z"
+  }
+ ],
+ "actor_id": "e824e960-e14f-5f42-8843-61bc18a78346",
+ "filters": {
+  "project_id": "68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
+  "session_id": "e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e"
+ },
+ "cursor": null,
+ "next_cursor": null
+}

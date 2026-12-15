@@ -1,0 +1,270 @@
+{
+ "task": {
+  "id": "e360da80-c794-5489-9aef-1545babb5931",
+  "session_id": "70e43539-fc2b-5bde-a0c6-9e9ceea16ac1",
+  "owner_actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+  "tenant": "default",
+  "idempotency_key": "preview-running-0001",
+  "request_digest": "bb3beaeba095f2a53b9d0dc99727378761402905a1600eddffb22a6218245db2",
+  "profile_id": "DATA_QUERY",
+  "profile_version": "1",
+  "expert_pack_version": "1",
+  "original_input": {
+   "input": {
+    "text": "五粮液近五年的毛利率分别是多少？"
+   },
+   "attachments": [],
+   "client_context": {
+    "entry": "expert"
+   }
+  },
+  "normalized_goal": null,
+  "thread_id": "thread-193077a3ce3f",
+  "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+  "project_root": "/home/demo/research/五粮液",
+  "state": "RUNNING",
+  "state_version": 16,
+  "workflow_version": "1",
+  "current_step": 2,
+  "acceptance_contract": {
+   "steps": [
+    "rewrite",
+    "sql_generate",
+    "sql_execute",
+    "normalize",
+    "final"
+   ],
+   "pack_id": "DATA_QUERY"
+  },
+  "execution_policy": {},
+  "budget": {
+   "used": "0.100000",
+   "limit": null,
+   "currency": "CNY",
+   "reserved": "0.05"
+  },
+  "active_attempt_id": "81108b8f-3022-5de7-860c-36662e2db6fb",
+  "terminal_result_ref": null,
+  "waiting_reason": null,
+  "active_interaction_id": null,
+  "rejection": null,
+  "cancel_requested_at": null,
+  "cancel_requested_by": null,
+  "created_at": "2026-12-15T13:41:31.743331+00:00",
+  "updated_at": "2026-12-15T13:41:32.077669+00:00",
+  "project_id": "b76b252a-dd57-5c80-90af-4a9823df06b0",
+  "pack_source": "builtin",
+  "pack_digest": null,
+  "pack_snapshot": null,
+  "accepted_plan_version": null,
+  "dossier_version": 2
+ },
+ "attempts": [
+  {
+   "id": "b94971e6-3eb6-5ad7-b74d-26ea22a73da9",
+   "task_id": "e360da80-c794-5489-9aef-1545babb5931",
+   "session_id": "70e43539-fc2b-5bde-a0c6-9e9ceea16ac1",
+   "thread_id": "thread-193077a3ce3f",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "rewrite",
+   "step_version": "1",
+   "input_artifact_versions": [],
+   "turn_ids": [
+    "turn-0872b597cf5f"
+   ],
+   "status": "COMPLETED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.050000",
+    "tokens": {
+     "input": 2000,
+     "total": 2100,
+     "output": 100,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [
+    {
+     "id": "61244da6-8300-5f76-9c12-1332f669156e",
+     "name": "rewritten",
+     "version": 1
+    }
+   ],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "e360da80-c794-5489-9aef-1545babb5931",
+     "human_role": "not_required",
+     "role_version": "1",
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "01b09d43-427a-5b15-bdb4-0e5e16dc8cb4",
+     "definition_version": "1"
+    },
+    "runtime_turn_id": "turn-0872b597cf5f"
+   },
+   "started_at": "2026-12-15T13:41:31.868480+00:00",
+   "ended_at": "2026-12-15T13:41:31.903462+00:00",
+   "created_at": "2026-12-15T13:41:31.806887+00:00",
+   "updated_at": "2026-12-15T13:41:31.898255+00:00"
+  },
+  {
+   "id": "abc2dac7-bad3-5b6b-8637-45c8bbfa578b",
+   "task_id": "e360da80-c794-5489-9aef-1545babb5931",
+   "session_id": "70e43539-fc2b-5bde-a0c6-9e9ceea16ac1",
+   "thread_id": "thread-193077a3ce3f",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "sql_generate",
+   "step_version": "1",
+   "input_artifact_versions": [
+    {
+     "name": "rewritten",
+     "version": 1
+    }
+   ],
+   "turn_ids": [
+    "turn-68c855b0c765"
+   ],
+   "status": "COMPLETED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.050000",
+    "tokens": {
+     "input": 2000,
+     "total": 2100,
+     "output": 100,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [
+    {
+     "id": "a3f193ae-a985-58a9-887a-355d78ff80a5",
+     "name": "sql",
+     "version": 1
+    }
+   ],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "e360da80-c794-5489-9aef-1545babb5931",
+     "human_role": "not_required",
+     "role_version": "1",
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "01b09d43-427a-5b15-bdb4-0e5e16dc8cb4",
+     "definition_version": "1"
+    },
+    "runtime_turn_id": "turn-68c855b0c765"
+   },
+   "started_at": "2026-12-15T13:41:31.969471+00:00",
+   "ended_at": "2026-12-15T13:41:32.010714+00:00",
+   "created_at": "2026-12-15T13:41:31.921147+00:00",
+   "updated_at": "2026-12-15T13:41:32.004802+00:00"
+  },
+  {
+   "id": "81108b8f-3022-5de7-860c-36662e2db6fb",
+   "task_id": "e360da80-c794-5489-9aef-1545babb5931",
+   "session_id": "70e43539-fc2b-5bde-a0c6-9e9ceea16ac1",
+   "thread_id": "thread-193077a3ce3f",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "sql_execute",
+   "step_version": "1",
+   "input_artifact_versions": [
+    {
+     "name": "sql",
+     "version": 1
+    }
+   ],
+   "turn_ids": [],
+   "status": "RUNNING",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {},
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "e360da80-c794-5489-9aef-1545babb5931",
+     "human_role": "not_required",
+     "role_version": "1",
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "01b09d43-427a-5b15-bdb4-0e5e16dc8cb4",
+     "definition_version": "1"
+    },
+    "runtime_turn_id": "turn-c91ad337e196"
+   },
+   "started_at": "2026-12-15T13:41:32.080975+00:00",
+   "ended_at": null,
+   "created_at": "2026-12-15T13:41:32.029087+00:00",
+   "updated_at": "2026-12-15T13:41:32.077669+00:00"
+  }
+ ],
+ "artifacts": [
+  {
+   "id": "61244da6-8300-5f76-9c12-1332f669156e",
+   "task_id": "e360da80-c794-5489-9aef-1545babb5931",
+   "attempt_id": "b94971e6-3eb6-5ad7-b74d-26ea22a73da9",
+   "name": "rewritten",
+   "version": 1,
+   "kind": "step",
+   "digest": "ec39488d520eda88e2d518566dd2f97e8876b10eb86c3d91d267ef37658e8a2f",
+   "workspace_path": null,
+   "created_at": "2026-12-15T13:41:31.898255+00:00"
+  },
+  {
+   "id": "a3f193ae-a985-58a9-887a-355d78ff80a5",
+   "task_id": "e360da80-c794-5489-9aef-1545babb5931",
+   "attempt_id": "abc2dac7-bad3-5b6b-8637-45c8bbfa578b",
+   "name": "sql",
+   "version": 1,
+   "kind": "step",
+   "digest": "cc594282d14ad283f752b1eda59802b844112867794dfdf320f55dbe37832b1b",
+   "workspace_path": null,
+   "created_at": "2026-12-15T13:41:32.004802+00:00"
+  }
+ ]
+}

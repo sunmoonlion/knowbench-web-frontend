@@ -636,21 +636,72 @@ export type Pack = z.infer<typeof packSchema>
 export const packsSchema = z.object({ packs: z.array(packSchema) }).loose()
 export const pinnedKnowbotSchema = z.object({ pack: packSchema }).loose()
 
-const delegationRowSchema = z
-  .object({
-    task_id: uuid,
-    session_id: uuid,
-    project_id: uuid.nullable(),
-    question: z.string(),
-    expert: z.string(),
-    state: z.string(),
-    state_word: z.string().nullable(),
+export const commissionSchema = z.object({
+  id: uuid,
+  project_id: uuid,
+  session_id: uuid,
+  task_id: uuid,
+  match_id: uuid.nullable(),
+  question: z.string(),
+  expert: z.string(),
+  state: z.string(),
+  state_word: z.string().nullable(),
+  phase: z.enum([
+    'matching',
+    'planning',
+    'review',
+    'execution',
+    'delivered',
+    'ended',
+    'closed',
+    'unverified',
+  ]),
+  pending_ids: z.array(uuid),
+  delivered_at: z.string().nullable(),
+  partial_count: z.number().int().nonnegative(),
+  costs: z.array(z.object({ currency: z.string(), spent: z.string() })),
+  cost_verified: z.boolean(),
+  created_at: z.string(),
+  last_active_at: z.string(),
+  ended_at: z.string().nullable(),
+})
+export type Commission = z.infer<typeof commissionSchema>
+export const commissionDetailSchema = commissionSchema.extend({
+  delivery: z
+    .object({ id: uuid, version: z.number().int().positive(), content: z.unknown() })
+    .nullable(),
+  history: z
+    .array(
+      z.object({
+        task_id: uuid,
+        session_id: uuid,
+        role: z.enum(['match', 'revision', 'planning', 'execution', 'standalone', 'unknown']),
+        question: z.string(),
+        state: z.string(),
+        at: z.string(),
+        currency: z.string(),
+        spent: z.string(),
+      }),
+    )
+    .min(1),
+})
+export type CommissionDetail = z.infer<typeof commissionDetailSchema>
+export const commissionMenuSchema = z.object({
+  actor_id: uuid,
+  filters: z.object({ project_id: uuid, session_id: uuid }),
+  cursor: z.string().nullable(),
+  next_cursor: z.string().min(1).nullable(),
+  commissions: z.array(commissionSchema),
+  selected: commissionDetailSchema.nullable(),
+})
+
+const delegationRowSchema = commissionSchema
+  .extend({
     position: z
       .object({ step: z.number().int(), of: z.number().int(), title: z.string() })
       .loose()
       .nullable(),
-    budget: z.object({ currency: z.string(), spent: z.string() }).loose(),
-    ended_at: z.string().nullable(),
+
     reason_text: z.string().optional(),
   })
   .loose()
@@ -699,6 +750,9 @@ export const overviewSchema = z
 export const projectDetailSchema = z
   .object({
     project: projectSchema.omit({ conversations: true, last_active_at: true }).loose(),
+    actor_id: uuid,
+    filters: z.object({ title: z.string(), kind: conversationKindSchema.nullable() }),
+    active_commission_id: uuid.nullable(),
     active_task_id: uuid.nullable(),
     conversations: z.array(
       z
@@ -711,22 +765,7 @@ export const projectDetailSchema = z
         })
         .loose(),
     ),
-    tasks: z.array(
-      z
-        .object({
-          id: uuid,
-          session_id: uuid,
-          expert: z.string(),
-          state: z.string(),
-          state_word: z.string().nullable(),
-          question: z.string().nullable(),
-          spent: z.string(),
-          currency: z.string(),
-          created_at: z.string(),
-          ended_at: z.string().nullable(),
-        })
-        .loose(),
-    ),
+    commissions: z.array(commissionSchema),
   })
   .loose()
 export type ProjectDetail = z.infer<typeof projectDetailSchema>
@@ -920,19 +959,9 @@ export const boardColumnKeys = [
   'done',
   'ended',
 ] as const
-export const boardCardSchema = z
-  .object({
-    task_id: uuid,
-    session_id: uuid,
-    question: z.string(),
-    expert: z.string(),
-    state: z.string(),
-    state_word: z.string().nullable().optional(),
-    waiting: z.object({ who: z.string(), what: z.string() }).nullable(),
-    started_at: z.string().nullable().optional(),
-    ended_at: z.string().nullable().optional(),
-  })
-  .loose()
+export const boardCardSchema = commissionSchema.extend({
+  waiting: z.object({ who: z.string(), what: z.string() }).nullable(),
+})
 export type BoardCard = z.infer<typeof boardCardSchema>
 export const boardSchema = z
   .object({

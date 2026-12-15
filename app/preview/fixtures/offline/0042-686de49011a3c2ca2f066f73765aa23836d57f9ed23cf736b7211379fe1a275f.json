@@ -1,0 +1,276 @@
+{
+ "contract_version": 2,
+ "task_id": "8b109ead-42d9-513b-be23-d3fa0e086069",
+ "step": {
+  "index": 3,
+  "step_id": "reconcile",
+  "title": "勾稽",
+  "summary": "三张表之间、前后两年之间对不对得上",
+  "why": "三张表对不上，说明数据本身有问题；带着问题往下算，指标都不可信。所以对不上就停下来问你，不自己把数改平。",
+  "uses": [
+   {
+    "artifact": "scope",
+    "step": 1,
+    "title": "定范围"
+   },
+   {
+    "artifact": "profile",
+    "step": 2,
+    "title": "数据摸底"
+   }
+  ],
+  "tools": [
+   "run_sql"
+  ],
+  "returns": "reconcile",
+  "checks": [
+   {
+    "label": "交回的格式对"
+   },
+   {
+    "label": "有勾稽结果、跨期连续性、未解释的断点"
+   },
+   {
+    "label": "做了勾稽"
+   },
+   {
+    "label": "每条勾稽规则都平"
+   },
+   {
+    "label": "跨期的断点都有解释"
+   }
+  ],
+  "after_rejection": {
+   "reworks": 0,
+   "then": "human",
+   "back_to": null,
+   "backs": 0,
+   "text": "停下来问你"
+  },
+  "reserve": "0.05",
+  "status": "accepted",
+  "attempts": [
+   {
+    "attempt_id": "543d91bf-629b-5f63-b77f-74651336a243",
+    "n": 1,
+    "outcome": "accepted",
+    "failure": null,
+    "spent": "0.05",
+    "started_at": "2026-12-15T13:41:49.481500Z",
+    "ended_at": "2026-12-15T13:41:49.590829Z",
+    "checks": [
+     {
+      "label": "交回的格式对",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "有勾稽结果、跨期连续性、未解释的断点",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "做了勾稽",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "每条勾稽规则都平",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "跨期的断点都有解释",
+      "pass": true,
+      "message": ""
+     }
+    ],
+    "tools": {
+     "run_sql": 10
+    },
+    "returned": {
+     "artifact": "reconcile",
+     "version": 1,
+     "content": {
+      "checks": [
+       {
+        "rule": "资产 = 负债 + 所有者权益",
+        "rule_id": "R01",
+        "unbalanced": 0,
+        "periods_checked": 3,
+        "unbalanced_periods": []
+       },
+       {
+        "rule": "流动资产 + 非流动资产 = 资产总计",
+        "rule_id": "R02",
+        "unbalanced": 0,
+        "periods_checked": 3,
+        "unbalanced_periods": []
+       },
+       {
+        "rule": "流动负债 + 非流动负债 = 负债合计",
+        "rule_id": "R03",
+        "unbalanced": 0,
+        "periods_checked": 3,
+        "unbalanced_periods": []
+       },
+       {
+        "rule": "营业收入 − 营业成本 − 各项费用 = 营业利润（允许其他收益）",
+        "rule_id": "R04",
+        "unbalanced": 0,
+        "periods_checked": 3,
+        "unbalanced_periods": []
+       },
+       {
+        "rule": "利润总额 − 所得税 = 净利润",
+        "rule_id": "R05",
+        "unbalanced": 0,
+        "periods_checked": 3,
+        "unbalanced_periods": []
+       },
+       {
+        "rule": "归母净利润 + 少数股东损益 = 净利润",
+        "rule_id": "R06",
+        "unbalanced": 0,
+        "periods_checked": 3,
+        "unbalanced_periods": []
+       },
+       {
+        "rule": "经营 + 投资 + 筹资现金流 + 汇率影响 = 现金净增加额",
+        "rule_id": "R07",
+        "unbalanced": 0,
+        "periods_checked": 3,
+        "unbalanced_periods": []
+       },
+       {
+        "rule": "期初现金 + 现金净增加额 = 期末现金",
+        "rule_id": "R08",
+        "unbalanced": 0,
+        "periods_checked": 3,
+        "unbalanced_periods": []
+       },
+       {
+        "rule": "利润表净利润 = 现金流量表补充资料里的净利润",
+        "rule_id": "R09",
+        "unbalanced": 0,
+        "periods_checked": 3,
+        "unbalanced_periods": []
+       }
+      ],
+      "continuity": [
+       {
+        "diff": 1204.0,
+        "note": "2024 年年报的数是追溯调整后的口径：公司当年变更了收入确认的会计政策",
+        "fiscal_year": 2024
+       }
+      ],
+      "data_version": "sh600276-financials-sample600276",
+      "unexplained_breaks": []
+     },
+     "labels": {
+      "checks": "勾稽结果",
+      "rule": "规则",
+      "rule_id": "编号",
+      "unbalanced": "不平的期数",
+      "periods_checked": "验了几期",
+      "unbalanced_periods": "不平的期间",
+      "continuity": "跨期连续性",
+      "diff": "差额",
+      "note": "说明",
+      "fiscal_year": "年度",
+      "data_version": "数据版本",
+      "unexplained_breaks": "没有解释的断点"
+     }
+    },
+    "process": [
+     {
+      "at": "2026-12-15T13:41:49.487862Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "SELECT rule_id, rule, tolerance FROM reconciliation_rules",
+      "ok": true
+     },
+     {
+      "at": "2026-12-15T13:41:49.497138Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "/* R01 资产 = 负债 + 所有者权益 */ SELECT report_date, diff FROM check_r01 WHERE fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     },
+     {
+      "at": "2026-12-15T13:41:49.503785Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "/* R02 流动资产 + 非流动资产 = 资产总计 */ SELECT report_date, diff FROM check_r02 WHERE fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     },
+     {
+      "at": "2026-12-15T13:41:49.507701Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "/* R03 流动负债 + 非流动负债 = 负债合计 */ SELECT report_date, diff FROM check_r03 WHERE fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     },
+     {
+      "at": "2026-12-15T13:41:49.511909Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "/* R04 营业收入 − 营业成本 − 各项费用 = 营业利润（允许其他收益） */ SELECT report_date, diff FROM check_r04 WHERE fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     },
+     {
+      "at": "2026-12-15T13:41:49.517392Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "/* R05 利润总额 − 所得税 = 净利润 */ SELECT report_date, diff FROM check_r05 WHERE fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     },
+     {
+      "at": "2026-12-15T13:41:49.522184Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "/* R06 归母净利润 + 少数股东损益 = 净利润 */ SELECT report_date, diff FROM check_r06 WHERE fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     },
+     {
+      "at": "2026-12-15T13:41:49.527359Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "/* R07 经营 + 投资 + 筹资现金流 + 汇率影响 = 现金净增加额 */ SELECT report_date, diff FROM check_r07 WHERE fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     },
+     {
+      "at": "2026-12-15T13:41:49.532550Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "/* R08 期初现金 + 现金净增加额 = 期末现金 */ SELECT report_date, diff FROM check_r08 WHERE fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     },
+     {
+      "at": "2026-12-15T13:41:49.538854Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "/* R09 利润表净利润 = 现金流量表补充资料里的净利润 */ SELECT report_date, diff FROM check_r09 WHERE fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     }
+    ]
+   }
+  ],
+  "times": 1,
+  "rejected": 0,
+  "spent": "0.05",
+  "data": {
+   "data_version": "sh600276-financials-sample600276"
+  }
+ }
+}

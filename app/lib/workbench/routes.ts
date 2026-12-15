@@ -37,6 +37,17 @@ export const routes = {
 }
 
 // 一段对话在哪一页
+export function commissionRoute(
+  locale: string,
+  item: { project_id: string; session_id: string; id: string },
+) {
+  return (
+    routes.projectConversation(locale, item.project_id, item.session_id) +
+    '?commission=' +
+    encodeURIComponent(item.id)
+  )
+}
+
 export function conversationRoute(
   locale: string,
   conversation: { id: string; project_id: string | null; kind: ConversationKind },

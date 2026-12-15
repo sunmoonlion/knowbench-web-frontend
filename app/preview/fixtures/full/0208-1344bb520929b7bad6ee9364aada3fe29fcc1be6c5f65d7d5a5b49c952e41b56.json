@@ -1,0 +1,84 @@
+{
+ "contract_version": 2,
+ "project_id": "b76b252a-dd57-5c80-90af-4a9823df06b0",
+ "columns": [
+  {
+   "key": "queued",
+   "cards": [
+    {
+     "id": "ed482230-2f0f-51b2-ab02-68462b409785",
+     "project_id": "b76b252a-dd57-5c80-90af-4a9823df06b0",
+     "session_id": "03e833d1-4f51-5912-8c00-94f7793c46aa",
+     "task_id": "ed482230-2f0f-51b2-ab02-68462b409785",
+     "match_id": null,
+     "question": "五粮液近五年的净利率分别是多少？",
+     "expert": "问数",
+     "phase": "execution",
+     "state": "RECEIVED",
+     "state_word": null,
+     "pending_ids": [],
+     "delivered_at": null,
+     "partial_count": 0,
+     "costs": [
+      {
+       "currency": "CNY",
+       "spent": "0.00"
+      }
+     ],
+     "cost_verified": true,
+     "created_at": "2026-12-15T13:41:36.029398Z",
+     "last_active_at": "2026-12-15T13:41:36.029398Z",
+     "ended_at": null,
+     "waiting": null
+    }
+   ]
+  },
+  {
+   "key": "running",
+   "cards": [
+    {
+     "id": "e360da80-c794-5489-9aef-1545babb5931",
+     "project_id": "b76b252a-dd57-5c80-90af-4a9823df06b0",
+     "session_id": "70e43539-fc2b-5bde-a0c6-9e9ceea16ac1",
+     "task_id": "e360da80-c794-5489-9aef-1545babb5931",
+     "match_id": null,
+     "question": "五粮液近五年的毛利率分别是多少？",
+     "expert": "问数",
+     "phase": "execution",
+     "state": "RUNNING",
+     "state_word": null,
+     "pending_ids": [],
+     "delivered_at": null,
+     "partial_count": 0,
+     "costs": [
+      {
+       "currency": "CNY",
+       "spent": "0.10"
+      }
+     ],
+     "cost_verified": true,
+     "created_at": "2026-12-15T13:41:31.743331Z",
+     "last_active_at": "2026-12-15T13:41:32.026943Z",
+     "ended_at": null,
+     "waiting": null
+    }
+   ]
+  },
+  {
+   "key": "waiting_you",
+   "cards": []
+  },
+  {
+   "key": "waiting_others",
+   "cards": []
+  },
+  {
+   "key": "done",
+   "cards": []
+  },
+  {
+   "key": "ended",
+   "cards": []
+  }
+ ]
+}

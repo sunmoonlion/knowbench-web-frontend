@@ -4,7 +4,8 @@
  "description": "有一个项目、一份底稿、一段聊天，但机器不在线。",
  "signed_in": true,
  "user": {
-  "display_name": "样例用户"
+  "display_name": "样例用户",
+  "actor_id": "e824e960-e14f-5f42-8843-61bc18a78346"
  },
  "pages": [
   {
@@ -25,7 +26,7 @@
   },
   {
    "title": "底稿",
-   "path": "/zh-CN/workbench/projects/68a4a7ff-cdfe-53f4-a0c8-38dce439d35b/tasks/8b109ead-42d9-513b-be23-d3fa0e086069"
+   "path": "/zh-CN/workbench/projects/68a4a7ff-cdfe-53f4-a0c8-38dce439d35b/c/e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e?commission=8b109ead-42d9-513b-be23-d3fa0e086069"
   },
   {
    "title": "我的机器（离线）",
@@ -38,12 +39,20 @@
  ],
  "responses": [
   {
+   "method": "GET",
+   "path": "/api/workbench/agent/download",
+   "query": "",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0001-683e40356a0b37fd55a5d5e92509b28edb09faacd1b9b41bbb5cb175ede00170.json"
+  },
+  {
    "method": "POST",
    "path": "/api/workbench/environments",
    "query": "",
    "status": 201,
    "content_type": "application/json",
-   "file": "0002.json"
+   "file": "0002-e18936f11b6e3ba0549e031a868fb62a3ebbbe8828c841f63f459de09315153a.json"
   },
   {
    "method": "PUT",
@@ -51,7 +60,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0003.json"
+   "file": "0003-8452dd95ea633bf0b0e940f43fc7edf29530b704db77e7e1e2122ce51d7bb451.json"
   },
   {
    "method": "POST",
@@ -59,7 +68,15 @@
    "query": "",
    "status": 201,
    "content_type": "application/json",
-   "file": "0004.json"
+   "file": "0004-a1f6a2008eaef60ba275b236957c02177783d6d146b1f3934fa0923f2deae6dd.json"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/workbench/projects/68a4a7ff-cdfe-53f4-a0c8-38dce439d35b/directory",
+   "query": "",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0005-ba8e1f831af08d78175db3034acd46fc36ec5dd5033f58a3ca2c2a696d06d6fc.json"
   },
   {
    "method": "POST",
@@ -67,7 +84,7 @@
    "query": "",
    "status": 409,
    "content_type": "application/problem+json",
-   "file": "0005.json"
+   "file": "0006-b2cd9f7ce7ee3b478391d0b4069a97899bdc903e9501e370e6e3a81cd20b426b.json"
   },
   {
    "method": "POST",
@@ -75,7 +92,7 @@
    "query": "",
    "status": 201,
    "content_type": "application/json",
-   "file": "0006.json"
+   "file": "0007-34a97d4a80f744dc232180c3d4a6dbaf3c3f905678414d8bd74a2ca34343ac3d.json"
   },
   {
    "method": "POST",
@@ -83,7 +100,7 @@
    "query": "",
    "status": 202,
    "content_type": "application/json",
-   "file": "0007.json"
+   "file": "0008-15af647672b8cfef77e959fb079ab4f76efe1f7109a90116b4299678f22d450c.json"
   },
   {
    "method": "GET",
@@ -91,7 +108,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0008.json"
+   "file": "0009-ffb7d41ab09a7355315a9ed5fea450e11fa1196d92bd20f23bbf2a1c3fe3d44d.json"
   },
   {
    "method": "GET",
@@ -99,7 +116,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0009.json"
+   "file": "0010-b8c93ac29827bf72b43ed304bb8b35877760f3c193a6ced76554aff89831fcc0.json"
   },
   {
    "method": "GET",
@@ -107,7 +124,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0010.json"
+   "file": "0011-8b9d089dd3bc9479ee62f882c54c96d09445a78d97418276e17d4e362f217812.json"
   },
   {
    "method": "GET",
@@ -115,7 +132,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0011.json"
+   "file": "0012-e403f0cb26f89d4bd92c6bf9ac5f1d1f154816a879b89cc30c893dd17983879b.json"
   },
   {
    "method": "GET",
@@ -123,7 +140,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0012.json"
+   "file": "0013-199b3cf6465433df6b9a30465d4050f5679222d8568c432b557967c3da174f59.json"
   },
   {
    "method": "GET",
@@ -131,7 +148,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0013.json"
+   "file": "0014-16835681385a271feb97b9fb4481aea6bf1f4af15c7d3eefe877f523fe1a7520.json"
   },
   {
    "method": "GET",
@@ -139,7 +156,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0014.json"
+   "file": "0015-c740edc9872a75b63ab615cc6fd5ccb8101975be3d682c737b57afb4edfadfe2.json"
   },
   {
    "method": "GET",
@@ -147,7 +164,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0015.json"
+   "file": "0016-e42703a30b57264d68ab5b1d303e019d0263941be8a271e079cd24db2f00e2ad.json"
   },
   {
    "method": "GET",
@@ -155,7 +172,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0016.json"
+   "file": "0017-3644fd1151d892d0e3471a860f19d9b165dc24f5dbd857ae57830528c063afca.json"
   },
   {
    "method": "GET",
@@ -163,7 +180,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0017.json"
+   "file": "0018-8452dd95ea633bf0b0e940f43fc7edf29530b704db77e7e1e2122ce51d7bb451.json"
   },
   {
    "method": "GET",
@@ -171,7 +188,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0018.json"
+   "file": "0019-e7bf6fcbef7d984ee89d17d01ef1f1bfdfc5e3ecb53878ed4716cc0fd2984f71.json"
   },
   {
    "method": "GET",
@@ -179,7 +196,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0019.json"
+   "file": "0020-d21c3273443958c0d57c677d7d5347e951104ad9417ed9f46efafa327ea9ba69.json"
   },
   {
    "method": "GET",
@@ -187,7 +204,7 @@
    "query": "include_archived=true",
    "status": 200,
    "content_type": "application/json",
-   "file": "0020.json"
+   "file": "0021-e403f0cb26f89d4bd92c6bf9ac5f1d1f154816a879b89cc30c893dd17983879b.json"
   },
   {
    "method": "GET",
@@ -195,7 +212,7 @@
    "query": "without_project=true",
    "status": 200,
    "content_type": "application/json",
-   "file": "0021.json"
+   "file": "0022-96e1fcec7d778afee53a65d28bde5fa1fa8dda22e46c436f4b29bdf5a372d0aa.json"
   },
   {
    "method": "GET",
@@ -203,7 +220,7 @@
    "query": "status=all",
    "status": 200,
    "content_type": "application/json",
-   "file": "0022.json"
+   "file": "0023-c740edc9872a75b63ab615cc6fd5ccb8101975be3d682c737b57afb4edfadfe2.json"
   },
   {
    "method": "GET",
@@ -211,7 +228,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0023.json"
+   "file": "0024-a7208c48e6c1b8e52b55ae489fa2e94e03079b33ab8fbf4f4dc0190904c76d6e.json"
   },
   {
    "method": "GET",
@@ -219,7 +236,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0024.json"
+   "file": "0025-2784ed37b4705c662c1d309b21c5197a0e39b7d5267650c11c9f86308b77b15d.json"
   },
   {
    "method": "GET",
@@ -227,7 +244,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0025.json"
+   "file": "0026-dd322f8bf79742483d5531413b8ada9b78ba34011ef24d6bc15a54523da05e66.json"
   },
   {
    "method": "GET",
@@ -235,7 +252,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0026.json"
+   "file": "0027-aef4a0b608c1683cefce737d5acb1fb686f6b9d1ced08eb077eaf3c6149e2028.json"
   },
   {
    "method": "GET",
@@ -243,7 +260,7 @@
    "query": "project_id=68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
    "status": 200,
    "content_type": "application/json",
-   "file": "0027.json"
+   "file": "0028-199b3cf6465433df6b9a30465d4050f5679222d8568c432b557967c3da174f59.json"
   },
   {
    "method": "GET",
@@ -251,7 +268,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0028.json"
+   "file": "0029-03d5aa92085934447615712024970e5d13a2d170658adbc90f0a4a568578614c.json"
   },
   {
    "method": "GET",
@@ -259,7 +276,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0029.json"
+   "file": "0030-ee6f5a7f653dcf3ae2aa484468717e0df9965d2ed8717d893b666119e2f552a9.json"
   },
   {
    "method": "GET",
@@ -267,7 +284,7 @@
    "query": "session_id=75fb7092-625a-5c48-b9e0-b1f5fad22e94",
    "status": 200,
    "content_type": "application/json",
-   "file": "0030.json"
+   "file": "0031-03c9d988523d0d61a4406ddfdd63ba36229981c8beb9d5c75ef73a5ae965f291.json"
   },
   {
    "method": "GET",
@@ -275,7 +292,7 @@
    "query": "limit=1000",
    "status": 200,
    "content_type": "application/json",
-   "file": "0031.json"
+   "file": "0032-ffb22f2b2abd88ffbae50e296d1eb8dec07037a13083f1ec9907017c54c5ea3a.json"
   },
   {
    "method": "GET",
@@ -283,7 +300,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0032.json"
+   "file": "0033-8c12c333b13360f40a235ced9b89c9e7e4f7757ab00f2d6580a77cd1e0deb67c.json"
   },
   {
    "method": "GET",
@@ -291,7 +308,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0033.json"
+   "file": "0034-768f7a1343c598c2345ca312acbe1824057fef733d704ba6295229f9e427e25c.json"
   },
   {
    "method": "GET",
@@ -299,7 +316,7 @@
    "query": "session_id=e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e",
    "status": 200,
    "content_type": "application/json",
-   "file": "0034.json"
+   "file": "0035-16835681385a271feb97b9fb4481aea6bf1f4af15c7d3eefe877f523fe1a7520.json"
   },
   {
    "method": "GET",
@@ -307,7 +324,7 @@
    "query": "limit=1000",
    "status": 200,
    "content_type": "application/json",
-   "file": "0035.json"
+   "file": "0036-107a472db79cbf1c12b524afc9cc9411d9466763c230f2e3e3cace131149d23d.json"
   },
   {
    "method": "GET",
@@ -315,7 +332,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0036.json"
+   "file": "0037-30d5c08492b7a964b5386cc8c39fb7f6a0f25fc98a2362f3028f4825bf813d8e.json"
   },
   {
    "method": "GET",
@@ -323,7 +340,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0037.json"
+   "file": "0038-9dbe6691aeda91ba0f0dd2478a9dd39de23010e8d6b0ddd98e98ec1f21f49d84.json"
   },
   {
    "method": "GET",
@@ -331,7 +348,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0038.json"
+   "file": "0039-4d7fe8abc17e52292aabe0b65e737feda8dfd1a80484fd83ac6834723a433b46.json"
   },
   {
    "method": "GET",
@@ -339,7 +356,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0039.json"
+   "file": "0040-364aa60016cf25f7b71801c587913405fcf8668e50f7f10a4b95c39938058a0b.json"
   },
   {
    "method": "GET",
@@ -347,7 +364,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0040.json"
+   "file": "0041-724bfa04ad723c6c57d1282d1a7aa3c05dd0e10e42669c63d05adf16dcece5b4.json"
   },
   {
    "method": "GET",
@@ -355,7 +372,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0041.json"
+   "file": "0042-686de49011a3c2ca2f066f73765aa23836d57f9ed23cf736b7211379fe1a275f.json"
   },
   {
    "method": "GET",
@@ -363,7 +380,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0042.json"
+   "file": "0043-6aefdd02494b1cdc75ae1520f65e6289af308c0de19897979d42a2ba83770bc5.json"
   },
   {
    "method": "GET",
@@ -371,7 +388,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0043.json"
+   "file": "0044-38fdd9506d4ce2d6312ccdd5cc8042d2658f0dd6b076e6f85d57a527a302704b.json"
   },
   {
    "method": "GET",
@@ -379,7 +396,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0044.json"
+   "file": "0045-56564265063bff2f7faad321a4561acb0502d2488fd35f36edfed56d56c50f7f.json"
   },
   {
    "method": "GET",
@@ -387,15 +404,63 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0045.json"
+   "file": "0046-918bf2834481051afaaee4731e1b6312351d711867c6a838a64cb26c2a5936d1.json"
   },
   {
    "method": "GET",
-   "path": "/api/workbench/agent/download",
+   "path": "/api/workbench/projects",
+   "query": "limit=20",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0047-ad3634fcc8c47b3ba3ae7588297dc66e5ed370bffc02ed1eb5513bd9bc958296.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/sessions",
+   "query": "limit=1",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0048-b0db3ec935b4e2609608046e3fa4160467eee410906ef3f4434403757fb62f99.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/sessions",
+   "query": "limit=20&without_project=true",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0049-c683ff3edaa716e1631c9d0f1ab0280fafed5a59b14a7c729f329dfa2289f0cb.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/sessions",
+   "query": "limit=20&project_id=68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0050-70170cd6b8e60a1b2a869e9b76a4ab7d4aadc47514afe93cb1916e00aa4dcb6f.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/projects/68a4a7ff-cdfe-53f4-a0c8-38dce439d35b/board",
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "agent-download.json"
+   "file": "0051-2164a406fb79926545904fb72258f190c78a57bf979104a703e0c7b4d0d95ae6.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/projects/68a4a7ff-cdfe-53f4-a0c8-38dce439d35b/sessions/e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e/commissions",
+   "query": "limit=20",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0052-3815d2cf7f1874898a0f4267163a9ad930f8cb5ecfb4d7c91dd8cc36dcf0fbe2.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/projects/68a4a7ff-cdfe-53f4-a0c8-38dce439d35b/sessions/e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e/commissions",
+   "query": "limit=20&selected=8b109ead-42d9-513b-be23-d3fa0e086069",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0053-3815d2cf7f1874898a0f4267163a9ad930f8cb5ecfb4d7c91dd8cc36dcf0fbe2.json"
   },
   {
    "method": "POST",
@@ -425,11 +490,11 @@
  "streams": [
   {
    "path": "/api/workbench/sessions/75fb7092-625a-5c48-b9e0-b1f5fad22e94/stream",
-   "file": "stream-0001.json"
+   "file": "stream-0001-c19008b7e2b50a338e61f03ad6a0c7947a37eed4b6484be03ffd7603c3b7d690.json"
   },
   {
    "path": "/api/workbench/sessions/e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e/stream",
-   "file": "stream-0002.json"
+   "file": "stream-0002-dd1b710b69d19f7c4882d1362c74983b07a9aecbb76da0ba5be72cef92449398.json"
   }
  ]
 }

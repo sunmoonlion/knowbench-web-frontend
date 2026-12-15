@@ -16,7 +16,7 @@ import {
 } from '@/contracts/workbench-v2'
 import { credentialSchema, provisionedSandboxSchema } from '@/contracts/workbench-settings'
 import { useWorkbench } from './context'
-import { getJson, seg } from './http'
+import { getJson, seg, WorkbenchError } from './http'
 import { linkSide } from './link-side'
 import {
   connectLink,
@@ -157,10 +157,30 @@ export function useSandboxes() {
 }
 
 // 一个项目：它的对话、底稿、有没有专家正在做
-export function useProjectDetail(project: string) {
+export function useProjectDetail(project: string, title = '', kind = '') {
+  const actor = useWorkbench().user?.actorId
+  const query = new URLSearchParams()
+  if (title) query.set('title', title)
+  if (kind) query.set('kind', kind)
   return useQuery({
-    queryKey: ['workbench', 'project', project],
-    queryFn: () => getJson(projectDetailSchema, `/api/workbench/projects/${seg(project)}`),
+    queryKey: ['workbench', 'project', project, 'detail', actor, title, kind],
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const data = await getJson(
+        projectDetailSchema,
+        '/api/workbench/projects/' + seg(project) + (query.size ? '?' + query : ''),
+        (url, options) => fetch(url, { ...options, signal }),
+      )
+      if (
+        (actor && data.actor_id !== actor) ||
+        data.project.id !== project ||
+        data.filters.title !== title ||
+        data.filters.kind !== (kind || null) ||
+        data.commissions.some((c) => c.project_id !== project)
+      )
+        throw new WorkbenchError('list_mismatch')
+      return data
+    },
   })
 }
 

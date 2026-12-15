@@ -1,0 +1,370 @@
+{
+ "task": {
+  "id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+  "session_id": "f12f11d1-c5ab-500d-a8ae-386aa5364f48",
+  "owner_actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+  "tenant": "default",
+  "idempotency_key": "preview-stopped-0001",
+  "request_digest": "976e984946d8ccfcb6d19c0c0255e136ca5f2b7e9f6c26ffe003a56891c62a68",
+  "profile_id": "FIN_REVIEW",
+  "profile_version": "1",
+  "expert_pack_version": "1",
+  "original_input": {
+   "input": {
+    "text": "上海机场 2023 到 2025 年的盈利能力怎么样？"
+   },
+   "attachments": [],
+   "client_context": {
+    "entry": "expert"
+   }
+  },
+  "normalized_goal": null,
+  "thread_id": "thread-ac8dd2462e4c",
+  "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+  "project_root": "/home/demo/research/上海机场",
+  "state": "CANCELLED",
+  "state_version": 26,
+  "workflow_version": "1",
+  "current_step": 3,
+  "acceptance_contract": {
+   "steps": [
+    "scope",
+    "profile",
+    "reconcile",
+    "extract",
+    "metrics",
+    "crosscheck",
+    "note"
+   ],
+   "pack_id": "FIN_REVIEW"
+  },
+  "execution_policy": {},
+  "budget": {
+   "used": "1.200000",
+   "limit": null,
+   "currency": "CNY",
+   "reserved": "0.00"
+  },
+  "active_attempt_id": null,
+  "terminal_result_ref": null,
+  "waiting_reason": null,
+  "active_interaction_id": null,
+  "rejection": null,
+  "cancel_requested_at": "2026-12-15T13:41:33.071369+00:00",
+  "cancel_requested_by": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+  "created_at": "2026-12-15T13:41:32.514333+00:00",
+  "updated_at": "2026-12-15T13:41:33.119863+00:00",
+  "project_id": "f0410883-287b-578b-81dc-15f24e5b2d8f",
+  "pack_source": "builtin",
+  "pack_digest": null,
+  "pack_snapshot": null,
+  "accepted_plan_version": null,
+  "dossier_version": 2
+ },
+ "attempts": [
+  {
+   "id": "38e7320d-632d-5f7c-acc8-26df3e183dc0",
+   "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+   "session_id": "f12f11d1-c5ab-500d-a8ae-386aa5364f48",
+   "thread_id": "thread-ac8dd2462e4c",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "scope",
+   "step_version": "1",
+   "input_artifact_versions": [],
+   "turn_ids": [
+    "turn-aa4186fda9ec"
+   ],
+   "status": "COMPLETED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.300000",
+    "tokens": {
+     "input": 12000,
+     "total": 12600,
+     "output": 600,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [
+    {
+     "id": "6420cfaa-2641-56ee-8fe7-2c1a313af630",
+     "name": "scope",
+     "version": 1
+    }
+   ],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+     "human_role": "not_required",
+     "role_version": "1",
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "202d62ec-4303-5685-842f-7a560719804c",
+     "definition_version": "1"
+    },
+    "runtime_turn_id": "turn-aa4186fda9ec"
+   },
+   "started_at": "2026-12-15T13:41:32.614672+00:00",
+   "ended_at": "2026-12-15T13:41:32.652067+00:00",
+   "created_at": "2026-12-15T13:41:32.569731+00:00",
+   "updated_at": "2026-12-15T13:41:32.645662+00:00"
+  },
+  {
+   "id": "f78cd5f1-a3c9-5d06-b1cc-e49edb8066ec",
+   "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+   "session_id": "f12f11d1-c5ab-500d-a8ae-386aa5364f48",
+   "thread_id": "thread-ac8dd2462e4c",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "profile",
+   "step_version": "1",
+   "input_artifact_versions": [
+    {
+     "name": "scope",
+     "version": 1
+    }
+   ],
+   "turn_ids": [
+    "turn-138d0b8aa41e"
+   ],
+   "status": "COMPLETED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.300000",
+    "tokens": {
+     "input": 12000,
+     "total": 12600,
+     "output": 600,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [
+    {
+     "id": "e0bb6f11-f25a-5b0f-a85e-f7c8ebd2db97",
+     "name": "profile",
+     "version": 1
+    }
+   ],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+     "human_role": "not_required",
+     "role_version": "1",
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "202d62ec-4303-5685-842f-7a560719804c",
+     "definition_version": "1"
+    },
+    "runtime_turn_id": "turn-138d0b8aa41e"
+   },
+   "started_at": "2026-12-15T13:41:32.712563+00:00",
+   "ended_at": "2026-12-15T13:41:32.762786+00:00",
+   "created_at": "2026-12-15T13:41:32.670620+00:00",
+   "updated_at": "2026-12-15T13:41:32.757651+00:00"
+  },
+  {
+   "id": "d0e3c198-669c-53e7-b561-b13927278534",
+   "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+   "session_id": "f12f11d1-c5ab-500d-a8ae-386aa5364f48",
+   "thread_id": "thread-ac8dd2462e4c",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "reconcile",
+   "step_version": "1",
+   "input_artifact_versions": [
+    {
+     "name": "scope",
+     "version": 1
+    },
+    {
+     "name": "profile",
+     "version": 1
+    }
+   ],
+   "turn_ids": [
+    "turn-c04cdf6f4d50"
+   ],
+   "status": "COMPLETED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.300000",
+    "tokens": {
+     "input": 12000,
+     "total": 12600,
+     "output": 600,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [
+    {
+     "id": "0393f853-1f2c-5616-bc67-f3d197988a7a",
+     "name": "reconcile",
+     "version": 1
+    }
+   ],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+     "human_role": "not_required",
+     "role_version": "1",
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "202d62ec-4303-5685-842f-7a560719804c",
+     "definition_version": "1"
+    },
+    "runtime_turn_id": "turn-c04cdf6f4d50"
+   },
+   "started_at": "2026-12-15T13:41:32.827394+00:00",
+   "ended_at": "2026-12-15T13:41:32.895767+00:00",
+   "created_at": "2026-12-15T13:41:32.778386+00:00",
+   "updated_at": "2026-12-15T13:41:32.890310+00:00"
+  },
+  {
+   "id": "1838a86d-357e-5eb1-8225-16725e9b3e6e",
+   "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+   "session_id": "f12f11d1-c5ab-500d-a8ae-386aa5364f48",
+   "thread_id": "thread-ac8dd2462e4c",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "extract",
+   "step_version": "1",
+   "input_artifact_versions": [
+    {
+     "name": "scope",
+     "version": 1
+    },
+    {
+     "name": "profile",
+     "version": 1
+    }
+   ],
+   "turn_ids": [
+    "turn-7313a901e214"
+   ],
+   "status": "CANCELLED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.300000",
+    "tokens": {
+     "input": 12000,
+     "total": 12600,
+     "output": 600,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": "cancelled",
+   "retryable": null,
+   "output_artifacts": [],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+     "human_role": "not_required",
+     "role_version": "1",
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "202d62ec-4303-5685-842f-7a560719804c",
+     "definition_version": "1"
+    },
+    "runtime_turn_id": "turn-7313a901e214"
+   },
+   "started_at": "2026-12-15T13:41:32.955857+00:00",
+   "ended_at": "2026-12-15T13:41:33.075317+00:00",
+   "created_at": "2026-12-15T13:41:32.914240+00:00",
+   "updated_at": "2026-12-15T13:41:33.119863+00:00"
+  }
+ ],
+ "artifacts": [
+  {
+   "id": "e0bb6f11-f25a-5b0f-a85e-f7c8ebd2db97",
+   "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+   "attempt_id": "f78cd5f1-a3c9-5d06-b1cc-e49edb8066ec",
+   "name": "profile",
+   "version": 1,
+   "kind": "step",
+   "digest": "9433b6d4359acfa5a12e0f3300553ca24d834156fbe1f3a0f6c69d5a97650d4e",
+   "workspace_path": null,
+   "created_at": "2026-12-15T13:41:32.757651+00:00"
+  },
+  {
+   "id": "0393f853-1f2c-5616-bc67-f3d197988a7a",
+   "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+   "attempt_id": "d0e3c198-669c-53e7-b561-b13927278534",
+   "name": "reconcile",
+   "version": 1,
+   "kind": "step",
+   "digest": "658700bbfe14785116fd089b366fb7bac5d7a547c7ad0221e5f9929ca2611b60",
+   "workspace_path": null,
+   "created_at": "2026-12-15T13:41:32.890310+00:00"
+  },
+  {
+   "id": "6420cfaa-2641-56ee-8fe7-2c1a313af630",
+   "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+   "attempt_id": "38e7320d-632d-5f7c-acc8-26df3e183dc0",
+   "name": "scope",
+   "version": 1,
+   "kind": "step",
+   "digest": "3ea5ab25a4b7e3b5e4c67ce809567794bf3d7bcf43fa546a8aeaa69e07a52620",
+   "workspace_path": null,
+   "created_at": "2026-12-15T13:41:32.645662+00:00"
+  }
+ ]
+}

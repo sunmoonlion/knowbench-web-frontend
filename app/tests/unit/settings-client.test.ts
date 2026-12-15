@@ -8,7 +8,8 @@ import {
 } from '@/features/settings/api/client'
 
 import { WorkbenchError } from '@/lib/workbench/http'
-import prefs from '@/preview/fixtures/empty/0011.json'
+import { previewSample } from '../preview-sample'
+const prefs = previewSample('empty', /\/prefs$/)
 
 const id = '00000000-0000-5000-8000-000000000001'
 const csrf = 'csrf-token-value-that-is-long-enough-1234'

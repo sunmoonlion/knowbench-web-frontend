@@ -1492,8 +1492,8 @@
       "loading": "Loading…",
       "failed": "Could not load this project.",
       "problem": "It did not work. Please try again.",
-      "handbacks": "Expert handbacks",
-      "noHandbacks": "No expert has handed back yet. Deliverables live in the project files.",
+      "handbacks": "Expert commissions",
+      "noHandbacks": "No commissions yet.",
       "unbound": "Your project is ready for chat. Choose a folder when you need to work with files.",
       "prepare": "Set up folder",
       "unverified": "(not yet verified)"
@@ -2238,5 +2238,52 @@
       "requirements": "Permissions",
       "approvals": "Approvals"
     }
+  },
+  "commission": {
+    "search": "Search conversation titles",
+    "query": "Search",
+    "kind": "Conversation type",
+    "all": "All types",
+    "pending": "{n} pending",
+    "partial": "{n} accepted in part",
+    "spent": "Actual spending",
+    "checkCosts": "Check spending",
+    "busy": "Using this project · {title}",
+    "back": "Back to projects",
+    "phase": {
+      "matching": "Matching",
+      "planning": "Planning",
+      "review": "Review needed",
+      "execution": "In progress",
+      "delivered": "Delivered",
+      "ended": "Ended",
+      "closed": "Closed",
+      "unverified": "Check original request"
+    },
+    "history": "View history",
+    "task": "Task ID",
+    "backProject": "Back to project",
+    "loading": "Loading commission…",
+    "empty": "There are no commissions here yet.",
+    "unnamed": "Untitled commission",
+    "switch": "Switch commission",
+    "readFailed": "Could not load the next page.",
+    "retry": "Retry",
+    "more": "More commissions",
+    "continue": "Open this commission in its current conversation",
+    "unknown": "The original task relationship could not be verified. Check the original ID in its history.",
+    "openMatch": "View matching and planning",
+    "role": {
+      "match": "Matching",
+      "revision": "Revision",
+      "planning": "Planning",
+      "execution": "Execution",
+      "standalone": "Commission",
+      "unknown": "Unverified"
+    },
+    "showResult": "Back to delivery",
+    "showProcess": "View execution",
+    "delivery": "Delivery",
+    "version": "Version {n}"
   }
 }

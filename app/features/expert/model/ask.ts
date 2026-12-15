@@ -49,5 +49,8 @@ export function busyConversation(project: ProjectDetail | undefined): string | n
 // 专家看得到什么。只数数量，不列内容
 export function sees(project: ProjectDetail | undefined, from: string | null) {
   const others = (project?.conversations ?? []).filter((each) => each.id !== from).length
-  return { conversations: others, dossiers: project?.tasks.length ?? 0 }
+  return {
+    conversations: others,
+    dossiers: project?.commissions.filter((c) => c.delivered_at).length ?? 0,
+  }
 }

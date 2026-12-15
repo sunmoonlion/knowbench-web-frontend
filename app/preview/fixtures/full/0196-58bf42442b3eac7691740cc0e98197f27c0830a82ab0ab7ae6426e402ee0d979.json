@@ -1,0 +1,90 @@
+{
+ "contract_version": 2,
+ "interaction": {
+  "interaction_id": "4816f691-3c61-5bff-a6ba-e4c76bd94692",
+  "attempt_id": null,
+  "target_state_version": null,
+  "kind": "tool_approval",
+  "status": "pending",
+  "where": {
+   "project": {
+    "id": "d1d13ed0-4e39-5486-b0c6-c7b80742eb0e",
+    "title": "恒瑞医药"
+   },
+   "conversation": {
+    "id": "d8459fb7-f866-5f53-bc9a-c14fd9b56592",
+    "title": "把毛利率、净利率、自由现金流三个指标的含义整理成 notes…",
+    "kind": "work"
+   },
+   "task": null,
+   "step": null,
+   "origin": null,
+   "about": "命令要你批准"
+  },
+  "why": "这个动作超出了当前允许的范围，要你点头才做",
+  "failed": [],
+  "expires_at": "2026-12-15T14:41:35.839772Z",
+  "created_at": "2026-12-15T13:41:35.840103Z",
+  "pending": {
+   "title": "命令需要你批准",
+   "question": "需要在项目上一级目录 /home/demo/research 创建 outside.txt，是否允许？",
+   "options": [
+    {
+     "id": "accept",
+     "label": "允许一次",
+     "consequence": "只允许这一次。你机器上的白名单仍然有效，白名单之外的写入照样会被拒",
+     "needs_amount": false
+    },
+    {
+     "id": "accept_task",
+     "label": "这段驾驶里都允许",
+     "consequence": "这个任务里同样的动作不再问你，任务结束即失效。白名单之外的写入照样会被拒",
+     "needs_amount": false
+    },
+    {
+     "id": "decline",
+     "label": "拒绝这一步",
+     "consequence": "不执行这一条。这一轮继续，它会接着做不依赖它的部分；之后同一步里再要做什么都会先问你",
+     "needs_amount": false
+    },
+    {
+     "id": "cancel",
+     "label": "停下",
+     "consequence": "整轮停下。专家停在这一步等你决定：带着你的要求重做，还是停止",
+     "needs_amount": false
+    }
+   ],
+   "unknowns": [],
+   "evidence": []
+  },
+  "subject": {
+   "digest": null,
+   "target_state_version": null,
+   "command": "/usr/bin/zsh -lc \"printf 'test' > /home/demo/research/outside.txt\"",
+   "cwd": "/home/demo/research/恒瑞医药",
+   "returned": null,
+   "budget": null,
+   "after_decline": false,
+   "dependents": [],
+   "questions": [],
+   "note": null
+  },
+  "validity": {
+   "expires_at": "2026-12-15T14:41:35.839772Z",
+   "seconds_left": 3598,
+   "after_expiry": "过期不等于同意，也不等于拒绝：委托停在等待，要重新请专家或重新发起"
+  },
+  "decision": {
+   "decided": false,
+   "at": null,
+   "by": null,
+   "chosen": null,
+   "amount": null,
+   "cancelled_because": null
+  },
+  "opened_event": {
+   "session_id": "d8459fb7-f866-5f53-bc9a-c14fd9b56592",
+   "cursor": 64
+  }
+ }
+}

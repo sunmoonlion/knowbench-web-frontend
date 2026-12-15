@@ -1,0 +1,137 @@
+{
+ "contract_version": 2,
+ "access_revision": "86da5b0987c2e3f3870d559b0b6aed68d4ecb0ebb523e92073b9a2e7fe218533",
+ "events": [
+  {
+   "id": "09f31f95-17ac-5100-b64a-13615f440018",
+   "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+   "cursor": 1,
+   "kind": "session",
+   "type": "session/created",
+   "payload": {
+    "kind": "expert",
+    "project_id": "69268fa0-44c9-5bb1-8187-e0ddab71455f",
+    "sandbox_id": "f0fb1647-6d14-5a5a-a59e-f5660c17edce"
+   },
+   "task_id": null,
+   "attempt_id": null,
+   "created_at": "2026-12-15T13:41:35.869459+00:00"
+  },
+  {
+   "id": "ee0b227b-05c2-59da-a91c-e93caa9ad5aa",
+   "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+   "cursor": 2,
+   "kind": "thread",
+   "type": "session/thread_started",
+   "payload": {
+    "model": "kimi-k3",
+    "thread_id": "thread-626d2fc10c40",
+    "environment": "user-pc"
+   },
+   "task_id": null,
+   "attempt_id": null,
+   "created_at": "2026-12-15T13:41:35.893548+00:00"
+  },
+  {
+   "id": "a92d3ac7-558b-5941-8fa0-00e0bb81a337",
+   "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+   "cursor": 3,
+   "kind": "task",
+   "type": "task/received",
+   "payload": {
+    "budget": {
+     "used": "0",
+     "limit": null,
+     "currency": "CNY",
+     "reserved": "0"
+    },
+    "ai_role": "per_step",
+    "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+    "human_role": "per_step",
+    "profile_id": "BOND_REVIEW",
+    "queued_behind": null,
+    "agent_dispatch": {
+     "work_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+     "definition_id": "knowbench.default",
+     "participant_id": "856f152d-1a65-56c1-8b4c-e22f8cfa5844",
+     "definition_version": "1"
+    }
+   },
+   "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+   "attempt_id": null,
+   "created_at": "2026-12-15T13:41:35.910140+00:00"
+  },
+  {
+   "id": "a54e3525-bc3f-5658-a088-89b1c438021d",
+   "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+   "cursor": 4,
+   "kind": "wheel",
+   "type": "wheel/handover",
+   "payload": {
+    "to": "runtime",
+    "from": "user",
+    "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb"
+   },
+   "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+   "attempt_id": null,
+   "created_at": "2026-12-15T13:41:35.910140+00:00"
+  },
+  {
+   "id": "fa811ecf-828d-5ade-b972-ccb7e2bf1321",
+   "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+   "cursor": 5,
+   "kind": "task",
+   "type": "task/state",
+   "payload": {
+    "to": "VALIDATING",
+    "from": "RECEIVED",
+    "reason": {},
+    "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+    "waiting_reason": null
+   },
+   "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+   "attempt_id": null,
+   "created_at": "2026-12-15T13:41:35.957011+00:00"
+  },
+  {
+   "id": "468d887a-1fc3-5f62-8ab6-510cf9b65d65",
+   "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+   "cursor": 6,
+   "kind": "task",
+   "type": "task/state",
+   "payload": {
+    "to": "REJECTED",
+    "from": "VALIDATING",
+    "reason": {
+     "code": "no_expert_pack",
+     "message": "这个问题不在专家范围，继续自己用 Codex 即可",
+     "version": "1"
+    },
+    "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+    "waiting_reason": null
+   },
+   "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+   "attempt_id": null,
+   "created_at": "2026-12-15T13:41:35.966086+00:00"
+  },
+  {
+   "id": "6b10f7ac-03c4-5745-89b6-a814b846cf3b",
+   "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+   "cursor": 7,
+   "kind": "wheel",
+   "type": "wheel/return",
+   "payload": {
+    "to": "user",
+    "from": "runtime",
+    "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+    "final_state": "REJECTED",
+    "reason_text": "这个问题不在专家的范围里，可以自己在对话里接着做",
+    "writes_files": true
+   },
+   "task_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+   "attempt_id": null,
+   "created_at": "2026-12-15T13:41:35.966086+00:00"
+  }
+ ],
+ "next_cursor": 7
+}

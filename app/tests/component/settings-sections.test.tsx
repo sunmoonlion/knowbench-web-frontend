@@ -13,7 +13,8 @@ import { PANE_WIDTHS_KEY, usePaneWidths } from '@/lib/pane-widths'
 import { readPreferences, DEFAULT_PREFERENCES, usePreferences } from '@/lib/preferences'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
-import bindingFixture from '@/preview/fixtures/empty/0011.json'
+import { previewSample } from '../preview-sample'
+const bindingFixture = previewSample('empty', /\/prefs$/)
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),

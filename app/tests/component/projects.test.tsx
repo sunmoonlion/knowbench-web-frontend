@@ -184,10 +184,12 @@ describe('项目页', () => {
     const conversations = within(screen.getByRole('region', { name: '对话' }))
     expect(conversations.getAllByRole('link')).toHaveLength(3)
     // 专家交回：专家的名字、终态的白话、花了多少；点开回到那段对话。没有代号
-    const dossiers = within(screen.getByRole('region', { name: '专家交回' }))
-    expect(dossiers.getAllByRole('link')[0].getAttribute('href')).toMatch(/\/projects\/.+\/c\/.+/)
+    const dossiers = within(screen.getByRole('region', { name: '专家委托' }))
+    expect(dossiers.getAllByRole('link')[0].getAttribute('href')).toMatch(
+      /\/projects\/.+\/c\/.+\?commission=.+/,
+    )
     expect(dossiers.getByText('财报体检')).toBeInTheDocument()
-    expect(dossiers.getByText('已完成')).toBeInTheDocument()
+    expect(dossiers.getByText('已交付')).toBeInTheDocument()
     expect(dossiers.getByText('¥0.400')).toBeInTheDocument()
     expect(document.body.textContent).not.toContain('FIN_REVIEW')
     // 项目页也有右栏：看这个项目的文件，不用先进某段对话（所有者 2026-10-18）；终端 10-23 去掉

@@ -8,7 +8,11 @@ import { StepDetail } from '@/features/expert/ui/parts'
 import { taskAssignments } from '@/lib/workbench/agent-dispatch'
 import { timeline } from '@/lib/workbench/timeline'
 import messages from '@/messages/zh-CN.json'
-import sample from '@/preview/fixtures/full/0157.json'
+import { previewSample } from '../preview-sample'
+const sample = previewSample('full', /\/steps\/2$/, (data) => {
+  const step = data.step as { title: string; attempts: { returned: unknown }[] }
+  return step.title === '数据摸底' && Boolean(step.attempts[0]?.returned)
+})
 
 const assignment = {
   definition_id: 'knowbench.default',

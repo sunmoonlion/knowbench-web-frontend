@@ -1,0 +1,25 @@
+{
+ "session": {
+  "id": "f9982066-e3e8-5ab4-80a5-55138e798949",
+  "owner_actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+  "environment_id": null,
+  "sandbox_id": "f0fb1647-6d14-5a5a-a59e-f5660c17edce",
+  "project_root": null,
+  "thread_id": "thread-a0e556c33500",
+  "wheel": "user",
+  "state_version": 0,
+  "active_task_id": null,
+  "thread_settings": {},
+  "created_at": "2026-12-15T13:41:34.896646+00:00",
+  "last_active_at": "2026-12-15T13:41:35.313601+00:00",
+  "kind": "chat",
+  "project_id": "d1d13ed0-4e39-5486-b0c6-c7b80742eb0e",
+  "title": "这个项目里有哪些文件？",
+  "archived_at": null,
+  "knowbase_session_id": null,
+  "knowbase_session_expires_at": null,
+  "origin": null,
+  "agent_target": "knowbench.default"
+ },
+ "pending_interactions": []
+}

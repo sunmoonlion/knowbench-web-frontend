@@ -91,14 +91,16 @@ describe('专家首页', () => {
   it('等我决定的在最上面；进行中的；两位专家；最近交回的。哪里都没有代号', async () => {
     page(<ExpertHomeScreen />)
     const waiting = within(await screen.findByRole('region', { name: '等我决定' }))
-    expect(waiting.getAllByRole('link', { name: '去处理' })).toHaveLength(2)
+    const actions = waiting.getAllByRole('link', { name: '去处理' })
+    expect(actions).toHaveLength(1)
+    expect(actions[0]).toHaveAttribute('href', expect.stringContaining('?interaction='))
     expect(waiting.getByText(/第 3 步「勾稽」/)).toBeInTheDocument()
     expect(waiting.getByText('有勾稽规则不平，不往下算')).toBeInTheDocument()
     const running = within(screen.getByRole('region', { name: '进行中' }))
     expect(running.getByText('第 3 步，共 5 步')).toBeInTheDocument()
     const returned = within(screen.getByRole('region', { name: '最近交回的' }))
     expect(returned.getByText('打回')).toBeInTheDocument()
-    expect(returned.getAllByText('已完成').length).toBeGreaterThan(0)
+    expect(returned.getAllByText('已交付').length).toBeGreaterThan(0)
     // 代号是我们自己用的，不给用户看（AT-INV-17）
     for (const code of ['FIN_REVIEW', 'DATA_QUERY', 'SMOKE']) {
       expect(document.body.textContent).not.toContain(code)

@@ -17,27 +17,25 @@ import {
 import { ConversationTitle } from '@/components/workbench/conversation-title'
 import { WorkSidePanel } from '@/components/workbench/side-panel'
 import { useWorkbench } from '@/lib/workbench/context'
-import { money, symbol, toMicros } from '@/lib/workbench/money'
+import { CommissionFacts } from '@/components/workbench/commission-facts'
+import { RequestFailure } from '@/components/common/request-failure'
 import { useProjectDetail } from '@/lib/workbench/queries'
-import { routes } from '@/lib/workbench/routes'
+import { routes, commissionRoute } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 
 import { useProjectActions } from '../api/projects'
 import { ProjectDirectoryDialog } from './project-directory-dialog'
 import { ProjectBoard } from './project-board'
 
-function amount(value: string, currency: string) {
-  const micros = toMicros(value)
-  return micros === null ? value : `${symbol(currency)}${money(micros)}`
-}
-
-// 项目页：一个项目里的东西都在这。对话、专家交回；三种开始的办法；改名、归档。成稿在项目文件里（0015）。
-// 不显示文件列表：文件在用户的机器上，第一期不做远程浏览。
 export function ProjectScreen({ project: id }: { project: string }) {
   const t = useTranslations('projects.page')
   const format = useFormatter()
   const { locale } = useWorkbench()
   const detail = useProjectDetail(id)
+  const [term, setTerm] = useState('')
+  const [filters, setFilters] = useState({ title: '', kind: '' })
+  const results = useProjectDetail(id, filters.title, filters.kind)
+  const tc = useTranslations('commission')
   const act = useProjectActions()
   const [preparing, setPreparing] = useState(false)
   const [archiving, setArchiving] = useState(false)
@@ -45,14 +43,26 @@ export function ProjectScreen({ project: id }: { project: string }) {
   const [view, setView] = useState<'list' | 'board'>('list')
   const tb = useTranslations('projects.board')
 
-  if (!detail.data) {
+  if (
+    detail.isError ||
+    (results.error && [401, 403, 404].includes((results.error as { status?: number }).status ?? 0))
+  ) {
     return (
-      <p className="text-muted-foreground p-6 text-sm">
-        {detail.isError ? t('failed') : t('loading')}
-      </p>
+      <div className="p-6">
+        <RequestFailure
+          error={detail.error ?? results.error}
+          retry={() => void Promise.all([detail.refetch(), results.refetch()])}
+        />
+        <Link className="underline" href={routes.projects(locale)}>
+          {tc('back')}
+        </Link>
+      </div>
     )
   }
-  const { project, conversations, tasks } = detail.data
+  if (!detail.data) return <p className="text-muted-foreground p-6 text-sm">{t('loading')}</p>
+  const { project, commissions } = detail.data
+  const conversations = results.data?.conversations ?? []
+  const occupying = commissions.find((c) => c.id === detail.data.active_commission_id)
   const unbound = !project.environment_id
   const offline = !unbound && !project.online
   const closed = project.archived
@@ -153,7 +163,15 @@ export function ProjectScreen({ project: id }: { project: string }) {
             </section>
           )}
 
-          {conversations.length === 0 && tasks.length === 0 ? (
+          {occupying ? (
+            <Link
+              href={commissionRoute(locale, occupying)}
+              className="block rounded-lg border px-4 py-3 text-sm underline"
+            >
+              {tc('busy', { title: occupying.question || t('untitled') })}
+            </Link>
+          ) : null}
+          {detail.data.conversations.length === 0 && commissions.length === 0 ? (
             <p className="text-muted-foreground rounded-xl border px-4 py-6 text-center text-sm">
               {t('empty')}
             </p>
@@ -161,7 +179,44 @@ export function ProjectScreen({ project: id }: { project: string }) {
             <>
               <section aria-label={t('conversations')}>
                 <h2 className={heading}>{t('conversations')}</h2>
-                {conversations.length === 0 ? (
+                <form
+                  className="mb-2 flex flex-wrap gap-2 text-sm"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    setFilters({ ...filters, title: term.trim() })
+                  }}
+                >
+                  <input
+                    type="search"
+                    aria-label={tc('search')}
+                    placeholder={tc('search')}
+                    value={term}
+                    maxLength={200}
+                    onChange={(e) => setTerm(e.target.value)}
+                    className="min-w-0 flex-1 rounded-md border px-2 py-1.5"
+                  />
+                  <select
+                    aria-label={tc('kind')}
+                    value={filters.kind}
+                    onChange={(e) => setFilters({ title: term.trim(), kind: e.target.value })}
+                    className="bg-background rounded-md border px-2"
+                  >
+                    <option value="">{tc('all')}</option>
+                    {(['chat', 'work', 'expert'] as const).map((kind) => (
+                      <option key={kind} value={kind}>
+                        {t(`kind.${kind}`)}
+                      </option>
+                    ))}
+                  </select>
+                  <Button type="submit" size="sm" variant="outline">
+                    {tc('query')}
+                  </Button>
+                </form>
+                {results.isError ? (
+                  <RequestFailure error={results.error} retry={() => void results.refetch()} />
+                ) : results.isPending ? (
+                  <p>{t('loading')}</p>
+                ) : conversations.length === 0 ? (
                   <p className="text-muted-foreground text-sm">{t('noConversations')}</p>
                 ) : (
                   <ul className="divide-y rounded-xl border">
@@ -215,45 +270,29 @@ export function ProjectScreen({ project: id }: { project: string }) {
                 </div>
                 {view === 'board' ? (
                   <ProjectBoard project={id} />
-                ) : tasks.length === 0 ? (
+                ) : commissions.length === 0 ? (
                   <p className="text-muted-foreground text-sm">{t('noHandbacks')}</p>
                 ) : (
                   <ul className="divide-y rounded-xl border">
-                    {tasks.map((task) => {
-                      const row = (
-                        <>
-                          <span className="min-w-0 flex-1 truncate">{task.question}</span>
-                          <span className="text-muted-foreground shrink-0">{task.expert}</span>
-                          <span
-                            className={cn(
-                              'w-14 shrink-0',
-                              task.state === 'SUCCEEDED'
-                                ? 'text-green-700 dark:text-green-400'
-                                : 'text-muted-foreground',
-                            )}
-                          >
-                            {task.state_word ?? t('running')}
+                    {commissions.map((item) => (
+                      <li key={item.id}>
+                        <Link
+                          className="hover:bg-muted/60 block space-y-1 px-4 py-2.5 text-sm"
+                          href={commissionRoute(locale, item)}
+                        >
+                          <span className="flex items-baseline gap-2">
+                            <span className="min-w-0 flex-1 truncate">
+                              {item.question || t('untitled')}
+                            </span>
+                            <span className="text-muted-foreground text-xs">{item.expert}</span>
                           </span>
-                          <span className="w-16 shrink-0 text-right tabular-nums">
-                            {amount(task.spent, task.currency)}
+                          <CommissionFacts item={item} />
+                          <span className="text-muted-foreground text-xs">
+                            {when(item.last_active_at)} · {item.id.slice(-6)}
                           </span>
-                          <span className="text-muted-foreground w-36 shrink-0 text-right text-[13px]">
-                            {when(task.ended_at ?? task.created_at)}
-                          </span>
-                        </>
-                      )
-                      const cell = 'flex items-center gap-3 px-4 py-2.5 text-sm'
-                      return (
-                        <li key={task.id} className="flex items-center">
-                          <Link
-                            href={routes.projectConversation(locale, id, task.session_id)}
-                            className={cn(cell, 'hover:bg-muted/60 min-w-0 flex-1')}
-                          >
-                            {row}
-                          </Link>
-                        </li>
-                      )
-                    })}
+                        </Link>
+                      </li>
+                    ))}
                   </ul>
                 )}
               </section>

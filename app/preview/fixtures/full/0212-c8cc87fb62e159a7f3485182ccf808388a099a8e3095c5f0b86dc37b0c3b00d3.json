@@ -1,0 +1,30 @@
+{
+ "contract_version": 2,
+ "project_id": "7679e7df-8718-5408-8ba3-5f59a9525cf4",
+ "columns": [
+  {
+   "key": "queued",
+   "cards": []
+  },
+  {
+   "key": "running",
+   "cards": []
+  },
+  {
+   "key": "waiting_you",
+   "cards": []
+  },
+  {
+   "key": "waiting_others",
+   "cards": []
+  },
+  {
+   "key": "done",
+   "cards": []
+  },
+  {
+   "key": "ended",
+   "cards": []
+  }
+ ]
+}

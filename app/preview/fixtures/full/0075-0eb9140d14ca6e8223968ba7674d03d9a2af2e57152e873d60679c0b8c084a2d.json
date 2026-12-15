@@ -1,0 +1,59 @@
+{
+ "contract_version": 2,
+ "tasks": [
+  {
+   "id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+   "session_id": "813f98ed-b657-51f2-b839-114584a68d86",
+   "owner_actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+   "tenant": "default",
+   "idempotency_key": "preview-refused-0001",
+   "request_digest": "e5bb2efcf6c8b8ba3575e072589385e7d6f8e419afc977fe5d5176c0df7295f6",
+   "profile_id": "BOND_REVIEW",
+   "profile_version": "1",
+   "expert_pack_version": null,
+   "original_input": {
+    "input": {
+     "text": "中国平安 2025 年的偿付能力怎么样？"
+    },
+    "attachments": [],
+    "client_context": {}
+   },
+   "normalized_goal": null,
+   "thread_id": "thread-626d2fc10c40",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "project_root": "/home/demo/research/中国平安",
+   "state": "REJECTED",
+   "state_version": 2,
+   "workflow_version": null,
+   "current_step": 0,
+   "acceptance_contract": {},
+   "execution_policy": {},
+   "budget": {
+    "used": "0",
+    "limit": null,
+    "currency": "CNY",
+    "reserved": "0"
+   },
+   "active_attempt_id": null,
+   "terminal_result_ref": null,
+   "waiting_reason": null,
+   "active_interaction_id": null,
+   "rejection": {
+    "code": "no_expert_pack",
+    "message": "这个问题不在专家范围，继续自己用 Codex 即可",
+    "version": "1"
+   },
+   "cancel_requested_at": null,
+   "cancel_requested_by": null,
+   "created_at": "2026-12-15T13:41:35.910140+00:00",
+   "updated_at": "2026-12-15T13:41:35.966086+00:00",
+   "project_id": "69268fa0-44c9-5bb1-8187-e0ddab71455f",
+   "pack_source": "builtin",
+   "pack_digest": null,
+   "pack_snapshot": null,
+   "accepted_plan_version": null,
+   "dossier_version": 2,
+   "dossier": null
+  }
+ ]
+}

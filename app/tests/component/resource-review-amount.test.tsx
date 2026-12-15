@@ -4,7 +4,13 @@ import { expect, it, vi } from 'vitest'
 import { reviewSchema } from '@/contracts/workbench-v2'
 import { ReviewPanel } from '@/features/expert/ui/review-panel'
 import messages from '@/messages/zh-CN.json'
-import example from '@/preview/fixtures/full/0202.json'
+import { previewSample } from '../preview-sample'
+const example = reviewSchema.parse(
+  previewSample('full', /\/interactions\/[^/]+$/, (data) => {
+    const value = data.interaction as { kind: string; status: string }
+    return value.kind === 'input' && value.status === 'pending'
+  }),
+)
 
 it('点击追加，检查实际交给运行页的答复', () => {
   const original = example.interaction

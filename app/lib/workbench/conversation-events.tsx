@@ -150,7 +150,10 @@ function ScopedEvents({
           void client?.invalidateQueries({
             predicate: ({ queryKey }) =>
               queryKey[0] === 'workbench' &&
-              (queryKey[1] === 'projects' || queryKey[1] === 'conversations'),
+              (queryKey[1] === 'projects' ||
+                queryKey[1] === 'conversations' ||
+                (queryKey[1] === 'commissions' && queryKey.includes(conversation)) ||
+                queryKey[1] === 'project'),
           })
         }, 250)
       }
