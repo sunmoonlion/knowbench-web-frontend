@@ -205,6 +205,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
       .filter((e) => e.type === 'turn/accepted')
       .map((e) => [text(e.payload.request_id), turnIdOf(e.payload)]),
   )
+  const requestByTurn = new Map(Array.from(accepted, ([request, id]) => [id, request] as const))
   // 专家拿着方向盘的时候：过程照常摆（查数、命令、改文件、它说的话），只是每一步最后交回的
   // 那段 JSON 是给验收看的原样，不是给人读的话：折成一行，点开才看（账 148）；一轮结束也不报
   // 「停下了 / 出错了」，那是专家自己的返工，结果在交回那一行说
@@ -319,7 +320,8 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         if (
           turn &&
           currentRequest &&
-          [...accepted].some(([request, id]) => id === turn && request !== currentRequest)
+          requestByTurn.has(turn) &&
+          requestByTurn.get(turn) !== currentRequest
         )
           break
         const status = text((payload.turn as Item | undefined)?.status)

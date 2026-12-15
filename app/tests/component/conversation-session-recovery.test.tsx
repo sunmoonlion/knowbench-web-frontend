@@ -252,3 +252,73 @@ it('drops cached answers before a failed recheck and replays only after recovery
   expect(streams[1].url).toContain('after=0&access_revision=' + 'b'.repeat(64))
   expect(fetcher.mock.calls.every(([, init]) => (init.method ?? 'GET') === 'GET')).toBe(true)
 })
+
+it.each(['gap', 'rebound', 'foreign', 'unlinked'])(
+  'recovers only the authorized snapshot after a %s frame',
+  async (reason) => {
+    const conversation = crypto.randomUUID()
+    const item = (cursor: number, previous: number) => ({
+      id: crypto.randomUUID(),
+      session_id: conversation,
+      kind: 'turn',
+      task_id: null,
+      attempt_id: null,
+      type: 'turn/accepted',
+      payload: { request_id: 'one', turn: { id: 't1' } },
+      cursor,
+      previous_visible_cursor: previous,
+      created_at: '2026-12-15T10:00:00Z',
+    })
+    const first = item(2, 0)
+    const second = item(8, 2)
+    const third = item(11, 8)
+    const fourth = item(16, 11)
+    let reads = 0
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      expect(init?.method ?? 'GET').toBe('GET')
+      expect(url).not.toContain('after=')
+      reads++
+      return Response.json({
+        access_revision: 'f'.repeat(64),
+        linked_cursors: true,
+        events: reads === 1 ? [first] : [fourth, third, second, first, second],
+        next_cursor: reads === 1 ? 2 : 16,
+      })
+    })
+    vi.stubGlobal('fetch', fetcher)
+    vi.stubGlobal('EventSource', FakeSource)
+    function Timeline() {
+      const { events } = useConversationEvents()
+      return <p>{events.map((e) => e.cursor).join(',')}</p>
+    }
+    const ui = render(
+      <ConversationEventsProvider conversation={conversation}>
+        <Timeline />
+      </ConversationEventsProvider>,
+    )
+    await ui.findByText('2')
+    const old = streams[0]
+    act(() => {
+      old.onmessage?.({ data: JSON.stringify(second) })
+      old.onmessage?.({ data: JSON.stringify(second) })
+    })
+    await ui.findByText('2,8')
+    expect(reads).toBe(1)
+    const bad =
+      reason === 'gap'
+        ? fourth
+        : reason === 'foreign'
+          ? { ...third, session_id: crypto.randomUUID() }
+          : reason === 'rebound'
+            ? { ...second, payload: { ...second.payload, turn: { id: 'other' } } }
+            : { ...third, previous_visible_cursor: undefined }
+    act(() => {
+      old.onmessage?.({ data: JSON.stringify(bad) })
+      old.onmessage?.({ data: JSON.stringify(item(19, 16)) })
+    })
+    expect(old.close).toHaveBeenCalledTimes(1)
+    await ui.findByText('2,8,11,16')
+    expect(streams[1].url).toContain('after=16')
+    expect(reads).toBe(2)
+  },
+)

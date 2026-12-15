@@ -13,6 +13,7 @@ import {
 } from '@/contracts/workbench-v2'
 
 import { sessionRecovery } from '@/lib/auth/session-recovery'
+import { turnIdOf, text } from './items'
 import { getJson, seg, WorkbenchError } from './http'
 
 export type StreamState = 'connecting' | 'live' | 'offline'
@@ -22,6 +23,8 @@ type Value = { events: ConversationEvent[]; state: StreamState }
 const Context = createContext<Value | null>(null)
 
 const PAGE = 1000
+
+class HistoryGap extends Error {}
 
 function Reconnecting() {
   const t = useTranslations('conversation')
@@ -85,7 +88,8 @@ function ScopedEvents({
     setEvents([])
 
     let scope: string | undefined
-    const seen = new Set<string>()
+    let linked = false
+    const seen = new Map<string, string>()
     const related = new Set([conversation])
     const clearRelated = () => {
       cursor.current = 0
@@ -116,20 +120,46 @@ function ScopedEvents({
       setDenied(conversation)
     }
 
-    const append = (incoming: ConversationEvent[]) => {
+    const append = (incoming: ConversationEvent[], expected?: number | null) => {
       const continuing = cursor.current > 0 || source !== null
       const fresh: ConversationEvent[] = []
+      let next = cursor.current
+      const batch = new Map<string, string>()
       for (const event of [...incoming].sort((a, b) => a.cursor - b.cursor)) {
-        if (event.session_id !== conversation) throw new Error('conversation mismatch')
-        if (event.cursor <= cursor.current) continue
-        cursor.current = event.cursor
-        if (seen.has(event.id)) continue
-        seen.add(event.id)
+        if (event.session_id !== conversation) throw new HistoryGap()
+        const identity = JSON.stringify([
+          event.cursor,
+          event.type,
+          turnIdOf(event.payload) ?? text(event.payload.turn_id),
+          text(event.payload.request_id),
+          event.task_id,
+          event.attempt_id,
+          event.previous_visible_cursor,
+        ])
+        const known = seen.get(event.id) ?? batch.get(event.id)
+        if (known) {
+          if (known !== identity) throw new HistoryGap()
+          continue
+        }
+        if (event.cursor <= next) throw new HistoryGap()
+        if (
+          (linked || event.previous_visible_cursor !== undefined) &&
+          event.previous_visible_cursor !== next
+        )
+          throw new HistoryGap()
+        batch.set(event.id, identity)
+        next = event.cursor
+        fresh.push(event)
+      }
+      if (expected !== undefined && expected !== next) throw new HistoryGap()
+      // Commit the cursor only when the entire page belongs to this visible history.
+      for (const [id, key] of batch) seen.set(id, key)
+      for (const event of fresh) {
         if (event.task_id) related.add(event.task_id)
         if (typeof event.payload.interaction_id === 'string')
           related.add(event.payload.interaction_id)
-        fresh.push(event)
       }
+      cursor.current = next
       if (!fresh.length) return
       setEvents((previous) => [...previous, ...fresh])
       if (
@@ -174,6 +204,7 @@ function ScopedEvents({
 
     const catchUp = async () => {
       for (;;) {
+        const previous = cursor.current
         const page = await getJson(
           eventsPageSchema,
           `/api/workbench/sessions/${seg(conversation)}/events?limit=${PAGE}${
@@ -183,7 +214,10 @@ function ScopedEvents({
         if (stale()) return
         if (scope && scope !== page.access_revision) return accessChanged()
         scope = page.access_revision
-        append(page.events)
+        if (linked && !page.linked_cursors) throw new HistoryGap()
+        linked = page.linked_cursors === true
+        append(page.events, linked ? page.next_cursor : undefined)
+        if (page.events.length >= PAGE && cursor.current === previous) throw new HistoryGap()
         if (page.events.length < PAGE) return
       }
     }
@@ -195,6 +229,13 @@ function ScopedEvents({
         await catchUp()
       } catch (error) {
         if (stale()) return
+        if (error instanceof HistoryGap) {
+          clearRelated()
+          setRechecking(true)
+          seen.clear()
+          scope = undefined
+          linked = false
+        }
         if (error instanceof WorkbenchError && error.status === 409) return accessChanged()
         if (error instanceof WorkbenchError && (error.status === 403 || error.status === 404)) {
           revoke()
@@ -239,7 +280,8 @@ function ScopedEvents({
         if (stale() || source !== stream) return
         try {
           append([conversationEventSchema.parse(JSON.parse(message.data))])
-        } catch {
+        } catch (error) {
+          if (error instanceof HistoryGap) return accessChanged()
           reconnect()
         }
       }

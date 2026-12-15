@@ -205,6 +205,7 @@ export const conversationEventSchema = z
     id: uuid,
     session_id: uuid,
     cursor: z.number().int(),
+    previous_visible_cursor: z.number().int().nonnegative().optional(),
     kind: z.string(),
     type: z.string(),
     payload: record,
@@ -217,6 +218,7 @@ export type ConversationEvent = z.infer<typeof conversationEventSchema>
 
 export const eventsPageSchema = z
   .object({
+    linked_cursors: z.boolean().optional(),
     events: z.array(conversationEventSchema),
     next_cursor: z.number().int().nullable(),
     access_revision: z
