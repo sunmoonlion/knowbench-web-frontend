@@ -1,0 +1,185 @@
+'use client'
+
+import { useRef } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
+import { useWorkbench } from './context'
+import { getJson, sendJson, WorkbenchError } from './http'
+import { turnAcceptedSchema, turnReceiptSchema } from '@/contracts/workbench-v2'
+
+const path = '/api/workbench/turn-requests'
+const pending = z
+  .object({ id: z.uuid(), revision: z.number().int().nonnegative().optional() })
+  .strict()
+type Stored = z.infer<typeof pending>
+export type FirstInput = { kind: 'chat' | 'work'; project: string | null; text: string }
+type Followup = { conversation: string; text: string; revision?: number }
+type Input = FirstInput | Followup
+const prefix = (actor: string) => 'workbench:turn:' + actor + ':'
+const lookup = (id: string) =>
+  getJson(
+    turnReceiptSchema.refine((row) => row.request_id === id),
+    path + '/' + id,
+  )
+const recoverKey = (actor?: string) => ['workbench', 'recover-turns', actor] as const
+
+// Keep only a request id and the original session revision. Text stays with the tab's draft.
+// Reopening the same question looks up its receipt before any further submission.
+async function storageKey(actor: string | undefined, input: Input) {
+  if (!actor || !globalThis.crypto.subtle) return null
+  const source =
+    'conversation' in input
+      ? ['followup', input.conversation]
+      : ['first', input.kind, input.project]
+  const bytes = new TextEncoder().encode(JSON.stringify([actor, ...source, input.text]))
+  const hash = await crypto.subtle.digest('SHA-256', bytes)
+  return (
+    prefix(actor) +
+    Array.from(new Uint8Array(hash), (x) => x.toString(16).padStart(2, '0')).join('')
+  )
+}
+
+function read(key: string | null): Stored | null {
+  if (!key) return null
+  try {
+    return pending.parse(JSON.parse(localStorage.getItem(key) ?? 'null'))
+  } catch {
+    return null
+  }
+}
+
+export function forgetTurn(key: string | null, id: string) {
+  if (key && read(key)?.id === id) {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      /* A surviving receipt can only recover its original work. */
+    }
+  }
+}
+
+async function check(id: string) {
+  try {
+    return await lookup(id)
+  } catch (error) {
+    if (error instanceof WorkbenchError && error.status === 404) return null
+    throw error
+  }
+}
+
+function uncertain(error: unknown) {
+  return !(
+    error instanceof WorkbenchError &&
+    error.status &&
+    error.status >= 400 &&
+    error.status < 500
+  )
+}
+
+export function useSubmitTurn() {
+  const { user, csrfToken } = useWorkbench()
+  const actor = user?.actorId
+  const cache = useQueryClient()
+  const memory = useRef(new Map<string, Stored>())
+  return async (input: Input) => {
+    const key = await storageKey(actor, input)
+    const slot = key ?? JSON.stringify([actor, input])
+    const previous = memory.current.get(slot) ?? read(key)
+    const submission = previous ?? {
+      id: crypto.randomUUID(),
+      revision: 'conversation' in input ? input.revision : undefined,
+    }
+    const id = submission.id
+    const follow = 'conversation' in input
+    const matches = (row: z.infer<typeof turnReceiptSchema>) =>
+      row.request_id === id &&
+      (follow
+        ? row.entry === 'followup' && row.session_id === input.conversation
+        : row.entry === 'first' && row.kind === input.kind && row.project_id === input.project)
+    const complete = () => {
+      if (memory.current.get(slot)?.id === id) memory.current.delete(slot)
+      forgetTurn(key, id)
+      void cache.invalidateQueries({ queryKey: recoverKey(actor) })
+    }
+    if (previous && key) {
+      const found = await check(id)
+      if (found) {
+        if (!matches(found)) throw new WorkbenchError('contract_invalid')
+        complete()
+        return found
+      }
+    }
+    memory.current.set(slot, submission)
+    if (key) {
+      try {
+        localStorage.setItem(key, JSON.stringify(submission))
+      } catch {
+        /* Use the in-memory id for this tab. */
+      }
+    }
+    try {
+      const receipt = follow
+        ? await sendJson(
+            turnAcceptedSchema.refine((row) => row.request_id === id),
+            `/api/workbench/sessions/${encodeURIComponent(input.conversation)}/turns`,
+            {
+              csrfToken,
+              body: { request_id: id, expected_revision: submission.revision, text: input.text },
+            },
+          )
+        : await sendJson(turnReceiptSchema.refine(matches), path, {
+            csrfToken,
+            body: { request_id: id, kind: input.kind, project_id: input.project, text: input.text },
+          })
+      if (receipt.status === 'verification_required')
+        throw new WorkbenchError('verification_required', 409)
+      complete()
+      return receipt
+    } catch (error) {
+      if (uncertain(error)) {
+        // A dropped response or a login transition may follow a committed write.
+        const found = await check(id).catch(() => null)
+        if (found && matches(found)) {
+          complete()
+          return found
+        }
+        void cache.invalidateQueries({ queryKey: recoverKey(actor) })
+      } else {
+        forgetTurn(key, id)
+        if (error instanceof WorkbenchError && error.code === 'stale_state_version') complete()
+      }
+      throw error
+    }
+  }
+}
+
+export function useRecoverTurns() {
+  const actor = useWorkbench().user?.actorId
+  return useQuery({
+    queryKey: recoverKey(actor),
+    enabled: Boolean(actor),
+    retry: false,
+    staleTime: 0,
+    queryFn: async () => {
+      if (!actor) return []
+      let keys: string[]
+      try {
+        keys = Object.keys(localStorage).filter((k) => k.startsWith(prefix(actor)))
+      } catch {
+        return []
+      }
+      const results = []
+      for (const key of keys) {
+        const entry = read(key)
+        if (!entry) continue
+        const row = await check(entry.id)
+        if (row) results.push({ key, row })
+      }
+      return results
+    },
+  })
+}
+
+export async function matchesDraft(actor: string | undefined, input: FirstInput, key: string) {
+  return (await storageKey(actor, input)) === key
+}

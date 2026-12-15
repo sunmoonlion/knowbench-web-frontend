@@ -56,3 +56,15 @@ it('removes stale drafts, preserves unrelated storage and never restores a legac
   expect(renderHook(useEntryDraft, { initialProps: chat }).result.current.text).toBe('')
   expect(sessionStorage.getItem('unrelated')).toBe('keep')
 })
+
+it('keeps later edits if an earlier question receives a delayed acknowledgement', () => {
+  const h = renderHook(useEntryDraft, { initialProps: chat })
+  act(() => h.result.current.setText('first'))
+  const accepted = h.result.current.clearDraft
+  act(() => h.result.current.setText('second'))
+  act(() => accepted())
+  expect(h.result.current.text).toBe('second')
+  h.unmount()
+  const recovered = renderHook(useEntryDraft, { initialProps: chat })
+  expect(recovered.result.current.text).toBe('second')
+})

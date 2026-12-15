@@ -535,6 +535,13 @@
     "create": "New project"
   },
   "home": {
+    "recovery": {
+      "accepted": "Request {id} was accepted and is waiting to start",
+      "started": "Request {id} started",
+      "finished": "The turn for request {id} ended",
+      "verification_required": "Check the original conversation to verify request {id}",
+      "open": "Open conversation"
+    },
     "title": "What do you want to work out today?",
     "modes": "Three functions",
     "mode": {

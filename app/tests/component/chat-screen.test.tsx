@@ -89,6 +89,8 @@ beforeEach(() => {
       })
       const custom = workReplies?.(path, method)
       if (custom) return custom
+      if (method === 'POST' && path.endsWith('/turns'))
+        return answer({ request_id: JSON.parse(String(init.body)).request_id, ok: true }, 202)
       if (method !== 'GET') return answer({ request_id: 'r', ok: true }, 202)
       if (path.endsWith('/events') && events) return answer({ events, next_cursor: null })
       const body = sample(path)
@@ -262,7 +264,7 @@ it('retains the unsent second draft when the first send is acknowledged', async 
   await waitFor(() => expect(calls.filter((c) => c.path.endsWith('/turns'))).toHaveLength(1))
   expect(box).toHaveValue('second question')
   expect(calls.filter((c) => c.path.endsWith('/turns')).map((c) => c.body)).toEqual([
-    { text: 'first question', request_id: expect.any(String) },
+    { text: 'first question', request_id: expect.any(String), expected_revision: 0 },
   ])
 })
 

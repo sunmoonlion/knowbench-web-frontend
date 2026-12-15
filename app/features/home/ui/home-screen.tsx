@@ -1,6 +1,7 @@
 'use client'
 
 import { useHomeDraft } from '@/lib/workbench/drafts'
+import { useRecoverTurns, forgetTurn, matchesDraft } from '@/lib/workbench/turn-requests'
 
 import { ArrowUpIcon, FolderIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -91,6 +92,7 @@ function HomeComposer() {
   const pending = usePending()
   const conversations = useConversations()
   const start = useStart()
+  const recovered = useRecoverTurns()
 
   const fragment = useSyncExternalStore(
     onHashChange,
@@ -161,6 +163,41 @@ function HomeComposer() {
             <ConnectComputerLink />
           </section>
         ) : null}
+        {recovered.isError ? (
+          <RequestFailure error={recovered.error} retry={() => void recovered.refetch()} />
+        ) : null}
+        {recovered.data?.map(({ key, row }) => (
+          <div
+            key={row.request_id}
+            className="bg-muted flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 text-sm"
+          >
+            <span>{t('recovery.' + row.status, { id: row.request_id.slice(-8) })}</span>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                if (
+                  mode !== 'expert' &&
+                  (await matchesDraft(
+                    user?.actorId,
+                    { kind: mode, project: projectId, text: text.trim() },
+                    key,
+                  ))
+                )
+                  clearDraft()
+                forgetTurn(key, row.request_id)
+                router.push(
+                  conversationRoute(locale, {
+                    id: row.session_id,
+                    kind: row.kind,
+                    project_id: row.project_id,
+                  }),
+                )
+              }}
+            >
+              {t('recovery.open')}
+            </Button>
+          </div>
+        ))}
         <KnowbotArrival />
         <h1 className="text-center text-2xl font-semibold tracking-tight">{t('title')}</h1>
 

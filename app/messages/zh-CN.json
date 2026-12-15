@@ -535,6 +535,13 @@
     "create": "新建项目"
   },
   "home": {
+    "recovery": {
+      "accepted": "请求 {id} 已受理，等待执行",
+      "started": "请求 {id} 已启动",
+      "finished": "请求 {id} 的回合已结束",
+      "verification_required": "请求 {id} 的执行结果待核实，请查看原会话",
+      "open": "打开原会话"
+    },
     "title": "今天想弄清楚什么？",
     "modes": "三个功能",
     "mode": {

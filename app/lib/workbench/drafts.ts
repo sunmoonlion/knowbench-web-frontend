@@ -37,6 +37,7 @@ export function useHomeDraft(
 ) {
   const key = prefix + (actor ?? '') + ':' + JSON.stringify([mode, given, reference])
   const [edits, setEdits] = useState<Record<string, Draft>>({})
+  const latest = useRef<Record<string, Draft | undefined>>({})
   const raw = useSyncExternalStore(
     noSubscription,
     () => {
@@ -62,6 +63,7 @@ export function useHomeDraft(
     saved?.incoming === incoming ? saved : { text: incoming, project: given, incoming }
   const projectId = given ?? (mode === 'chat' ? null : current.project)
   function write(value: Draft | null) {
+    latest.current[key] = value ?? undefined
     setEdits((prev) => {
       const next = { ...prev }
       if (value) next[key] = value
@@ -81,7 +83,9 @@ export function useHomeDraft(
     projectId,
     setText: (text: string) => write({ ...current, text }),
     setProjectId: (project: string) => write({ ...current, project }),
-    clearDraft: () => write(null),
+    clearDraft: () => {
+      if (latest.current[key] === edits[key]) write(null)
+    },
   }
 }
 

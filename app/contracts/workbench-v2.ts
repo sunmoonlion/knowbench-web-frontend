@@ -20,6 +20,7 @@ export const conversationSchema = z
     environment_id: uuid.nullable(),
     project_root: z.string().nullable(),
     thread_id: z.string().nullable(),
+    state_version: z.number().int().nonnegative().optional(),
     wheel: z.enum(['user', 'runtime']),
     active_task_id: uuid.nullable(),
     created_at: z.string(),
@@ -291,7 +292,20 @@ export const usageSchema = z
 export type Usage = z.infer<typeof usageSchema>
 
 // ---------------- 改动类请求的答复 ----------------
-export const createdConversationSchema = z.object({ session_id: uuid }).loose()
+export const turnReceiptSchema = z
+  .object({
+    request_id: uuid,
+    entry: z.enum(['first', 'followup']),
+    kind: conversationKindSchema,
+    session_id: uuid,
+    session_revision: z.number().int().nonnegative(),
+    project_id: uuid.nullable(),
+    cursor: z.number().int().positive(),
+    command_id: uuid,
+    status: z.enum(['accepted', 'started', 'finished', 'verification_required']),
+    turn_id: z.string().nullable(),
+  })
+  .strict()
 export const turnAcceptedSchema = z.object({ request_id: z.string() }).loose()
 export const acceptedSchema = z.object({}).loose()
 

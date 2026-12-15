@@ -1,69 +1,170 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-
+import { webcrypto } from 'node:crypto'
 import { useStart } from '@/features/home/api/start'
 import { WorkbenchProvider } from '@/lib/workbench/context'
+import { useRecoverTurns } from '@/lib/workbench/turn-requests'
 
-afterEach(() => vi.unstubAllGlobals())
-
-it('首句被项目占用拒绝后重试同一会话，不重复创建空会话；换项目才新建', async () => {
-  const created: unknown[] = []
-  const turns: string[] = []
-  const requestIds: string[] = []
-  let held = true
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (path: string, init: RequestInit) => {
-      if (path === '/api/workbench/sessions') {
-        created.push(JSON.parse(String(init.body)))
-        return Response.json(
-          { session_id: `00000000-0000-4000-8000-00000000000${created.length}` },
-          { status: 201 },
-        )
-      }
-      turns.push(path)
-      requestIds.push(JSON.parse(String(init.body)).request_id)
-      return held
-        ? Response.json({ code: 'project_held_by_expert', message: 'held' }, { status: 409 })
-        : Response.json(
-            { request_id: 'req-1', command_id: '00000000-0000-4000-8000-000000000001', cursor: 1 },
-            { status: 202 },
-          )
-    }),
-  )
-  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
-  const { result } = renderHook(() => useStart(), {
+const path = '/api/workbench/turn-requests'
+const input = {
+  kind: 'work' as const,
+  project: '00000000-0000-4000-8000-000000000001',
+  text: 'private first question',
+}
+const clients: QueryClient[] = []
+function mount(actor = 'user-a') {
+  const client = new QueryClient({
+    defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
+  })
+  clients.push(client)
+  return renderHook(() => ({ start: useStart(), recovered: useRecoverTurns() }), {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>
-        <WorkbenchProvider csrfToken="csrf-test" locale="zh-CN">
+        <WorkbenchProvider
+          user={{ actorId: actor, name: 'user', email: null }}
+          csrfToken="csrf-test"
+          locale="zh-CN"
+        >
           {children}
         </WorkbenchProvider>
       </QueryClientProvider>
     ),
   })
-  const input = { kind: 'work' as const, project: 'project-a', text: 'read file' }
-  await act(async () => {
-    await expect(result.current.mutateAsync(input)).rejects.toMatchObject({
-      code: 'project_held_by_expert',
+}
+function receipt(body: Record<string, string>) {
+  return {
+    request_id: body.request_id,
+    command_id: crypto.randomUUID(),
+    session_id: crypto.randomUUID(),
+    session_revision: 0,
+    kind: body.kind,
+    project_id: body.project_id,
+    entry: 'first',
+    status: 'accepted',
+    turn_id: null,
+    cursor: 2,
+  }
+}
+afterEach(() => {
+  clients.splice(0).forEach((client) => client.clear())
+  localStorage.clear()
+  vi.unstubAllGlobals()
+})
+
+it('项目占用不留下空会话，重试复用原号，换项目或主动再问取新号', async () => {
+  vi.stubGlobal('crypto', webcrypto)
+  const requests: Record<string, string>[] = []
+  let held = true
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit) => {
+      if (init.method === 'GET') return Response.json({ code: 'not_found' }, { status: 404 })
+      expect(url).toBe(path)
+      const body = JSON.parse(String(init.body))
+      requests.push(body)
+      expect(JSON.stringify(localStorage)).not.toContain(input.text)
+      return held
+        ? Response.json({ code: 'project_held_by_expert', message: 'held' }, { status: 409 })
+        : Response.json(receipt(body), { status: 202 })
+    }),
+  )
+  const { result } = mount()
+  for (let i = 0; i < 2; i++) {
+    await act(async () => {
+      await expect(result.current.start.mutateAsync(input)).rejects.toMatchObject({
+        code: 'project_held_by_expert',
+      })
     })
-  })
-  await act(async () => {
-    await expect(result.current.mutateAsync(input)).rejects.toMatchObject({
-      code: 'project_held_by_expert',
-    })
-  })
-  expect(created).toHaveLength(1)
-  expect(turns[1]).toBe(turns[0])
-  expect(requestIds[0]).toBeTruthy()
-  expect(requestIds[1]).toBe(requestIds[0])
+  }
   held = false
   await act(async () => {
-    await result.current.mutateAsync(input)
+    await result.current.start.mutateAsync(input)
   })
-  expect(created).toHaveLength(1)
+  expect(requests).toHaveLength(3)
+  expect(new Set(requests.map((r) => r.request_id)).size).toBe(1)
+  expect(requests[0]).toEqual({
+    kind: 'work',
+    text: input.text,
+    project_id: input.project,
+    request_id: expect.any(String),
+  })
   await act(async () => {
-    await result.current.mutateAsync({ ...input, project: 'project-b' })
+    await result.current.start.mutateAsync(input)
   })
-  expect(created).toHaveLength(2)
+  await act(async () => {
+    await result.current.start.mutateAsync({ ...input, project: crypto.randomUUID() })
+  })
+  expect(new Set(requests.map((r) => r.request_id)).size).toBe(3)
+  expect(localStorage.length).toBe(0)
+})
+
+it('提交后断线重开只查原号，不跨账号，也不重复写入', async () => {
+  vi.stubGlobal('crypto', webcrypto)
+  let saved: ReturnType<typeof receipt> | undefined
+  let offline = true
+  const paths: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit) => {
+      paths.push(url)
+      if (init.method === 'POST') {
+        expect(localStorage.length).toBe(1)
+        saved = receipt(JSON.parse(String(init.body)))
+      }
+      if (offline) throw new Error('reply lost')
+      expect(url).toBe(path + '/' + saved?.request_id)
+      return Response.json({ ...saved, status: 'started', turn_id: 'turn-1' })
+    }),
+  )
+  const first = mount()
+  await act(async () => {
+    await expect(first.result.current.start.mutateAsync(input)).rejects.toThrow()
+  })
+  expect(saved).toBeDefined()
+  expect(JSON.stringify(localStorage)).not.toContain(input.text)
+  first.unmount()
+  offline = false
+  const before = paths.length
+  const other = mount('user-b')
+  await waitFor(() => expect(other.result.current.recovered.data).toEqual([]))
+  expect(paths).toHaveLength(before)
+  other.unmount()
+  const again = mount()
+  await waitFor(() => expect(again.result.current.recovered.data?.[0].row.turn_id).toBe('turn-1'))
+  await act(async () => {
+    expect(await again.result.current.start.mutateAsync(input)).toEqual({
+      id: saved?.session_id,
+      kind: 'work',
+      project_id: input.project,
+    })
+  })
+  expect(paths.filter((url) => url === path)).toHaveLength(1)
+  expect(localStorage.length).toBe(0)
+})
+
+it('错回执不能当作受理成功，也不静默再发', async () => {
+  vi.stubGlobal('crypto', webcrypto)
+  let posts = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init: RequestInit) => {
+      if (init.method === 'POST') {
+        posts++
+        return Response.json(
+          { ...receipt(JSON.parse(String(init.body))), request_id: crypto.randomUUID() },
+          { status: 202 },
+        )
+      }
+      return Response.json({ code: 'not_found' }, { status: 404 })
+    }),
+  )
+  const { result } = mount()
+  await act(async () => {
+    await expect(result.current.start.mutateAsync(input)).rejects.toMatchObject({
+      code: 'contract_invalid',
+    })
+  })
+  expect(posts).toBe(1)
+  expect(localStorage.length).toBe(1)
 })

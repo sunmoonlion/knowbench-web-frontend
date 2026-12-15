@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useSubmitTurn } from './turn-requests'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
@@ -9,7 +9,6 @@ import {
   workReviewSchema,
   type WorkReview,
   conversationViewSchema,
-  turnAcceptedSchema,
 } from '@/contracts/workbench-v2'
 import { useWorkbench } from './context'
 import { getJson, seg, sendJson } from './http'
@@ -54,32 +53,11 @@ export function useWaiting(conversation: string) {
   })
 }
 
-export function useTurnSender() {
-  const { csrfToken } = useWorkbench()
-  const pending = useRef<{ conversation: string; text: string; request_id: string } | null>(null)
-  return async (conversation: string, text: string) => {
-    if (
-      !pending.current ||
-      pending.current.conversation !== conversation ||
-      pending.current.text !== text
-    ) {
-      pending.current = { conversation, text, request_id: crypto.randomUUID() }
-    }
-    const submission = pending.current
-    const receipt = await sendJson(turnAcceptedSchema, base(conversation) + '/turns', {
-      csrfToken,
-      body: { text, request_id: submission.request_id },
-    })
-    if (pending.current === submission) pending.current = null
-    return receipt
-  }
-}
-
 // 这段对话上能做的动作。做完让受影响的清单重取。
 export function useConversationActions(conversation: string) {
   const { csrfToken } = useWorkbench()
   const client = useQueryClient()
-  const send = useTurnSender()
+  const send = useSubmitTurn()
   const changed = async () => {
     await Promise.all([
       client.invalidateQueries({ queryKey: key(conversation) }),
@@ -89,7 +67,15 @@ export function useConversationActions(conversation: string) {
   }
   return {
     say: useMutation({
-      mutationFn: (text: string) => send(conversation, text),
+      retry: false,
+      mutationFn: (text: string) => {
+        const current = conversationViewSchema.safeParse(client.getQueryData(key(conversation)))
+        return send({
+          conversation,
+          text,
+          revision: current.success ? current.data.session.state_version : undefined,
+        })
+      },
       onSuccess: changed,
     }),
     // 不用说停哪一轮：停的是这段对话正在跑的那一轮
