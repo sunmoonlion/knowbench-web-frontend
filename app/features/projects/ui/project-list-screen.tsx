@@ -21,7 +21,7 @@ export function ProjectListScreen() {
   const router = useRouter()
   const { locale } = useWorkbench()
   const params = useSearchParams()
-  // 侧边栏工作区行的「全部」带 ?workspace=<电脑id\n目录>，「+」再带 new=1（0016，所有者 2026-10-12 定）
+  // 旧收藏可带工作区筛选，新建项目可从左栏直接打开。
   const only = params.get('workspace')
   const [environmentId, workspaceRoot] = only ? only.split('\n') : [null, null]
   const preset =

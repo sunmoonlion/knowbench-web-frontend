@@ -39,6 +39,7 @@ export function useInteractionAnswer(task: string | null) {
         client.invalidateQueries({ queryKey: ['workbench', 'project'] }),
         client.invalidateQueries({ queryKey: ['workbench', 'expert', 'overview'] }),
         client.invalidateQueries({ queryKey: workbenchKeys.conversations }),
+        client.invalidateQueries({ queryKey: workbenchKeys.projects }),
         client.invalidateQueries({ queryKey: workbenchKeys.pending }),
       ])
     },

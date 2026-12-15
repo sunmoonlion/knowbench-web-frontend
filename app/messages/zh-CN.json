@@ -448,51 +448,34 @@
     }
   },
   "shell": {
-    "computerReadFailed": "电脑清单读取失败。",
-    "workspaceReadFailed": "工作区清单读取失败。",
     "brand": "投研工作台",
     "modes": "三个功能",
     "more": "其他",
     "mode": {
       "chat": "聊天",
       "work": "工作",
-      "expert": "专家"
-    },
-    "workspace": {
-      "none": "还没有加目录。在这台电脑的本地 link 里加一个，项目才有地方放。",
-      "all": "全部",
-      "add": "在 {name} 里新建项目"
+      "expert": "请专家"
     },
     "loading": "加载中…",
-    "noWorkspace": "还没有工作区。",
-    "noProjects": "这个工作区里还没有项目",
-    "offline": "离线",
-    "recent": "最近",
-    "noRecent": "还没有对话",
+    "noProjects": "还没有项目",
     "untitled": "未命名的对话",
     "busy": "任务进行中",
     "notBuilt": "这一页还在做",
     "foot": {
-      "pending": "待我决定",
+      "pending": "待我处理",
       "machines": "我的电脑",
       "settings": "设置",
       "memory": "长期记忆",
       "methods": "方法与技能"
-    },
-    "computers": "我的电脑与项目",
-    "computer": {
-      "none": "还没有接入电脑。装好本地 link、颁发令牌后，你的目录和项目会出现在这里。",
-      "connect": "去接入",
-      "manage": "管理"
     },
     "project": {
       "new": "新建项目",
       "toggle": "展开或收起 {title}",
       "noTalks": "还没有对话",
       "remove": "删除项目 {title}",
-      "add": "在 {title} 里新建"
+      "add": "在 {title} 里发起{mode}"
     },
-    "chats": "聊天",
+    "chats": "项目外聊天",
     "pending": {
       "title": "等我决定的事",
       "more": "查看更多待办",
@@ -532,7 +515,14 @@
       "toModels": "去「模型」",
       "toComputer": "去「电脑与沙箱」",
       "label": "工作台提示"
-    }
+    },
+    "projects": "项目",
+    "allProjects": "全部项目",
+    "resume": "继续上次工作",
+    "startWork": "在此开始工作",
+    "readFailed": "列表读取失败。",
+    "retry": "重试",
+    "loadMore": "加载更多"
   },
   "projectPicker": {
     "failed": "项目清单读取失败。",
@@ -1740,11 +1730,11 @@
         "normal": "标准",
         "wide": "宽"
       },
-      "expand": "侧边栏默认展开到",
+      "expand": "侧栏默认展开",
       "expandOf": {
-        "computer": "电脑",
-        "workspace": "工作区",
-        "project": "项目"
+        "collapsed": "全部收起",
+        "current": "当前项目",
+        "project": "全部项目"
       }
     },
     "cloud": {

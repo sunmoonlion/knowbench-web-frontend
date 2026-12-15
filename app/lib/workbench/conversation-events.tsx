@@ -78,6 +78,7 @@ function ScopedEvents({
     let stopped = false
     let source: EventSource | null = null
     let timer: ReturnType<typeof setTimeout> | null = null
+    let refresh: ReturnType<typeof setTimeout> | null = null
     let attempt = 0
     const stale = () => stopped || generation !== sessionRecovery.version()
     cursor.current = 0
@@ -92,7 +93,9 @@ function ScopedEvents({
       void client?.resetQueries({
         predicate: ({ queryKey }) =>
           queryKey[0] === 'workbench' &&
-          (queryKey[1] === 'pending' ||
+          (queryKey[1] === 'projects' ||
+            queryKey[1] === 'conversations' ||
+            queryKey[1] === 'pending' ||
             (queryKey[1] === 'expert' && queryKey[2] === 'overview') ||
             queryKey.some((key) => typeof key === 'string' && related.has(key))),
       })
@@ -114,6 +117,7 @@ function ScopedEvents({
     }
 
     const append = (incoming: ConversationEvent[]) => {
+      const continuing = cursor.current > 0 || source !== null
       const fresh: ConversationEvent[] = []
       for (const event of [...incoming].sort((a, b) => a.cursor - b.cursor)) {
         if (event.session_id !== conversation) throw new Error('conversation mismatch')
@@ -128,6 +132,28 @@ function ScopedEvents({
       }
       if (!fresh.length) return
       setEvents((previous) => [...previous, ...fresh])
+      if (
+        continuing &&
+        !refresh &&
+        fresh.some(
+          (e) =>
+            e.type === 'turn/completed' ||
+            e.type === 'task/state' ||
+            e.type === 'step/deliverable' ||
+            e.type.startsWith('interaction/') ||
+            e.type === 'session/kind_changed',
+        )
+      ) {
+        refresh = setTimeout(() => {
+          refresh = null
+          if (stale()) return
+          void client?.invalidateQueries({
+            predicate: ({ queryKey }) =>
+              queryKey[0] === 'workbench' &&
+              (queryKey[1] === 'projects' || queryKey[1] === 'conversations'),
+          })
+        }, 250)
+      }
       const changes = new Set(
         fresh.filter((e) => e.type.startsWith('interaction/')).map((e) => e.payload.interaction_id),
       )
@@ -229,6 +255,7 @@ function ScopedEvents({
       stopped = true
       source?.close()
       if (timer) clearTimeout(timer)
+      if (refresh) clearTimeout(refresh)
     }
   }, [conversation, expired, accessChange, client])
 

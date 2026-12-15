@@ -9,13 +9,13 @@ import { PREFERENCES_KEY } from './preferences-boot'
 export const APPEARANCES = ['system', 'light', 'dark'] as const
 export const ACCENTS = ['ink', 'blue', 'green', 'orange'] as const
 export const SIDEBAR_WIDTHS = ['narrow', 'normal', 'wide'] as const
-export const EXPAND_LEVELS = ['computer', 'workspace', 'project'] as const
+export const EXPAND_LEVELS = ['collapsed', 'current', 'project'] as const
 
 export type Preferences = {
   appearance: (typeof APPEARANCES)[number]
   accent: (typeof ACCENTS)[number]
   sidebar: (typeof SIDEBAR_WIDTHS)[number]
-  // 侧边栏默认展开到哪一级：电脑（工作区都收着）/ 工作区（项目收着）/ 项目（对话都摊开）
+  // 旧版只展开电脑、工作区的偏好分别对应收起项目和展开当前项目。
   expand: (typeof EXPAND_LEVELS)[number]
 }
 
@@ -23,7 +23,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   appearance: 'system',
   accent: 'ink',
   sidebar: 'normal',
-  expand: 'workspace',
+  expand: 'current',
 }
 
 function pick<T extends string>(allowed: readonly T[], value: unknown, fallback: T): T {
@@ -48,7 +48,10 @@ export function readPreferences(owner: string | null): Preferences {
     appearance: pick(APPEARANCES, raw.appearance, DEFAULT_PREFERENCES.appearance),
     accent: pick(ACCENTS, raw.accent, DEFAULT_PREFERENCES.accent),
     sidebar: pick(SIDEBAR_WIDTHS, raw.sidebar, DEFAULT_PREFERENCES.sidebar),
-    expand: pick(EXPAND_LEVELS, raw.expand, DEFAULT_PREFERENCES.expand),
+    expand:
+      raw.expand === 'computer'
+        ? 'collapsed'
+        : pick(EXPAND_LEVELS, raw.expand, DEFAULT_PREFERENCES.expand),
   }
 }
 

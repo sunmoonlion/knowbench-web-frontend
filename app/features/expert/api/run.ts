@@ -62,6 +62,7 @@ export function useRunActions(task: string) {
       client.invalidateQueries({ queryKey: ['workbench', 'conversation'] }),
       client.invalidateQueries({ queryKey: ['workbench', 'project'] }),
       client.invalidateQueries({ queryKey: workbenchKeys.conversations }),
+      client.invalidateQueries({ queryKey: workbenchKeys.projects }),
       client.invalidateQueries({ queryKey: workbenchKeys.pending }),
     ])
   return {

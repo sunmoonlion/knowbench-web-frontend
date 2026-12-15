@@ -176,7 +176,7 @@ describe('设置分三类（0021）', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(true)
     fireEvent.click(screen.getByLabelText('蓝'))
     fireEvent.click(screen.getByLabelText('宽'))
-    fireEvent.click(screen.getByLabelText('项目'))
+    fireEvent.click(screen.getByLabelText('全部项目'))
     expect(document.documentElement.dataset.accent).toBe('blue')
     expect(document.documentElement.dataset.sidebar).toBe('wide')
     expect(JSON.parse(window.localStorage.getItem(`${PREFERENCES_KEY}:alice`) ?? '{}')).toEqual({

@@ -38,6 +38,24 @@ const release = {
   manifest_sha256: 'b'.repeat(64),
   size_bytes: 174243923,
 }
+const actor = 'c066119a-fc89-42ad-a48d-52e9d3145ac5'
+function sidebarReply(input: string, name = 'full') {
+  const url = new URL(input, 'https://example.test')
+  const data = fixture(name, url.pathname)
+  const project_id = url.searchParams.get('project_id')
+  const without_project = url.searchParams.has('without_project')
+  const meta = { actor_id: actor, cursor: url.searchParams.get('cursor'), next_cursor: null }
+  if (data.projects)
+    return { ...meta, filters: { include_archived: false }, projects: data.projects }
+  const sessions = data.sessions.filter((s: { project_id: string | null }) =>
+    project_id ? s.project_id === project_id : !without_project || s.project_id === null,
+  )
+  return {
+    ...meta,
+    filters: { project_id, without_project },
+    sessions: sessions.slice(0, Number(url.searchParams.get('limit'))),
+  }
+}
 let environment: 'empty' | 'full' | 'error' | 'pending'
 let hasSandbox: boolean
 let issuedIdentity: boolean
@@ -58,6 +76,12 @@ beforeEach(() => {
       if (path === '/api/workbench/expert/entry') return Response.json({ unified: true })
       calls.push({ path, method: init.method ?? 'GET' })
       if (init.method && init.method !== 'GET') throw new Error('Unexpected mutation')
+      if (
+        String(input).includes('limit=') &&
+        ['/api/workbench/sessions', '/api/workbench/projects'].includes(path)
+      ) {
+        return Response.json(sidebarReply(input, environment === 'full' ? 'full' : 'empty'))
+      }
       if (path === '/api/workbench/projects' && environment === 'full')
         return Response.json(fixture('full', path))
       if (path === '/api/workbench/environments') {
@@ -104,7 +128,11 @@ function page(children: React.ReactNode, locale: 'zh-CN' | 'en' = 'zh-CN') {
           timeZone="Asia/Shanghai"
         >
           <QueryClientProvider client={client}>
-            <WorkbenchProvider csrfToken="csrf-fixture" locale={locale}>
+            <WorkbenchProvider
+              csrfToken="csrf-fixture"
+              locale={locale}
+              user={{ actorId: actor, name: 'Fixture', email: null }}
+            >
               {children}
             </WorkbenchProvider>
           </QueryClientProvider>
@@ -263,13 +291,11 @@ describe('电脑接入入口', () => {
     expect(url.searchParams.get('formalMatch')).toBe(task)
   })
 
-  it('侧栏状态是可见链接，聊天导航明确指向聊天入口', async () => {
+  it('没有设备时也能新建项目、进入聊天', async () => {
     page(<Sidebar />)
-    // 没有电脑：中段只一行，带去设置页的链接；底部不再有「我的电脑」（0016）
-    await screen.findByText(/还没有接入电脑/)
-    expect(screen.getByRole('link', { name: '去接入' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: '新建项目' })).toHaveAttribute(
       'href',
-      '/zh-CN/workbench/settings/computer',
+      '/zh-CN/workbench/projects?new=1',
     )
     expect(screen.queryByText('我的电脑')).toBeNull()
     expect(screen.getByRole('link', { name: '聊天' })).toHaveAttribute(
@@ -277,7 +303,7 @@ describe('电脑接入入口', () => {
       '/zh-CN/workbench?mode=chat',
     )
   })
-  it('侧栏树：工作区行有「全部」和「+」，项目与对话行有删除，确认后才发请求（0016，所有者 2026-10-12 定）', async () => {
+  it('项目标题进总览、箭头只折叠、加号保留聊天入口，项目与对话删除都须确认', async () => {
     environment = 'full'
     const base = globalThis.fetch
     const removed: string[] = []
@@ -288,43 +314,29 @@ describe('电脑接入入口', () => {
           removed.push(String(input))
           return new Response(null, { status: 204 })
         }
-        // 这个文件的公共桩只让「电脑」按 full 回；树还要工作区、项目、对话
-        const path = String(input).split('?')[0]
-        if (path === '/api/workbench/expert/entry') return Response.json({ unified: true })
-        if (
-          [
-            '/api/workbench/workspaces',
-            '/api/workbench/projects',
-            '/api/workbench/sessions',
-          ].includes(path)
-        ) {
-          return Response.json(fixture('full', path))
-        }
         return base(input, init)
       }),
     )
     page(<Sidebar />)
-    const workspaceKey = encodeURIComponent(
-      '0f79a87c-7bf3-5956-be15-01e3988797ee\n/home/demo/research',
-    )
-    await screen.findByText('办公室的电脑')
-    const all = await screen.findAllByRole('link', { name: '全部' })
-    expect(all[0]).toHaveAttribute('href', `/zh-CN/workbench/projects?workspace=${workspaceKey}`)
-    expect(screen.getByRole('link', { name: '在 research 里新建项目' })).toHaveAttribute(
+    const id = 'f0410883-287b-578b-81dc-15f24e5b2d8f'
+    const link = await screen.findByRole('link', { name: '上海机场' })
+    expect(link).toHaveAttribute('href', '/zh-CN/workbench/projects/' + id)
+    expect(screen.queryByText('办公室的电脑')).toBeNull()
+    expect(screen.getByRole('link', { name: '全部项目' })).toHaveAttribute(
       'href',
-      `/zh-CN/workbench/projects?workspace=${workspaceKey}&new=1`,
+      '/zh-CN/workbench/projects',
     )
-    // 顶上不再有总的「全部」，项目行不再有「更多」
-    expect(screen.queryByRole('link', { name: /的更多$/ })).toBeNull()
-    // 工作区按个人偏好默认展开（0021）；没展开就点开 research
-    const research = screen.getByRole('button', { name: 'research' })
-    if (research.getAttribute('aria-expanded') !== 'true') fireEvent.click(research)
-    // 项目行的「+」不弹菜单，直接去右边的新建框，项目已选好（所有者 2026-10-12 实测定）
-    expect(screen.getByRole('link', { name: '在 上海机场 里新建' })).toHaveAttribute(
+    const toggle = screen.getByRole('button', { name: '展开或收起 上海机场' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(navigation.push).not.toHaveBeenCalled()
+    expect(screen.getByRole('link', { name: '在 上海机场 里发起聊天' })).toHaveAttribute(
       'href',
-      '/zh-CN/workbench?mode=work&project=f0410883-287b-578b-81dc-15f24e5b2d8f',
+      '/zh-CN/workbench?mode=chat&project=' + id,
     )
-    expect(screen.queryByRole('button', { name: /里新建$/ })).toBeNull()
+    const resume = within(screen.getByRole('region', { name: zh.shell.resume }))
+    expect(await resume.findByRole('link')).toHaveAttribute('href', expect.stringContaining('/c/'))
     // 项目行：先问一句，取消不发请求；确定才发 DELETE
     fireEvent.click(screen.getByRole('button', { name: '删除项目 上海机场' }))
     fireEvent.click(screen.getByRole('button', { name: '取消' }))
@@ -334,8 +346,8 @@ describe('电脑接入入口', () => {
     await waitFor(() =>
       expect(removed).toEqual(['/api/workbench/projects/f0410883-287b-578b-81dc-15f24e5b2d8f']),
     )
-    // 「最近」里的对话也能删（所有者 2026-10-14）：同样先问一句，确定才发 DELETE
-    const latest = within(screen.getByRole('region', { name: '最近' }))
+    // 项目外聊天也须确认才能删除
+    const latest = within(screen.getByRole('region', { name: zh.shell.chats }))
     fireEvent.click(latest.getAllByRole('button', { name: /^删除对话 / })[0])
     expect(screen.getAllByRole('button', { name: '确定删除' })).toHaveLength(1)
     fireEvent.click(latest.getByRole('button', { name: '确定删除' }))
@@ -435,11 +447,87 @@ describe('三步引导证据', () => {
   })
 })
 
-it('shows a sidebar load error if the machine list fails', async () => {
+it('设备列表错误不影响侧栏，项目读取失败可原地重试', async () => {
   environment = 'error'
+  const base = globalThis.fetch
+  let attempts = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init?: RequestInit) => {
+      if (input.startsWith('/api/workbench/projects?') && ++attempts === 1)
+        return Response.json({ code: 'unavailable' }, { status: 503 })
+      return base(input, init)
+    }),
+  )
   page(<Sidebar />)
-  expect(await screen.findByText(zh.shell.computerReadFailed)).toBeVisible()
-  expect(screen.queryByText(zh.shell.computer.none)).toBeNull()
+  expect(await screen.findByText(zh.shell.readFailed)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: zh.shell.retry }))
+  expect(await screen.findByRole('link', { name: zh.shell.project.new })).toBeVisible()
+  expect(attempts).toBe(2)
+  expect(calls.some((c) => c.path.endsWith('/environments'))).toBe(false)
+})
+
+it.each(['actor', 'cursor', 'scope', 'denied'] as const)(
+  'does not append or retain a page after a %s mismatch',
+  async (reason) => {
+    const base = globalThis.fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init?: RequestInit) => {
+        if (!input.startsWith('/api/workbench/projects?')) return base(input, init)
+        const page = sidebarReply(input)
+        if (!('projects' in page)) throw new Error('expected projects')
+        if (page.cursor === null)
+          return Response.json({
+            ...page,
+            projects: page.projects.slice(0, 1),
+            next_cursor: 'second',
+          })
+        if (reason === 'denied') return Response.json({ code: 'forbidden' }, { status: 403 })
+        if (reason === 'actor') page.actor_id = 'b4947a62-50e4-4a9d-92fd-bba308134d2e'
+        if (reason === 'cursor') page.cursor = 'unrelated'
+        if (reason === 'scope') page.filters.include_archived = true
+        return Response.json({ ...page, projects: page.projects.slice(1) })
+      }),
+    )
+    page(<Sidebar />)
+    expect(await screen.findByText('上海机场')).toBeVisible()
+    fireEvent.click(screen.getByText(zh.shell.loadMore))
+    expect(await screen.findByText(zh.shell.readFailed)).toBeVisible()
+    expect(screen.queryByText('中国平安')).toBeNull()
+    expect(screen.queryByText('上海机场')).toBeNull()
+    expect(navigation.push).not.toHaveBeenCalled()
+  },
+)
+
+it('翻页失败保留第一批项目，重试仍从同一个游标继续', async () => {
+  const base = globalThis.fetch
+  const cursors: (string | null)[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init?: RequestInit) => {
+      if (!input.startsWith('/api/workbench/projects?')) return base(input, init)
+      const page = sidebarReply(input)
+      if (!('projects' in page)) throw new Error('expected projects')
+      cursors.push(page.cursor)
+      if (page.cursor === null)
+        return Response.json({
+          ...page,
+          projects: page.projects.slice(0, 1),
+          next_cursor: 'second',
+        })
+      if (cursors.length === 2) return Response.json({ code: 'unavailable' }, { status: 503 })
+      return Response.json({ ...page, projects: page.projects.slice(1) })
+    }),
+  )
+  page(<Sidebar />)
+  fireEvent.click(await screen.findByText(zh.shell.loadMore))
+  expect(await screen.findByText(zh.shell.readFailed)).toBeVisible()
+  expect(screen.getByText('上海机场')).toBeVisible()
+  fireEvent.click(screen.getByText(zh.shell.retry))
+  expect(await screen.findByText('中国平安')).toBeVisible()
+  expect(screen.getAllByText('上海机场')).toHaveLength(1)
+  expect(cursors).toEqual([null, 'second', 'second'])
 })
 
 it('restores the picked expert question in an editable home draft', async () => {
@@ -471,22 +559,10 @@ it.each(['failure', 'navigation'] as const)(
       'fetch',
       vi.fn(async (input: string, init: RequestInit = {}) => {
         if (init.method === 'DELETE') return reply
-        const path = String(input).split('?')[0]
-        if (
-          [
-            '/api/workbench/projects',
-            '/api/workbench/sessions',
-            '/api/workbench/workspaces',
-          ].includes(path)
-        ) {
-          return Response.json(fixture('full', path))
-        }
         return base(input, init)
       }),
     )
     const view = page(<Sidebar />)
-    const research = await screen.findByRole('button', { name: 'research' })
-    if (research.getAttribute('aria-expanded') !== 'true') fireEvent.click(research)
     fireEvent.click(await screen.findByRole('button', { name: '删除项目 上海机场' }))
     fireEvent.click(screen.getByRole('button', { name: '确定删除' }))
     if (outcome === 'failure') {
@@ -495,7 +571,7 @@ it.each(['failure', 'navigation'] as const)(
     } else {
       navigation.path = '/zh-CN/workbench/settings'
       view.rerender(<Sidebar />)
-      const latest = within(screen.getByRole('region', { name: '最近' }))
+      const latest = within(screen.getByRole('region', { name: zh.shell.chats }))
       fireEvent.click(latest.getAllByRole('button', { name: /^删除对话 / })[0])
       await act(async () => resolveDelete(new Response(null, { status: 204 })))
       await waitFor(() => expect(view.client.isMutating()).toBe(0))

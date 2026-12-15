@@ -22,6 +22,7 @@ const key = (conversation: string) => ['workbench', 'conversation', conversation
 export function useConversation(conversation: string) {
   return useQuery({
     queryKey: key(conversation),
+    enabled: Boolean(conversation),
     queryFn: () => getJson(conversationViewSchema, base(conversation)),
     select: (view) => view.session,
   })
@@ -83,6 +84,7 @@ export function useConversationActions(conversation: string) {
     await Promise.all([
       client.invalidateQueries({ queryKey: key(conversation) }),
       client.invalidateQueries({ queryKey: workbenchKeys.conversations }),
+      client.invalidateQueries({ queryKey: workbenchKeys.projects }),
     ])
   }
   return {
@@ -139,7 +141,6 @@ export function useConversationActions(conversation: string) {
       onSuccess: async () => {
         await Promise.all([
           changed(),
-          client.invalidateQueries({ queryKey: workbenchKeys.projects }),
           client.invalidateQueries({ queryKey: ['workbench', 'project'] }),
           client.invalidateQueries({ queryKey: ['capability-selection', conversation] }),
         ])

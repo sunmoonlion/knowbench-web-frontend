@@ -1,13 +1,6 @@
 // 侧栏里有什么、指到哪。纯函数：数据进来，要显示的东西出去。
-import type { Conversation, Machine, Project, Workspace } from '@/contracts/workbench-v2'
-import {
-  conversationRoute,
-  pendingRoute,
-  isBuilt,
-  routes,
-  type Mode,
-  type Page,
-} from '@/lib/workbench/routes'
+import type { Conversation } from '@/contracts/workbench-v2'
+import { pendingRoute, isBuilt, routes, type Mode, type Page } from '@/lib/workbench/routes'
 
 // ---------------- 当前在哪个功能 ----------------
 export function modeOf(pathname: string, search: string, conversation?: Conversation): Mode {
@@ -21,157 +14,8 @@ export function modeOf(pathname: string, search: string, conversation?: Conversa
   return asked === 'work' || asked === 'expert' ? asked : 'chat'
 }
 
-// ---------------- 工作区与项目 ----------------
-export function workspaceKey(workspace: { environment_id: string; root: string }) {
-  return `${workspace.environment_id}\n${workspace.root}`
-}
-
-export function projectsIn(projects: Project[], workspace: Workspace | undefined) {
-  if (!workspace) return []
-  return projects
-    .filter(
-      (project) =>
-        !project.archived &&
-        project.environment_id === workspace.environment_id &&
-        project.workspace_root === workspace.root,
-    )
-    .sort((a, b) => (b.last_active_at ?? '').localeCompare(a.last_active_at ?? ''))
-}
-
-// 没选过的时候：最近用过的项目所在的那个工作区；一个项目都没有，就第一个
-export function defaultWorkspace(workspaces: Workspace[], projects: Project[]) {
-  const latest = [...projects]
-    .filter((project) => !project.archived)
-    .sort((a, b) => (b.last_active_at ?? '').localeCompare(a.last_active_at ?? ''))[0]
-  const home = latest
-    ? workspaces.find(
-        (w) => w.environment_id === latest.environment_id && w.root === latest.workspace_root,
-      )
-    : undefined
-  return home ?? workspaces[0]
-}
-
-// ---------------- 最近的对话 ----------------
-export type RecentItem = {
-  id: string
-  title: string | null
-  kind: Conversation['kind']
-  busy: boolean // 这段对话有任务在运行
-  project: string | null
-  href: string | null
-}
-
-export function recent(
-  conversations: Conversation[],
-  projects: Project[],
-  locale: string,
-  limit = 8,
-): RecentItem[] {
-  const names = new Map(projects.map((project) => [project.id, project.title]))
-  return (
-    [...conversations]
-      // 项目已从工作台移除（归档）的对话不再算「最近」
-      .filter((conversation) => !conversation.project_id || names.has(conversation.project_id))
-      .sort((a, b) =>
-        (b.last_active_at ?? b.created_at).localeCompare(a.last_active_at ?? a.created_at),
-      )
-      .slice(0, limit)
-      .map((conversation) => ({
-        id: conversation.id,
-        title: conversation.title,
-        kind: conversation.kind,
-        busy: conversation.wheel === 'runtime',
-        project: conversation.project_id ? (names.get(conversation.project_id) ?? null) : null,
-        href: isBuilt(conversation.project_id === null ? 'chat' : 'projectConversation')
-          ? conversationRoute(locale, conversation)
-          : null,
-      }))
-  )
-}
-
-// ---------------- 按真源分层的树：电脑 → 工作区 → 项目 → 对话（0016）----------------
-export type TreeConversation = {
-  id: string
-  title: string | null
-  kind: Conversation['kind']
-  busy: boolean
-  href: string
-}
-export type TreeProject = {
-  project: Project
-  busy: boolean // 这个项目有任务在运行
-  conversations: TreeConversation[]
-}
-export type TreeWorkspace = { key: string; root: string; online: boolean; projects: TreeProject[] }
-export type TreeMachine = {
-  id: string
-  name: string
-  status: string
-  workspaces: TreeWorkspace[]
-}
-
-export function computerTree(
-  machines: Machine[],
-  workspaces: Workspace[],
-  projects: Project[],
-  conversations: Conversation[],
-  locale: string,
-): TreeMachine[] {
-  const byProject = new Map<string, TreeConversation[]>()
-  for (const conversation of [...conversations].sort((a, b) =>
-    (b.last_active_at ?? b.created_at).localeCompare(a.last_active_at ?? a.created_at),
-  )) {
-    if (!conversation.project_id) continue
-    const list = byProject.get(conversation.project_id) ?? []
-    list.push({
-      id: conversation.id,
-      title: conversation.title,
-      kind: conversation.kind,
-      busy: conversation.wheel === 'runtime',
-      href: conversationRoute(locale, conversation),
-    })
-    byProject.set(conversation.project_id, list)
-  }
-  return machines.map((machine) => ({
-    id: machine.id,
-    name: machine.name,
-    status: machine.status,
-    workspaces: workspaces
-      .filter((workspace) => workspace.environment_id === machine.id)
-      .map((workspace) => ({
-        key: workspaceKey(workspace),
-        root: workspace.root,
-        online: workspace.online,
-        projects: projectsIn(projects, workspace).map((project) => {
-          const list = byProject.get(project.id) ?? []
-          return { project, busy: list.some((c) => c.busy), conversations: list }
-        }),
-      })),
-  }))
-}
-
-// 没归入项目的聊天：挂在树下面单独一节（0017：聊天新建时什么都不选）
-export function looseChats(conversations: Conversation[], locale: string): TreeConversation[] {
-  return [...conversations]
-    .filter((conversation) => conversation.project_id === null)
-    .sort((a, b) =>
-      (b.last_active_at ?? b.created_at).localeCompare(a.last_active_at ?? a.created_at),
-    )
-    .map((conversation) => ({
-      id: conversation.id,
-      title: conversation.title,
-      kind: conversation.kind,
-      busy: conversation.wheel === 'runtime',
-      href: conversationRoute(locale, conversation),
-    }))
-}
-
-// ---------------- 我的机器 ----------------
-export type MachineLight = 'online' | 'offline' | 'none'
-
-export function machineLight(machines: Machine[]): MachineLight {
-  if (!machines.length) return 'none'
-  return machines.some((machine) => machine.status === 'online') ? 'online' : 'offline'
+export function startInProject(locale: string, mode: Mode, project: string) {
+  return routes.home(locale, mode) + '&project=' + encodeURIComponent(project)
 }
 
 // ---------------- 侧栏底部的条目 ----------------
@@ -184,7 +28,6 @@ export const FOOT: readonly FootEntry[] = [
   // 长期记忆：关于这位用户的几条事实（0019 §四）
   { key: 'methods', kind: 'page', page: 'methods', href: routes.methods },
   { key: 'memory', kind: 'page', page: 'memory', href: routes.memory },
-  // 「我的电脑」不再单列：灯在中段的电脑行上，接入与上限在设置页（0016 S2）
   { key: 'settings', kind: 'page', page: 'settings', href: routes.settings },
 ]
 

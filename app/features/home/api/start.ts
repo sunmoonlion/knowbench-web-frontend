@@ -3,10 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
-import {
-  createdConversationSchema,
-  type ConversationKind,
-} from '@/contracts/workbench-v2'
+import { createdConversationSchema, type ConversationKind } from '@/contracts/workbench-v2'
 import { useWorkbench } from '@/lib/workbench/context'
 import { useTurnSender } from '@/lib/workbench/conversation'
 import { sendJson } from '@/lib/workbench/http'
@@ -39,6 +36,10 @@ export function useStart() {
       pending.current = null
       return { id, project_id: input.project, kind: input.kind }
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: workbenchKeys.conversations }),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: workbenchKeys.conversations }),
+        client.invalidateQueries({ queryKey: workbenchKeys.projects }),
+      ]),
   })
 }

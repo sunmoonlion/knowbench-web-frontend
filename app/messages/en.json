@@ -448,51 +448,34 @@
     }
   },
   "shell": {
-    "computerReadFailed": "Could not load computers.",
-    "workspaceReadFailed": "Could not load workspaces.",
     "brand": "Research Workbench",
     "modes": "Three functions",
     "more": "More",
     "mode": {
       "chat": "Chat",
       "work": "Work",
-      "expert": "Expert"
-    },
-    "workspace": {
-      "none": "No folder yet. Add one in the local link on this computer so projects have a place.",
-      "all": "All",
-      "add": "New project in {name}"
+      "expert": "Ask expert"
     },
     "loading": "Loading…",
-    "noWorkspace": "No workspace yet.",
-    "noProjects": "No projects in this workspace yet",
-    "offline": "offline",
-    "recent": "Recent",
-    "noRecent": "No conversations yet",
+    "noProjects": "No projects yet",
     "untitled": "Untitled conversation",
     "busy": "Task in progress",
     "notBuilt": "This page is still being built",
     "foot": {
-      "pending": "Waiting for me",
+      "pending": "Needs my attention",
       "machines": "My computers",
       "settings": "Settings",
       "memory": "Memory",
       "methods": "Methods and skills"
-    },
-    "computers": "Computers and projects",
-    "computer": {
-      "none": "No computer yet. Install the local link and issue its token, and your folders and projects appear here.",
-      "connect": "Connect",
-      "manage": "Manage"
     },
     "project": {
       "new": "New project",
       "toggle": "Expand or collapse {title}",
       "noTalks": "No conversations yet",
       "remove": "Remove project {title}",
-      "add": "New in {title}"
+      "add": "Start {mode} in {title}"
     },
-    "chats": "Chats",
+    "chats": "Chats outside projects",
     "pending": {
       "title": "Waiting for me",
       "more": "Load more requests",
@@ -532,7 +515,14 @@
       "toModels": "Go to Models",
       "toComputer": "Go to Computer & sandbox",
       "label": "Workbench notice"
-    }
+    },
+    "projects": "Projects",
+    "allProjects": "All projects",
+    "resume": "Resume last session",
+    "startWork": "Start work here",
+    "readFailed": "Could not load this list.",
+    "retry": "Retry",
+    "loadMore": "Load more"
   },
   "projectPicker": {
     "failed": "Could not load projects.",
@@ -1740,11 +1730,11 @@
         "normal": "Normal",
         "wide": "Wide"
       },
-      "expand": "Sidebar expanded to",
+      "expand": "Expand in sidebar",
       "expandOf": {
-        "computer": "Computers",
-        "workspace": "Workspaces",
-        "project": "Projects"
+        "collapsed": "None",
+        "current": "Current project",
+        "project": "All projects"
       }
     },
     "cloud": {

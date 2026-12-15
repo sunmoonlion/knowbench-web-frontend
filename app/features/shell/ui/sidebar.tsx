@@ -23,31 +23,19 @@ import { Button } from '@/components/ui/button'
 import { AccountMenu } from '@/components/platform/account-menu'
 import { LogoutButton } from '@/components/auth/logout-button'
 import { useWorkbench } from '@/lib/workbench/context'
-import {
-  useConversations,
-  useMachines,
-  usePending,
-  useProjects,
-  useWorkspaces,
-} from '@/lib/workbench/queries'
+import { usePending } from '@/lib/workbench/queries'
+import { useConversation } from '@/lib/workbench/conversation'
+import type { Conversation } from '@/contracts/workbench-v2'
+import { useSidebarProjects, useSidebarSessions } from '../api/activity'
 import { usePreferences } from '@/lib/preferences'
 import { clampWidth, PANE_LIMITS, usePaneWidths } from '@/lib/pane-widths'
 import { PendingPages } from '@/components/workbench/pending-pages'
 import type { WorkbenchError } from '@/lib/workbench/http'
 import { useRemove } from '@/lib/workbench/remove'
-import { MODES, routes } from '@/lib/workbench/routes'
+import { MODES, routes, conversationRoute } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 
-import {
-  FOOT,
-  computerTree,
-  footHref,
-  looseChats,
-  modeOf,
-  pendingPointers,
-  recent,
-  type TreeConversation,
-} from '../model/nav'
+import { FOOT, footHref, modeOf, pendingPointers, startInProject } from '../model/nav'
 
 const row = 'flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] leading-5'
 const rowLink = 'hover:bg-foreground/5'
@@ -89,7 +77,7 @@ function Destination({
   )
 }
 
-function KindIcon({ kind, label }: { kind: TreeConversation['kind']; label: string }) {
+function KindIcon({ kind, label }: { kind: Conversation['kind']; label: string }) {
   const className = 'size-3.5 shrink-0'
   if (kind === 'chat') return <MessageSquareIcon className={className} aria-label={label} />
   if (kind === 'expert') return <GraduationCapIcon className={className} aria-label={label} />
@@ -142,6 +130,120 @@ function RemoveControl({
   )
 }
 
+type ListState = {
+  loading: boolean
+  failed: boolean
+  more: boolean
+  load: () => unknown
+}
+
+function PageControl({ state, latest = false }: { state: ListState; latest?: boolean }) {
+  const t = useTranslations('shell')
+  if (state.loading) return <p className="text-muted-foreground px-2 text-xs">{t('loading')}</p>
+  if (!state.failed && (!state.more || latest)) return null
+  return (
+    <div className="px-2 py-1 text-xs">
+      {state.failed ? <p role="alert">{t('readFailed')}</p> : null}
+      <button type="button" onClick={() => state.load()} className="underline underline-offset-2">
+        {state.failed ? t('retry') : t('loadMore')}
+      </button>
+    </div>
+  )
+}
+
+type ArchiveActions = {
+  asking: string | null
+  ask: (id: string | null) => void
+  confirm: (id: string) => void
+  busy: boolean
+}
+
+function ConversationList({
+  project,
+  actions,
+}: {
+  project: string | null
+  actions: ArchiveActions
+}) {
+  const t = useTranslations('shell')
+  const { locale } = useWorkbench()
+  const pathname = usePathname()
+  const sessions = useSidebarSessions(project)
+  const format = new Intl.DateTimeFormat(locale, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return (
+    <>
+      <ul>
+        {sessions.items.map((talk) => {
+          const href = conversationRoute(locale, talk)
+          const at = talk.last_active_at ?? talk.created_at
+          const title = talk.title ?? t('untitled')
+          return (
+            <li key={talk.id} className="group flex items-center gap-1">
+              <Destination href={href} active={pathname === href} className="min-w-0 flex-1">
+                <KindIcon kind={talk.kind} label={t(`mode.${talk.kind}`)} />
+                <span className="min-w-0">
+                  <span className="block truncate" title={title}>
+                    {title}
+                  </span>
+                  <span
+                    className="text-muted-foreground block truncate text-[11px]"
+                    title={talk.id}
+                  >
+                    <time dateTime={at}>{format.format(new Date(at))}</time> · {talk.id.slice(-6)}
+                  </span>
+                </span>
+                {talk.wheel === 'runtime' ? (
+                  <span
+                    title={t('busy')}
+                    className="ml-auto size-1.5 shrink-0 rounded-full bg-green-600"
+                  />
+                ) : null}
+              </Destination>
+              <RemoveControl
+                label={t('conversation.remove', { title })}
+                asking={actions.asking === talk.id}
+                onAsk={() => actions.ask(talk.id)}
+                onCancel={() => actions.ask(null)}
+                onConfirm={() => actions.confirm(talk.id)}
+                busy={actions.busy}
+              />
+            </li>
+          )
+        })}
+      </ul>
+      {!sessions.items.length && !sessions.loading && !sessions.failed ? (
+        <p className="text-muted-foreground px-2 py-1 text-xs">{t('project.noTalks')}</p>
+      ) : null}
+      <PageControl state={sessions} />
+    </>
+  )
+}
+
+function Latest() {
+  const t = useTranslations('shell')
+  const { locale } = useWorkbench()
+  const latest = useSidebarSessions()
+  const here = latest.items[0]
+  return (
+    <section aria-label={t('resume')}>
+      {here ? (
+        <Destination href={conversationRoute(locale, here)} className="flex-col items-start gap-0">
+          <span className="font-medium">{t('resume')}</span>
+          <span className="text-muted-foreground max-w-full truncate text-xs">
+            {here.title ?? t('untitled')}
+          </span>
+        </Destination>
+      ) : null}
+      <PageControl state={latest} latest />
+    </section>
+  )
+}
+
 function subscribeNarrow(listener: () => void) {
   const query = window.matchMedia('(max-width: 767px)')
   query.addEventListener('change', listener)
@@ -161,28 +263,12 @@ export function Sidebar() {
   const [mobileOpenAt, setMobileOpenAt] = useState<string | null>(null)
   const search = useSearchParams().toString()
 
-  const workspaces = useWorkspaces()
-  const projects = useProjects()
-  const conversations = useConversations()
+  const projects = useSidebarProjects()
   const pending = usePending()
-  const machines = useMachines()
-  // 账 92：探一下本机回环口，知道「这台电脑还没接入」还是「就是这台」
-
-  const allProjects = projects.data ?? []
-  const here = (conversations.data ?? []).find((c) => pathname.includes(c.id))
-  const mode = modeOf(pathname, search, here)
+  const currentId = pathname.match(/\/projects\/[^/]+\/c\/([^/]+)$/)?.[1] ?? ''
+  const here = useConversation(currentId)
+  const mode = modeOf(pathname, search, here.data?.id === currentId ? here.data : undefined)
   const waiting = pending.total
-  // 侧栏只留电脑名与项目，不挂连没连着这类状态（会合点备忘第六节，账 143）；要用户做事时工作台顶上单独提示
-  const tree = computerTree(
-    machines.data ?? [],
-    workspaces.data ?? [],
-    allProjects,
-    conversations.data ?? [],
-    locale,
-  )
-  const loose = looseChats(conversations.data ?? [], locale)
-  // 当前项目所在的工作区默认展开，其余折叠；手动开合记在这一次
-  const currentProject = allProjects.find((project) => pathname.includes(project.id))
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   // 个人偏好（0021）：侧边栏宽度与默认展开到哪一级
   const { preferences } = usePreferences()
@@ -221,11 +307,16 @@ export function Sidebar() {
       },
     })
   }
+  const actions: ArchiveActions = {
+    asking,
+    ask: setAsking,
+    confirm: (id) => archive('conversation', id),
+    busy: remove.conversation.isPending,
+  }
   const archiveError =
     asking &&
     ((remove.project.variables === asking && remove.project.error) ||
-      (remove.conversation.variables === asking.replace(/^(chat|recent):/, '') &&
-        remove.conversation.error))
+      (remove.conversation.variables === asking && remove.conversation.error))
   const [showPending, setShowPending] = useState(false)
   const pointers = pendingPointers(pending.data ?? [], locale)
   const isOpen = (key: string, fallback: boolean) => toggled[key] ?? fallback
@@ -329,303 +420,112 @@ export function Sidebar() {
         ))}
       </nav>
 
-      {/* 中间这一段自己滚：电脑 → 工作区 → 项目 → 对话 */}
-      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1">
-        <section aria-label={t('computers')}>
-          <h2 className={heading}>{t('computers')}</h2>
-          {machines.isError && !machines.data ? (
-            <p role="alert" className="px-2 text-xs">
-              {t('computerReadFailed')}
-            </p>
-          ) : machines.isPending ? (
-            <p className="text-muted-foreground px-2 text-xs">{t('loading')}</p>
-          ) : tree.length === 0 ? (
-            <p className="text-muted-foreground px-2 text-xs">
-              {t('computer.none')}{' '}
-              <Link href={routes.computer(locale)} className="underline underline-offset-3">
-                {t('computer.connect')}
-              </Link>
-            </p>
-          ) : (
-            <ul className="space-y-1">
-              {tree.map((machine) => (
-                <li key={machine.id}>
-                  <div className={cn(row, 'font-medium')}>
-                    <span className="truncate">{machine.name}</span>
-                    <Link
-                      href={routes.computer(locale)}
-                      className="text-muted-foreground hover:text-foreground ml-auto text-xs font-normal"
-                    >
-                      {t('computer.manage')}
-                    </Link>
-                  </div>
-                  {workspaces.isError && !workspaces.data ? (
-                    <p role="alert" className="px-7 text-xs">
-                      {t('workspaceReadFailed')}
-                    </p>
-                  ) : workspaces.isPending ? (
-                    <p className="text-muted-foreground px-7 text-xs">{t('loading')}</p>
-                  ) : machine.workspaces.length === 0 ? (
-                    <p className="text-muted-foreground px-7 text-xs">{t('workspace.none')}</p>
-                  ) : (
-                    <ul>
-                      {machine.workspaces.map((workspace) => {
-                        const holdsCurrent = workspace.projects.some(
-                          (each) => each.project.id === currentProject?.id,
-                        )
-                        const openByDefault =
-                          holdsCurrent ||
-                          machine.workspaces.length === 1 ||
-                          preferences.expand !== 'computer'
-                        const open = isOpen(workspace.key, openByDefault)
-                        const name = workspace.root.split(/[\\/]/).pop() || workspace.root
-                        const listHref = `${routes.projects(locale)}?workspace=${encodeURIComponent(workspace.key)}`
-                        return (
-                          <li key={workspace.key}>
-                            <div className={cn(row, rowLink, 'pl-4')}>
-                              <button
-                                type="button"
-                                onClick={() => flip(workspace.key, openByDefault)}
-                                aria-expanded={open}
-                                title={workspace.root}
-                                className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                              >
-                                <ChevronRightIcon
-                                  className={cn(
-                                    'text-muted-foreground size-3.5 shrink-0 transition-transform',
-                                    open && 'rotate-90',
-                                  )}
-                                />
-                                <span className="truncate">{name}</span>
-                              </button>
-                              <Link
-                                href={listHref}
-                                className="text-muted-foreground hover:text-foreground shrink-0 text-xs"
-                              >
-                                {t('workspace.all')}
-                              </Link>
-                              <Link
-                                href={`${listHref}&new=1`}
-                                aria-label={t('workspace.add', { name })}
-                                className="text-muted-foreground hover:text-foreground shrink-0"
-                              >
-                                <PlusIcon className="size-3.5" />
-                              </Link>
-                            </div>
-                            {open ? (
-                              <ul>
-                                {workspace.projects.length === 0 ? (
-                                  <li>
-                                    <Link
-                                      href={`${listHref}&new=1`}
-                                      className={cn(
-                                        row,
-                                        rowLink,
-                                        'text-muted-foreground pl-9 text-xs',
-                                      )}
-                                    >
-                                      <PlusIcon className="size-3 shrink-0" />
-                                      {t('project.new')}
-                                    </Link>
-                                  </li>
-                                ) : null}
-                                {workspace.projects.map(
-                                  ({ project, busy, conversations: talks }) => {
-                                    const expandedByDefault =
-                                      project.id === currentProject?.id ||
-                                      preferences.expand === 'project'
-                                    const expanded = isOpen(project.id, expandedByDefault)
-                                    const waitingHere = waitingIn(project.id)
-                                    return (
-                                      <li key={project.id}>
-                                        <div
-                                          className={cn(
-                                            row,
-                                            rowLink,
-                                            'group pl-9',
-                                            pathname.includes(project.id) && rowActive,
-                                          )}
-                                        >
-                                          <button
-                                            type="button"
-                                            aria-expanded={expanded}
-                                            aria-label={t('project.toggle', {
-                                              title: project.title,
-                                            })}
-                                            onClick={() => flip(project.id, expandedByDefault)}
-                                            className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                                          >
-                                            <FolderIcon className="size-3.5 shrink-0" />
-                                            <span className="truncate">{project.title}</span>
-                                          </button>
-                                          {busy ? (
-                                            <span
-                                              className="size-1.5 shrink-0 rounded-full bg-amber-500"
-                                              title={t('busy')}
-                                            />
-                                          ) : null}
-                                          {waitingHere > 0 ? (
-                                            <span className="bg-foreground text-background rounded-full px-1 text-[10px]">
-                                              {waitingHere}
-                                            </span>
-                                          ) : null}
-                                          <Link
-                                            href={`${routes.home(locale, mode === 'chat' ? 'work' : mode)}&project=${project.id}`}
-                                            aria-label={t('project.add', { title: project.title })}
-                                            className="text-muted-foreground hover:text-foreground shrink-0"
-                                          >
-                                            <PlusIcon className="size-3.5" />
-                                          </Link>
-                                          <RemoveControl
-                                            label={t('project.remove', { title: project.title })}
-                                            asking={asking === project.id}
-                                            busy={remove.project.isPending}
-                                            onAsk={() => setAsking(project.id)}
-                                            onCancel={() => setAsking(null)}
-                                            onConfirm={() => archive('project', project.id)}
-                                          />
-                                        </div>
-                                        {expanded ? (
-                                          <ul>
-                                            {talks.map((talk) => (
-                                              <li
-                                                key={talk.id}
-                                                className="group flex items-center pr-2"
-                                              >
-                                                <Destination
-                                                  href={talk.href}
-                                                  active={pathname.includes(talk.id)}
-                                                  className="min-w-0 flex-1 pl-14"
-                                                >
-                                                  <KindIcon
-                                                    kind={talk.kind}
-                                                    label={t(`mode.${talk.kind}`)}
-                                                  />
-                                                  <span className="truncate">
-                                                    {talk.title ?? t('untitled')}
-                                                  </span>
-                                                  {talk.busy ? (
-                                                    <span
-                                                      className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-500"
-                                                      title={t('busy')}
-                                                    />
-                                                  ) : null}
-                                                </Destination>
-                                                <RemoveControl
-                                                  label={t('conversation.remove', {
-                                                    title: talk.title ?? t('untitled'),
-                                                  })}
-                                                  asking={asking === talk.id}
-                                                  busy={remove.conversation.isPending}
-                                                  onAsk={() => setAsking(talk.id)}
-                                                  onCancel={() => setAsking(null)}
-                                                  onConfirm={() => archive('conversation', talk.id)}
-                                                />
-                                              </li>
-                                            ))}
-                                            {talks.length === 0 ? (
-                                              <li className="text-muted-foreground pl-14 text-xs">
-                                                {t('project.noTalks')}
-                                              </li>
-                                            ) : null}
-                                          </ul>
-                                        ) : null}
-                                      </li>
-                                    )
-                                  },
-                                )}
-                              </ul>
-                            ) : null}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {loose.length > 0 ? (
-          <section aria-label={t('chats')}>
-            <h2 className={heading}>{t('chats')}</h2>
-            <ul>
-              {loose.map((talk) => (
-                <li key={talk.id} className="group flex items-center pr-2">
-                  <Destination
-                    href={talk.href}
-                    active={pathname.includes(talk.id)}
-                    className="min-w-0 flex-1"
-                  >
-                    <KindIcon kind={talk.kind} label={t('mode.chat')} />
-                    <span className="truncate">{talk.title ?? t('untitled')}</span>
-                  </Destination>
-                  {/* 同一段对话可能同时在「聊天」和「最近」里：问「确定删除」只在点的那一行 */}
-                  <RemoveControl
-                    label={t('conversation.remove', { title: talk.title ?? t('untitled') })}
-                    asking={asking === `chat:${talk.id}`}
-                    busy={remove.conversation.isPending}
-                    onAsk={() => setAsking(`chat:${talk.id}`)}
-                    onCancel={() => setAsking(null)}
-                    onConfirm={() => archive('conversation', talk.id)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1">
+        {archiveError ? (
+          <p role="alert" className="text-destructive px-2 pb-1 text-xs">
+            {t(
+              (archiveError as WorkbenchError).code === 'project_busy'
+                ? 'remove.busy'
+                : 'remove.failed',
+            )}
+          </p>
         ) : null}
-
-        <section aria-label={t('recent')}>
-          <h2 className={heading}>{t('recent')}</h2>
-          {archiveError ? (
-            <p role="alert" className="text-destructive px-2 pb-1 text-xs">
-              {t(
-                (archiveError as WorkbenchError).code === 'project_busy'
-                  ? 'remove.busy'
-                  : 'remove.failed',
-              )}
-            </p>
-          ) : null}
+        <Latest />
+        <section aria-label={t('projects')}>
+          <div className="flex items-baseline justify-between">
+            <h2 className={heading}>{t('projects')}</h2>
+            <Link
+              href={routes.projects(locale)}
+              className="text-muted-foreground px-2 text-xs hover:underline"
+            >
+              {t('allProjects')}
+            </Link>
+          </div>
           <ul>
-            {recent(conversations.data ?? [], allProjects, locale).map((item) => (
-              <li key={item.id} className="group flex items-center pr-2">
-                <Destination
-                  href={item.href}
-                  active={pathname.includes(item.id)}
-                  className="min-w-0 flex-1"
-                >
-                  <KindIcon kind={item.kind} label={t(`mode.${item.kind}`)} />
-                  <span className="truncate">{item.title ?? t('untitled')}</span>
-                  {item.project ? (
-                    <span className="text-muted-foreground ml-1 truncate text-xs">
-                      · {item.project}
-                    </span>
-                  ) : null}
-                  {item.busy ? (
-                    <span
-                      className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-500"
-                      title={t('busy')}
+            {projects.items.map((project) => {
+              const href = routes.project(locale, project.id)
+              const fallback =
+                preferences.expand === 'project' ||
+                (preferences.expand === 'current' &&
+                  (pathname === href || pathname.startsWith(href + '/')))
+              const open = isOpen(project.id, fallback)
+              const count = waitingIn(project.id)
+              return (
+                <li key={project.id}>
+                  <div className="group flex items-center gap-1">
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-label={t('project.toggle', { title: project.title })}
+                      onClick={() => flip(project.id, fallback)}
+                      className="hover:bg-foreground/5 shrink-0 rounded p-1"
+                    >
+                      <ChevronRightIcon className={cn('size-3.5', open && 'rotate-90')} />
+                    </button>
+                    <Destination
+                      href={href}
+                      active={pathname === href}
+                      className="min-w-0 flex-1 gap-1 px-1"
+                    >
+                      <FolderIcon aria-hidden className="size-3.5 shrink-0" />
+                      <span className="truncate" title={project.title}>
+                        {project.title}
+                      </span>
+                      {count ? (
+                        <span
+                          className="text-muted-foreground ml-auto text-xs"
+                          aria-label={t('foot.pending')}
+                        >
+                          {count}
+                        </span>
+                      ) : null}
+                    </Destination>
+                    <Link
+                      href={startInProject(locale, mode, project.id)}
+                      aria-label={t('project.add', {
+                        title: project.title,
+                        mode: t(`mode.${mode}`),
+                      })}
+                      className="text-muted-foreground hover:text-foreground shrink-0 rounded p-1"
+                    >
+                      <PlusIcon className="size-3.5" />
+                    </Link>
+                    <RemoveControl
+                      label={t('project.remove', { title: project.title })}
+                      asking={asking === project.id}
+                      onAsk={() => setAsking(project.id)}
+                      onCancel={() => setAsking(null)}
+                      onConfirm={() => archive('project', project.id)}
+                      busy={remove.project.isPending}
                     />
+                  </div>
+                  {open ? (
+                    <div className="ml-3 border-l pl-1">
+                      <ConversationList project={project.id} actions={actions} />
+                      {!project.conversations ? (
+                        <Link
+                          href={startInProject(locale, 'work', project.id)}
+                          className="px-2 text-xs underline"
+                        >
+                          {t('startWork')}
+                        </Link>
+                      ) : null}
+                    </div>
                   ) : null}
-                </Destination>
-                {/* 专家正在这段对话里干活时服务端不许删：不摆按钮，免得点了没反应 */}
-                {item.busy ? null : (
-                  <RemoveControl
-                    label={t('conversation.remove', { title: item.title ?? t('untitled') })}
-                    asking={asking === `recent:${item.id}`}
-                    busy={remove.conversation.isPending}
-                    onAsk={() => setAsking(`recent:${item.id}`)}
-                    onCancel={() => setAsking(null)}
-                    onConfirm={() => archive('conversation', item.id)}
-                  />
-                )}
-              </li>
-            ))}
-            {conversations.data?.length === 0 ? (
-              <li className="text-muted-foreground px-2 py-1 text-xs">{t('noRecent')}</li>
-            ) : null}
+                </li>
+              )
+            })}
           </ul>
+          {!projects.items.length && !projects.failed && !projects.loading ? (
+            <Link className={cn(row, rowLink)} href={routes.projects(locale) + '?new=1'}>
+              {t('project.new')}
+            </Link>
+          ) : null}
+          <PageControl state={projects} />
+        </section>
+        <section aria-label={t('chats')}>
+          <h2 className={heading}>{t('chats')}</h2>
+          <ConversationList project={null} actions={actions} />
         </section>
       </div>
 
