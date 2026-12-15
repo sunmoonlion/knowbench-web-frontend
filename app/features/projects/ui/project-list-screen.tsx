@@ -7,13 +7,12 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { useWorkbench } from '@/lib/workbench/context'
 import { useAllProjects, useWorkspaces } from '@/lib/workbench/queries'
 import { routes } from '@/lib/workbench/routes'
 
 import { byWorkspace } from '../model/projects'
-import { NewProjectDialog } from './new-project-dialog'
+import { NewProjectDialog } from '@/components/workbench/new-project-dialog'
 
 // 项目列表：按工作区分组。归档的默认不显示。
 export function ProjectListScreen() {
@@ -49,7 +48,8 @@ export function ProjectListScreen() {
       (group.workspace.environment_id === preset.environment_id &&
         group.workspace.root === preset.workspace_root),
   )
-  const ready = workspaces.data !== undefined && projects.data !== undefined
+  const ready = projects.data !== undefined
+  const unbound = preset ? [] : (projects.data ?? []).filter((p) => p.environment_id === null)
 
   return (
     <div className="h-full overflow-y-auto">
@@ -65,7 +65,7 @@ export function ProjectListScreen() {
           </Button>
         </header>
 
-        {workspaces.isError || projects.isError ? (
+        {projects.isError || (workspaces.isError && !ready) ? (
           <div role="alert">
             {t('loadFailed')}{' '}
             <Button
@@ -80,25 +80,43 @@ export function ProjectListScreen() {
           </div>
         ) : !ready ? (
           <p className="text-muted-foreground text-sm">{t('loading')}</p>
-        ) : groups.length === 0 ? (
-          <section className="rounded-xl border p-5">
-            <h2 className="text-sm font-semibold">{t('noWorkspace.title')}</h2>
-            <p className="text-muted-foreground mt-1 text-sm">{t('noWorkspace.lead')}</p>
-            <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
-              <li>
-                {t('noWorkspace.sandbox')}{' '}
-                <Link href={routes.settings(locale)} className="underline underline-offset-3">
-                  →
-                </Link>
-              </li>
-              <li>{t('noWorkspace.agent')}</li>
-              <li>{t('noWorkspace.account')}</li>
-            </ol>
-            <p className="text-muted-foreground mt-3 text-[13px]">{t('noWorkspace.note')}</p>
-            <ConnectComputerLink className="mt-3" />
-          </section>
         ) : (
           <>
+            {workspaces.isError && (
+              <button
+                type="button"
+                className="text-sm underline"
+                onClick={() => void workspaces.refetch()}
+              >
+                {t('retryList')}
+              </button>
+            )}
+            {groups.length === 0 && unbound.length === 0 && (
+              <p className="text-muted-foreground text-sm">{t('empty')}</p>
+            )}
+            {unbound.length > 0 && (
+              <section aria-label={t('unbound')}>
+                <h2 className="mb-2 text-sm font-medium">{t('unbound')}</h2>
+                <ul className="divide-y rounded-xl border">
+                  {unbound.map((p) => (
+                    <li key={p.id}>
+                      <Link
+                        className="hover:bg-muted/60 flex items-center gap-3 px-4 py-3 text-sm"
+                        href={routes.project(locale, p.id)}
+                      >
+                        <FolderIcon className="size-4 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">
+                          {p.title} {p.archived && t('archived')}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                          {t('conversations', { n: p.conversations })} · {p.id.slice(0, 8)}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             {preset ? (
               <p className="text-muted-foreground text-[13px]">
                 {t('onlyWorkspace', { root: preset.workspace_root })}{' '}
@@ -181,7 +199,6 @@ export function ProjectListScreen() {
         open={creating || fromLink}
         onOpenChange={openChange}
         onCreated={(project) => router.push(routes.project(locale, project))}
-        preset={preset}
       />
     </div>
   )

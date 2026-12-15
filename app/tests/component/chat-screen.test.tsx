@@ -129,7 +129,7 @@ function event(cursor: number, type: string, payload: Record<string, unknown>) {
 }
 
 describe('聊天页', () => {
-  it('挂在项目下的聊天有右栏：只读看文件，没有「改动」「终端」；不属于项目的没有右栏（0017，所有者 2026-10-18；终端 10-23 去掉）', async () => {
+  it('项目里的聊天保留文件入口，只提供项目链接，不取得目录与本机凭据', async () => {
     page(IN_PROJECT)
     const rail = await screen.findByRole('complementary', { name: '结果' })
     expect(within(rail).getByRole('button', { name: '文件' })).toBeInTheDocument()
@@ -138,6 +138,20 @@ describe('聊天页', () => {
     // 窗口窄于 1024 也不整个藏起来（原来是 lg 才显示）
     expect(rail.className).toContain('sm:flex')
     expect(rail.className).not.toContain('lg:flex')
+    fireEvent.click(within(rail).getByRole('button', { name: '文件' }))
+    expect(await within(rail).findByText(messages.chat.fileNotice)).toBeInTheDocument()
+    expect(within(rail).getByRole('link', { name: messages.chat.openProject })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/projects/'),
+    )
+    expect(
+      calls.some(
+        (c) =>
+          c.path.includes('/local-ticket') ||
+          c.path.includes('/fs/') ||
+          c.path.startsWith('http://127.0.0.1'),
+      ),
+    ).toBe(false)
     cleanup()
     page()
     await screen.findByRole('textbox')

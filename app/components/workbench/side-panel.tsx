@@ -29,7 +29,7 @@ export type SideTab = 'dossier' | 'files' | 'changes'
 // 「文件」= 那台电脑上的文件树（0022，经代理服务流），当前项目默认展开，点文件看内容；没有电脑就说明。
 // 不设「终端」：本机终端等于网页里嵌一个本机终端，用户自己开就行；远程终端也不做（所有者 2026-10-23，SDD 0040 作废、账 83 作废）。
 // 「工作底稿」= 这段对话每请一次专家写的底稿，按次分开列（所有者 2026-10-14）；专家交回那一行能直接切过来。
-// 项目里的聊天与项目页也挂它，只摆「文件」（0017：聊天挂在项目下可只读看项目文件；所有者 2026-10-18）。
+// 项目内聊天只提供返回项目的入口。文件操作独立核对。
 // 窗口窄于 1024 时窄轨照留，展开后浮在上层，不再整个藏起来。
 export function WorkSidePanel({
   files,
@@ -39,6 +39,7 @@ export function WorkSidePanel({
   conversation = null,
   request = null,
   only = null,
+  fileNotice,
 }: {
   files: FileChanges[]
   directory: string | null
@@ -51,6 +52,7 @@ export function WorkSidePanel({
   request?: { tab: SideTab; at: number } | null
   // 只摆这几栏（聊天、项目页：文件）；不给就按页面摆全
   only?: readonly SideTab[] | null
+  fileNotice?: React.ReactNode
 }) {
   const t = useTranslations('work')
   const tr = useTranslations('results')
@@ -208,6 +210,8 @@ export function WorkSidePanel({
               onOpen={setPaper}
             />
           )
+        ) : fileNotice ? (
+          fileNotice
         ) : opened && environment ? (
           <OpenedFile environment={environment} path={opened} onBack={() => setOpened(null)} />
         ) : (

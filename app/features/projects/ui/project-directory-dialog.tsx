@@ -24,45 +24,34 @@ import { useLinkHandle, useMachines } from '@/lib/workbench/queries'
 import { cn } from '@/lib/utils'
 
 import { useProjectActions } from '../api/projects'
-import {
-  defaultTitle,
-  fullDirectory,
-  onlyMachine,
-  pathProblem,
-  repoFolder,
-  rootsOf,
-} from '../model/projects'
+import { fullDirectory, onlyMachine, pathProblem, repoFolder, rootsOf } from '../model/projects'
 
 const label = 'text-muted-foreground mb-1.5 block text-xs font-medium'
 const choice = 'hover:bg-muted/60 w-full rounded-lg border px-3 py-2 text-left text-sm'
 
-type Mode = 'folder' | 'clone'
+type Mode = 'existing' | 'folder' | 'clone'
 type Busy = 'making' | 'cloning' | 'registering' | null
 
-// 新建项目（0024）：选机器（只有一台就跳过）、选工作区，再「新建文件夹」或「拉取仓库」。
-// 先请这台电脑上的代理把文件夹建好或把仓库拉好，再去工作台登记——不再登记电脑上不存在的目录。
-export function NewProjectDialog({
-  open,
+// This screen only works on an existing project. Rechecking a folder never
+// invokes a file-creating operation, even when a prior reply was lost.
+export function ProjectDirectoryDialog({
+  project,
   onOpenChange,
-  onCreated,
-  preset,
+  onBound,
 }: {
-  open: boolean
+  project: string
   onOpenChange: (open: boolean) => void
-  onCreated: (project: string) => void
-  // 从侧边栏某个工作区的「+」进来：电脑和目录已经定了
-  preset?: { environment_id: string; workspace_root: string } | null
+  onBound: (id: string) => void
 }) {
   const t = useTranslations('projects.create')
   const machines = useMachines()
-  const { create } = useProjectActions()
+  const { bind } = useProjectActions()
   const all = machines.data ?? []
-  const [picked, setPicked] = useState<string | null>(preset?.environment_id ?? null)
-  const [root, setRoot] = useState<string | null>(preset?.workspace_root ?? null)
-  const [mode, setMode] = useState<Mode>('folder')
+  const [picked, setPicked] = useState<string | null>(null)
+  const [root, setRoot] = useState<string | null>(null)
+  const [mode, setMode] = useState<Mode>('existing')
   const [url, setUrl] = useState('')
   const [path, setPath] = useState('')
-  const [title, setTitle] = useState('')
   // 仓库要登录时才出现；令牌只在这里的内存里，发往本机代理，关掉对话框就清
   const [asking, setAsking] = useState(false)
   const [username, setUsername] = useState('')
@@ -76,7 +65,7 @@ export function NewProjectDialog({
   const roots = rootsOf(all, machine)
   const workspace = root && roots.includes(root) ? root : roots.length === 1 ? roots[0] : null
   // 这台是装有本地 link 的电脑就直连回环口；是远程登录 link 的电脑就经工作台转发（账 165）
-  const local = useLinkHandle(workspace ? machine : null)
+  const local = useLinkHandle(workspace && mode !== 'existing' ? machine : null)
   const agent = local.data && canMakeProjects(local.data) ? local.data : null
   const remote = !!local.data && isRemote(local.data)
   const relative = mode === 'clone' && !path.trim() ? repoFolder(url) : path
@@ -85,10 +74,11 @@ export function NewProjectDialog({
     machines.isSuccess &&
     !!machine &&
     !!workspace &&
-    !!agent &&
+    (mode === 'existing' || !!agent) &&
+    all.some((each) => each.id === machine && each.status === 'online') &&
     wrong === null &&
     busy === null &&
-    (mode === 'folder' || (!!url.trim() && !!relative.trim() && (!asking || !!token)))
+    (mode !== 'clone' || (!!url.trim() && !!relative.trim() && (!asking || !!token)))
 
   useEffect(() => () => stop.current?.abort(), [])
   function close(next: boolean) {
@@ -102,18 +92,20 @@ export function NewProjectDialog({
   }
 
   async function submit() {
-    if (!ready || !agent || !workspace || !machine) return
+    if (!ready || (!agent && mode !== 'existing') || !workspace || !machine || stop.current) return
     const directory = fullDirectory(workspace, relative)
     const controller = new AbortController()
     stop.current = controller
     setProblem(null)
+    let prepared = mode === 'existing'
     try {
-      if (mode === 'folder') {
+      if (mode === 'folder' && agent) {
         setBusy('making')
-        await makeFolder(agent, directory)
-      } else {
+        const made = await makeFolder(agent, directory)
+        if (made.path !== directory) throw new Error('unexpected directory')
+      } else if (mode === 'clone' && agent) {
         setBusy('cloning')
-        await cloneRepository(
+        const cloned = await cloneRepository(
           agent,
           {
             url: url.trim(),
@@ -129,24 +121,39 @@ export function NewProjectDialog({
           },
           controller.signal,
         )
+        if (cloned.path !== directory) throw new Error('unexpected directory')
       }
       if (controller.signal.aborted) return
+      prepared = true
+      setToken('')
+      setAsking(false)
       setBusy('registering')
-      const made = await create.mutateAsync({
+      const made = await bind.mutateAsync({
+        project,
         environment_id: machine,
         workspace_root: workspace,
         path: relative.trim(),
-        title,
       })
       if (controller.signal.aborted) return
       setToken('')
       setAsking(false)
-      onCreated(made.id)
+      if (made.id !== project) throw new Error('unexpected project')
+      onBound(project)
     } catch (error) {
       if (controller.signal.aborted) return
       const code = localProblemCode(error)
-      if (code === 'auth_required') setAsking(true)
-      setProblem(code)
+      setToken('')
+      if (code === 'auth_required' && !prepared) {
+        setAsking(true)
+        setProblem(code)
+      } else {
+        // Lost command replies may still represent completed filesystem work.
+        // Return to verification, never to an automatic clone or mkdir retry.
+        setAsking(false)
+        setMode('existing')
+        setPath(relative)
+        setProblem(prepared || t.has('problem.' + code) ? code : 'unknownResult')
+      }
     } finally {
       if (stop.current === controller) {
         setBusy(null)
@@ -155,23 +162,24 @@ export function NewProjectDialog({
     }
   }
 
-  const agentNote = !workspace
-    ? null
-    : local.isPending
-      ? t('agent.checking')
-      : local.isError
-        ? t.has(`agent.${localProblemCode(local.error)}`)
-          ? t(`agent.${localProblemCode(local.error)}`)
-          : t('agent.failed')
-        : !agent
-          ? t(remote ? 'agent.remoteOutdated' : 'agent.outdated')
-          : remote
-            ? t('agent.remote')
-            : null
+  const agentNote =
+    !workspace || mode === 'existing'
+      ? null
+      : local.isPending
+        ? t('agent.checking')
+        : local.isError
+          ? t.has(`agent.${localProblemCode(local.error)}`)
+            ? t(`agent.${localProblemCode(local.error)}`)
+            : t('agent.failed')
+          : !agent
+            ? t(remote ? 'agent.remoteOutdated' : 'agent.outdated')
+            : remote
+              ? t('agent.remote')
+              : null
 
   return (
-    <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="sm:max-w-lg">
+    <Dialog open onOpenChange={close}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
@@ -254,7 +262,7 @@ export function NewProjectDialog({
           {workspace ? (
             <>
               <div className="flex gap-2" role="group" aria-label={t('how')}>
-                {(['folder', 'clone'] as const).map((each) => (
+                {(['existing', 'folder', 'clone'] as const).map((each) => (
                   <Button
                     key={each}
                     type="button"
@@ -264,10 +272,18 @@ export function NewProjectDialog({
                     disabled={busy !== null}
                     onClick={() => {
                       setMode(each)
+                      setToken('')
+                      setAsking(false)
                       setProblem(null)
                     }}
                   >
-                    {t(each === 'folder' ? 'modeFolder' : 'modeClone')}
+                    {t(
+                      each === 'existing'
+                        ? 'modeExisting'
+                        : each === 'folder'
+                          ? 'modeFolder'
+                          : 'modeClone',
+                    )}
                   </Button>
                 ))}
               </div>
@@ -305,7 +321,11 @@ export function NewProjectDialog({
                   className="font-mono"
                 />
                 <p className="text-muted-foreground mt-1.5 text-[13px]">
-                  {mode === 'clone' ? t('clonePathHint') : t('pathHint')}
+                  {mode === 'existing'
+                    ? t('existingHint')
+                    : mode === 'clone'
+                      ? t('clonePathHint')
+                      : t('pathHint')}
                 </p>
                 {wrong ? (
                   <p role="alert" className="text-destructive mt-1 text-[13px]">
@@ -317,20 +337,6 @@ export function NewProjectDialog({
                     <span className="font-mono">{fullDirectory(workspace, relative)}</span>
                   </p>
                 )}
-              </div>
-              <div>
-                <label htmlFor="project-name" className={label}>
-                  {t('name')}
-                </label>
-                <Input
-                  id="project-name"
-                  value={title}
-                  maxLength={400}
-                  onChange={(event) => setTitle(event.target.value)}
-                />
-                <p className="text-muted-foreground mt-1.5 text-[13px]">
-                  {t('nameHint', { title: defaultTitle(workspace, relative) })}
-                </p>
               </div>
             </>
           ) : null}
@@ -406,7 +412,9 @@ export function NewProjectDialog({
                 ? asking
                   ? t('auth.retry')
                   : t('submitClone')
-                : t('submit')}
+                : mode === 'existing'
+                  ? t('bind')
+                  : t('submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

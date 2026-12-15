@@ -214,9 +214,9 @@
     "comparison": "Comparison with sealed findings",
     "revision": "Revised submission",
     "executorDuty": "AI duty: execute the step as instructed.",
-      "programDuty": "Program only. No AI required.",
-      "reviewDuty": "AI duty: review.",
-      "independentReviewOf": "Independent single-round review of {step}. Only the named outputs below are shared.",
+    "programDuty": "Program only. No AI required.",
+    "reviewDuty": "AI duty: review.",
+    "independentReviewOf": "Independent single-round review of {step}. Only the named outputs below are shared.",
     "fromOutput": "{name} will use {output} from {step}.",
     "unknownPrice": "Some steps have no verified price.",
     "scriptEnvironment": "The script uses the configured isolated environment. Review the rate and maximum charge in the execution preview.",
@@ -534,8 +534,10 @@
     "failed": "Could not load projects.",
     "retry": "Retry",
     "loading": "Loading…",
-    "none": "No projects yet. A project is a folder inside a workspace on your machine.",
-    "offline": "local link not connected"
+    "none": "No projects yet.",
+    "offline": "local link not connected",
+    "unbound": "No folder selected",
+    "create": "New project"
   },
   "home": {
     "title": "What do you want to work out today?",
@@ -566,18 +568,21 @@
       "clear": "No project",
       "pickTitle": "Which project",
       "pick": {
-        "chat": "A chat does not need a project. With one, it can read the files in that project.",
-        "work": "Work happens inside a project: a folder on your machine.",
-        "expert": "The expert takes over the whole project: this conversation, its files and the other conversations."
+        "chat": "Organize chats in a project. File access requires separate permission.",
+        "work": "Choose a project for this work. Check the folder before working with files.",
+        "expert": "Choose a project for the request. Review the question and materials before submitting."
       },
-      "create": "New project"
+      "create": "New project",
+      "prepare": "Set up folder",
+      "return": "View my projects"
     },
     "blocker": {
       "noSandbox": "No sandbox available yet: register a model key and start the sandbox first.",
       "needProject": "Choose a project first.",
-      "noMachine": "No computer registered. Connect one before starting Work or Expert.",
       "machineOffline": "The local link on the computer holding this project is not connected. Open the local link on that computer first.",
-      "notBuilt": "This page is still being built; it will work here once it is done."
+      "notBuilt": "This page is still being built; it will work here once it is done.",
+      "missingProject": "This project is unavailable. Check your account and project.",
+      "needDirectory": "The project has no working folder. You can draft your question now and submit it after setup."
     },
     "toSettings": "Go to settings",
     "problem": {
@@ -655,7 +660,7 @@
     "pick": {
       "project": {
         "title": "Put in which project",
-        "description": "Once inside, it can read the files of that project."
+        "description": "Organize chats in a project. File access requires separate permission."
       },
       "work": {
         "title": "Work in which project",
@@ -663,10 +668,12 @@
       },
       "expert": {
         "title": "Which project for the expert",
-        "description": "The expert takes over the whole project. After choosing you go to the ask-an-expert page."
+        "description": "Choose a project for the request. Review the question and materials before submitting."
       }
     },
-    "placeholder": "Ask a follow-up…"
+    "placeholder": "Ask a follow-up…",
+    "fileNotice": "Filing this chat in a project does not grant file access. Open the project to check the working folder.",
+    "openProject": "Open project"
   },
   "usage": {
     "button": "What this conversation has cost",
@@ -1314,7 +1321,7 @@
       "loadFailed": "Unable to load projects or workspaces.",
       "retryList": "Retry",
       "title": "Projects",
-      "lead": "A project is a folder on your computer, plus what you chatted about, worked on, and what experts handed back around it.",
+      "lead": "Find your conversations, work and expert results by project.",
       "new": "New project",
       "showArchived": "Show archived",
       "archived": "archived",
@@ -1323,29 +1330,21 @@
       "none": "No projects in this workspace yet.",
       "offline": "local link not connected",
       "loading": "Loading…",
-      "noWorkspace": {
-        "title": "No workspace yet",
-        "lead": "A workspace is a root folder on your machine. Having none usually has one of these three causes:",
-        "sandbox": "No sandbox yet: register a model key in Settings, then start the sandbox in My computers.",
-        "agent": "No local link yet: install the local link on your computer and add a folder in it.",
-        "account": "Signed in with a different account: the local link must be assigned to the account you use on the web.",
-        "note": "Workspaces are added and removed in the local link on your computer, not on the web."
-      },
       "onlyWorkspace": "Only this workspace: {root}",
-      "seeAll": "Show all"
+      "seeAll": "Show all",
+      "empty": "No projects yet. Create one to organize your conversations.",
+      "unbound": "No folder selected"
     },
     "create": {
-      "title": "New project",
+      "title": "Set up folder",
       "machine": "On which machine",
       "workspace": "In which workspace",
       "path": "Subfolder",
       "pathHint": "A folder relative to the workspace. Leave empty for the workspace itself. If the folder is not on the computer yet it is created; if it is, it is used as is.",
-      "name": "Project name",
-      "nameHint": "Left empty, the last part of the folder is used: {title}",
       "directory": "The project's folder",
       "cancel": "Cancel",
-      "submit": "Create",
-      "submitting": "Creating…",
+      "submit": "Create and link folder",
+      "submitting": "Working…",
       "choose": "Choose",
       "machineOffline": " (local link not connected)",
       "problem": {
@@ -1357,7 +1356,7 @@
         "project_path_invalid": "This subfolder is not valid.",
         "root_outside_whitelist": "This workspace is not whitelisted on that machine.",
         "preview_no_sample": "The preview is read-only.",
-        "other": "Not created. Please try again.",
+        "other": "The folder is unconfirmed. Check it before continuing.",
         "outside_whitelist": "This place is outside the computer's workspaces, or the path goes through a link or alias; the local link does not write there.",
         "local_read_only": "The computer's local setting is read-only. Allow writing in the local settings first.",
         "not_a_directory": "There is a file with this name here, not a folder.",
@@ -1371,14 +1370,15 @@
         "clone_timeout": "The clone did not finish in 15 minutes and was stopped; the half-cloned folder was removed.",
         "clone_failed": "The clone failed. Check the address and the network, then try again.",
         "cancelled": "Cancelled; the half-cloned folder was removed.",
-        "project_directory_missing": "This folder is not on the computer; the project was not registered.",
+        "project_directory_missing": "Could not verify the folder. Check its location and the device connection.",
         "no_agent_here": "The local link on this computer went away; nothing was created.",
         "ticket_invalid": "The pass for the local link expired. Click once more.",
-        "local_failed": "The local link could not do it. Please try again."
+        "local_failed": "The local link could not do it. Please try again.",
+        "unknownResult": "The file operation is unconfirmed. Check the existing folder first."
       },
       "loadingMachines": "Loading computers and directories…",
-      "machinesFailed": "Could not load computers. Try reloading; no project was created.",
-      "noMachine": "Connect a computer and choose a directory before creating a project.",
+      "machinesFailed": "Could not load the computer list. Try again.",
+      "noMachine": "Connect a computer to use a local folder.",
       "noRoots": "This computer has no shared directories. Add and select directories in the local tray, save, then reopen this dialog.",
       "retryMachines": "Reload computers",
       "how": "How",
@@ -1390,16 +1390,16 @@
       "submitClone": "Clone",
       "making": "Creating the folder on your computer…",
       "cloning": "Cloning; a large repository takes a few minutes…",
-      "registering": "Registering the project…",
+      "registering": "Verifying the folder…",
       "cancelClone": "Cancel clone",
       "agent": {
         "checking": "Looking for the local link on this computer…",
-        "no_agent_here": "Create projects on the computer that runs the local link: the folder is made there, and this computer has no running local link.",
+        "no_agent_here": "Prepare the folder on a computer running the local link.",
         "other_account": "The local link on this computer belongs to another account; you cannot create projects here.",
-        "outdated": "Update the local link on the computer to 0.4.1 to create projects.",
+        "outdated": "Update the local link to 0.4.1 or later to create folders.",
         "failed": "Could not reach the local link on this computer. Try again later.",
-        "remote": "You are not on the computer with the local link: the project is made on that computer, relayed through the cloud.",
-        "remoteOutdated": "Update the local link on that computer to 0.5.2 to create projects from another computer."
+        "remote": "File operations will be relayed through the cloud to the selected computer.",
+        "remoteOutdated": "Update the selected computer’s local link to 0.5.2 or later to set up folders remotely."
       },
       "auth": {
         "title": "This repository needs a login",
@@ -1409,10 +1409,13 @@
         "remember": "Remember on this computer (saved by the computer's git credential manager; not asked again)",
         "retry": "Clone with this token",
         "remoteLead": "Git on that computer has no login for this repository. Fill it in on that computer, or enter an access token here: it is relayed through the cloud to the local link on that computer, used once and not stored. Use a short-lived token limited to this repository."
-      }
+      },
+      "modeExisting": "Existing folder",
+      "existingHint": "Enter an existing folder under this workspace or leave blank for the root. Only the location will be checked.",
+      "bind": "Verify and link"
     },
     "page": {
-      "lead": "A project is a folder on your computer, plus what you chatted about, worked on, and what experts handed back around it.",
+      "lead": "Review conversations and expert results or start new work.",
       "workspace": "Workspace",
       "directory": "Folder",
       "machine": "Machine",
@@ -1445,7 +1448,10 @@
       "failed": "Could not load this project.",
       "problem": "It did not work. Please try again.",
       "handbacks": "Expert handbacks",
-      "noHandbacks": "No expert has handed back yet. Deliverables live in the project files."
+      "noHandbacks": "No expert has handed back yet. Deliverables live in the project files.",
+      "unbound": "Your project is ready for chat. Choose a folder when you need to work with files.",
+      "prepare": "Set up folder",
+      "unverified": "(not yet verified)"
     },
     "board": {
       "list": "List",
@@ -1475,6 +1481,22 @@
         "machine": "turn on the computer"
       },
       "open": "Open"
+    },
+    "new": {
+      "title": "New project",
+      "name": "Project name",
+      "hint": "Give the project a name. Choose a location and folder when you need files.",
+      "submit": "Create project",
+      "busy": "Creating…",
+      "cancel": "Cancel",
+      "checking": "Checking your previous request…",
+      "unavailable": "The result is unavailable. Check again shortly.",
+      "check": "Check again",
+      "found": "Your previous request created “{title}”.",
+      "archived": "“{title}” was created and has since been archived.",
+      "use": "Use this project",
+      "another": "Create another project",
+      "retry": "The request was not found. Retry with the same name to use the original request."
     }
   },
   "machines": {

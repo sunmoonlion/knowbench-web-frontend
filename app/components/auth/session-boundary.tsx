@@ -1,5 +1,7 @@
 'use client'
 
+import { clearOtherDrafts } from '@/lib/workbench/drafts'
+
 import { OwnerBoundary } from '@/components/platform/owner-boundary'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -61,6 +63,7 @@ export function SessionBoundary({
   const owner = changedAccount ? null : session.user.actor_id
   useLayoutEffect(() => {
     const { restore } = usePreferences.getState()
+    clearOtherDrafts(owner ?? undefined)
     restore(owner)
     return () => restore(null)
   }, [owner])
@@ -161,7 +164,12 @@ export function SessionBoundary({
         aria-hidden={expired || undefined}
       >
         {changedAccount ? null : (
-          <OwnerBoundary actor={session.user.actor_id} locale={locale} recovering={expired} onExpired={expireSession}>
+          <OwnerBoundary
+            actor={session.user.actor_id}
+            locale={locale}
+            recovering={expired}
+            onExpired={expireSession}
+          >
             {children}
           </OwnerBoundary>
         )}

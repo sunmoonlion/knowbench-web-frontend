@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/u
 import { HomeScreen } from '@/features/home'
 import { AskExpertScreen, ExpertHomeScreen } from '@/features/expert'
 import { MachinesScreen } from '@/features/settings'
-import { NewProjectDialog } from '@/features/projects/ui/new-project-dialog'
+import { ProjectDirectoryDialog } from '@/features/projects/ui/project-directory-dialog'
 import { Sidebar } from '@/features/shell/ui/sidebar'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import { workbenchKeys } from '@/lib/workbench/queries'
@@ -58,6 +58,8 @@ beforeEach(() => {
       if (path === '/api/workbench/expert/entry') return Response.json({ unified: true })
       calls.push({ path, method: init.method ?? 'GET' })
       if (init.method && init.method !== 'GET') throw new Error('Unexpected mutation')
+      if (path === '/api/workbench/projects' && environment === 'full')
+        return Response.json(fixture('full', path))
       if (path === '/api/workbench/environments') {
         if (environment === 'pending') return new Promise<Response>(() => {})
         if (environment === 'error') return Response.json({ code: 'unavailable' }, { status: 503 })
@@ -166,20 +168,28 @@ describe('电脑接入入口', () => {
         expect(client.getQueryState(workbenchKeys.machines)?.status).toBe('success'),
       )
       fireEvent.change(screen.getByRole('textbox'), { target: { value: '你好' } })
-      expect(screen.getByRole('button', { name: zh.home.mode.chat.send })).toBeEnabled()
+      const send = screen.getByRole('button', { name: zh.home.mode.chat.send })
+      if (query.includes('project=')) {
+        await screen.findByText(zh.home.blocker.missingProject)
+        expect(send).toBeDisabled()
+      } else expect(send).toBeEnabled()
       expect(screen.queryByRole('link', { name: '接入电脑' })).toBeNull()
-      expect(screen.queryByText(zh.home.blocker.noMachine)).toBeNull()
+      expect(calls.every((c) => c.method === 'GET')).toBe(true)
       expect(screen.getByRole('link', { name: '聊天' })).toHaveAttribute(
         'href',
         '/zh-CN/workbench?mode=chat',
       )
     },
   )
-  it.each(['work', 'expert'])('%s 缺电脑，直接引导接入', async (mode) => {
+  it.each(['work', 'expert'])('%s 无电脑也能先建项目，取消保留草稿', async (mode) => {
     navigation.query = `mode=${mode}`
     page(<HomeScreen />)
-    await screen.findByText(zh.home.blocker.noMachine)
-    checkLink()
+    await screen.findByText(zh.home.blocker.needProject)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '先记录问题' } })
+    fireEvent.click(await screen.findByRole('button', { name: zh.home.project.create }))
+    fireEvent.click(await screen.findByRole('button', { name: zh.projects.new.cancel }))
+    expect(screen.getByRole('textbox')).toHaveValue('先记录问题')
+    expect(screen.queryByRole('link', { name: '接入电脑' })).toBeNull()
     expect(calls.every((c) => c.method === 'GET')).toBe(true)
   })
   it('独立专家目录仍可浏览市场', async () => {
@@ -223,7 +233,7 @@ describe('电脑接入入口', () => {
     if (action === 'enter') params.set('formalReference', JSON.stringify(reference))
     navigation.query = params.toString()
     page(<HomeScreen />)
-    await screen.findByRole('button', { name: project.title })
+    await screen.findByRole('heading', { name: project.title })
     expect(screen.queryByRole('link', { name: '自己去knowmart请专家' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'ai去knowmart请回专家' })).toBeNull()
     expect(screen.queryByRole('link', { name: '去knowlab提交创意' })).toBeNull()
@@ -333,14 +343,14 @@ describe('电脑接入入口', () => {
       expect(removed.filter((path) => path.startsWith('/api/workbench/sessions/'))).toHaveLength(1),
     )
   })
-  it.each(['pending', 'error'] as const)('新建项目 %s 不误报没有电脑或创建项目', async (state) => {
+  it.each(['pending', 'error'] as const)('准备目录 %s 不误报没有电脑或发起写入', async (state) => {
     environment = state
-    page(<NewProjectDialog open onOpenChange={() => {}} onCreated={() => {}} />)
+    page(<ProjectDirectoryDialog project="test" onOpenChange={() => {}} onBound={() => {}} />)
     await screen.findByText(
       state === 'pending' ? zh.projects.create.loadingMachines : zh.projects.create.machinesFailed,
     )
     expect(screen.queryByRole('link', { name: '接入电脑' })).toBeNull()
-    expect(screen.getByRole('button', { name: zh.projects.create.submit })).toBeDisabled()
+    expect(screen.getByRole('button', { name: zh.projects.create.bind })).toBeDisabled()
     expect(calls.every((c) => c.method === 'GET')).toBe(true)
   })
 })
@@ -446,42 +456,69 @@ it('restores the picked expert question in an editable home draft', async () => 
   }
 })
 
-it.each(['failure', 'navigation'] as const)('keeps the right project archive confirmation after %s', async (outcome) => {
-  environment = 'full'
-  const base = globalThis.fetch
-  let resolveDelete!: (response: Response) => void
-  const reply = new Promise<Response>(resolve => { resolveDelete = resolve })
-  const id = 'f0410883-287b-578b-81dc-15f24e5b2d8f'
-  navigation.path = '/zh-CN/workbench/projects/' + id
-  vi.stubGlobal('fetch', vi.fn(async (input: string, init: RequestInit = {}) => {
-    if (init.method === 'DELETE') return reply
-    const path = String(input).split('?')[0]
-    if (['/api/workbench/projects', '/api/workbench/sessions', '/api/workbench/workspaces'].includes(path)) {
-      return Response.json(fixture('full', path))
+it.each(['failure', 'navigation'] as const)(
+  'keeps the right project archive confirmation after %s',
+  async (outcome) => {
+    environment = 'full'
+    const base = globalThis.fetch
+    let resolveDelete!: (response: Response) => void
+    const reply = new Promise<Response>((resolve) => {
+      resolveDelete = resolve
+    })
+    const id = 'f0410883-287b-578b-81dc-15f24e5b2d8f'
+    navigation.path = '/zh-CN/workbench/projects/' + id
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init: RequestInit = {}) => {
+        if (init.method === 'DELETE') return reply
+        const path = String(input).split('?')[0]
+        if (
+          [
+            '/api/workbench/projects',
+            '/api/workbench/sessions',
+            '/api/workbench/workspaces',
+          ].includes(path)
+        ) {
+          return Response.json(fixture('full', path))
+        }
+        return base(input, init)
+      }),
+    )
+    const view = page(<Sidebar />)
+    const research = await screen.findByRole('button', { name: 'research' })
+    if (research.getAttribute('aria-expanded') !== 'true') fireEvent.click(research)
+    fireEvent.click(await screen.findByRole('button', { name: '删除项目 上海机场' }))
+    fireEvent.click(screen.getByRole('button', { name: '确定删除' }))
+    if (outcome === 'failure') {
+      resolveDelete(Response.json({ code: 'project_busy' }, { status: 409 }))
+      expect(await screen.findByRole('alert')).toHaveTextContent(zh.shell.remove.busy)
+    } else {
+      navigation.path = '/zh-CN/workbench/settings'
+      view.rerender(<Sidebar />)
+      const latest = within(screen.getByRole('region', { name: '最近' }))
+      fireEvent.click(latest.getAllByRole('button', { name: /^删除对话 / })[0])
+      await act(async () => resolveDelete(new Response(null, { status: 204 })))
+      await waitFor(() => expect(view.client.isMutating()).toBe(0))
+      expect(latest.getByRole('button', { name: '确定删除' })).toBeVisible()
+      expect(navigation.push).not.toHaveBeenCalled()
     }
-    return base(input, init)
-  }))
-  const view = page(<Sidebar />)
-  const research = await screen.findByRole('button', { name: 'research' })
-  if (research.getAttribute('aria-expanded') !== 'true') fireEvent.click(research)
-  fireEvent.click(await screen.findByRole('button', { name: '删除项目 上海机场' }))
-  fireEvent.click(screen.getByRole('button', { name: '确定删除' }))
-  if (outcome === 'failure') {
-    resolveDelete(Response.json({ code: 'project_busy' }, { status: 409 }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(zh.shell.remove.busy)
-  } else {
-    navigation.path = '/zh-CN/workbench/settings'
-    view.rerender(<Sidebar />)
-    const latest = within(screen.getByRole('region', { name: '最近' }))
-    fireEvent.click(latest.getAllByRole('button', { name: /^删除对话 / })[0])
-    await act(async () => resolveDelete(new Response(null, { status: 204 })))
-    await waitFor(() => expect(view.client.isMutating()).toBe(0))
-    expect(latest.getByRole('button', { name: '确定删除' })).toBeVisible()
-    expect(navigation.push).not.toHaveBeenCalled()
-  }
-})
+  },
+)
 
-it.each(['en', 'zh-CN'] as const)('names both dialog close buttons in the active language (%s)', locale => {
-  page(<Dialog open><DialogContent><DialogTitle>Example</DialogTitle><DialogFooter showCloseButton /></DialogContent></Dialog>, locale)
-  expect(screen.getAllByRole('button', { name: locale === 'en' ? 'Close' : '关闭' })).toHaveLength(2)
-})
+it.each(['en', 'zh-CN'] as const)(
+  'names both dialog close buttons in the active language (%s)',
+  (locale) => {
+    page(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>Example</DialogTitle>
+          <DialogFooter showCloseButton />
+        </DialogContent>
+      </Dialog>,
+      locale,
+    )
+    expect(
+      screen.getAllByRole('button', { name: locale === 'en' ? 'Close' : '关闭' }),
+    ).toHaveLength(2)
+  },
+)

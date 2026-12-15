@@ -78,10 +78,17 @@ beforeEach(() => {
       }
       if (method !== 'GET') {
         calls.push({ method, path, body: JSON.parse(String(init.body ?? '{}')) })
-        return new Response(JSON.stringify({ id: '33333333-3333-4333-8333-333333333333' }), {
-          status: 201,
-          headers: { 'Content-Type': 'application/json' },
-        })
+        return new Response(
+          JSON.stringify({
+            id: '33333333-3333-4333-8333-333333333333',
+            title: '新项目',
+            archived: false,
+          }),
+          {
+            status: 201,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        )
       }
       const body = sample(path, query)
       return new Response(JSON.stringify(body ?? { code: 'not_found' }), {
@@ -123,59 +130,34 @@ describe('项目列表', () => {
     expect(await screen.findByText('已归档')).toBeInTheDocument()
   })
 
-  it('新建项目：选工作区、填子目录；不填名字就用目录的最后一段', async () => {
+  it.each(['full', 'empty'])('只按项目名创建，发一个请求，不操作本地文件（%s）', async (state) => {
+    scenario = state
     page(<ProjectListScreen />)
-    const create = await screen.findByRole('button', { name: '新建项目' })
-    await waitFor(() => expect(create).toBeEnabled()) // 工作区取到了才能建
-    fireEvent.click(create)
-    // 只有一台机器：不用选机器
-    expect(screen.queryByText('在哪台机器上')).toBeNull()
-    fireEvent.click(await screen.findByRole('button', { name: '/home/demo/research' }))
-    const path = screen.getByLabelText('子目录')
-    fireEvent.change(path, { target: { value: '../外面' } })
-    expect(screen.getByRole('alert')).toHaveTextContent('不能往上走')
-    expect(screen.getByRole('button', { name: '建立' })).toBeDisabled()
-    fireEvent.change(path, { target: { value: '医药/恒瑞二期' } })
-    await waitFor(() => expect(screen.getByRole('button', { name: '建立' })).toBeEnabled())
-    expect(screen.getByText('/home/demo/research/医药/恒瑞二期')).toBeInTheDocument()
-    expect(screen.getByText('不填就用目录的最后一段：恒瑞二期')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '建立' }))
-    await waitFor(() => expect(calls).toHaveLength(2))
-    // 先请电脑上的代理建好文件夹，再登记（0024）
-    expect(calls[0]).toEqual({
-      method: 'POST',
-      path: 'http://127.0.0.1:47811/local/v1/projects/folder',
-      body: { path: '/home/demo/research/医药/恒瑞二期' },
-    })
-    expect(calls[1]).toMatchObject({ method: 'POST', path: '/api/workbench/projects' })
-    expect(calls[1].body).toMatchObject({
-      workspace_root: '/home/demo/research',
-      path: '医药/恒瑞二期',
-    })
-    expect('title' in calls[1].body).toBe(false)
+    fireEvent.click(await screen.findByRole('button', { name: '新建项目' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    expect(dialog.getByRole('button', { name: '创建项目' })).toBeDisabled()
+    fireEvent.change(dialog.getByLabelText('项目名'), { target: { value: ' 新项目 ' } })
+    fireEvent.click(dialog.getByRole('button', { name: '创建项目' }))
     await waitFor(() =>
       expect(push).toHaveBeenCalledWith(
         '/zh-CN/workbench/projects/33333333-3333-4333-8333-333333333333',
       ),
     )
+    expect(calls).toEqual([
+      {
+        method: 'POST',
+        path: '/api/workbench/projects',
+        body: { title: '新项目', request_id: expect.stringMatching(/^[a-f0-9-]{36}$/) },
+      },
+    ])
   })
-
-  it('一个工作区都没有：说明三种原因和去哪里处理', async () => {
+  it('没有工作区也可打开新建，取消不申请电脑和沙箱', async () => {
     scenario = 'empty'
     page(<ProjectListScreen />)
-    expect(await screen.findByText('还没有工作区')).toBeInTheDocument()
-    expect(screen.getByText(/还没有装本地 link/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '接入电脑' })).toHaveAttribute(
-      'href',
-      '/zh-CN/workbench/settings/computer',
-    )
+    expect(await screen.findByText(messages.projects.list.empty)).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: '新建项目' }))
-    const dialog = within(screen.getByRole('dialog'))
-    expect(await dialog.findByText('先接入电脑并选择项目目录，再创建项目。')).toBeVisible()
-    expect(dialog.getByRole('link', { name: '接入电脑' })).toHaveAttribute(
-      'href',
-      '/zh-CN/workbench/settings/computer',
-    )
+    expect(await screen.findByText(messages.projects.new.hint)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: '取消' }))
     expect(calls).toHaveLength(0)
   })
 })
@@ -190,7 +172,7 @@ describe('项目页', () => {
     const id = idOf('full', '项目页')
     page(<ProjectScreen project={id} />)
     expect(await screen.findByRole('button', { name: '恒瑞医药' })).toBeInTheDocument()
-    expect(screen.getByText(/一个项目是你电脑上的一个文件夹/)).toBeInTheDocument()
+    expect(screen.getByText(messages.projects.page.lead)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '新聊天' })).toHaveAttribute(
       'href',
       `/zh-CN/workbench?mode=chat&project=${id}`,
@@ -286,4 +268,35 @@ it('opens the workspace creation link on the mounted list and retains the worksp
   await waitFor(() =>
     expect(replace).toHaveBeenCalledWith('/zh-CN/workbench/projects?workspace=demo'),
   )
+})
+
+it('丢回包后只读原请求，确认使用前不跳转也不重建', async () => {
+  const current = fetch
+  const post = vi.fn()
+  const lookup = vi.fn()
+  const id = crypto.randomUUID()
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    if (input === '/api/workbench/projects' && init?.method === 'POST') {
+      post(JSON.parse(String(init.body)))
+      throw new TypeError('response lost')
+    }
+    if (input.startsWith('/api/workbench/projects/requests/')) {
+      lookup(input)
+      return Response.json({ id, title: '只建一次', archived: false })
+    }
+    return current(input, init)
+  })
+  page(<ProjectListScreen />)
+  fireEvent.click(await screen.findByRole('button', { name: '新建项目' }))
+  fireEvent.change(await screen.findByLabelText('项目名'), { target: { value: '只建一次' } })
+  fireEvent.click(screen.getByRole('button', { name: '创建项目' }))
+  const use = await screen.findByRole('button', { name: '使用此项目' })
+  expect(push).not.toHaveBeenCalled()
+  expect(post).toHaveBeenCalledTimes(1)
+  expect(lookup).toHaveBeenCalledWith(
+    '/api/workbench/projects/requests/' + post.mock.calls[0][0].request_id,
+  )
+  fireEvent.click(use)
+  await waitFor(() => expect(push).toHaveBeenCalledWith('/zh-CN/workbench/projects/' + id))
+  expect(post).toHaveBeenCalledTimes(1)
 })

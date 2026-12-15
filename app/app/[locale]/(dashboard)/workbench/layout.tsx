@@ -21,6 +21,7 @@ export default async function WorkbenchLayout({
         csrfToken={session.csrf_token}
         locale={locale}
         user={{
+          actorId: session.user.actor_id,
           name: session.user.display_name || session.user.email || session.user.actor_id,
           email: session.user.email ?? null,
         }}

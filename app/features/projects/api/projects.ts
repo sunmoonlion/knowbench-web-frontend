@@ -16,17 +16,22 @@ export function useProjectActions() {
       client.invalidateQueries({ queryKey: ['workbench', 'project'] }),
     ])
   return {
-    create: useMutation({
-      mutationFn: (input: {
+    bind: useMutation({
+      mutationFn: ({
+        project,
+        ...directory
+      }: {
+        project: string
         environment_id: string
         workspace_root: string
         path: string
-        title: string
       }) =>
-        sendJson(createdProjectSchema, '/api/workbench/projects', {
+        sendJson(createdProjectSchema, '/api/workbench/projects/' + seg(project) + '/directory', {
           csrfToken,
-          body: { ...input, title: input.title.trim() || undefined },
+          method: 'PUT',
+          body: directory,
         }),
+      retry: false,
       onSuccess: changed,
     }),
     rename: useMutation({

@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { Textarea } from '@/components/ui/textarea'
 import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { useWorkbench } from '@/lib/workbench/context'
@@ -13,7 +13,6 @@ import { useSaid } from '../api/desk'
 import { findBlocker } from '../model/ask'
 import { FormalExpertIntake } from './formal-expert-intake'
 
-const noSubscription = () => () => {}
 const label = 'text-muted-foreground mb-1.5 text-xs font-medium'
 export function AskExpertScreen({
   project: projectId,
@@ -29,19 +28,7 @@ export function AskExpertScreen({
   const sandboxes = useSandboxes()
   const said = useSaid(from)
   const [typed, setTyped] = useState<string | null>(null)
-  const fromHome = useSyncExternalStore(
-    noSubscription,
-    () => {
-      if (from) return null
-      try {
-        return window.sessionStorage.getItem('workbench.question')
-      } catch {
-        return null
-      }
-    },
-    () => null,
-  )
-  const question = typed ?? (from ? said.data?.last : fromHome) ?? ''
+  const question = typed ?? (from ? said.data?.last : null) ?? ''
 
   const findBlocked = findBlocker({
     question,

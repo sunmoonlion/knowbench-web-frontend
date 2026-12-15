@@ -19,6 +19,12 @@ export function byWorkspace(workspaces: Workspace[], projects: Project[]): Proje
   const placed = new Set(groups.flatMap((group) => group.projects.map((project) => project.id)))
   const orphans = projects.filter((project) => !placed.has(project.id))
   for (const project of orphans) {
+    if (
+      !project.environment_id ||
+      project.workspace_root === null ||
+      project.environment_name === null
+    )
+      continue
     const group = groups.find(
       (each) =>
         each.workspace.environment_id === project.environment_id &&

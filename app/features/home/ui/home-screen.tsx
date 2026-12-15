@@ -1,5 +1,7 @@
 'use client'
 
+import { useHomeDraft } from '@/lib/workbench/drafts'
+
 import { ArrowUpIcon, FolderIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -8,6 +10,7 @@ import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { KnowbotArrival } from '@/components/workbench/knowbot-arrival'
 import { PendingPages } from '@/components/workbench/pending-pages'
+import { NewProjectDialog } from '@/components/workbench/new-project-dialog'
 import { ProjectPicker } from '@/components/workbench/project-picker'
 import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { Button } from '@/components/ui/button'
@@ -47,7 +50,7 @@ export function HomeScreen() {
   const intakeText = useTranslations('formalIntake')
   const connect = useTranslations('computerConnection')
   const router = useRouter()
-  const { locale } = useWorkbench()
+  const { locale, user } = useWorkbench()
   const query = useSearchParams()
   const asked = query.get('mode')
   const mode: Mode = asked === 'work' || asked === 'expert' ? asked : 'chat'
@@ -70,27 +73,29 @@ export function HomeScreen() {
   )
   const reference = mode === 'expert' ? query.get('formalReference') : null
   const incoming = reference ? (new URLSearchParams(fragment.slice(1)).get('question') ?? '') : ''
-  const [edit, setEdit] = useState<{
-    incoming: string
-    reference: string | null
-    text: string
-  } | null>(null)
-  const text =
-    edit && edit.incoming === incoming && edit.reference === reference ? edit.text : incoming
-  const setText = (value: string) => setEdit({ incoming, reference, text: value })
-  const [chosen, setProjectId] = useState<string | null | undefined>(undefined)
-  // 聊天什么都不选（0017）：带进来的项目只对工作、专家有效
-  const projectId = mode === 'chat' ? null : chosen === undefined ? given : chosen
+  const { text, projectId, setText, setProjectId, clearDraft } = useHomeDraft(
+    user?.actorId,
+    mode,
+    given,
+    reference,
+    incoming,
+  )
+  const [creating, setCreating] = useState(false)
   const [picking, setPicking] = useState(false)
   const formalButton = useRef<HTMLButtonElement>(null)
   const project = (projects.data ?? []).find((each) => each.id === projectId)
-  const blocker = blockerOf({
-    mode,
-    text,
-    project,
-    sandboxes: sandboxes.data?.length,
-    machines: machines.isSuccess ? machines.data : undefined,
-  })
+  const blocker =
+    projectId && !project
+      ? projects.isPending
+        ? 'empty'
+        : 'missingProject'
+      : blockerOf({
+          mode,
+          text,
+          project,
+          sandboxes: sandboxes.data?.length,
+          machines: machines.isSuccess ? machines.data : undefined,
+        })
   const held = start.isError && (start.error as WorkbenchError).code === 'project_held_by_expert'
   const expertConversation = (conversations.data ?? []).find(
     (each) => each.project_id === projectId && each.active_task_id !== null,
@@ -104,6 +109,7 @@ export function HomeScreen() {
     }
     try {
       const made = await start.mutateAsync({ kind: mode, project: projectId, text: text.trim() })
+      clearDraft()
       router.push(conversationRoute(locale, made))
     } catch {
       // 原因显示在输入框下面
@@ -152,6 +158,27 @@ export function HomeScreen() {
             {t(`mode.${mode}.what`)}
           </p>
 
+          {given && project ? (
+            <h2 className="mb-3 truncate text-lg font-medium">{project.title}</h2>
+          ) : (
+            projectIsRequired(mode) && (
+              <div className="mb-3">
+                {projects.isSuccess && !projects.data.length ? (
+                  <Button variant="outline" onClick={() => setCreating(true)}>
+                    <FolderIcon />
+                    {t('project.create')}
+                  </Button>
+                ) : (
+                  <Button variant="outline" className="max-w-full" onClick={() => setPicking(true)}>
+                    <FolderIcon />
+                    <span className="truncate">
+                      {project ? project.title : t('project.choose')}
+                    </span>
+                  </Button>
+                )}
+              </div>
+            )
+          )}
           <div className="bg-background focus-within:border-ring rounded-2xl border p-2 shadow-xs">
             <Textarea
               id="home-question"
@@ -169,21 +196,6 @@ export function HomeScreen() {
               className="max-h-64 min-h-20 resize-none border-0 bg-transparent px-2 text-[15px] shadow-none focus-visible:ring-0 dark:bg-transparent"
             />
             <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
-              {/* 在哪个项目里：工作与专家在输入框的角上选；聊天什么都不选（0017） */}
-              {projectIsRequired(mode) ? (
-                <>
-                  <Button variant="outline" size="sm" onClick={() => setPicking(true)}>
-                    <FolderIcon />
-                    {project ? project.title : t('project.choose')}
-                  </Button>
-                  <Link
-                    href={routes.projects(locale)}
-                    className="text-muted-foreground hover:text-foreground text-[13px] underline-offset-3 hover:underline"
-                  >
-                    {t('project.create')}
-                  </Link>
-                </>
-              ) : null}
               <div className="flex-1" />
               {mode === 'expert' && projectId ? (
                 <FormalExpertStart
@@ -193,6 +205,7 @@ export function HomeScreen() {
                   blocked={blocker !== null}
                   startButtonRef={formalButton}
                   onStarted={(task) => {
+                    clearDraft()
                     const params = new URLSearchParams({ formalMatch: task })
                     const reference = query.get('formalReference')
                     if (reference !== null) params.set('formalReference', reference)
@@ -216,9 +229,17 @@ export function HomeScreen() {
           {said && !(welcome && said === 'noSandbox') ? (
             <p className="text-muted-foreground mt-2 text-center text-[13px]">
               {t(`blocker.${said}`)}
-              {said === 'noMachine' || said === 'machineOffline' ? (
-                <ConnectComputerLink className="ml-2" />
-              ) : null}
+              {said === 'needDirectory' && project && (
+                <Link className="ml-2 underline" href={routes.project(locale, project.id)}>
+                  {t('project.prepare')}
+                </Link>
+              )}
+              {said === 'missingProject' && (
+                <Link className="ml-2 underline" href={routes.projects(locale)}>
+                  {t('project.return')}
+                </Link>
+              )}
+              {said === 'machineOffline' ? <ConnectComputerLink className="ml-2" /> : null}
               {said === 'noSandbox' && isBuilt('settings') ? (
                 <>
                   {' '}
@@ -307,7 +328,19 @@ export function HomeScreen() {
         <PendingPages query={pending} />
       </div>
 
+      <NewProjectDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onCreated={(id) => {
+          setProjectId(id)
+          setCreating(false)
+        }}
+      />
       <ProjectPicker
+        onCreate={() => {
+          setPicking(false)
+          setCreating(true)
+        }}
         open={picking}
         onOpenChange={setPicking}
         title={t('project.pickTitle')}

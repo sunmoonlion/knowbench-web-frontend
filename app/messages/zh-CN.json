@@ -214,9 +214,9 @@
     "comparison": "对照已封存的发现与自评",
     "revision": "按复核意见返工",
     "executorDuty": "AI 职责为执行，按本步指令交回结果。",
-      "programDuty": "程序直接执行，无需 AI。",
-      "reviewDuty": "AI 职责为复核。",
-      "independentReviewOf": "独立单轮复核 {step}，仅交接下列已验收的命名输出。",
+    "programDuty": "程序直接执行，无需 AI。",
+    "reviewDuty": "AI 职责为复核。",
+    "independentReviewOf": "独立单轮复核 {step}，仅交接下列已验收的命名输出。",
     "fromOutput": "{name} 将取自 {step} 的成果 {output}。",
     "unknownPrice": "仍有步骤无法报价。",
     "scriptEnvironment": "脚本使用已配置的隔离环境。核对步骤时可查看单价和费用上限。",
@@ -534,8 +534,10 @@
     "failed": "项目清单读取失败。",
     "retry": "重试",
     "loading": "加载中…",
-    "none": "还没有项目。项目是你机器上工作区里的一个目录。",
-    "offline": "本地 link 没连着"
+    "none": "还没有项目。",
+    "offline": "本地 link 没连着",
+    "unbound": "尚未选择目录",
+    "create": "新建项目"
   },
   "home": {
     "title": "今天想弄清楚什么？",
@@ -566,18 +568,21 @@
       "clear": "不放进项目",
       "pickTitle": "在哪个项目里",
       "pick": {
-        "chat": "聊天可以不选项目。选了之后，它能读这个项目里的文件。",
-        "work": "工作要在一个项目里做：它是你机器上的一个目录。",
-        "expert": "专家接手的是整个项目：这段对话、项目里的文件和别的对话。"
+        "chat": "归入项目方便查找聊天。读取文件需要另行授权。",
+        "work": "选择工作的归属项目。操作文件前请核对工作目录。",
+        "expert": "选择委托所属的项目。提交前核对问题和准备交给专家的资料。"
       },
-      "create": "新建项目"
+      "create": "新建项目",
+      "prepare": "准备目录",
+      "return": "查看我的项目"
     },
     "blocker": {
       "noSandbox": "还没有可用的沙箱：先登记模型的 key、拉起沙箱。",
       "needProject": "先选一个项目。",
-      "noMachine": "还没有登记电脑。先接入电脑，再开始工作或请专家。",
       "machineOffline": "这个项目所在电脑上的本地 link 没连着。先在那台电脑上打开本地 link。",
-      "notBuilt": "这一页还在做，做好之后这里就能用。"
+      "notBuilt": "这一页还在做，做好之后这里就能用。",
+      "missingProject": "无法打开此项目，请核对当前账号和项目。",
+      "needDirectory": "该项目还没有工作目录。可以先写下问题，准备好目录再提交。"
     },
     "toSettings": "去设置",
     "problem": {
@@ -655,7 +660,7 @@
     "pick": {
       "project": {
         "title": "放进哪个项目",
-        "description": "放进去之后，它能读这个项目里的文件。"
+        "description": "归入项目方便查找聊天。读取文件需要另行授权。"
       },
       "work": {
         "title": "在哪个项目里工作",
@@ -663,10 +668,12 @@
       },
       "expert": {
         "title": "请专家处理哪个项目",
-        "description": "专家接手的是整个项目。选好之后去「请专家」那一页。"
+        "description": "选择委托所属的项目。提交前核对问题和准备交给专家的资料。"
       }
     },
-    "placeholder": "接着问…"
+    "placeholder": "接着问…",
+    "fileNotice": "聊天归入项目后仍没有文件访问权限。可前往项目核对工作目录。",
+    "openProject": "打开项目"
   },
   "usage": {
     "button": "这段对话花了多少",
@@ -1314,7 +1321,7 @@
       "loadFailed": "项目或工作区读取失败。",
       "retryList": "重试",
       "title": "项目",
-      "lead": "一个项目是你电脑上的一个文件夹，加上你围绕它聊过的、做过的、专家交回的。",
+      "lead": "在这里找回每个项目的会话、工作和专家交付。",
       "new": "新建项目",
       "showArchived": "显示归档的",
       "archived": "已归档",
@@ -1323,29 +1330,21 @@
       "none": "这个工作区里还没有项目。",
       "offline": "本地 link 没连着",
       "loading": "加载中…",
-      "noWorkspace": {
-        "title": "还没有工作区",
-        "lead": "工作区是你机器上的一个根目录。一个都没有，通常是这三种原因之一：",
-        "sandbox": "还没有拉起沙箱：先去设置登记模型 key，再到「我的电脑」拉起沙箱。",
-        "agent": "还没有装本地 link：在你的电脑上装好本地 link，在里面加一个目录。",
-        "account": "登录的账号不对：本地 link 配给的账号和网页登录的要是同一个。",
-        "note": "工作区的增减不在网页上做，在你电脑上的本地 link 里做。"
-      },
       "onlyWorkspace": "只看这个工作区：{root}",
-      "seeAll": "看全部"
+      "seeAll": "看全部",
+      "empty": "还没有项目。新建一个项目就可以开始整理会话。",
+      "unbound": "尚未选择目录"
     },
     "create": {
-      "title": "新建项目",
+      "title": "准备目录",
       "machine": "在哪台机器上",
       "workspace": "在哪个工作区里",
       "path": "子目录",
       "pathHint": "相对工作区的目录。留空就是工作区本身。电脑上还没有这个文件夹就会建好；已经有就直接用。",
-      "name": "项目名",
-      "nameHint": "不填就用目录的最后一段：{title}",
       "directory": "项目的目录",
       "cancel": "取消",
-      "submit": "建立",
-      "submitting": "正在建立…",
+      "submit": "新建文件夹并绑定",
+      "submitting": "正在处理…",
       "choose": "请选择",
       "machineOffline": "（本地 link 没连着）",
       "problem": {
@@ -1357,7 +1356,7 @@
         "project_path_invalid": "这个子目录写得不对。",
         "root_outside_whitelist": "这个工作区不在那台机器的白名单里。",
         "preview_no_sample": "预览里只能看，不能建。",
-        "other": "没有建成，请再试一次。",
+        "other": "暂时无法确认目录，请核对后再继续。",
         "outside_whitelist": "这个位置不在电脑的工作区里，或者路径里有链接、别名，本地 link 不往那里写。",
         "local_read_only": "电脑上的本机设置是「只读」，不能新建。先在「这台电脑上的设置」里放开写入。",
         "not_a_directory": "这个位置已经有一个同名文件，不是文件夹。",
@@ -1371,14 +1370,15 @@
         "clone_timeout": "拉了 15 分钟还没拉完，停下了，拉了一半的文件夹已删掉。",
         "clone_failed": "没拉下来。请检查地址和网络后再试。",
         "cancelled": "已取消，拉了一半的文件夹已删掉。",
-        "project_directory_missing": "电脑上没有这个文件夹，没有登记。",
+        "project_directory_missing": "无法确认该目录。请检查目录和设备连接。",
         "no_agent_here": "这台电脑上的本地 link 不见了，没建成。",
         "ticket_invalid": "和本地 link 的通行凭据过期了，请再点一次。",
-        "local_failed": "本地 link 那头没做成，请再试一次。"
+        "local_failed": "本地 link 那头没做成，请再试一次。",
+        "unknownResult": "还不能确定文件操作的结果，请先核对已有目录。"
       },
       "loadingMachines": "正在读取电脑与目录…",
-      "machinesFailed": "电脑列表读取失败，请重新读取；不会创建项目。",
-      "noMachine": "先接入电脑并选择项目目录，再创建项目。",
+      "machinesFailed": "暂时无法读取电脑列表，请重试。",
+      "noMachine": "要使用本机目录，请先接入电脑。",
       "noRoots": "这台电脑还没有共享目录。在本机托盘添加并勾选目录，保存后重新打开此窗口。",
       "retryMachines": "重新读取电脑",
       "how": "怎么建",
@@ -1390,16 +1390,16 @@
       "submitClone": "拉取",
       "making": "正在你电脑上建文件夹…",
       "cloning": "正在拉取，大仓库要几分钟…",
-      "registering": "正在登记项目…",
+      "registering": "正在核对目录…",
       "cancelClone": "取消拉取",
       "agent": {
         "checking": "正在找这台电脑上的本地 link…",
-        "no_agent_here": "要在装着本地 link 的那台电脑上新建项目：文件夹建在那台电脑上，你现在用的这台电脑上没有在运行的本地 link。",
+        "no_agent_here": "请在连接本地 link 的电脑上准备文件夹。",
         "other_account": "这台电脑上的本地 link 配给的是别的账号，不能在这里新建。",
-        "outdated": "电脑上的本地 link 要更新到 0.4.1 才能新建项目。",
+        "outdated": "请将本地 link 更新到 0.4.1 或以上版本再创建目录。",
         "failed": "连不上这台电脑上的本地 link，请稍后再试。",
-        "remote": "你现在用的不是装有本地 link 的那台电脑：项目会建在那台电脑上，经云端转发去做。",
-        "remoteOutdated": "那台电脑上的本地 link 要更新到 0.5.2，才能在别的电脑上新建项目。"
+        "remote": "文件操作将通过云端转发到所选电脑。",
+        "remoteOutdated": "请将所选电脑的本地 link 更新到 0.5.2 或以上版本以远程准备目录。"
       },
       "auth": {
         "title": "这个仓库要登录",
@@ -1409,10 +1409,13 @@
         "remember": "记住在这台电脑上（交给电脑上的 git 凭据管理器保存，下次不再问）",
         "retry": "用这个令牌拉取",
         "remoteLead": "那台电脑上的 git 没有这个仓库的登录。可以回到那台电脑上填，或者在这里填一个访问令牌：令牌会经云端转发给那台电脑上的本地 link，只用这一次、不落盘。请用只能访问这个仓库的短期令牌。"
-      }
+      },
+      "modeExisting": "已有目录",
+      "existingHint": "填写工作区内已有的子目录。留空使用工作区本身。只核对位置，不创建文件。",
+      "bind": "核对并绑定"
     },
     "page": {
-      "lead": "一个项目是你电脑上的一个文件夹，加上你围绕它聊过的、做过的、专家交回的。",
+      "lead": "查看项目里的会话和专家交付，或开始新的工作。",
       "workspace": "工作区",
       "directory": "目录",
       "machine": "机器",
@@ -1445,7 +1448,10 @@
       "failed": "没有取到这个项目。",
       "problem": "没有做成，请再试一次。",
       "handbacks": "专家交回",
-      "noHandbacks": "专家还没有交回过。成稿都在项目文件里。"
+      "noHandbacks": "专家还没有交回过。成稿都在项目文件里。",
+      "unbound": "项目已创建，可以直接聊天。需要操作文件时再选择目录。",
+      "prepare": "准备目录",
+      "unverified": "（待核对）"
     },
     "board": {
       "list": "列表",
@@ -1475,6 +1481,22 @@
         "machine": "开电脑"
       },
       "open": "打开"
+    },
+    "new": {
+      "title": "新建项目",
+      "name": "项目名",
+      "hint": "先取个名字。需要处理文件时，再选择运行位置和目录。",
+      "submit": "创建项目",
+      "busy": "正在创建…",
+      "cancel": "取消",
+      "checking": "正在核对上次的创建结果…",
+      "unavailable": "暂时无法核对结果，请稍后再查。",
+      "check": "重新核对",
+      "found": "上次已创建“{title}”。",
+      "archived": "上次创建的“{title}”已归档。",
+      "use": "使用此项目",
+      "another": "另建项目",
+      "retry": "还没查到创建结果。请用原名称重试，系统会核对上次的请求。"
     }
   },
   "machines": {

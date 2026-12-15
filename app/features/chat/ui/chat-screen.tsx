@@ -2,6 +2,7 @@
 
 import { FolderIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
@@ -99,10 +100,13 @@ export function ChatScreen({
         <ConversationTitle title={session?.title} onRename={(title) => act.rename.mutate(title)} />
         {session ? (
           project ? (
-            <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-[13px]">
+            <Link
+              href={routes.project(locale, project.id)}
+              className="text-muted-foreground flex min-w-0 items-center gap-1 text-[13px] hover:underline"
+            >
               <FolderIcon className="size-3.5" />
-              {project.title}
-            </span>
+              <span className="truncate">{project.title}</span>
+            </Link>
           ) : session.project_id === null ? (
             <span className="flex shrink-0 items-center gap-2">
               <span className="text-muted-foreground text-[13px]">{t('noProject')}</span>
@@ -182,12 +186,21 @@ export function ChatScreen({
           </Composer>
         </div>
         {session?.project_id ? (
-          // 挂在项目下的聊天：可以只读看项目文件（0017），不改文件，所以没有「改动」
+          // 聊天归属不能充当文件读取许可，历史目录也不传给 Link。
           <WorkSidePanel
             files={[]}
-            directory={project?.directory ?? null}
+            directory={null}
             live={false}
-            environment={session.environment_id ?? project?.environment_id ?? null}
+            fileNotice={
+              <div className="space-y-3 p-4 text-sm">
+                <p>{t('fileNotice')}</p>
+                {project && (
+                  <Link className="underline" href={routes.project(locale, project.id)}>
+                    {t('openProject')}
+                  </Link>
+                )}
+              </div>
+            }
             only={['files']}
           />
         ) : null}

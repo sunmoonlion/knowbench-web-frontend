@@ -23,6 +23,7 @@ import { routes } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 
 import { useProjectActions } from '../api/projects'
+import { ProjectDirectoryDialog } from './project-directory-dialog'
 import { ProjectBoard } from './project-board'
 
 function amount(value: string, currency: string) {
@@ -38,6 +39,7 @@ export function ProjectScreen({ project: id }: { project: string }) {
   const { locale } = useWorkbench()
   const detail = useProjectDetail(id)
   const act = useProjectActions()
+  const [preparing, setPreparing] = useState(false)
   const [archiving, setArchiving] = useState(false)
   // 委托看列表还是看板（请专家方案设计第 4.8 节）
   const [view, setView] = useState<'list' | 'board'>('list')
@@ -51,7 +53,8 @@ export function ProjectScreen({ project: id }: { project: string }) {
     )
   }
   const { project, conversations, tasks } = detail.data
-  const offline = !project.online
+  const unbound = !project.environment_id
+  const offline = !unbound && !project.online
   const closed = project.archived
   const start = (mode: 'chat' | 'work') =>
     `${routes.home(locale)}?mode=${mode}&project=${encodeURIComponent(id)}`
@@ -83,22 +86,35 @@ export function ProjectScreen({ project: id }: { project: string }) {
               </Button>
             </div>
             <p className="text-muted-foreground text-sm">{t('lead')}</p>
-            <dl className="grid grid-cols-[4rem_1fr] gap-x-3 gap-y-1 text-sm">
-              <dt className="text-muted-foreground">{t('machine')}</dt>
-              <dd className="flex items-center gap-2">
-                <span
-                  className={cn('size-2 rounded-full', offline ? 'bg-amber-500' : 'bg-green-600')}
-                />
-                {project.environment_name}
-                <span className="text-muted-foreground">
-                  {offline ? t('offline') : t('online')}
-                </span>
-              </dd>
-              <dt className="text-muted-foreground">{t('workspace')}</dt>
-              <dd className="font-mono text-[13px]">{project.workspace_root}</dd>
-              <dt className="text-muted-foreground">{t('directory')}</dt>
-              <dd className="font-mono text-[13px]">{project.directory}</dd>
-            </dl>
+            {unbound ? (
+              <div className="space-y-2">
+                <p className="text-muted-foreground text-sm">{t('unbound')}</p>
+                {!closed && (
+                  <Button variant="outline" onClick={() => setPreparing(true)}>
+                    {t('prepare')}
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <dl className="grid grid-cols-[4rem_1fr] gap-x-3 gap-y-1 text-sm">
+                <dt className="text-muted-foreground">{t('machine')}</dt>
+                <dd className="flex items-center gap-2">
+                  <span
+                    className={cn('size-2 rounded-full', offline ? 'bg-amber-500' : 'bg-green-600')}
+                  />
+                  {project.environment_name}
+                  <span className="text-muted-foreground">
+                    {offline ? t('offline') : t('online')}
+                  </span>
+                </dd>
+                <dt className="text-muted-foreground">{t('workspace')}</dt>
+                <dd className="font-mono text-[13px]">{project.workspace_root}</dd>
+                <dt className="text-muted-foreground">{t('directory')}</dt>
+                <dd className="font-mono text-[13px] break-all">
+                  {project.directory} {project.directory_status === 'unverified' && t('unverified')}
+                </dd>
+              </dl>
+            )}
             {closed ? <p className="text-sm text-amber-700">{t('archivedNote')}</p> : null}
             {act.rename.isError || act.archive.isError ? (
               <p role="alert" className="text-destructive text-sm">
@@ -246,13 +262,22 @@ export function ProjectScreen({ project: id }: { project: string }) {
         </div>
       </div>
       {/* 在项目页就能看这个项目的文件、开终端，不用先进某段对话（所有者 2026-10-18） */}
-      <WorkSidePanel
-        files={[]}
-        directory={project.directory}
-        live={false}
-        environment={project.environment_id}
-        only={['files']}
-      />
+      {preparing && !closed && unbound && (
+        <ProjectDirectoryDialog
+          project={id}
+          onOpenChange={setPreparing}
+          onBound={() => setPreparing(false)}
+        />
+      )}
+      {!closed && !unbound && (
+        <WorkSidePanel
+          files={[]}
+          directory={project.directory}
+          live={false}
+          environment={project.environment_id}
+          only={['files']}
+        />
+      )}
 
       <Dialog open={archiving} onOpenChange={setArchiving}>
         <DialogContent>

@@ -128,6 +128,9 @@ describe('请专家：数据按问题定', () => {
       }),
     )
     page(<AskExpertScreen project={project} from={null} />)
+    const question = screen.getByRole('textbox')
+    expect(question).toHaveValue('')
+    fireEvent.change(question, { target: { value: '看看这家公司这几年的年报' } })
     const start = screen.getByRole('button', { name: '请专家' })
     await waitFor(() => expect(start).toBeEnabled())
     fireEvent.click(start)
@@ -137,6 +140,9 @@ describe('请专家：数据按问题定', () => {
 
   it('按原问题发起一次正式匹配并写入可恢复的委托地址', async () => {
     page(<AskExpertScreen project={project} from={null} />)
+    const question = screen.getByRole('textbox')
+    expect(question).toHaveValue('')
+    fireEvent.change(question, { target: { value: '看看这家公司这几年的年报' } })
     const find = await screen.findByRole('button', { name: '请专家' })
     await waitFor(() => expect(find).toBeEnabled())
     fireEvent.click(find)
@@ -228,7 +234,9 @@ it('在澄清问题下作答，携带原问题修订本轮，失败重试沿用�
   })
   expect(calls[1]).toEqual(calls[0])
   expect(screen.queryByRole('textbox', { name: '你的回答' })).toBeNull()
-  expect(screen.getByLabelText(messages.askExpert.question)).toHaveValue('你好\n\n请核对资产负债表是否平衡。')
+  expect(screen.getByLabelText(messages.askExpert.question)).toHaveValue(
+    '你好\n\n请核对资产负债表是否平衡。',
+  )
 })
 
 it('原问题已达上限时可以明确选择用回答改写，旧轮次不可重复作答', async () => {
@@ -249,14 +257,19 @@ it('原问题已达上限时可以明确选择用回答改写，旧轮次不可�
   expect(screen.queryByRole('textbox', { name: '你的回答' })).toBeNull()
 })
 
-it.each([null, 'conversation'])('keeps the question editable when storage is unavailable (from %s)', async (from) => {
-  const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new DOMException('Storage denied', 'SecurityError') })
-  try {
-    page(<AskExpertScreen project={project} from={from} />)
-    const box = screen.getByRole('textbox', { name: messages.askExpert.question })
-    fireEvent.change(box, { target: { value: 'another question' } })
-    expect(box).toHaveValue('another question')
-  } finally {
-    get.mockRestore()
-  }
-})
+it.each([null, 'conversation'])(
+  'keeps the question editable when storage is unavailable (from %s)',
+  async (from) => {
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Storage denied', 'SecurityError')
+    })
+    try {
+      page(<AskExpertScreen project={project} from={from} />)
+      const box = screen.getByRole('textbox', { name: messages.askExpert.question })
+      fireEvent.change(box, { target: { value: 'another question' } })
+      expect(box).toHaveValue('another question')
+    } finally {
+      get.mockRestore()
+    }
+  },
+)

@@ -75,15 +75,16 @@ export const workspacesSchema = z.object({ workspaces: z.array(workspaceSchema) 
 export const projectSchema = z
   .object({
     id: uuid,
-    environment_id: uuid,
-    workspace_root: z.string(),
-    path: z.string(),
+    environment_id: uuid.nullable(),
+    workspace_root: z.string().nullable(),
+    path: z.string().nullable(),
     title: z.string(),
-    directory: z.string(),
+    directory: z.string().nullable(),
+    directory_status: z.enum(['unbound', 'unverified', 'verified']).optional(),
     archived: z.boolean(),
     conversations: z.number().int(),
     last_active_at: z.string().nullable(),
-    environment_name: z.string(),
+    environment_name: z.string().nullable(),
     online: z.boolean(),
   })
   .loose()
@@ -715,7 +716,9 @@ export type ProjectDetail = z.infer<typeof projectDetailSchema>
 
 export const delegatedSchema = z.object({ task_id: uuid, session_id: uuid.optional() }).loose()
 
-export const createdProjectSchema = z.object({ id: uuid }).loose()
+export const createdProjectSchema = z
+  .object({ id: uuid, title: z.string(), archived: z.boolean() })
+  .loose()
 
 // ---------------- 清单 v2 的专家（SDD 0043 第三节，decisions ⑭）----------------
 // 清单 = 逻辑 + 作者挑选的数据：请专家页上不用选数据，只说专家自带几份；委托开跑先走

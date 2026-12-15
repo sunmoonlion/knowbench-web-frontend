@@ -166,9 +166,9 @@ describe('首页：现在能不能开始', () => {
       if (!isBuilt(page)) expect(blockerOf({ ...ready, mode })).toBe('notBuilt')
     }
   })
-  it('工作/专家缺电脑时优先引导接入；聊天只看云端沙箱', () => {
-    expect(blockerOf({ ...ready, sandboxes: 0, mode: 'work' })).toBe('noMachine')
-    expect(blockerOf({ ...ready, sandboxes: 0, mode: 'expert' })).toBe('noMachine')
+  it('工作和专家先选项目，聊天只需可用的云端沙箱', () => {
+    expect(blockerOf({ ...ready, sandboxes: 0, mode: 'work' })).toBe('needProject')
+    expect(blockerOf({ ...ready, sandboxes: 0, mode: 'expert' })).toBe('needProject')
     expect(blockerOf({ ...ready, sandboxes: 0, mode: 'chat' })).toBe('noSandbox')
   })
 })

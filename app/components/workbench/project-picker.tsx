@@ -19,12 +19,14 @@ export function ProjectPicker({
   title,
   description,
   onPick,
+  onCreate,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
   description: string
   onPick: (project: string) => void
+  onCreate?: () => void
 }) {
   const t = useTranslations('projectPicker')
   const projects = useProjects()
@@ -60,14 +62,30 @@ export function ProjectPicker({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{project.title}</span>
                     <span className="text-muted-foreground block truncate text-xs">
-                      {project.environment_name} · {project.directory}
-                      {project.online ? '' : `（${t('offline')}）`}
+                      {project.environment_id ? (
+                        <>
+                          {project.environment_name} · {project.directory}
+                          {project.online ? '' : `（${t('offline')}）`}
+                        </>
+                      ) : (
+                        t('unbound')
+                      )}{' '}
+                      · {project.id.slice(0, 8)}
                     </span>
                   </span>
                 </button>
               </li>
             ))}
           </ul>
+        )}
+        {onCreate && (
+          <button
+            type="button"
+            onClick={onCreate}
+            className="text-left text-sm font-medium underline underline-offset-4"
+          >
+            {t('create')}
+          </button>
         )}
       </DialogContent>
     </Dialog>

@@ -7,7 +7,8 @@ export type Blocker =
   | 'empty' // 还没写字
   | 'noSandbox' // 没有沙箱：模型没处跑
   | 'needProject' // 工作、专家必须选项目
-  | 'noMachine' // 工作、专家要用户的机器
+  | 'needDirectory'
+  | 'missingProject'
   | 'machineOffline' // 项目所在的机器不在线
   | 'notBuilt' // 这一页还在做
 
@@ -18,14 +19,14 @@ export function blockerOf(input: {
   sandboxes: number | undefined
   machines: Machine[] | undefined
 }): Blocker | null {
-  const { mode, text, project, sandboxes, machines } = input
-  if (mode !== 'chat' && machines?.length === 0) return 'noMachine'
-  if (sandboxes === 0) return 'noSandbox'
+  const { mode, text, project, sandboxes } = input
   if (mode !== 'chat') {
     if (!isBuilt(mode === 'work' ? 'projectConversation' : 'askExpert')) return 'notBuilt'
     if (!project) return 'needProject'
+    if (project.environment_id === null) return 'needDirectory'
     if (!project.online) return 'machineOffline'
   }
+  if (sandboxes === 0) return 'noSandbox'
   if (!text.trim()) return 'empty'
   return null
 }

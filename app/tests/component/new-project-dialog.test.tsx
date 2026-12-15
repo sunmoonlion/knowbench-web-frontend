@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { NewProjectDialog } from '@/features/projects/ui/new-project-dialog'
+import { ProjectDirectoryDialog } from '@/features/projects/ui/project-directory-dialog'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import { forgetTicket } from '@/lib/workbench/local-agent'
 import messages from '@/messages/zh-CN.json'
@@ -83,7 +83,8 @@ beforeEach(() => {
         const answer = clone(body)
         return json(answer.status, answer.body)
       }
-      if (where === 'http://testserver/api/workbench/projects') return json(201, { id: PROJECT })
+      if (where === `http://testserver/api/workbench/projects/${PROJECT}/directory`)
+        return json(200, { id: PROJECT, title: '原项目', archived: false })
       return json(404, { code: 'not_found' })
     }),
   )
@@ -96,7 +97,7 @@ function dialog(onCreated = vi.fn()) {
     <NextIntlClientProvider locale="zh-CN" messages={messages}>
       <QueryClientProvider client={client}>
         <WorkbenchProvider csrfToken="csrf" locale="zh-CN">
-          <NewProjectDialog open onOpenChange={() => {}} onCreated={onCreated} />
+          <ProjectDirectoryDialog project={PROJECT} onOpenChange={() => {}} onBound={onCreated} />
         </WorkbenchProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>,
@@ -105,11 +106,12 @@ function dialog(onCreated = vi.fn()) {
 }
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
-const posts = () => calls.filter((each) => each.method === 'POST')
+const posts = () => calls.filter((each) => each.method === 'POST' || each.method === 'PUT')
 
-describe('新建项目：先请电脑上的代理建好，再登记（0024）', () => {
+describe('在已有项目内单独准备目录', () => {
   it('新建文件夹：代理建好 Windows 路径的文件夹，工作台才登记', async () => {
     const onCreated = dialog()
+    fireEvent.click(await screen.findByRole('button', { name: t.modeFolder }))
     fireEvent.change(await screen.findByLabelText(t.path), { target: { value: '财务预测' } })
     const submit = screen.getByRole('button', { name: t.submit })
     await waitFor(() => expect(submit).toBeEnabled())
@@ -118,7 +120,7 @@ describe('新建项目：先请电脑上的代理建好，再登记（0024）', 
     expect(posts().map((each) => [each.url, each.body])).toEqual([
       [`${LOCAL}/local/v1/projects/folder`, { path: `${ROOT}\\财务预测` }],
       [
-        'http://testserver/api/workbench/projects',
+        `http://testserver/api/workbench/projects/${PROJECT}/directory`,
         { environment_id: ENV, workspace_root: ROOT, path: '财务预测' },
       ],
     ])
@@ -174,12 +176,13 @@ describe('新建项目：先请电脑上的代理建好，再登记（0024）', 
     fireEvent.click(submit)
     expect(await screen.findByText(t.problem.target_not_empty)).toBeInTheDocument()
     expect(screen.queryByText(t.auth.title)).toBeNull()
-    expect(calls.some((each) => each.url.endsWith('/api/workbench/projects'))).toBe(false)
+    expect(calls.some((each) => each.url.endsWith('/directory'))).toBe(false)
   })
 
   it('这台电脑上没有本地 link：是远程登录 link 的电脑，项目经工作台转发建在那台电脑上', async () => {
     agentHere = false
     const onCreated = dialog()
+    fireEvent.click(await screen.findByRole('button', { name: t.modeFolder }))
     expect(await screen.findByText(t.agent.remote)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(t.path), { target: { value: '财务预测' } })
     const submit = screen.getByRole('button', { name: t.submit })
@@ -188,7 +191,7 @@ describe('新建项目：先请电脑上的代理建好，再登记（0024）', 
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(PROJECT))
     expect(posts().map((each) => each.url)).toEqual([
       `http://testserver/api/workbench/environments/${ENV}/remote/projects/folder`,
-      'http://testserver/api/workbench/projects',
+      `http://testserver/api/workbench/projects/${PROJECT}/directory`,
     ])
   })
 
@@ -227,6 +230,7 @@ describe('新建项目：先请电脑上的代理建好，再登记（0024）', 
     agentHere = false
     serviceCapabilities = ['service-v1']
     dialog()
+    fireEvent.click(await screen.findByRole('button', { name: t.modeFolder }))
     expect(await screen.findByText(t.agent.remoteOutdated)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled()
     expect(posts()).toEqual([])
@@ -235,6 +239,7 @@ describe('新建项目：先请电脑上的代理建好，再登记（0024）', 
   it('代理没有新建项目的口（0.4.0）：请更新代理', async () => {
     capabilities = ['local-fs-v1']
     dialog()
+    fireEvent.click(await screen.findByRole('button', { name: t.modeFolder }))
     expect(await screen.findByText(t.agent.outdated)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled()
   })
@@ -255,6 +260,7 @@ it('点击取消后迟到的目录回执不登记项目、不再跳转', async (
     return original(...args)
   })
   const navigate = dialog()
+  fireEvent.click(await screen.findByRole('button', { name: t.modeFolder }))
   const submit = await screen.findByRole('button', { name: t.submit })
   await waitFor(() => expect(submit).toBeEnabled())
   fireEvent.click(submit)
@@ -263,7 +269,9 @@ it('点击取消后迟到的目录回执不登记项目、不再跳转', async (
   release()
   await waitFor(() => expect(submit).toBeEnabled())
   expect(navigate).not.toHaveBeenCalled()
-  expect(posts().map((r) => r.url)).not.toContain('http://testserver/api/workbench/projects')
+  expect(posts().map((r) => r.url)).not.toContain(
+    `http://testserver/api/workbench/projects/${PROJECT}/directory`,
+  )
 })
 
 it('clears credentials when entering another repository', async () => {
@@ -282,4 +290,24 @@ it('clears credentials when entering another repository', async () => {
   await screen.findByText(t.auth.title)
   expect(screen.getByLabelText(t.auth.token)).toHaveValue('')
   expect(screen.getByLabelText(t.auth.remember)).not.toBeChecked()
+})
+
+it('目录已建但登记回包丢失，下一次只核对目录', async () => {
+  const original = fetch
+  let attempts = 0
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    if (input.endsWith('/directory') && ++attempts === 1) throw new TypeError('reply lost')
+    return original(input, init)
+  })
+  const done = dialog()
+  fireEvent.click(await screen.findByRole('button', { name: t.modeFolder }))
+  type(t.path, 'new')
+  const submit = screen.getByRole('button', { name: t.submit })
+  await waitFor(() => expect(submit).toBeEnabled())
+  fireEvent.click(submit)
+  await screen.findByRole('alert')
+  fireEvent.click(await screen.findByRole('button', { name: t.bind }))
+  await waitFor(() => expect(done).toHaveBeenCalledWith(PROJECT))
+  expect(posts().filter((call) => call.url.endsWith('/folder'))).toHaveLength(1)
+  expect(attempts).toBe(2)
 })
