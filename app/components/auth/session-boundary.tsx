@@ -13,10 +13,11 @@ import {
   useRef,
 } from 'react'
 
+import { PlatformPreferences } from '@/components/platform/platform-preferences'
 import { browserSessionSchema, type BrowserSession } from '@/contracts/auth'
 import { nextPath } from '@/lib/auth/next-path'
 import { sessionRecovery } from '@/lib/auth/session-recovery'
-import { usePreferences } from '@/lib/preferences'
+import { applyPreferences, usePreferences } from '@/lib/preferences'
 import { leaveTo } from '@/lib/leave-to'
 
 const RecoveredSession = createContext<BrowserSession | null>(null)
@@ -45,6 +46,15 @@ export function SessionBoundary({
   const checking = useRef(false)
   const [failed, setFailed] = useState(false)
   const [changedAccount, setChangedAccount] = useState(false)
+  const receiveTheme = useCallback(
+    (appearance: 'light' | 'dark' | 'system') => {
+      const store = usePreferences.getState()
+      if (store.owner !== session.user.actor_id) return
+      usePreferences.setState({ preferences: { ...store.preferences, appearance } })
+      applyPreferences({ ...store.preferences, appearance })
+    },
+    [session.user.actor_id],
+  )
   const owner = changedAccount ? null : session.user.actor_id
   useLayoutEffect(() => {
     const { restore } = usePreferences.getState()
@@ -138,6 +148,9 @@ export function SessionBoundary({
 
   return (
     <RecoveredSession.Provider value={recovered}>
+      {owner && !expired && (
+        <PlatformPreferences actor={owner} locale={locale} onTheme={receiveTheme} />
+      )}
       <div
         className={expired ? 'hidden' : 'contents'}
         hidden={expired}

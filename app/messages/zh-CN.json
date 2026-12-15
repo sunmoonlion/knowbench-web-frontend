@@ -1618,7 +1618,7 @@
       "skills": "技能"
     },
     "navHint": {
-      "preferences": "只存在这个浏览器里",
+      "preferences": "本机外观与布局",
       "cloud": "跟着账号走",
       "computer": "本地 link、沙箱与令牌",
       "connections": "服务账号与工具接入",
@@ -1626,7 +1626,11 @@
     },
     "preferences": {
       "title": "个人偏好",
-      "lead": "这些只存在这个浏览器里，换浏览器要重设。",
+      "lead": "在用户中心保存跨应用的语言和主题。这里可临时切换语言和外观，主题色及布局只保存在本浏览器的当前账号下。",
+      "previewDevice": "预览此设备的旧外观",
+      "useDevice": "在本机采用",
+      "noDevice": "未找到旧外观",
+      "closePreview": "关闭预览",
       "language": "语言",
       "languageOf": {
         "zh-CN": "中文",

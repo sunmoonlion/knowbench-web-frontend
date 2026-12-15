@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
 
 import { locales } from '@/i18n'
 import {
@@ -10,6 +11,7 @@ import {
   APPEARANCES,
   EXPAND_LEVELS,
   SIDEBAR_WIDTHS,
+  previewDeviceTheme,
   usePreferences,
   type Preferences,
 } from '@/lib/preferences'
@@ -23,12 +25,17 @@ const SWATCH: Record<Preferences['accent'], string> = {
   orange: 'bg-orange-500',
 }
 
-// 个人偏好（0021 §二之 1）：语言、外观、主题色、侧边栏。只存浏览器本地。
+// 平台偏好在用户中心保存。本页不把旧设备设置发到服务器。
 export function PreferencesSection() {
   const t = useTranslations('settings.preferences')
   const { locale } = useWorkbench()
   const pathname = usePathname()
-  const { preferences, update } = usePreferences()
+  const { preferences, update, owner } = usePreferences()
+  const [preview, setPreview] = useState<{
+    owner: string | null
+    values: ReturnType<typeof previewDeviceTheme>
+  } | null>(null)
+  const legacy = preview?.owner === owner ? preview.values : null
   const rest = pathname.replace(/^\/[^/]+/, '')
 
   const choice = <K extends keyof Preferences>(
@@ -71,6 +78,43 @@ export function PreferencesSection() {
           {t('title')}
         </h2>
         <p className="text-muted-foreground mt-1 text-sm">{t('lead')}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <button
+          type="button"
+          className="underline"
+          onClick={() => setPreview({ owner, values: previewDeviceTheme() })}
+        >
+          {t('previewDevice')}
+        </button>
+        {legacy && (
+          <div role="status" className="flex flex-wrap items-center gap-2">
+            {legacy.appearance && <span>{t(`appearanceOf.${legacy.appearance}`)}</span>}
+            {legacy.accent && (
+              <span className="flex items-center gap-1">
+                <span className={cn('size-3 rounded-full', SWATCH[legacy.accent])} />
+                {t(`accentOf.${legacy.accent}`)}
+              </span>
+            )}
+            {legacy.appearance || legacy.accent ? (
+              <button
+                type="button"
+                className="rounded border p-2"
+                onClick={() => {
+                  update(legacy)
+                  setPreview(null)
+                }}
+              >
+                {t('useDevice')}
+              </button>
+            ) : (
+              t('noDevice')
+            )}
+            <button type="button" className="underline" onClick={() => setPreview(null)}>
+              {t('closePreview')}
+            </button>
+          </div>
+        )}
       </div>
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">{t('language')}</legend>

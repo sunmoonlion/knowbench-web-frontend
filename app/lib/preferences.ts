@@ -5,7 +5,7 @@ import { create } from 'zustand'
 import { usePaneWidths } from './pane-widths'
 import { PREFERENCES_KEY } from './preferences-boot'
 
-// 个人偏好（0021 §二之 1）：语言跟地址走；这里是外观、主题色、侧边栏。只存浏览器本地，不经后端。
+// 工作台本机设置按登录主体隔离。平台主题由会话边界只读同步。
 export const APPEARANCES = ['system', 'light', 'dark'] as const
 export const ACCENTS = ['ink', 'blue', 'green', 'orange'] as const
 export const SIDEBAR_WIDTHS = ['narrow', 'normal', 'wide'] as const
@@ -49,6 +49,19 @@ export function readPreferences(owner: string | null): Preferences {
     accent: pick(ACCENTS, raw.accent, DEFAULT_PREFERENCES.accent),
     sidebar: pick(SIDEBAR_WIDTHS, raw.sidebar, DEFAULT_PREFERENCES.sidebar),
     expand: pick(EXPAND_LEVELS, raw.expand, DEFAULT_PREFERENCES.expand),
+  }
+}
+
+// An older, unscoped key has no verified owner. Only read on explicit preview.
+export function previewDeviceTheme(): Partial<Pick<Preferences, 'appearance' | 'accent'>> {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(PREFERENCES_KEY) ?? 'null')
+    return {
+      ...(APPEARANCES.includes(raw?.appearance) ? { appearance: raw.appearance } : {}),
+      ...(ACCENTS.includes(raw?.accent) ? { accent: raw.accent } : {}),
+    }
+  } catch {
+    return {}
   }
 }
 

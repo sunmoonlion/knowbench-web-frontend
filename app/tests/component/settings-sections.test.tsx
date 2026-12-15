@@ -439,3 +439,28 @@ it('isolates shared-device preferences across login, logout and account change',
   restore('bob')
   expect(document.documentElement.dataset.accent).toBe('blue')
 })
+
+it('previews a legacy device appearance only by request without copying its layout', async () => {
+  const previous = JSON.stringify({
+    appearance: 'dark',
+    accent: 'orange',
+    sidebar: 'wide',
+    expand: 'project',
+  })
+  localStorage.setItem(PREFERENCES_KEY, previous)
+  page(<SettingsScreen section="preferences" />)
+  fireEvent.click(await screen.findByText('预览此设备的旧外观'))
+  expect(screen.getByRole('status')).toHaveTextContent('深色')
+  expect(localStorage.getItem(`${PREFERENCES_KEY}:alice`)).toBeNull()
+  expect(document.documentElement.dataset.accent).toBe('ink')
+  fireEvent.click(screen.getByText('在本机采用'))
+  expect(readPreferences('alice')).toEqual({
+    ...DEFAULT_PREFERENCES,
+    appearance: 'dark',
+    accent: 'orange',
+  })
+  expect(readPreferences('bob')).toEqual(DEFAULT_PREFERENCES)
+  expect(localStorage.getItem(PREFERENCES_KEY)).toBe(previous)
+  expect(puts).toHaveLength(0)
+  expect(posts).toHaveLength(0)
+})

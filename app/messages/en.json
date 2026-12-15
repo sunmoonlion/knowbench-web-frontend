@@ -1618,7 +1618,7 @@
       "skills": "Skills"
     },
     "navHint": {
-      "preferences": "Stored in this browser only",
+      "preferences": "Local appearance and layout",
       "cloud": "Follows your account",
       "computer": "Local link, sandbox and token",
       "connections": "Service accounts and tools",
@@ -1626,7 +1626,11 @@
     },
     "preferences": {
       "title": "Preferences",
-      "lead": "These live in this browser only; another browser starts fresh.",
+      "lead": "Save your language and theme across apps in User Center. Try a language or appearance here. Accent and layout stay with your account in this browser.",
+      "previewDevice": "Preview previous device appearance",
+      "useDevice": "Apply locally",
+      "noDevice": "No previous appearance found",
+      "closePreview": "Close preview",
       "language": "Language",
       "languageOf": {
         "zh-CN": "中文",
