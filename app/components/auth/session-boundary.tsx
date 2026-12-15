@@ -6,6 +6,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useState,
   useSyncExternalStore,
   useCallback,
@@ -15,6 +16,7 @@ import {
 import { browserSessionSchema, type BrowserSession } from '@/contracts/auth'
 import { nextPath } from '@/lib/auth/next-path'
 import { sessionRecovery } from '@/lib/auth/session-recovery'
+import { usePreferences } from '@/lib/preferences'
 import { leaveTo } from '@/lib/leave-to'
 
 const RecoveredSession = createContext<BrowserSession | null>(null)
@@ -43,6 +45,12 @@ export function SessionBoundary({
   const checking = useRef(false)
   const [failed, setFailed] = useState(false)
   const [changedAccount, setChangedAccount] = useState(false)
+  const owner = changedAccount ? null : session.user.actor_id
+  useLayoutEffect(() => {
+    const { restore } = usePreferences.getState()
+    restore(owner)
+    return () => restore(null)
+  }, [owner])
   const [returnTo, setReturnTo] = useState(`/${locale}/dashboard`)
 
   useEffect(() => {

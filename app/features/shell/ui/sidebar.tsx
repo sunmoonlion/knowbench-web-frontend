@@ -16,7 +16,7 @@ import {
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { ResizeHandle } from '@/components/common/resize-handle'
 import { Button } from '@/components/ui/button'
@@ -183,13 +183,10 @@ export function Sidebar() {
   const currentProject = allProjects.find((project) => pathname.includes(project.id))
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
   // 个人偏好（0021）：侧边栏宽度与默认展开到哪一级
-  const { preferences, restore } = usePreferences()
-  useEffect(() => restore(), [restore])
+  const { preferences } = usePreferences()
   // 拖过分割线就用拖出来的宽度，没拖过按偏好的窄、中、宽（所有者 2026-10-17）
   const panes = usePaneWidths()
   const tp = useTranslations('panes')
-  const restorePanes = usePaneWidths((state) => state.restore)
-  useEffect(() => restorePanes(), [restorePanes])
   const preferred = { narrow: 208, normal: 240, wide: 288 }[preferences.sidebar]
   const width = panes.widths.sidebar ?? preferred
   // SSR uses the stylesheet width. Apply saved or dragged widths after mounting.
@@ -208,22 +205,25 @@ export function Sidebar() {
   const remove = useRemove()
   const router = useRouter()
   const currentLocation = useRef(pathname)
-  useLayoutEffect(() => { currentLocation.current = pathname }, [pathname])
+  useLayoutEffect(() => {
+    currentLocation.current = pathname
+  }, [pathname])
   const archive = (kind: 'project' | 'conversation', id: string) => {
     const confirmation = asking
     remove[kind].mutate(id, {
       onSuccess: () => {
-        setAsking(current => current === confirmation ? null : current)
+        setAsking((current) => (current === confirmation ? null : current))
         if (currentLocation.current === pathname && pathname.split('/').includes(id)) {
           router.push(routes.home(locale))
         }
       },
     })
   }
-  const archiveError = asking && (
-    (remove.project.variables === asking && remove.project.error) ||
-    (remove.conversation.variables === asking.replace(/^(chat|recent):/, '') && remove.conversation.error)
-  )
+  const archiveError =
+    asking &&
+    ((remove.project.variables === asking && remove.project.error) ||
+      (remove.conversation.variables === asking.replace(/^(chat|recent):/, '') &&
+        remove.conversation.error))
   const [showPending, setShowPending] = useState(false)
   const pointers = pendingPointers(pending.data ?? [], locale)
   const isOpen = (key: string, fallback: boolean) => toggled[key] ?? fallback
@@ -333,7 +333,9 @@ export function Sidebar() {
         <section aria-label={t('computers')}>
           <h2 className={heading}>{t('computers')}</h2>
           {machines.isError && !machines.data ? (
-            <p role="alert" className="px-2 text-xs">{t('computerReadFailed')}</p>
+            <p role="alert" className="px-2 text-xs">
+              {t('computerReadFailed')}
+            </p>
           ) : machines.isPending ? (
             <p className="text-muted-foreground px-2 text-xs">{t('loading')}</p>
           ) : tree.length === 0 ? (
@@ -357,7 +359,9 @@ export function Sidebar() {
                     </Link>
                   </div>
                   {workspaces.isError && !workspaces.data ? (
-                    <p role="alert" className="px-7 text-xs">{t('workspaceReadFailed')}</p>
+                    <p role="alert" className="px-7 text-xs">
+                      {t('workspaceReadFailed')}
+                    </p>
                   ) : workspaces.isPending ? (
                     <p className="text-muted-foreground px-7 text-xs">{t('loading')}</p>
                   ) : machine.workspaces.length === 0 ? (

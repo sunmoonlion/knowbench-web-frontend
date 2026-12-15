@@ -102,6 +102,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 function panel(environment: string | null, directory: string | null) {
+  usePaneWidths.getState().restore('alice')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={messages}>
@@ -204,6 +205,7 @@ describe('右边栏「文件」：直接问本机代理，文件不经云端', (
       widths: { sidebar: null, side: null },
       sidebarCollapsed: false,
       ready: false,
+      owner: 'alice',
     })
     panel(ENV, 'C:\\r\\恒瑞医药')
     fireEvent.click(screen.getByRole('button', { name: '文件' }))
@@ -214,7 +216,7 @@ describe('右边栏「文件」：直接问本机代理，文件不经云端', (
     fireEvent.pointerMove(handle, { clientX: 500, pointerId: 1 })
     fireEvent.pointerUp(handle, { pointerId: 1 })
     expect(aside.style.width).toBe('484px')
-    expect(JSON.parse(window.localStorage.getItem(PANE_WIDTHS_KEY)!).side).toBe(484)
+    expect(JSON.parse(window.localStorage.getItem(`${PANE_WIDTHS_KEY}:alice`)!).side).toBe(484)
     fireEvent.keyDown(handle, { key: 'ArrowLeft' })
     expect(aside.style.width).toBe('500px')
     fireEvent.doubleClick(handle)

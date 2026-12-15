@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect } from 'react'
 
 import { locales } from '@/i18n'
 import {
@@ -29,8 +28,7 @@ export function PreferencesSection() {
   const t = useTranslations('settings.preferences')
   const { locale } = useWorkbench()
   const pathname = usePathname()
-  const { preferences, restore, update } = usePreferences()
-  useEffect(() => restore(), [restore])
+  const { preferences, update } = usePreferences()
   const rest = pathname.replace(/^\/[^/]+/, '')
 
   const choice = <K extends keyof Preferences>(

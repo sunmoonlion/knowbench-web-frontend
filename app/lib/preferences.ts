@@ -32,10 +32,13 @@ function pick<T extends string>(allowed: readonly T[], value: unknown, fallback:
     : fallback
 }
 
-export function readPreferences(): Preferences {
+export function readPreferences(owner: string | null): Preferences {
+  if (!owner) return DEFAULT_PREFERENCES
   let raw: Record<string, unknown> = {}
   try {
-    const stored: unknown = JSON.parse(window.localStorage.getItem(PREFERENCES_KEY) ?? '{}')
+    const stored: unknown = JSON.parse(
+      window.localStorage.getItem(`${PREFERENCES_KEY}:${owner}`) ?? '{}',
+    )
     if (stored && typeof stored === 'object' && !Array.isArray(stored))
       raw = stored as Record<string, unknown>
   } catch {
@@ -49,9 +52,10 @@ export function readPreferences(): Preferences {
   }
 }
 
-export function writePreferences(preferences: Preferences) {
+function writePreferences(owner: string | null, preferences: Preferences) {
+  if (!owner) return
   try {
-    window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences))
+    window.localStorage.setItem(`${PREFERENCES_KEY}:${owner}`, JSON.stringify(preferences))
   } catch {
     // 存不了就只在这一次有效
   }
@@ -72,24 +76,26 @@ export function applyPreferences(preferences: Preferences, root = document.docum
 type Store = {
   preferences: Preferences
   ready: boolean
-  restore: () => void
+  owner: string | null
+  restore: (owner: string | null) => void
   update: (patch: Partial<Preferences>) => void
 }
 
 export const usePreferences = create<Store>((set, get) => ({
   preferences: DEFAULT_PREFERENCES,
   ready: false,
-  restore: () => {
-    if (get().ready) return
-    const preferences = readPreferences()
+  owner: null,
+  restore: (owner) => {
+    usePaneWidths.getState().restore(owner)
+    const preferences = readPreferences(owner)
     applyPreferences(preferences)
-    set({ preferences, ready: true })
+    set({ preferences, owner, ready: !!owner })
   },
   update: (patch) => {
     // 在设置里选了侧边栏宽度，就不再用拖出来的宽度
     if (patch.sidebar) usePaneWidths.getState().set('sidebar', null)
     const preferences = { ...get().preferences, ...patch }
-    writePreferences(preferences)
+    writePreferences(get().owner, preferences)
     applyPreferences(preferences)
     set({ preferences })
   },

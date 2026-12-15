@@ -7,8 +7,6 @@ import { usePreferences } from '@/lib/preferences'
 
 export function PlatformProviders({ children }: { children: React.ReactNode }) {
   const appearance = usePreferences((state) => state.preferences.appearance)
-  const restore = usePreferences((state) => state.restore)
-  useEffect(() => restore(), [restore])
   useEffect(() => {
     if (appearance !== 'system' || typeof window.matchMedia !== 'function') return
     const media = window.matchMedia('(prefers-color-scheme: dark)')

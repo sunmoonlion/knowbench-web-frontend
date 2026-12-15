@@ -24,12 +24,12 @@ export function clampWidth(pane: Pane, width: number, viewport?: number, other =
 type Widths = Record<Pane, number | null>
 type Saved = { widths: Widths; sidebarCollapsed: boolean }
 
-function readSaved(): Saved {
+function readSaved(owner: string | null): Saved {
+  if (!owner) return { widths: { sidebar: null, side: null }, sidebarCollapsed: false }
   try {
-    const raw = JSON.parse(window.localStorage.getItem(PANE_WIDTHS_KEY) ?? '{}') as Record<
-      string,
-      unknown
-    >
+    const raw = JSON.parse(
+      window.localStorage.getItem(`${PANE_WIDTHS_KEY}:${owner}`) ?? '{}',
+    ) as Record<string, unknown>
     const of = (pane: Pane) =>
       typeof raw[pane] === 'number' && Number.isFinite(raw[pane])
         ? clampWidth(pane, raw[pane] as number)
@@ -43,10 +43,11 @@ function readSaved(): Saved {
   }
 }
 
-function writeSaved(saved: Saved) {
+function writeSaved(owner: string | null, saved: Saved) {
+  if (!owner) return
   try {
     window.localStorage.setItem(
-      PANE_WIDTHS_KEY,
+      `${PANE_WIDTHS_KEY}:${owner}`,
       JSON.stringify({ ...saved.widths, sidebarCollapsed: saved.sidebarCollapsed }),
     )
   } catch {
@@ -58,7 +59,8 @@ type Store = {
   widths: Widths
   sidebarCollapsed: boolean
   ready: boolean
-  restore: () => void
+  owner: string | null
+  restore: (owner: string | null) => void
   set: (pane: Pane, width: number | null) => void
   collapseSidebar: (collapsed: boolean) => void
 }
@@ -67,17 +69,17 @@ export const usePaneWidths = create<Store>((set, get) => ({
   widths: { sidebar: null, side: null },
   sidebarCollapsed: false,
   ready: false,
-  restore: () => {
-    if (get().ready) return
-    set({ ...readSaved(), ready: true })
+  owner: null,
+  restore: (owner) => {
+    set({ ...readSaved(owner), owner, ready: !!owner })
   },
   set: (pane, width) => {
     const widths = { ...get().widths, [pane]: width === null ? null : clampWidth(pane, width) }
-    writeSaved({ widths, sidebarCollapsed: get().sidebarCollapsed })
+    writeSaved(get().owner, { widths, sidebarCollapsed: get().sidebarCollapsed })
     set({ widths })
   },
   collapseSidebar: (sidebarCollapsed) => {
-    writeSaved({ widths: get().widths, sidebarCollapsed })
+    writeSaved(get().owner, { widths: get().widths, sidebarCollapsed })
     set({ sidebarCollapsed })
   },
 }))

@@ -8,7 +8,7 @@ import {
   PanelRightOpenIcon,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { ResizeHandle } from '@/components/common/resize-handle'
 import { Button } from '@/components/ui/button'
@@ -89,8 +89,6 @@ export function WorkSidePanel({
   // 右栏宽度可拖（所有者 2026-10-17）；没拖过是 384px
   const panes = usePaneWidths()
   const tp = useTranslations('panes')
-  const restorePanes = usePaneWidths((state) => state.restore)
-  useEffect(() => restorePanes(), [restorePanes])
   const sideWidth = panes.widths.side ?? PANE_LIMITS.side.fallback
   if (tab === null) {
     return (

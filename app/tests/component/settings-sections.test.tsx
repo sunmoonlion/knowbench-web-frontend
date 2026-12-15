@@ -38,6 +38,7 @@ const localPuts: unknown[] = []
 const posts: unknown[] = []
 
 function page(children: React.ReactNode, user?: { name: string; email: string | null }) {
+  usePreferences.getState().restore('alice')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(children, {
     wrapper: ({ children }) => (
@@ -65,9 +66,11 @@ beforeEach(() => {
     widths: { sidebar: null, side: null },
     sidebarCollapsed: false,
     ready: false,
+    owner: 'alice',
   })
   usePreferences.setState({
     ready: false,
+    owner: 'alice',
     preferences: usePreferences.getInitialState().preferences,
   })
   vi.stubGlobal(
@@ -176,7 +179,7 @@ describe('设置分三类（0021）', () => {
     fireEvent.click(screen.getByLabelText('项目'))
     expect(document.documentElement.dataset.accent).toBe('blue')
     expect(document.documentElement.dataset.sidebar).toBe('wide')
-    expect(JSON.parse(window.localStorage.getItem(PREFERENCES_KEY) ?? '{}')).toEqual({
+    expect(JSON.parse(window.localStorage.getItem(`${PREFERENCES_KEY}:alice`) ?? '{}')).toEqual({
       appearance: 'dark',
       accent: 'blue',
       sidebar: 'wide',
@@ -189,7 +192,7 @@ describe('设置分三类（0021）', () => {
   })
 
   it('侧边栏照偏好换宽度', async () => {
-    window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ sidebar: 'narrow' }))
+    window.localStorage.setItem(`${PREFERENCES_KEY}:alice`, JSON.stringify({ sidebar: 'narrow' }))
     page(<Sidebar />)
     const aside = await screen.findByRole('complementary', { name: zh.shell.brand })
     await waitFor(() => expect(aside.style.width).toBe('208px'))
@@ -208,7 +211,7 @@ describe('设置分三类（0021）', () => {
     fireEvent.pointerUp(handle, { clientX: 340, pointerId: 1 })
     expect(document.documentElement.classList.contains('resizing-panes')).toBe(false)
     await waitFor(() => expect(aside.style.width).toBe('340px'))
-    expect(JSON.parse(window.localStorage.getItem(PANE_WIDTHS_KEY)!).sidebar).toBe(340)
+    expect(JSON.parse(window.localStorage.getItem(`${PANE_WIDTHS_KEY}:alice`)!).sidebar).toBe(340)
     fireEvent.keyDown(handle, { key: 'ArrowLeft' })
     await waitFor(() => expect(aside.style.width).toBe('324px'))
     fireEvent.keyDown(handle, { key: 'End' })
@@ -230,9 +233,11 @@ describe('设置分三类（0021）', () => {
     const strip = await screen.findByRole('complementary', { name: zh.shell.brand })
     expect(strip.dataset.state).toBe('collapsed')
     expect(screen.queryByRole('separator')).toBeNull()
-    expect(JSON.parse(window.localStorage.getItem(PANE_WIDTHS_KEY)!).sidebarCollapsed).toBe(true)
+    expect(
+      JSON.parse(window.localStorage.getItem(`${PANE_WIDTHS_KEY}:alice`)!).sidebarCollapsed,
+    ).toBe(true)
     view.unmount()
-    usePaneWidths.setState({ ready: false, sidebarCollapsed: false })
+    usePaneWidths.setState({ ready: false, owner: 'alice', sidebarCollapsed: false })
     page(<Sidebar />)
     fireEvent.click(await screen.findByRole('button', { name: zh.panes.expandSidebar }))
     expect((await screen.findByRole('complementary', { name: zh.shell.brand })).dataset.state).toBe(
@@ -346,8 +351,8 @@ describe('设置分三类（0021）', () => {
 })
 
 it('restores defaults from null and follows subsequent system changes until fixed', () => {
-  localStorage.setItem(PREFERENCES_KEY, 'null')
-  expect(readPreferences()).toEqual(DEFAULT_PREFERENCES)
+  localStorage.setItem(`${PREFERENCES_KEY}:alice`, 'null')
+  expect(readPreferences('alice')).toEqual(DEFAULT_PREFERENCES)
   const media = Object.assign(new EventTarget(), { matches: false })
   vi.stubGlobal('matchMedia', () => media)
   const view = render(
@@ -407,4 +412,30 @@ it('keeps sandbox status unknown while reading and when the request fails', asyn
   })
   expect(screen.getByText(status.unknown)).toBeVisible()
   expect(screen.queryByText(status.notReady)).toBeNull()
+})
+
+it('isolates shared-device preferences across login, logout and account change', () => {
+  localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ appearance: 'dark', accent: 'orange' }))
+  localStorage.setItem(PANE_WIDTHS_KEY, JSON.stringify({ sidebar: 400, sidebarCollapsed: true }))
+  const { restore, update } = usePreferences.getState()
+  restore('alice')
+  expect(usePreferences.getState().preferences).toEqual(DEFAULT_PREFERENCES)
+  expect(usePaneWidths.getState().widths.sidebar).toBeNull()
+  update({ accent: 'green', appearance: 'dark', expand: 'project' })
+  usePaneWidths.getState().set('sidebar', 320)
+  usePaneWidths.getState().collapseSidebar(true)
+  restore('bob')
+  expect(usePreferences.getState().preferences).toEqual(DEFAULT_PREFERENCES)
+  expect(usePaneWidths.getState().sidebarCollapsed).toBe(false)
+  expect(usePaneWidths.getState().widths.sidebar).toBeNull()
+  update({ accent: 'blue' })
+  restore(null)
+  expect(document.documentElement.dataset.accent).toBe('ink')
+  restore('alice')
+  expect(document.documentElement.dataset.accent).toBe('green')
+  expect(document.documentElement).toHaveClass('dark')
+  expect(usePaneWidths.getState().widths.sidebar).toBe(320)
+  expect(usePaneWidths.getState().sidebarCollapsed).toBe(true)
+  restore('bob')
+  expect(document.documentElement.dataset.accent).toBe('blue')
 })

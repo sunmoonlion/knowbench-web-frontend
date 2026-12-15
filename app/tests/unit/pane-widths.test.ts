@@ -10,6 +10,7 @@ beforeEach(() => {
     widths: { sidebar: null, side: null },
     sidebarCollapsed: false,
     ready: false,
+    owner: 'alice',
   })
 })
 
@@ -24,24 +25,24 @@ describe('pane widths', () => {
 
   it('restores saved widths and ignores junk', () => {
     window.localStorage.setItem(
-      PANE_WIDTHS_KEY,
+      `${PANE_WIDTHS_KEY}:alice`,
       JSON.stringify({ sidebar: 1000, side: 'x', sidebarCollapsed: true }),
     )
-    usePaneWidths.getState().restore()
+    usePaneWidths.getState().restore('alice')
     expect(usePaneWidths.getState().widths).toEqual({ sidebar: 480, side: null })
     expect(usePaneWidths.getState().sidebarCollapsed).toBe(true)
   })
 
   it('survives broken storage', () => {
-    window.localStorage.setItem(PANE_WIDTHS_KEY, '{not json')
-    usePaneWidths.getState().restore()
+    window.localStorage.setItem(`${PANE_WIDTHS_KEY}:alice`, '{not json')
+    usePaneWidths.getState().restore('alice')
     expect(usePaneWidths.getState().widths).toEqual({ sidebar: null, side: null })
   })
 
   it('saves widths and the collapsed flag together', () => {
     usePaneWidths.getState().set('side', 500)
     usePaneWidths.getState().collapseSidebar(true)
-    expect(JSON.parse(window.localStorage.getItem(PANE_WIDTHS_KEY)!)).toEqual({
+    expect(JSON.parse(window.localStorage.getItem(`${PANE_WIDTHS_KEY}:alice`)!)).toEqual({
       sidebar: null,
       side: 500,
       sidebarCollapsed: true,
