@@ -67,14 +67,6 @@ export function FormalHandoff({
         <Button variant="outline" onClick={() => setOpen(true)}>
           {t('toLab')}
         </Button>
-        <CrossAppLink
-          to="knowmart.demands"
-          values={{ title: question.slice(0, 80), problem: question.slice(0, 500) }}
-          refValue={task}
-          className="text-sm underline"
-        >
-          {t('postDemandInMarket')}
-        </CrossAppLink>
       </div>
     )
   return (
@@ -119,17 +111,6 @@ export function FormalHandoff({
         <Button disabled={!gap.trim() || submit.isPending} onClick={() => submit.mutate()}>
           {t('sendHandoff')}
         </Button>
-        <CrossAppLink
-          to="knowmart.demands"
-          values={{
-            title: question.slice(0, 80),
-            problem: `${question}\n${gap}`.slice(0, 500),
-          }}
-          refValue={task}
-          className="text-sm underline"
-        >
-          {t('postDemandInMarket')}
-        </CrossAppLink>
       </div>
       {submit.isError && <p role="alert">{t('handoffRetry')}</p>}
     </section>

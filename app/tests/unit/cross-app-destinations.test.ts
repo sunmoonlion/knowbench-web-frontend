@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { destinations } from '@/lib/cross-app/destinations'
 
 describe('where knowbench takes people', () => {
-  it('registers formal-first KnowLab studio/methods, KnowMart catalog/formal/demands, and KnowBase direct upload', () => {
+  it('registers formal-first KnowLab studio/methods, KnowMart catalog/formal, KnowService and KnowBase without demand text', () => {
+    expect(destinations).not.toHaveProperty(['knowmart.demands'])
     expect(destinations).toEqual({
+      'knowservice.center': { target: 'knowservice', segments: ['dashboard'], params: ['section'] },
+      'knowbase.library': { target: 'knowbase', segments: ['library'] },
       'knowlab.studio': { target: 'knowlab', segments: ['studio'] },
       'knowlab.studioNew': {
         target: 'knowlab',
@@ -30,11 +33,6 @@ describe('where knowbench takes people', () => {
       'knowmart.formalDetail': {
         target: 'knowmart',
         segments: ['knowbots', 'formal', ':listing_id'],
-      },
-      'knowmart.demands': {
-        target: 'knowmart',
-        segments: ['publish', 'expert'],
-        params: ['title', 'problem'],
       },
       'knowbase.upload': {
         target: 'knowbase',

@@ -1,5 +1,6 @@
 'use client'
 
+import { OwnerBoundary } from '@/components/platform/owner-boundary'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
@@ -19,6 +20,8 @@ import { nextPath } from '@/lib/auth/next-path'
 import { sessionRecovery } from '@/lib/auth/session-recovery'
 import { applyPreferences, usePreferences } from '@/lib/preferences'
 import { leaveTo } from '@/lib/leave-to'
+
+const expireSession = () => sessionRecovery.expire()
 
 const RecoveredSession = createContext<BrowserSession | null>(null)
 export const useRecoveredSession = () => useContext(RecoveredSession)
@@ -157,7 +160,11 @@ export function SessionBoundary({
         inert={expired || undefined}
         aria-hidden={expired || undefined}
       >
-        {changedAccount ? null : children}
+        {changedAccount ? null : (
+          <OwnerBoundary actor={session.user.actor_id} locale={locale} recovering={expired} onExpired={expireSession}>
+            {children}
+          </OwnerBoundary>
+        )}
       </div>
       {expired ? (
         <section

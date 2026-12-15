@@ -110,7 +110,6 @@
     "savePlan": "Save this plan",
     "toLab": "Open KnowLab",
     "openStudioHandoff": "Open in KnowLab Method Studio",
-    "postDemandInMarket": "Post expert demand in KnowMart",
     "approvalSummary": "Approval summary: {envelope} envelope pre-authorized · {perAction} per-action",
     "acceptEnvelopeConsent": "Confirm envelope pre-authorization (covers read-only data and isolated steps; external writes/sends still require per-action approval)",
     "handoffPreview": "Send the problem, gap and original request references to your KnowLab application. When giving feedback on another author’s method, that author receives the gap you enter.",

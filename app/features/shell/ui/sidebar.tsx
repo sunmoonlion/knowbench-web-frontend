@@ -20,6 +20,7 @@ import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } 
 
 import { ResizeHandle } from '@/components/common/resize-handle'
 import { Button } from '@/components/ui/button'
+import { AccountMenu } from '@/components/platform/account-menu'
 import { LogoutButton } from '@/components/auth/logout-button'
 import { useWorkbench } from '@/lib/workbench/context'
 import {
@@ -249,13 +250,7 @@ export function Sidebar() {
           <PanelLeftOpenIcon />
         </Button>
         {user ? (
-          <span
-            aria-label={tAuth('signedInAs', { name: user.name })}
-            title={tAuth('signedInAs', { name: user.name })}
-            className="bg-foreground/10 mt-auto flex size-6 items-center justify-center rounded-full text-xs font-medium"
-          >
-            {[...user.name][0]?.toUpperCase()}
-          </span>
+          <AccountMenu csrfToken={csrfToken} locale={locale} initial={user.name} signedIn={tAuth('signedInAs', {name: user.name})} compact />
         ) : null}
       </aside>
     )
@@ -702,6 +697,7 @@ export function Sidebar() {
               {tAuth('signedInAs', { name: user.name })}
             </p>
           ) : null}
+          <AccountMenu csrfToken={csrfToken} locale={locale} initial={user?.name} />
           <LogoutButton
             csrfToken={csrfToken}
             locale={locale}

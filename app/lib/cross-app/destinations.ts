@@ -2,6 +2,9 @@ import { defineDestinations } from '@/lib/cross-app/links'
 
 // knowbench 会把用户带去的页面，都登记在这里（PRD/apps/README.md 4.1）。
 export const destinations = defineDestinations({
+  'knowservice.center': { target: 'knowservice', segments: ['dashboard'], params: ['section'] },
+  'knowbase.library': { target: 'knowbase', segments: ['library'] },
+
   'knowlab.studio': { target: 'knowlab', segments: ['studio'] },
   'knowlab.studioNew': {
     target: 'knowlab',
@@ -27,11 +30,6 @@ export const destinations = defineDestinations({
   'knowmart.formalDetail': {
     target: 'knowmart',
     segments: ['knowbots', 'formal', ':listing_id'],
-  },
-  'knowmart.demands': {
-    target: 'knowmart',
-    segments: ['publish', 'expert'],
-    params: ['title', 'problem'],
   },
   'knowbase.upload': {
     target: 'knowbase',

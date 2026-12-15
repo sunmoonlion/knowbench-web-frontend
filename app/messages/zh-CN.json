@@ -110,7 +110,6 @@
     "savePlan": "保存这份计划",
     "toLab": "去 KnowLab",
     "openStudioHandoff": "在 KnowLab 方法工坊打开",
-    "postDemandInMarket": "去 KnowMart 发布专家悬赏需求",
     "approvalSummary": "审批包络摘要：包络预授权 {envelope} 项 · 外部写/发逐次强批 {perAction} 项",
     "acceptEnvelopeConsent": "确认一次性包络预授权（覆盖只读资料与隔离运行步骤；外部写入与发送仍逐次审批）",
     "handoffPreview": "将以下问题、缺口和原委托编号发到你的 KnowLab 申请。反馈他人方法时，原作者也会收到你填写的缺口。",
