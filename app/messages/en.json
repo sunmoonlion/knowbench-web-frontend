@@ -601,6 +601,9 @@
       "no_sandbox": "The sandbox is unavailable. Check its status in Settings.",
       "project_held_by_expert": "An expert still holds this project. Wait for it to finish or open and stop its task. Chat remains available.",
       "openExpert": "Open expert task",
+      "submission_unknown": "The receipt is still unavailable. Check the original submission on Home before sending again.",
+      "verification_required": "The question is on record. Check the original conversation or report a problem to verify the outcome.",
+      "contract_invalid": "The receipt does not match the request. Check the original record first.",
       "backend_unavailable": "Cannot reach the service. Try again later.",
       "preview_no_sample": "The preview is read-only.",
       "other": "Not sent. Please try again."
@@ -890,6 +893,9 @@
       }
     },
     "problem": {
+      "submission_unknown": "The receipt is still unavailable. Check the original submission on Home before sending again.",
+      "verification_required": "The question is on record. Check the original conversation or report a problem to verify the outcome.",
+      "contract_invalid": "The receipt does not match the request. Check the original record first.",
       "backend_unavailable": "Cannot reach the service. Try again later.",
       "preview_no_sample": "The preview is read-only.",
       "wheel_held_by_other": "A task is running in this conversation. You can send a message when it finishes.",

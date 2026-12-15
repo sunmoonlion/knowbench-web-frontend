@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { webcrypto } from 'node:crypto'
 import { useStart } from '@/features/home/api/start'
 import { WorkbenchProvider } from '@/lib/workbench/context'
-import { useRecoverTurns, useWaitingTurn } from '@/lib/workbench/turn-requests'
+import { useRecoverTurns, useSubmitTurn, useWaitingTurn } from '@/lib/workbench/turn-requests'
 
 const path = '/api/workbench/turn-requests'
 const input = {
@@ -18,19 +18,22 @@ function mount(actor = 'user-a') {
     defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
   })
   clients.push(client)
-  return renderHook(() => ({ start: useStart(), recovered: useRecoverTurns() }), {
-    wrapper: ({ children }) => (
-      <QueryClientProvider client={client}>
-        <WorkbenchProvider
-          user={{ actorId: actor, name: 'user', email: null }}
-          csrfToken="csrf-test"
-          locale="zh-CN"
-        >
-          {children}
-        </WorkbenchProvider>
-      </QueryClientProvider>
-    ),
-  })
+  return renderHook(
+    () => ({ start: useStart(), submit: useSubmitTurn(), recovered: useRecoverTurns() }),
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <WorkbenchProvider
+            user={{ actorId: actor, name: 'user', email: null }}
+            csrfToken="csrf-test"
+            locale="zh-CN"
+          >
+            {children}
+          </WorkbenchProvider>
+        </QueryClientProvider>
+      ),
+    },
+  )
 }
 function receipt(body: Record<string, string>) {
   return {
@@ -141,6 +144,124 @@ it('提交后断线重开只查原号，不跨账号，也不重复写入', asyn
   })
   expect(paths.filter((url) => url === path)).toHaveLength(1)
   expect(localStorage.length).toBe(0)
+})
+
+it.each([408, 499])(
+  '收到 %s 且暂时查不到结果，重新打开只查原号，主动再问另开一单',
+  async (status) => {
+    vi.stubGlobal('crypto', webcrypto)
+    const accepted: ReturnType<typeof receipt>[] = []
+    let offline = true
+    const reads: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (init.method === 'POST') {
+          const row = receipt(JSON.parse(String(init.body)))
+          accepted.push(row)
+          return offline
+            ? Response.json({ code: 'request_timeout' }, { status })
+            : Response.json(row, { status: 202 })
+        }
+        reads.push(url)
+        return offline
+          ? Response.json({ code: 'unavailable' }, { status: 503 })
+          : Response.json(accepted[0])
+      }),
+    )
+    const first = mount()
+    await act(async () => {
+      await expect(first.result.current.start.mutateAsync(input)).rejects.toMatchObject({
+        status,
+        code: 'submission_unknown',
+      })
+    })
+    first.unmount()
+    offline = false
+    const next = mount()
+    await act(async () => {
+      const found = await next.result.current.start.mutateAsync(input)
+      expect(found.id).toBe(accepted[0].session_id)
+    })
+    expect(accepted).toHaveLength(1)
+    expect(reads.length).toBeGreaterThanOrEqual(2)
+    expect(reads.every((url) => url === path + '/' + accepted[0].request_id)).toBe(true)
+    await act(async () => {
+      await next.result.current.start.mutateAsync(input)
+    })
+    expect(accepted).toHaveLength(2)
+    expect(accepted[1].request_id).not.toBe(accepted[0].request_id)
+  },
+)
+
+it('旧追问有受理痕迹但没有可核命令，重开仍保留原号和原修订', async () => {
+  vi.stubGlobal('crypto', webcrypto)
+  const requests: { request_id: string; expected_revision: number }[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init: RequestInit) => {
+      if (init.method === 'GET') return Response.json({ code: 'not_found' }, { status: 404 })
+      const body = JSON.parse(String(init.body))
+      requests.push(body)
+      return Response.json(
+        {
+          request_id: body.request_id,
+          cursor: 1,
+          command_id: null,
+          status: 'verification_required',
+        },
+        { status: 202 },
+      )
+    }),
+  )
+  const conversation = crypto.randomUUID()
+  for (const revision of [2, 3]) {
+    const h = mount()
+    await act(async () => {
+      await expect(
+        h.result.current.submit({ conversation, text: input.text, revision }),
+      ).rejects.toMatchObject({ code: 'verification_required' })
+    })
+    h.unmount()
+  }
+  expect(requests).toHaveLength(1)
+  expect(requests[0].expected_revision).toBe(2)
+  expect(JSON.parse(localStorage.getItem(localStorage.key(0)!)!)).toMatchObject({
+    id: requests[0].request_id,
+    revision: 2,
+    checkOnly: true,
+  })
+  expect(localStorage.length).toBe(1)
+  expect(JSON.stringify(localStorage)).not.toContain(input.text)
+})
+
+it('追问错会话和网关的空 404 都不能解除原号或重发', async () => {
+  vi.stubGlobal('crypto', webcrypto)
+  const conversation = crypto.randomUUID()
+  let posts = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init: RequestInit) => {
+      if (init.method === 'GET') return new Response('no route', { status: 404 })
+      posts++
+      return Response.json(
+        {
+          request_id: JSON.parse(String(init.body)).request_id,
+          session_id: crypto.randomUUID(),
+          entry: 'followup',
+        },
+        { status: 202 },
+      )
+    }),
+  )
+  const h = mount()
+  await act(async () => {
+    const submit = () => h.result.current.submit({ conversation, text: input.text })
+    await expect(submit()).rejects.toMatchObject({ code: 'contract_invalid' })
+    await expect(submit()).rejects.toMatchObject({ code: 'backend_unavailable' })
+  })
+  expect(posts).toBe(1)
+  expect(localStorage.length).toBe(1)
 })
 
 it('错回执不能当作受理成功，也不静默再发', async () => {
