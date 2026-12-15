@@ -257,7 +257,11 @@
     "sourceRequest": "Open original request",
     "priorMaterial": "Released prior output {name}",
     "methodDirectory": "Methods and skills",
-    "clearMethod": "Clear selection"
+    "clearMethod": "Clear selection",
+    "receiptUnknown": "The last submission could not be verified. Check its status before submitting again.",
+    "checkReceipt": "Check the previous request",
+    "recover": "Open the last accepted request",
+    "sourceVersions": "Material versions on the original request ({count})"
   },
   "meta": {
     "title": "SunmoonAI Knowbench",
@@ -701,7 +705,8 @@
         "stale_state_version": "The conversation or work settings changed. Review them before confirming.",
         "other": "The result could not be verified. Check this conversation again."
       }
-    }
+    },
+    "linkedExpert": "View expert assignment {number}"
   },
   "usage": {
     "button": "What this conversation has cost",
@@ -1269,7 +1274,19 @@
     "checkScope": "Check scope and select",
     "scopeLoadFailed": "Unable to read this expert’s scope. Reload before requesting.",
     "scopeRetry": "Reload",
-    "queueHint": "Expert selected. Submit to queue execution after the current task."
+    "queueHint": "Expert selected. Submit to queue execution after the current task.",
+    "sourcePreview": "Review the question and selected materials. Submitting opens a separate expert conversation and keeps the original conversation unchanged.",
+    "backToSource": "Back to the conversation",
+    "checking": "Checking…",
+    "missingSource": "The source message could not be verified. Return to check it or ask a separate question.",
+    "independent": "Ask separately",
+    "materialSelection": "Materials to reference (optional)",
+    "browse": "Choose my materials",
+    "libraryError": "Could not check your materials.",
+    "emptyLibrary": "No materials available.",
+    "retry": "Retry",
+    "selected": "{count} selected. Only these version references are included. Access is checked again before use.",
+    "clear": "Clear selection"
   },
   "findExpert": {
     "readAgain": "Reload result",

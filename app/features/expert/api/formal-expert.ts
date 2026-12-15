@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { sourceMaterialSchema } from '@/lib/workbench/start-formal-match'
 import { formalMethodReferenceSchema as pin } from '@/lib/workbench/formal-method-reference'
 import { getJson, seg, sendJson } from '@/lib/workbench/http'
 
@@ -75,6 +76,7 @@ const reviewed = z.object({
   task_id: z.uuid(),
   project_id: z.string(),
   question: z.string(),
+  source_materials: z.array(sourceMaterialSchema).optional(),
   state: z.string(),
   followup: z
     .object({
@@ -152,7 +154,16 @@ const partialOption = z.object({
   artifact: z.object({ step_id: z.string(), version: z.number(), digest: z.string() }),
   output_names: z.array(z.string()),
   applicable_promises: z.array(z.string()),
-  conditional_promises: z.record(z.string(),z.object({when:z.string(), input_slots:z.array(z.string()),status:z.literal("unverified")})).optional(),
+  conditional_promises: z
+    .record(
+      z.string(),
+      z.object({
+        when: z.string(),
+        input_slots: z.array(z.string()),
+        status: z.literal('unverified'),
+      }),
+    )
+    .optional(),
 })
 const partialResponse = z.object({
   report: z

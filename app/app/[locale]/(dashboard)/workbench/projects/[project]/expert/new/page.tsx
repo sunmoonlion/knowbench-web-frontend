@@ -22,5 +22,6 @@ export default async function AskExpertPage({
 }) {
   const [{ project }, query] = await Promise.all([params, searchParams])
   if ('match' in query || 'expert' in query) notFound()
-  return <AskExpertScreen project={project} from={one(query.from)} />
+  const from = one(query.from)
+  return <AskExpertScreen key={project + ':' + from} project={project} from={from} />
 }

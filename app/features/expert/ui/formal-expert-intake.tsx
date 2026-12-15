@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useWorkbench } from '@/lib/workbench/context'
 import { formalMethodReferenceSchema as pin } from '@/lib/workbench/formal-method-reference'
+import type { ExpertSource } from '@/lib/workbench/start-formal-match'
 import { routes } from '@/lib/workbench/routes'
 import { readRound, selectVersion, endUnmatched } from '../api/formal-expert'
 import { ExpertDuty } from './expert-continuity'
@@ -36,7 +37,7 @@ function MatchClarification({
   prompt: string
   question: string
   project: string
-  from: string | null
+  from: ExpertSource | null
   task: string
   blocked: boolean
   onStarted: (id: string, question: string) => void
@@ -93,7 +94,7 @@ export function FormalExpertIntake({
   from,
 }: {
   project: string
-  from: string | null
+  from: ExpertSource | null
   question: string
   blocked?: boolean
   onRestore?: (value: string) => void
@@ -154,6 +155,18 @@ export function FormalExpertIntake({
   }
   return (
     <section className="space-y-3" aria-label={t('title')}>
+      {round.data?.source_materials && (
+        <details className="text-sm">
+          <summary>{t('sourceVersions', { count: round.data.source_materials.length })}</summary>
+          <ul>
+            {round.data.source_materials.map((pin) => (
+              <li key={pin.material_id} className="break-all">
+                {pin.material_id} · v{pin.version_no} · {pin.sha256}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {round.data?.followup && (
         <div>
           <a
@@ -290,11 +303,23 @@ export function FormalExpertIntake({
           {!result.selected && result.more && (
             <p className="text-muted-foreground text-sm">{t('partial')}</p>
           )}
-          {task && !result.selected && !result.ended && !round.data?.superseded_by && result.next != null && (
-            <FormalExpertStart key={task + ':' + result.next} project={project} from={from} task={task}
-              question={current} initialOffset={result.next} actionLabel={t('continueSearch')}
-              blocked={blocked || busy || round.isFetching} onStarted={openRound}/>
-          )}
+          {task &&
+            !result.selected &&
+            !result.ended &&
+            !round.data?.superseded_by &&
+            result.next != null && (
+              <FormalExpertStart
+                key={task + ':' + result.next}
+                project={project}
+                from={from}
+                task={task}
+                question={current}
+                initialOffset={result.next}
+                actionLabel={t('continueSearch')}
+                blocked={blocked || busy || round.isFetching}
+                onStarted={openRound}
+              />
+            )}
           {result.ended ? (
             <p role="status">{t('ended')}</p>
           ) : result.match.outcome === 'no_match' ? (

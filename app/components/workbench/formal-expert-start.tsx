@@ -1,16 +1,25 @@
 'use client'
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
-import { useRef, useState, type Ref } from 'react'
+import { useRef, useState, useSyncExternalStore, type Ref } from 'react'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import { formalMethodReferenceSchema as pin } from '@/lib/workbench/formal-method-reference'
-import { getJson } from '@/lib/workbench/http'
-import { startRound } from '@/lib/workbench/start-formal-match'
+import { getJson, WorkbenchError } from '@/lib/workbench/http'
+import { startRound, findRound, type ExpertSource } from '@/lib/workbench/start-formal-match'
+
+const noSubscribe = () => () => {}
+
+const receiptQuery = (actor: string | undefined, project: string, key: string | null) => ({
+  queryKey: ['workbench', 'expert-receipt', actor, project, key],
+  queryFn: () => findRound(project, key!),
+  retry: false,
+  refetchOnWindowFocus: false,
+})
 
 export function FormalExpertStart({
   project,
@@ -26,7 +35,7 @@ export function FormalExpertStart({
 }: {
   project: string
   question: string
-  from?: string | null
+  from?: ExpertSource | null
   task?: string | null
   ended?: boolean
   initialOffset?: number
@@ -36,7 +45,7 @@ export function FormalExpertStart({
   onStarted: (id: string, question: string) => void
 }) {
   const t = useTranslations('formalIntake')
-  const { csrfToken } = useWorkbench()
+  const { csrfToken, user } = useWorkbench()
   const availability = useQuery({
     queryKey: ['formal-expert-entry'],
     queryFn: () => getJson(z.object({ unified: z.boolean() }), '/api/workbench/expert/entry'),
@@ -56,12 +65,34 @@ export function FormalExpertStart({
   const pending = useRef<{ identity: string; key: string } | null>(null)
   const locked = useRef(false)
   const current = question.trim()
+  const storageKey = `workbench:draft:${user?.actorId ?? ''}:expert:${project}:${from?.source_session ?? ''}:${task ?? ''}`
   const search = JSON.stringify([project, from, task, current, named])
+  const [sendingKey, setSendingKey] = useState<string | null>(null)
+  const client = useQueryClient()
+  const stored = useSyncExternalStore(
+    noSubscribe,
+    () => {
+      if (!user?.actorId) return null
+      try {
+        const value = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
+        return z.uuid().safeParse(value?.key).data ?? null
+      } catch {
+        return null
+      }
+    },
+    () => null,
+  )
+  const previous = sendingKey ?? stored
+  const receipt = useQuery({
+    ...receiptQuery(user?.actorId, project, previous),
+    enabled: !!previous && !sendingKey,
+  })
+  const unknown =
+    receipt.isError && !(receipt.error instanceof WorkbenchError && receipt.error.status === 404)
   const emptyPage = empty?.search === search ? empty : null
   const offset = emptyPage?.next ?? initialOffset
   const start = useMutation({
     mutationFn: async () => {
-      const storageKey = `workbench.formal-intake.${project}`
       const identity = offset ? JSON.stringify([search, offset]) : search
       if (!pending.current || pending.current.identity !== identity) {
         let key = crypto.randomUUID()
@@ -74,23 +105,36 @@ export function FormalExpertStart({
         pending.current = { identity, key }
       }
       try {
+        setSendingKey(pending.current.key)
         sessionStorage.setItem(storageKey, JSON.stringify(pending.current))
       } catch {
         /* optional */
       }
+      const key = pending.current.key
       const result = await startRound(project, csrfToken, {
-        idempotency_key: pending.current.key,
+        idempotency_key: key,
         question: current,
         ...(offset ? { directory_offset: offset } : {}),
         ...(reference ? { reference } : {}),
         ...(task && !ended ? { revises: task } : {}),
-        ...(from ? { source_session: from } : {}),
+        ...from,
+      }).catch(async (error: unknown) => {
+        if (
+          error instanceof WorkbenchError &&
+          error.status &&
+          error.status >= 400 &&
+          error.status < 500
+        )
+          throw error
+        // Keep a failed lookup visible. Only a confirmed missing receipt permits a retry.
+        return client.fetchQuery(receiptQuery(user?.actorId, project, key))
       })
       if ('task_id' in result) {
         setSubmitted(search)
         onStarted(result.task_id, current)
       }
       setEmpty('empty' in result ? { search, next: result.next } : null)
+      setSendingKey(null)
       pending.current = null
       try {
         sessionStorage.removeItem(storageKey)
@@ -102,6 +146,39 @@ export function FormalExpertStart({
   })
   return (
     <div className="space-y-2">
+      {previous && unknown && (
+        <div role="alert">
+          <p>{t('receiptUnknown')}</p>
+          <Button
+            variant="outline"
+            type="button"
+            disabled={receipt.isFetching}
+            onClick={() => void receipt.refetch()}
+          >
+            {t('checkReceipt')}
+          </Button>
+        </div>
+      )}
+      {previous && receipt.data && !unknown && (
+        <Button
+          variant="outline"
+          onClick={() => {
+            const saved = receipt.data
+            if (!saved) return
+            try {
+              sessionStorage.removeItem(storageKey)
+            } catch {
+              /* no tab storage */
+            }
+            pending.current = null
+            setSendingKey(null)
+            start.reset()
+            onStarted(saved.task_id, saved.question)
+          }}
+        >
+          {t('recover')}
+        </Button>
+      )}
       {availability.data?.unified === false && <p>{t('unavailableAccount')}</p>}
       {availability.isError && <p role="alert">{t('availabilityError')}</p>}
       {named !== null && (
@@ -122,6 +199,10 @@ export function FormalExpertStart({
           !current ||
           current.length > 2000 ||
           start.isPending ||
+          unknown ||
+          (!!previous && !sendingKey && receipt.isPending) ||
+          receipt.isFetching ||
+          !!receipt.data ||
           submitted === search
         }
         onClick={async () => {
@@ -140,7 +221,7 @@ export function FormalExpertStart({
       </Button>
       <p className="text-muted-foreground text-sm">{t('cost')}</p>
       {emptyPage && <p role="status">{emptyPage.next ? t('emptyWindow') : t('empty')}</p>}
-      {start.isError && <p role="alert">{t('failed')}</p>}
+      {start.isError && !unknown && !receipt.data && <p role="alert">{t('failed')}</p>}
     </div>
   )
 }

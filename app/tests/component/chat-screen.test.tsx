@@ -14,9 +14,10 @@ import { WorkbenchProvider } from '@/lib/workbench/context'
 import { ConversationEventsProvider } from '@/lib/workbench/conversation-events'
 import messages from '@/messages/zh-CN.json'
 
+const pushed = vi.fn()
 const replaced = vi.fn()
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: replaced }),
+  useRouter: () => ({ push: pushed, replace: replaced }),
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => '/zh-CN/workbench',
 }))
@@ -68,6 +69,7 @@ function answer(body: unknown, status = 200) {
 
 beforeEach(() => {
   replaced.mockClear()
+  pushed.mockClear()
   calls = []
   events = null
   workReplies = undefined
@@ -445,4 +447,42 @@ it('项目内聊天转工作遇到回包中断，查原会话且不重发', asyn
   )
   expect(calls.filter((x) => x.method === 'POST')).toHaveLength(1)
   expect(calls.filter((x) => x.path === path && x.method === 'GET').length).toBeGreaterThan(1)
+})
+
+it('项目外聊天选择请专家只进入预览，取消不改变归属', async () => {
+  const projects = (
+    sample('/api/workbench/projects') as {
+      projects: { title: string; id: string; archived: boolean }[]
+    }
+  ).projects
+  const project = projects.find((item) => !item.archived)!
+  page()
+  const ask = await screen.findByRole('button', { name: messages.conversation.askExpert })
+  await waitFor(() => expect(ask).toBeEnabled())
+  fireEvent.click(ask)
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.click((await within(dialog).findAllByText(project.title))[0])
+  await waitFor(() =>
+    expect(pushed).toHaveBeenCalledWith(
+      '/zh-CN/workbench/projects/' + project.id + '/expert/new?from=' + CHAT,
+    ),
+  )
+  expect(calls.some((row) => row.method !== 'GET')).toBe(false)
+  expect(screen.getByText(messages.chat.noProject)).toBeInTheDocument()
+})
+
+it('来源消息只链接已关联的专家会话', async () => {
+  const pid = '77777777-7777-4777-8777-777777777777'
+  const tid = '99999999-9999-4999-8999-999999999999'
+  const prompt = event(1, 'turn/requested', { text: '提交的问题', request_id: 'source' })
+  events = [
+    prompt,
+    event(2, 'expert/delegation', { project_id: pid, match_task_id: tid, source_event: prompt.id }),
+    event(3, 'expert/delegation', { project_id: pid, match_task_id: pid, source_event: tid }),
+  ]
+  page()
+  expect(await screen.findByRole('link', { name: /查看关联的专家委托/ })).toHaveAttribute(
+    'href',
+    '/zh-CN/workbench/projects/' + pid + '/expert/new?from=' + CHAT + '&formalMatch=' + tid,
+  )
 })

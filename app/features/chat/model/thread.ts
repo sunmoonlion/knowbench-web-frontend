@@ -1,5 +1,6 @@
 // 事件 → 聊天页上要显示的东西。纯函数，不取数、不渲染。
 // 一轮：用户的一句话，模型在回答之前做的事（查数据、读文件、顺口说的话），最后的回答。
+import { z } from 'zod'
 import { turnAssignments, type AgentAssignment } from '@/lib/workbench/agent-dispatch'
 import type { ConversationEvent } from '@/contracts/workbench-v2'
 import {
@@ -24,6 +25,8 @@ export type Activity = 'waiting' | 'thinking' | 'data' | 'file' | 'writing'
 export type TurnView = {
   assignment?: AgentAssignment
   key: string
+  sourceEvent: string
+  delegations: { project: string; task: string }[]
   turnId: string | null
   text: string
   at: string
@@ -66,6 +69,8 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
     if (event.type === 'turn/requested') {
       turns.push({
         key: text(payload.request_id) || event.id,
+        sourceEvent: event.id,
+        delegations: [],
         turnId: accepted.get(text(payload.request_id)) ?? null,
         assignment: assignments.get(text(payload.request_id)),
         text: text(payload.text),
@@ -75,6 +80,20 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
         status: 'queued',
         activity: 'waiting',
       })
+      continue
+    }
+    if (event.type === 'expert/delegation') {
+      const turn = turns.find((row) => row.sourceEvent === payload.source_event)
+      const project = z.uuid().safeParse(payload.project_id)
+      const task = z.uuid().safeParse(payload.match_task_id)
+      if (
+        turn &&
+        project.success &&
+        task.success &&
+        !turn.delegations.some((x) => x.task === task.data)
+      ) {
+        turn.delegations.push({ project: project.data, task: task.data })
+      }
       continue
     }
     if (event.type === 'turn/accepted') {

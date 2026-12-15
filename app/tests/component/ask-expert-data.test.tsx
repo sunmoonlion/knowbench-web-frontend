@@ -89,7 +89,11 @@ function page(children: React.ReactNode) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
       <QueryClientProvider client={client}>
-        <WorkbenchProvider csrfToken="csrf-for-test" locale="zh-CN">
+        <WorkbenchProvider
+          csrfToken="csrf-for-test"
+          locale="zh-CN"
+          user={{ actorId: 'user-a', name: 'Test', email: null }}
+        >
           {children}
         </WorkbenchProvider>
       </QueryClientProvider>
@@ -273,3 +277,127 @@ it.each([null, 'conversation'])(
     }
   },
 )
+
+it('只按本人勾选带入资料版本和来源消息，回包丢失时只读原操作', async () => {
+  const real = global.fetch
+  const from = '44444444-4444-4444-8444-444444444444'
+  const event = '55555555-5555-4555-8555-555555555555'
+  const chosen = {
+    material_id: '66666666-6666-4666-8666-666666666666',
+    version_no: 4,
+    sha256: 'a'.repeat(64),
+  }
+  const prefix = '/api/workbench/projects/' + project
+  let reads = 0,
+    lookups = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      const url = String(input)
+      if (url === '/api/workbench/sessions/' + from + '/events?latest_user_prompt=true') {
+        return Response.json({
+          events: [
+            {
+              id: event,
+              session_id: from,
+              task_id: null,
+              attempt_id: null,
+              kind: 'turn',
+              type: 'turn/requested',
+              cursor: 3,
+              payload: { text: '来自原会话' },
+              created_at: '2026-12-15T12:00:00Z',
+            },
+          ],
+          next_cursor: 3,
+        })
+      }
+      if (url === prefix + '/expert-source/' + from + '/materials?event_id=' + event) {
+        reads++
+        return Response.json({
+          materials: [
+            { ...chosen, name: '甲文件' },
+            { ...chosen, material_id: from, name: '乙文件' },
+          ],
+        })
+      }
+      if (url === prefix + '/find-expert' && init.method === 'POST') {
+        calls.push({ path: url, method: 'POST', body: JSON.parse(String(init.body)) })
+        throw new TypeError('lost response')
+      }
+      if (url === prefix + '/find-expert/requests/' + calls[0]?.body.idempotency_key) {
+        lookups++
+        return Response.json({ task_id: nextRound, session_id: oldRound, question: '本次核对' })
+      }
+      return real(input, init)
+    }),
+  )
+  page(<AskExpertScreen project={project} from={from} />)
+  const box = screen.getByRole('textbox')
+  await waitFor(() => expect(box).toHaveValue('来自原会话'))
+  expect(reads).toBe(0)
+  fireEvent.change(box, { target: { value: '本次核对' } })
+  fireEvent.click(screen.getByRole('button', { name: messages.askExpert.browse }))
+  const item = await screen.findByRole('checkbox', { name: /甲文件/ })
+  expect(item).not.toBeChecked()
+  fireEvent.click(item)
+  expect(calls).toHaveLength(0)
+  const start = screen.getByRole('button', { name: '请专家' })
+  await waitFor(() => expect(start).toBeEnabled())
+  fireEvent.click(start)
+  await waitFor(() => expect(lookups).toBe(1))
+  expect(calls).toHaveLength(1)
+  expect(calls[0].body).toMatchObject({
+    question: '本次核对',
+    source_session: from,
+    source_event: event,
+    source_materials: [chosen],
+  })
+  expect(JSON.stringify(calls[0].body)).not.toContain('乙文件')
+  expect(JSON.stringify(calls[0].body)).not.toContain('来自原会话')
+  await waitFor(() =>
+    expect(new URL(location.href).searchParams.get('formalMatch')).toBe(nextRound),
+  )
+})
+
+it('提交和回查都断线时，改稿不能绕过核对，重开只查原委托', async () => {
+  const real = global.fetch
+  let checks = 0
+  const url = '/api/workbench/projects/' + project + '/find-expert'
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      if (String(input) === url && init.method === 'POST') {
+        calls.push({ method: 'POST', path: url, body: JSON.parse(String(init.body)) })
+        throw new TypeError('offline')
+      }
+      if (String(input) === url + '/requests/' + calls[0]?.body.idempotency_key) {
+        checks++
+        if (checks < 3) throw new TypeError('offline')
+        return Response.json({ task_id: nextRound, session_id: oldRound, question: '仅核对原问题' })
+      }
+      return real(input, init)
+    }),
+  )
+  const view = page(<AskExpertScreen project={project} from={null} />)
+  const box = screen.getByRole('textbox')
+  fireEvent.change(box, { target: { value: '仅核对原问题' } })
+  const submit = screen.getByRole('button', { name: '请专家' })
+  await waitFor(() => expect(submit).toBeEnabled())
+  fireEvent.click(submit)
+  await screen.findByText(messages.formalIntake.receiptUnknown)
+  fireEvent.change(box, { target: { value: '已编辑' } })
+  expect(submit).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: messages.formalIntake.checkReceipt }))
+  await waitFor(() => expect(checks).toBe(2))
+  expect(submit).toBeDisabled()
+  view.unmount()
+  page(<AskExpertScreen project={project} from={null} />)
+  const recover = await screen.findByRole('button', { name: messages.formalIntake.recover })
+  expect(screen.getByRole('button', { name: '请专家' })).toBeDisabled()
+  fireEvent.click(recover)
+  await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue('仅核对原问题'))
+  expect(checks).toBe(3)
+  expect(calls).toHaveLength(1)
+  expect(new URL(location.href).searchParams.get('formalMatch')).toBe(nextRound)
+})

@@ -257,7 +257,11 @@
     "sourceRequest": "返回来源委托",
     "priorMaterial": "上期已放行成稿「{name}」",
     "methodDirectory": "方法与技能",
-    "clearMethod": "清除选择"
+    "clearMethod": "清除选择",
+    "receiptUnknown": "还未查到上次提交的结果。请先核对原委托，避免重复提交。",
+    "checkReceipt": "重新查询原委托",
+    "recover": "打开上次已受理的委托",
+    "sourceVersions": "原委托勾选的资料版本（{count}）"
   },
   "meta": {
     "title": "SunmoonAI Knowbench",
@@ -701,7 +705,8 @@
         "stale_state_version": "会话或工作范围有变化。请重新核对后再确认。",
         "other": "未能核实结果。请先重新核对原会话。"
       }
-    }
+    },
+    "linkedExpert": "查看关联的专家委托 {number}"
   },
   "usage": {
     "button": "这段对话花了多少",
@@ -1269,7 +1274,19 @@
     "checkScope": "核对范围并选中",
     "scopeLoadFailed": "暂时无法读取这位专家的能力范围，请重新读取后再请。",
     "scopeRetry": "重新读取",
-    "queueHint": "专家已选好；提交后将排队，前一项委托结束后开始执行。"
+    "queueHint": "专家已选好；提交后将排队，前一项委托结束后开始执行。",
+    "sourcePreview": "核对下面的问题和勾选的资料。提交后会新建专家会话，原会话保持不变。",
+    "backToSource": "回到原会话",
+    "checking": "正在核对…",
+    "missingSource": "无法确认来源消息。可返回核对，或从项目另提问题。",
+    "independent": "另提问题",
+    "materialSelection": "带入的资料（可选）",
+    "browse": "选择本人资料",
+    "libraryError": "无法核对资料，请重试。",
+    "emptyLibrary": "暂无可选资料。",
+    "retry": "重试",
+    "selected": "已选 {count} 份。仅带入所选版本的引用，实际使用时另核授权。",
+    "clear": "清空所选资料"
   },
   "findExpert": {
     "loading": "正在读取这次查找的状态…",

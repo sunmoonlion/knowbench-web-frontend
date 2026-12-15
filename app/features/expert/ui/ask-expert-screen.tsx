@@ -1,13 +1,21 @@
 'use client'
 
+import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { useWorkbench } from '@/lib/workbench/context'
-import { useMachines, useProjectDetail, useSandboxes } from '@/lib/workbench/queries'
-import { routes } from '@/lib/workbench/routes'
+import {
+  useConversations,
+  useMachines,
+  useProjectDetail,
+  useSandboxes,
+} from '@/lib/workbench/queries'
+import { sourceMaterials, type SourceMaterial } from '@/lib/workbench/start-formal-match'
+import { conversationRoute, routes } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 import { useSaid } from '../api/desk'
 import { findBlocker } from '../model/ask'
@@ -27,6 +35,26 @@ export function AskExpertScreen({
   const machines = useMachines()
   const sandboxes = useSandboxes()
   const said = useSaid(from)
+  const origin = useConversations().data?.find((row) => row.id === from)
+  const [browse, setBrowse] = useState(false)
+  const [selection, setSelection] = useState<{ key: string; items: SourceMaterial[] }>({
+    key: '',
+    items: [],
+  })
+  const eventId = said.data?.eventId
+  const selectionKey = JSON.stringify([projectId, from, eventId])
+  const chosen = selection.key === selectionKey ? selection.items : []
+  const library = useQuery({
+    queryKey: ['workbench', 'expert-materials', projectId, from, eventId],
+    enabled: browse && !!from && !!eventId,
+    retry: false,
+    refetchOnWindowFocus: false,
+    queryFn: () => sourceMaterials(projectId, from!, eventId!),
+  })
+  const source =
+    from && eventId
+      ? { source_session: from, source_event: eventId, source_materials: chosen }
+      : null
   const [typed, setTyped] = useState<string | null>(null)
   const question = typed ?? (from ? said.data?.last : null) ?? ''
 
@@ -40,6 +68,27 @@ export function AskExpertScreen({
     <div className="h-full overflow-y-auto">
       <section className="mx-auto max-w-3xl space-y-4 px-6 py-8">
         <h1 className="text-xl font-semibold">{t('title')}</h1>
+        {from && (
+          <div className="space-y-2 text-sm">
+            <p>{t('sourcePreview')}</p>
+            <Link
+              className="underline"
+              href={origin ? conversationRoute(locale, origin) : routes.chat(locale, from)}
+            >
+              {t('backToSource')}
+            </Link>
+            {said.isPending ? (
+              <p role="status">{t('checking')}</p>
+            ) : said.isError || !eventId ? (
+              <div role="alert">
+                {t('missingSource')}{' '}
+                <Link className="underline" href={routes.askExpert(locale, projectId)}>
+                  {t('independent')}
+                </Link>
+              </div>
+            ) : null}
+          </div>
+        )}
         <label htmlFor="ask-question" className={cn(label, 'block')}>
           {t('question')}
         </label>
@@ -50,6 +99,71 @@ export function AskExpertScreen({
           onChange={(event) => setTyped(event.target.value)}
           className="min-h-24"
         />
+        {source && !said.isError && (
+          <fieldset className="space-y-2 text-sm">
+            <legend className={label}>{t('materialSelection')}</legend>
+            {!browse ? (
+              <Button variant="outline" size="sm" onClick={() => setBrowse(true)}>
+                {t('browse')}
+              </Button>
+            ) : library.isError ? (
+              <p role="alert">
+                {t('libraryError')}{' '}
+                <button className="underline" onClick={() => void library.refetch()}>
+                  {t('retry')}
+                </button>
+              </p>
+            ) : library.isPending ? (
+              <p role="status">{t('checking')}</p>
+            ) : library.data.materials.length === 0 ? (
+              <p>{t('emptyLibrary')}</p>
+            ) : (
+              <ul className="max-h-56 space-y-2 overflow-auto">
+                {library.data.materials.map(({ name, ...pin }) => {
+                  const selected = chosen.some(
+                    (row) =>
+                      row.material_id === pin.material_id &&
+                      row.version_no === pin.version_no &&
+                      row.sha256 === pin.sha256,
+                  )
+                  return (
+                    <li key={pin.material_id}>
+                      <label className="flex items-start gap-2">
+                        <input
+                          type="checkbox"
+                          className="mt-1 shrink-0"
+                          checked={selected}
+                          disabled={!selected && chosen.length >= 64}
+                          onChange={(e) => {
+                            const others = chosen.filter(
+                              (row) => row.material_id !== pin.material_id,
+                            )
+                            setSelection({
+                              key: selectionKey,
+                              items: e.target.checked ? [...others, pin] : others,
+                            })
+                          }}
+                        />
+                        <span className="min-w-0 break-all">
+                          {name} · v{pin.version_no} · {pin.sha256.slice(0, 12)}
+                        </span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+            <p className="text-muted-foreground">{t('selected', { count: chosen.length })}</p>
+            {chosen.length > 0 && (
+              <button
+                className="underline"
+                onClick={() => setSelection({ key: selectionKey, items: [] })}
+              >
+                {t('clear')}
+              </button>
+            )}
+          </fieldset>
+        )}
         <p id="ask-find-reason" role="status" tabIndex={-1} className="mb-2 text-sm">
           {findBlocked ? t(`blocker.${findBlocked}`) : null}
           {findBlocked === 'noMachine' || findBlocked === 'offline' ? (
@@ -63,9 +177,13 @@ export function AskExpertScreen({
         </p>
 
         <FormalExpertIntake
-          blocked={findBlocked !== null}
-          key={projectId}
-          from={from}
+          blocked={
+            findBlocked !== null ||
+            (!!from && (!source || said.isError || said.isFetching)) ||
+            (chosen.length > 0 && (library.isError || library.isFetching))
+          }
+          key={projectId + (from ?? '')}
+          from={source}
           project={projectId}
           question={question}
           onSubmitted={setTyped}

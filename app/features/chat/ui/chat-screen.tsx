@@ -84,7 +84,6 @@ export function ChatScreen({
         router.replace(routes.projectConversation(locale, projectId, id))
       } else if (why === 'work') setTarget(projectId)
       else if (why === 'expert') {
-        await act.putInProject.mutateAsync(projectId)
         router.push(routes.askExpert(locale, projectId, id))
       }
     } catch {
@@ -140,6 +139,19 @@ export function ChatScreen({
                       scrollAnchor={live !== null && index === turns.length - 1}
                     >
                       <Turn turn={turn} />
+                      {turn.delegations.map(({ project, task }) => (
+                        <Link
+                          key={task}
+                          className="my-2 block text-sm underline"
+                          href={
+                            routes.askExpert(locale, project, id) +
+                            '&formalMatch=' +
+                            encodeURIComponent(task)
+                          }
+                        >
+                          {t('linkedExpert', { number: task.slice(0, 8) })}
+                        </Link>
+                      ))}
                     </MessageScrollerItem>
                   ))}
                 </MessageScrollerContent>
