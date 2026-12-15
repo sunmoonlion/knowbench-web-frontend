@@ -892,6 +892,17 @@
       "permissionProfile": "Requested scope for this turn"
     },
     "changes": {
+      "turn": "Turn · {id}",
+      "attempt": "Attempt · {id}",
+      "readonly": "The original file revisions are unavailable. Read only.",
+      "back": "Back to source",
+      "device": "Device · {name} ({id})",
+      "unknown": "Device unconfirmed",
+      "online": "Reported online",
+      "offline": "Connection unconfirmed",
+      "runtime": "Controlled by the runtime",
+      "owner": "You have control",
+      "open": "View file changes",
       "title": "Changes",
       "none": "No files changed in this conversation yet.",
       "note": "Only files changed through patches are listed here. Files it changed from the command line (for example by redirection) cannot be listed; look at the commands above.",

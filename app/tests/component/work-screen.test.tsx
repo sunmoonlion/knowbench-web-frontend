@@ -118,6 +118,10 @@ describe('工作页', () => {
     // 点开看改了什么
     fireEvent.click(panel.getByText('README.md'))
     expect(panel.getByText('+# 恒瑞医药研究笔记')).toBeInTheDocument()
+    expect(panel.getByText(/缺少写入前后版本/)).toBeInTheDocument()
+    fireEvent.click(panel.getByRole('button', { name: '回到原消息' }))
+    expect(results).toHaveAttribute('data-state', 'collapsed')
+    await waitFor(() => expect(document.activeElement?.id).toMatch(/^(turn|change)-/))
     // 活动行在时间线末尾：它在等我批准。顶栏没有状态带了
     expect(screen.getByRole('status')).toHaveTextContent('在等你批准')
     expect(document.body.textContent).not.toContain('你在操作')

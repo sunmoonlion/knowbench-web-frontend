@@ -27,7 +27,18 @@ export type CommandStep = {
   output: string
 }
 
+export type FileOrigin = {
+  eventId: string
+  cursor: number
+  at: string
+  turn: string | null
+  task: string | null
+  request?: string
+  attempt: string | null
+}
+
 export type ChangedFile = {
+  origin?: FileOrigin
   path: string
   how: 'add' | 'update' | 'delete'
   added: number

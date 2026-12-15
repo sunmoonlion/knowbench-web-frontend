@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
+import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 import { DiffBlock } from '@/components/workbench/step-line'
 import { relativeTo } from '@/lib/workbench/items'
 
@@ -12,9 +13,13 @@ import type { FileChanges } from '@/lib/workbench/timeline'
 export function ChangesPanel({
   files,
   directory,
+  onReturn,
+  onSelect,
 }: {
   files: FileChanges[]
   directory: string | null
+  onReturn?: (id: string) => void
+  onSelect?: (id: string) => void
 }) {
   const t = useTranslations('work')
   const tc = useTranslations('conversation')
@@ -38,7 +43,14 @@ export function ChangesPanel({
               <button
                 type="button"
                 aria-expanded={open === file.path}
-                onClick={() => setOpen(open === file.path ? null : file.path)}
+                onClick={() => {
+                  setOpen(open === file.path ? null : file.path)
+                  const source = file.diffs.at(-1)?.origin
+                  if (source && open !== file.path)
+                    onSelect?.(
+                      source.request ? 'turn-' + source.request : 'change-' + source.eventId,
+                    )
+                }}
                 title={open === file.path ? t('changes.hide') : t('changes.show')}
                 className="hover:bg-muted flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left"
               >
@@ -55,8 +67,51 @@ export function ChangesPanel({
               </button>
               {open === file.path ? (
                 <div className="mt-1 space-y-1.5">
-                  {file.diffs.map((diff, index) => (
-                    <DiffBlock key={index} diff={diff} />
+                  {file.diffs.map(({ diff, origin }, index) => (
+                    <article
+                      key={origin?.eventId ?? index}
+                      className="min-w-0 space-y-2 border-l pl-2"
+                    >
+                      {origin ? (
+                        <div className="text-muted-foreground space-y-1 text-xs">
+                          <p>
+                            #{origin.cursor} · {new Date(origin.at).toLocaleString()}
+                          </p>
+                          {origin.turn ? (
+                            <p className="break-all">{t('changes.turn', { id: origin.turn })}</p>
+                          ) : null}
+                          {origin.attempt ? (
+                            <p className="break-all">
+                              {t('changes.attempt', { id: origin.attempt })}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      <DiffBlock diff={diff} />
+                      <p className="text-muted-foreground text-xs">{t('changes.readonly')}</p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        {onReturn && origin ? (
+                          <button
+                            type="button"
+                            className="text-xs underline"
+                            onClick={() =>
+                              onReturn(
+                                origin.request
+                                  ? 'turn-' + origin.request
+                                  : 'change-' + origin.eventId,
+                              )
+                            }
+                          >
+                            {t('changes.back')}
+                          </button>
+                        ) : null}
+                        {origin?.task ? (
+                          <ReportRuntimeIssue task={origin.task} />
+                        ) : origin?.request ? (
+                          <ReportRuntimeIssue request={origin.request} />
+                        ) : null}
+                      </div>
+                    </article>
                   ))}
                 </div>
               ) : null}

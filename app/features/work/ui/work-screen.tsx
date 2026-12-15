@@ -27,7 +27,7 @@ import { turnControl } from '@/lib/workbench/turn-control'
 import { useConversation, useConversationActions, useWaiting } from '@/lib/workbench/conversation'
 import { useConversationEvents } from '@/lib/workbench/conversation-events'
 import { WorkbenchError } from '@/lib/workbench/http'
-import { useProjects } from '@/lib/workbench/queries'
+import { useMachines, useProjects } from '@/lib/workbench/queries'
 import { isBuilt, routes } from '@/lib/workbench/routes'
 
 import { byFile, liveDetail, queuedTaskOf, timeline } from '../model/timeline'
@@ -84,6 +84,8 @@ export function WorkScreen({
     queued?.task === act.cancelQueuedTask.variables &&
     (act.cancelQueuedTask.isPending || act.cancelQueuedTask.isSuccess)
   const session = conversation.data
+  const devices = useMachines(10000, !!session?.environment_id)
+  const device = devices.data?.find((d) => d.id === session?.environment_id)
   const project = session?.project_id
     ? (projects.data ?? []).find((each) => each.id === session.project_id)
     : undefined
@@ -121,6 +123,33 @@ export function WorkScreen({
           <span className="shrink-0 text-[13px] text-amber-600">{tc('stream.offline')}</span>
         ) : null}
       </header>
+
+      {session ? (
+        <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1.5 text-xs">
+          <span className="max-w-full truncate" title={device?.device_id ?? undefined}>
+            {device
+              ? t('changes.device', {
+                  name: device.name,
+                  id: device.device_id?.slice(-8) ?? device.id.slice(-8),
+                })
+              : t('changes.unknown')}
+          </span>
+          {device ? (
+            <span>{t(device.status === 'online' ? 'changes.online' : 'changes.offline')}</span>
+          ) : null}
+          <span>{t(runtimeDriving ? 'changes.runtime' : 'changes.owner')}</span>
+          {line.changes.length ? (
+            <Button
+              variant="link"
+              size="xs"
+              className="ml-auto sm:hidden"
+              onClick={() => setSide({ tab: 'changes', at: Date.now() })}
+            >
+              {t('changes.open')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
@@ -239,6 +268,7 @@ export function WorkScreen({
           </Composer>
         </div>
         <WorkSidePanel
+          returnToChange
           files={byFile(line.changes)}
           directory={directory}
           live={state === 'live'}

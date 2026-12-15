@@ -377,6 +377,7 @@ export function TimelineEntry({
     case 'user':
       return (
         <div
+          tabIndex={-1}
           id={entry.requestId ? 'turn-' + entry.requestId : undefined}
           className="bg-muted rounded-lg px-3 py-2 text-sm whitespace-pre-wrap"
         >
@@ -398,7 +399,13 @@ export function TimelineEntry({
       return <Phase entry={entry} />
     case 'change':
       return (
-        <div className="rounded-lg border px-1.5 py-1">
+        <div
+          tabIndex={-1}
+          id={
+            entry.step.files[0]?.origin ? 'change-' + entry.step.files[0].origin.eventId : undefined
+          }
+          className="rounded-lg border px-1.5 py-1"
+        >
           {entry.step.files.map((file) => (
             <ChangeLine
               key={file.path}

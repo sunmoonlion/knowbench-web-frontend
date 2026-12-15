@@ -368,7 +368,7 @@ it('opens only for a file change received after loading history', () => {
             how: 'update',
             added: count,
             removed: 0,
-            diffs: Array(count).fill('+row'),
+            diffs: Array(count).fill({ diff: '+row' }),
           },
         ]}
         directory={null}

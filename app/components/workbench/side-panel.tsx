@@ -40,6 +40,7 @@ export function WorkSidePanel({
   request = null,
   only = null,
   fileNotice,
+  returnToChange = false,
 }: {
   files: FileChanges[]
   directory: string | null
@@ -53,6 +54,7 @@ export function WorkSidePanel({
   // 只摆这几栏（聊天、项目页：文件）；不给就按页面摆全
   only?: readonly SideTab[] | null
   fileNotice?: React.ReactNode
+  returnToChange?: boolean
 }) {
   const t = useTranslations('work')
   const tr = useTranslations('results')
@@ -61,11 +63,29 @@ export function WorkSidePanel({
   const [last, setLast] = useState<SideTab | null>(null)
   const [opened, setOpened] = useState<string | null>(null)
   const [paper, setPaper] = useState<string | null>(null)
+  const [anchor, setAnchor] = useState<string | null>(null)
+  function close(target?: string) {
+    setLast(tab)
+    setTab(null)
+    setAnchor(null)
+    const id = target ?? anchor
+    if (id)
+      window.requestAnimationFrame(() => {
+        const element = document.getElementById(id)
+        element?.scrollIntoView?.({ block: 'center' })
+        element?.focus({ preventScroll: true })
+      })
+  }
   const [served, setServed] = useState<number | null>(null)
   // 渲染中推导：页面来了新的切栏要求就切过去，回到底稿清单
   if (request && request.at !== served) {
     setServed(request.at)
     setTab(request.tab)
+    setAnchor(
+      request.tab === 'changes' && returnToChange
+        ? 'change-' + (files.at(-1)?.diffs.at(-1)?.origin?.eventId ?? '')
+        : null,
+    )
     if (request.tab === 'dossier') setPaper(null)
   }
   const count = files.reduce((total, file) => total + Math.max(1, file.diffs.length), 0)
@@ -190,8 +210,7 @@ export function WorkSidePanel({
           aria-label={tr('close')}
           aria-expanded
           onClick={() => {
-            setLast(tab)
-            setTab(null)
+            close()
           }}
         >
           <PanelRightCloseIcon />
@@ -199,7 +218,12 @@ export function WorkSidePanel({
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-4 text-[13px]">
         {tab === 'changes' ? (
-          <ChangesPanel files={files} directory={directory} />
+          <ChangesPanel
+            files={files}
+            directory={directory}
+            onReturn={returnToChange ? close : undefined}
+            onSelect={returnToChange ? setAnchor : undefined}
+          />
         ) : tab === 'dossier' ? (
           paper && environment ? (
             <OpenedFile environment={environment} path={paper} onBack={() => setPaper(null)} />

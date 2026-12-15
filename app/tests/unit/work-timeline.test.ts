@@ -277,8 +277,8 @@ describe('工作页的时间线', () => {
       { path: '/p/b.md', how: 'update', added: 1, removed: 1, diff: 'z' },
     ])
     expect(files).toEqual([
-      { path: '/p/a.md', how: 'add', added: 4, removed: 2, diffs: ['x', 'y'] },
-      { path: '/p/b.md', how: 'update', added: 1, removed: 1, diffs: ['z'] },
+      { path: '/p/a.md', how: 'add', added: 4, removed: 2, diffs: [{ diff: 'x' }, { diff: 'y' }] },
+      { path: '/p/b.md', how: 'update', added: 1, removed: 1, diffs: [{ diff: 'z' }] },
     ])
     expect(relativeTo('/p', '/p/a.md')).toBe('a.md')
     expect(relativeTo('/p', '/q/a.md')).toBe('/q/a.md')

@@ -212,6 +212,25 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
       .filter((e) => e.type === 'turn/accepted')
       .map((e) => [text(e.payload.request_id), turnIdOf(e.payload)]),
   )
+  // A file change may arrive after the next question. A missing or ambiguous
+  // link must stay read-only rather than inheriting the last open request.
+  const sources = new Map<string, string | null>()
+  const requests = new Map<string, number>()
+  for (const e of events) {
+    if (e.type !== 'turn/requested') continue
+    const pair = JSON.stringify([e.session_id, text(e.payload.request_id)])
+    requests.set(pair, (requests.get(pair) ?? 0) + 1)
+  }
+  const receipts = new Map<string, number>()
+  for (const e of events) {
+    if (e.type !== 'turn/accepted') continue
+    const id = turnIdOf(e.payload)
+    const request = text(e.payload.request_id)
+    const pair = JSON.stringify([e.session_id, request])
+    const key = JSON.stringify([e.session_id, id])
+    receipts.set(pair, (receipts.get(pair) ?? 0) + 1)
+    if (id) sources.set(key, sources.has(key) || requests.get(pair) !== 1 ? null : request)
+  }
   const requestByTurn = new Map(Array.from(accepted, ([request, id]) => [id, request] as const))
   // 专家拿着方向盘的时候：过程照常摆（查数、命令、改文件、它说的话），只是每一步最后交回的
   // 那段 JSON 是给验收看的原样，不是给人读的话：折成一行，点开才看（账 148）；一轮结束也不报
@@ -521,12 +540,39 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
           if (busy) live = running ? 'command' : 'thinking'
         } else if (item.type === 'fileChange') {
           const step = changeStep(item, running)
-          const at = entries.findIndex(
-            (entry) => entry.kind === 'change' && entry.step.id === step.id,
-          )
-          if (at >= 0) entries[at] = { kind: 'change', key: `change:${step.id}`, step }
-          else entries.push({ kind: 'change', key: `change:${step.id}`, step })
-          if (!running && !step.failed) changes.set(step.id, step)
+          const key =
+            'change:' +
+            JSON.stringify([
+              event.session_id,
+              event.task_id,
+              event.attempt_id,
+              turn,
+              step.id || event.id,
+            ])
+          const source = turn ? sources.get(JSON.stringify([event.session_id, turn])) : null
+          const request =
+            source &&
+            !event.task_id &&
+            receipts.get(JSON.stringify([event.session_id, source])) === 1
+              ? source
+              : undefined
+          step.files = step.files.map((file) => ({
+            ...file,
+            origin: {
+              eventId: event.id,
+              cursor: event.cursor,
+              at: event.created_at,
+              turn,
+              request,
+              task: event.task_id,
+              attempt: event.attempt_id,
+            },
+          }))
+          const at = entries.findIndex((entry) => entry.kind === 'change' && entry.key === key)
+          if (at >= 0) entries[at] = { kind: 'change', key, step }
+          else entries.push({ kind: 'change', key, step })
+          if (!running && !step.failed) changes.set(key, step)
+          else changes.delete(key)
           if (busy) live = running ? 'change' : 'thinking'
         } else if (item.type === 'agentMessage') {
           if (running) {
@@ -583,17 +629,18 @@ export type FileChanges = {
   how: ChangedFile['how']
   added: number
   removed: number
-  diffs: string[]
+  diffs: Pick<ChangedFile, 'diff' | 'origin'>[]
 }
 
 export function byFile(changes: readonly ChangedFile[]): FileChanges[] {
   const files = new Map<string, FileChanges>()
   for (const change of changes) {
+    const delta = { diff: change.diff, origin: change.origin }
     const seen = files.get(change.path)
     if (seen) {
       seen.added += change.added
       seen.removed += change.removed
-      seen.diffs.push(change.diff)
+      seen.diffs.push(delta)
       // 先新建后修改，还是「新建」；后来删了，就是「删除」
       if (change.how === 'delete') seen.how = 'delete'
       else if (seen.how === 'delete') seen.how = 'update'
@@ -603,7 +650,7 @@ export function byFile(changes: readonly ChangedFile[]): FileChanges[] {
         how: change.how,
         added: change.added,
         removed: change.removed,
-        diffs: [change.diff],
+        diffs: [delta],
       })
     }
   }
