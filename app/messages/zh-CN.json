@@ -536,6 +536,9 @@
   },
   "home": {
     "recovery": {
+      "unconfirmed": "请求 {id} 的受理结果尚未查到",
+      "cancelled": "请求 {id} 已在启动前取消",
+      "check": "查原提交",
       "accepted": "请求 {id} 已受理，等待执行",
       "started": "请求 {id} 已启动",
       "finished": "请求 {id} 的回合已结束",

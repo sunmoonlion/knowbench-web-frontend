@@ -89,7 +89,14 @@ export type Question = {
 }
 
 export type Entry =
-  | { kind: 'user'; key: string; text: string; wasChat?: true; assignment?: AgentAssignment }
+  | {
+      kind: 'user'
+      key: string
+      text: string
+      requestId?: string
+      wasChat?: true
+      assignment?: AgentAssignment
+    }
   | { kind: 'model'; key: string; text: string; turn: string | null }
   | {
       kind: 'phase'
@@ -290,6 +297,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
       case 'turn/requested':
         entries.push({
           kind: 'user',
+          requestId: text(payload.request_id) || undefined,
           key: `user:${event.cursor}`,
           ...(lastChatCursor !== undefined && event.cursor < lastChatCursor
             ? { wasChat: true as const }

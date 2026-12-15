@@ -536,6 +536,9 @@
   },
   "home": {
     "recovery": {
+      "unconfirmed": "No receipt yet for request {id}",
+      "cancelled": "Request {id} was cancelled before it started",
+      "check": "Check request",
       "accepted": "Request {id} was accepted and is waiting to start",
       "started": "Request {id} started",
       "finished": "The turn for request {id} ended",

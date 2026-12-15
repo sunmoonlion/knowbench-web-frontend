@@ -28,7 +28,7 @@ import { useReview, useRun, useRunActions, useRunStep } from '../api/run'
 import { shownStep, tokenOf } from '../model/run'
 import { amountText, NowStrip, StepDetail, StepRail, TaskPlan } from './parts'
 import { ReviewPanel } from './review-panel'
-import { ReportRuntimeIssue } from './report-runtime-issue'
+import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 
 // 专家处理中。三栏：步骤、这一步的细节、委托单。
 // 顶上一直摆着：做到第几步、花了多少、现在在干什么、为什么、没有卡住；随时能停。

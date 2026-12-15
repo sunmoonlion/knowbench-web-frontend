@@ -173,7 +173,10 @@ export function useRecoverTurns() {
         const entry = read(key)
         if (!entry) continue
         const row = await check(entry.id)
-        if (row) results.push({ key, row })
+        results.push({
+          key,
+          row: row ?? { request_id: entry.id, turn_id: null, status: 'unconfirmed' as const },
+        })
       }
       return results
     },

@@ -1,0 +1,139 @@
+import { fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react'
+import { afterEach, it, expect, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import messages from '@/messages/zh-CN.json'
+import { NextIntlClientProvider } from 'next-intl'
+import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
+import * as service from '@/lib/workbench/runtime-issues'
+vi.mock('@/lib/workbench/context', () => ({
+  useWorkbench: () => ({ locale: 'zh-CN', csrfToken: 'test', user: { actorId: 'user' } }),
+}))
+vi.mock('@/lib/workbench/runtime-issues', async (original) => ({
+  ...(await original<typeof service>()),
+  readIssue: vi.fn(),
+  readPreview: vi.fn(),
+  submitAnswer: vi.fn(),
+  submitReport: vi.fn(),
+  recoverIssue: vi.fn(),
+}))
+const request = crypto.randomUUID()
+const issue = crypto.randomUUID()
+const evidence = crypto.randomUUID()
+const item: service.ReportItem = {
+  issue_id: issue,
+  claimed: true,
+  category: 'progress',
+  received_at: '2026-12-15T16:00:00Z',
+}
+const ask: service.Status['feedback'][number] = {
+  revision: 3,
+  action: 'ask',
+  at: item.received_at,
+  evidence_id: evidence,
+  message: '请核对回执',
+  next_step: '回到原会话',
+  piece: 'receipt',
+  fragment: null,
+  restricted: false,
+  unavailable: false,
+}
+const status: service.Status = {
+  issue_id: issue,
+  revision: 3,
+  available: true,
+  closed: false,
+  pending: evidence,
+  feedback: [ask],
+  preview: { dispatch: 'ready' },
+  origin: null,
+}
+const draftKey = 'workbench:draft:user:issue:reply:' + issue + ':' + evidence
+const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
+const edit = async (label: RegExp, value: string) =>
+  fireEvent.change(await screen.findByLabelText(label), { target: { value } })
+async function open() {
+  vi.mocked(service.readPreview).mockResolvedValue({
+    snapshot: 'c'.repeat(64),
+    status: 'queued',
+    observed_at: item.received_at,
+    items: [item],
+  })
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      <QueryClientProvider client={new QueryClient()}>
+        <ReportRuntimeIssue request={request} />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  )
+  await click('报告问题')
+}
+async function detail() {
+  await open()
+  fireEvent.click(await screen.findByRole('button', { name: /查看进度/ }))
+}
+afterEach(() => {
+  cleanup()
+  vi.resetAllMocks()
+  sessionStorage.clear()
+})
+it('预览与返回不发送，回包丢失只查原操作号', async () => {
+  vi.mocked(service.submitReport).mockRejectedValue(new Error())
+  vi.mocked(service.recoverIssue).mockResolvedValue(item)
+  vi.mocked(service.readIssue).mockResolvedValue(status)
+  await open()
+  await edit(/补充说明/, '核对状态')
+  await click('预览报告')
+  await click('返回修改')
+  expect(service.submitReport).not.toHaveBeenCalled()
+  await click('预览报告')
+  await click('确认提交')
+  await screen.findByText('请核对回执')
+  expect(service.submitReport).toHaveBeenCalledTimes(1)
+  const [, source, body] = vi.mocked(service.submitReport).mock.calls[0]
+  expect(source).toEqual({ request })
+  expect(body.explanation).toBe('核对状态')
+  expect(service.recoverIssue).toHaveBeenCalledWith(body.operation_id)
+})
+it('答复前发现改派时不上传文字，也不把旧草稿带入新请求', async () => {
+  const newId = crypto.randomUUID()
+  vi.mocked(service.readIssue)
+    .mockResolvedValueOnce(status)
+    .mockResolvedValue({
+      ...status,
+      pending: newId,
+      revision: 5,
+      feedback: [ask, { ...ask, evidence_id: newId, revision: 5 }],
+    })
+  await detail()
+  await edit(/说明或原因/, '只供原经办查看')
+  await click('预览补充')
+  await click('确认补充')
+  await screen.findByLabelText(/上次补证的本地草稿/)
+  expect(((await screen.findByLabelText(/说明或原因/)) as HTMLTextAreaElement).value).toBe('')
+  expect(sessionStorage.getItem(draftKey)).toBe('只供原经办查看')
+  expect(service.submitAnswer).not.toHaveBeenCalled()
+})
+it('补证断线后仅在原请求和原答复均吻合时清草稿，重开不再次提交', async () => {
+  const received: service.Status = {
+    ...status,
+    pending: null,
+    revision: 4,
+    feedback: [ask, { ...ask, revision: 4, action: 'answer', message: '确认收到' }],
+  }
+  vi.mocked(service.readIssue)
+    .mockResolvedValueOnce(status)
+    .mockResolvedValueOnce(status)
+    .mockResolvedValue(received)
+  vi.mocked(service.submitAnswer).mockRejectedValue(new Error())
+  await detail()
+  await edit(/说明或原因/, '确认收到')
+  await click('预览补充')
+  await click('确认补充')
+  await screen.findByText('确认收到')
+  await waitFor(() => expect(sessionStorage.getItem(draftKey)).toBeNull())
+  cleanup()
+  await detail()
+  await screen.findByText('确认收到')
+  expect(screen.queryByRole('textbox')).toBeNull()
+  expect(service.submitAnswer).toHaveBeenCalledTimes(1)
+})

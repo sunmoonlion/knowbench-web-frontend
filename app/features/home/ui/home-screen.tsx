@@ -1,5 +1,6 @@
 'use client'
 
+import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 import { useHomeDraft } from '@/lib/workbench/drafts'
 import { useRecoverTurns, forgetTurn, matchesDraft } from '@/lib/workbench/turn-requests'
 
@@ -163,6 +164,7 @@ function HomeComposer() {
             <ConnectComputerLink />
           </section>
         ) : null}
+        <ReportRuntimeIssue />
         {recovered.isError ? (
           <RequestFailure error={recovered.error} retry={() => void recovered.refetch()} />
         ) : null}
@@ -172,30 +174,37 @@ function HomeComposer() {
             className="bg-muted flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 text-sm"
           >
             <span>{t('recovery.' + row.status, { id: row.request_id.slice(-8) })}</span>
-            <Button
-              variant="outline"
-              onClick={async () => {
-                if (
-                  mode !== 'expert' &&
-                  (await matchesDraft(
-                    user?.actorId,
-                    { kind: mode, project: projectId, text: text.trim() },
-                    key,
-                  ))
-                )
-                  clearDraft()
-                forgetTurn(key, row.request_id)
-                router.push(
-                  conversationRoute(locale, {
-                    id: row.session_id,
-                    kind: row.kind,
-                    project_id: row.project_id,
-                  }),
-                )
-              }}
-            >
-              {t('recovery.open')}
-            </Button>
+            <ReportRuntimeIssue request={row.request_id} />
+            {row.status !== 'unconfirmed' ? (
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  if (
+                    mode !== 'expert' &&
+                    (await matchesDraft(
+                      user?.actorId,
+                      { kind: mode, project: projectId, text: text.trim() },
+                      key,
+                    ))
+                  )
+                    clearDraft()
+                  forgetTurn(key, row.request_id)
+                  router.push(
+                    conversationRoute(locale, {
+                      id: row.session_id,
+                      kind: row.kind,
+                      project_id: row.project_id,
+                    }),
+                  )
+                }}
+              >
+                {t('recovery.open')}
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={() => void recovered.refetch()}>
+                {t('recovery.check')}
+              </Button>
+            )}
           </div>
         ))}
         <KnowbotArrival />

@@ -1,5 +1,6 @@
 'use client'
 
+import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 import { AgentDetails } from '@/components/workbench/agent-details'
 import { ChevronRightIcon, LoaderIcon, ShieldAlertIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
@@ -375,11 +376,19 @@ export function TimelineEntry({
       )
     case 'user':
       return (
-        <div className="bg-muted rounded-lg px-3 py-2 text-sm whitespace-pre-wrap">
+        <div
+          id={entry.requestId ? 'turn-' + entry.requestId : undefined}
+          className="bg-muted rounded-lg px-3 py-2 text-sm whitespace-pre-wrap"
+        >
           {entry.wasChat && (
             <span className="text-muted-foreground block text-xs">{t('earlierChat')}</span>
           )}
           {entry.text}
+          {entry.requestId ? (
+            <div>
+              <ReportRuntimeIssue request={entry.requestId} />
+            </div>
+          ) : null}
           <AgentDetails assignment={entry.assignment} />
         </div>
       )

@@ -1,5 +1,6 @@
 'use client'
 
+import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 import { AgentDetails } from '@/components/workbench/agent-details'
 import { ChevronRightIcon, LoaderIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -70,12 +71,13 @@ function Process({ turn }: { turn: TurnView }) {
 export function Turn({ turn }: { turn: TurnView }) {
   const t = useTranslations('conversation')
   return (
-    <div className="flex flex-col gap-3" data-turn-status={turn.status}>
+    <div className="flex flex-col gap-3" id={'turn-' + turn.key} data-turn-status={turn.status}>
       <Message align="end">
         <MessageContent>
           <Bubble variant="secondary" align="end">
             <BubbleContent className="whitespace-pre-wrap">{turn.text}</BubbleContent>
           </Bubble>
+          <ReportRuntimeIssue request={turn.key} />
         </MessageContent>
       </Message>
       <Message>
