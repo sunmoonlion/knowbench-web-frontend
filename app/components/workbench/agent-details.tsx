@@ -1,10 +1,12 @@
 import { useTranslations } from 'next-intl'
 
-import type { AgentAssignment } from '@/lib/workbench/agent-dispatch'
+import type { AttemptDispatch } from '@/lib/workbench/agent-dispatch'
 
-export function AgentDetails({ assignment }: { assignment?: AgentAssignment }) {
+export function AgentDetails({ assignment }: { assignment?: AttemptDispatch }) {
   const t = useTranslations('agentDispatch')
   if (!assignment) return null
+  if (assignment.ai_role === 'not_required')
+    return <p className="text-muted-foreground text-xs leading-5">{t('program')}</p>
   return (
     <details className="text-muted-foreground text-xs leading-5">
       <summary className="hover:text-foreground cursor-pointer">{t('details')}</summary>

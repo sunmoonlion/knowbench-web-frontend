@@ -7,6 +7,9 @@ import type { ConversationEvent } from '@/contracts/workbench-v2'
 const assignment = z
   .object({
     definition_id: z.literal('knowbench.default'),
+    work_id: z.uuid(),
+    agent_id: z.never().optional(),
+    agent_target: z.never().optional(),
     definition_version: z.string().min(1),
     participant_id: z.uuid(),
     role_version: z.string().min(1),
@@ -20,29 +23,80 @@ const assignment = z
 
 export type AgentAssignment = z.infer<typeof assignment>
 
+export type AttemptDispatch =
+  | AgentAssignment
+  | { ai_role: 'not_required'; human_role: 'not_required'; role_phase?: never }
+
 export function turnAssignments(events: readonly ConversationEvent[]) {
   const turns = new Map<string, AgentAssignment>()
+  const requested = new Map<string, ConversationEvent | null>()
+  const accepted = new Map<string, ConversationEvent | null>()
   for (const event of events) {
-    if (event.type !== 'turn/accepted' || typeof event.payload.request_id !== 'string') continue
+    if (event.type !== 'turn/accepted' && event.type !== 'turn/requested') continue
+    const id = event.payload.request_id
+    if (typeof id !== 'string' || !id) continue
+    const index = event.type === 'turn/requested' ? requested : accepted
+    index.set(id, index.has(id) ? null : event)
+  }
+  for (const [id, event] of accepted) {
+    const original = requested.get(id)
+    if (
+      !original ||
+      !event ||
+      event.session_id !== original.session_id ||
+      original.payload.command_id !== event.payload.command_id
+    )
+      continue
     const result = assignment.safeParse(event.payload.agent_dispatch)
     if (
-      result.success &&
-      result.data.human_role === 'session_owner' &&
-      result.data.ai_role === 'interactor'
+      !result.success ||
+      result.data.human_role !== 'session_owner' ||
+      result.data.ai_role !== 'interactor'
     )
-      turns.set(event.payload.request_id, result.data)
+      continue
+    // A compatible release may have changed version. It cannot change the
+    // accepted work or participant, even when two questions read identically.
+    if ('agent_dispatch' in original.payload) {
+      const prior = assignment.safeParse(original.payload.agent_dispatch)
+      if (
+        !prior.success ||
+        prior.data.work_id !== result.data.work_id ||
+        prior.data.participant_id !== result.data.participant_id ||
+        prior.data.human_role !== result.data.human_role ||
+        prior.data.ai_role !== result.data.ai_role ||
+        prior.data.role_version !== result.data.role_version
+      )
+        continue
+    }
+    turns.set(id, result.data)
   }
   return turns
 }
 
 export function taskAssignments(events: readonly ConversationEvent[], task: string) {
-  const attempts = new Map<string, AgentAssignment>()
+  const attempts = new Map<string, AttemptDispatch>()
+  const opened = new Set<string>()
   let paused = false
   for (const event of events) {
     if (event.task_id !== task) continue
     if (event.type === 'agent/paused') paused = true
     if (event.type === 'agent/assigned') paused = false
     if (event.type !== 'attempt/opened' || !event.attempt_id) continue
+    if (opened.has(event.attempt_id)) {
+      attempts.delete(event.attempt_id)
+      continue
+    }
+    opened.add(event.attempt_id)
+    if (
+      event.payload.role === 'execute' &&
+      event.payload.human_role === 'not_required' &&
+      event.payload.ai_role === 'not_required' &&
+      event.payload.attempt_id === event.attempt_id &&
+      !('agent_dispatch' in event.payload)
+    ) {
+      attempts.set(event.attempt_id, { ai_role: 'not_required', human_role: 'not_required' })
+      continue
+    }
     const result = assignment.safeParse(event.payload.agent_dispatch)
     if (result.success && result.data.human_role === 'not_required')
       attempts.set(event.attempt_id, result.data)

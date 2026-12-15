@@ -123,3 +123,61 @@ it('只展示正式角色，复核阶段必须与职责匹配', () => {
     'revision',
   ])
 })
+
+it('私有身份、跨会话、串单和重复受理不能显示成默认执行者', () => {
+  const original = event('turn/requested', {
+    request_id: 'a',
+    text: 'same',
+    agent_dispatch: assignment,
+  })
+  const accepted = event('turn/accepted', {
+    request_id: 'a',
+    turn: { id: 't' },
+    agent_dispatch: assignment,
+  })
+  const changed = (fields: Record<string, string>) => ({
+    ...accepted,
+    payload: { ...accepted.payload, agent_dispatch: { ...assignment, ...fields } },
+  })
+  for (const receipt of [
+    changed({ agent_id: 'personal' }),
+    changed({ participant_id: crypto.randomUUID() }),
+    changed({ work_id: crypto.randomUUID() }),
+    { ...accepted, session_id: crypto.randomUUID() },
+  ]) {
+    expect(thread([original, receipt])[0].assignment).toBeUndefined()
+  }
+  expect(
+    thread([original, accepted, changed({ definition_version: '2' })])[0].assignment,
+  ).toBeUndefined()
+  expect(
+    thread([original, changed({ definition_version: '2' })])[0].assignment?.definition_version,
+  ).toBe('2')
+})
+
+it('只有原尝试明确记录无需 AI 时才显示程序直调', () => {
+  const step = runStepDetailSchema.parse(sample).step
+  const id = step.attempts[0].attempt_id
+  const opened = event(
+    'attempt/opened',
+    { role: 'execute', attempt_id: id, ai_role: 'not_required', human_role: 'not_required' },
+    id,
+  )
+  const selected = taskAssignments([opened], assignment.work_id)
+  expect(taskAssignments([event('attempt/opened', {}, id)], assignment.work_id).attempts.size).toBe(
+    0,
+  )
+  expect(taskAssignments([opened, opened], assignment.work_id).attempts.size).toBe(0)
+  expect(
+    taskAssignments(
+      [{ ...opened, payload: { ...opened.payload, agent_dispatch: assignment } }],
+      assignment.work_id,
+    ).attempts.size,
+  ).toBe(0)
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
+      <StepDetail step={step} loading={false} assignments={selected.attempts} />
+    </NextIntlClientProvider>,
+  )
+  expect(screen.getByText(messages.agentDispatch.program)).toBeVisible()
+})

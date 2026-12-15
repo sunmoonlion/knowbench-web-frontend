@@ -681,6 +681,7 @@
     "retired": "外部智能体工具已停用。请从原调用记录查证在途请求。"
   },
   "agentDispatch": {
+    "program": "本次由程序直接办理，无需 AI 执行。",
     "owner": "由会话本人发起",
     "automatic": "本步无需人工操作",
     "details": "执行信息",

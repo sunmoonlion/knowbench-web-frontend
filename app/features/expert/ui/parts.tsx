@@ -5,7 +5,7 @@ import { CheckIcon, LoaderIcon, MinusIcon, XIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
-import type { AgentAssignment } from '@/lib/workbench/agent-dispatch'
+import type { AttemptDispatch } from '@/lib/workbench/agent-dispatch'
 import type { Attempt, Now, RunSheet, RunStep } from '@/contracts/workbench-v2'
 import { money, symbol, toMicros } from '@/lib/workbench/money'
 import { cn } from '@/lib/utils'
@@ -291,7 +291,7 @@ export function StepDetail({
 }: {
   step: RunStep | undefined
   loading: boolean
-  assignments?: ReadonlyMap<string, AgentAssignment>
+  assignments?: ReadonlyMap<string, AttemptDispatch>
 }) {
   const t = useTranslations('expert')
   if (!step) {
