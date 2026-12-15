@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useRef, useState, useSyncExternalStore } from 'react'
 
+import { RequestFailure } from '@/components/common/request-failure'
 import { KnowbotArrival } from '@/components/workbench/knowbot-arrival'
 import { PendingPages } from '@/components/workbench/pending-pages'
 import { NewProjectDialog } from '@/components/workbench/new-project-dialog'
@@ -46,6 +47,33 @@ function onHashChange(listener: () => void) {
 }
 
 export function HomeScreen() {
+  const refs = useSearchParams().getAll('ref')
+  if (refs.length) return <ReturnToTask reference={refs.length === 1 ? refs[0] : null} />
+  return <HomeComposer />
+}
+
+function ReturnToTask({ reference }: { reference: string | null }) {
+  const { locale } = useWorkbench()
+  const t = useTranslations('commission')
+  const { invalid, error, retry } = useOpenTaskFromRef(reference)
+  return (
+    <section className="space-y-2 p-4">
+      {invalid || error ? (
+        <RequestFailure
+          error={invalid ? { status: 404 } : error}
+          retry={invalid ? undefined : () => void retry()}
+        />
+      ) : (
+        <p role="status">{t('loading')}</p>
+      )}
+      <Link className="underline" href={routes.projects(locale)}>
+        {t('back')}
+      </Link>
+    </section>
+  )
+}
+
+function HomeComposer() {
   const t = useTranslations('home')
   const intakeText = useTranslations('formalIntake')
   const connect = useTranslations('computerConnection')
@@ -56,8 +84,6 @@ export function HomeScreen() {
   const mode: Mode = asked === 'work' || asked === 'expert' ? asked : 'chat'
   // 从项目页点「新聊天」「新工作」进来：项目已经选好
   const given = query.get('project')
-  // 从别的应用回来带着委托编号（knowbase 直达上传传完回到这里）：打开那件委托
-  useOpenTaskFromRef(query.get('ref'))
 
   const projects = useProjects()
   const machines = useMachines(5000)

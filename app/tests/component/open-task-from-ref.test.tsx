@@ -1,31 +1,63 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { NextIntlClientProvider } from 'next-intl'
+import messages from '@/messages/zh-CN.json'
+import { HomeScreen } from '@/features/home'
 import { taskIdOf, useOpenTaskFromRef } from '@/features/home/api/open-task'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 
 const replace = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace, push: vi.fn() }) }))
+let params = ''
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace, push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(params),
+}))
 
 const TASK = '11111111-1111-4111-8111-111111111111'
 const PROJECT = '22222222-2222-4222-8222-222222222222'
 const SESSION = '33333333-3333-4333-8333-333333333333'
 
+const ACTOR = '66666666-6666-4666-8666-666666666666'
+const OTHER = '55555555-5555-4555-8555-555555555555'
+const COMMISSION = '44444444-4444-4444-8444-444444444444'
+const where = {
+  actor_id: ACTOR,
+  task_id: TASK,
+  session_id: SESSION,
+  project_id: PROJECT,
+  kind: 'expert',
+  commission_id: COMMISSION,
+}
+const destination = `/zh-CN/workbench/projects/${PROJECT}/c/${SESSION}?commission=${COMMISSION}`
+
+function home(client: QueryClient, actorId: string) {
+  return (
+    <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
+      <QueryClientProvider client={client}>
+        <WorkbenchProvider
+          csrfToken="csrf"
+          locale="zh-CN"
+          user={{ actorId, name: 'Test', email: null }}
+        >
+          <HomeScreen />
+        </WorkbenchProvider>
+      </QueryClientProvider>
+    </NextIntlClientProvider>
+  )
+}
+function show(query: string) {
+  params = query
+  return render(home(new QueryClient(), ACTOR))
+}
+
 beforeEach(() => {
   replace.mockReset()
+  params = ''
   vi.stubGlobal(
     'fetch',
-    vi.fn(
-      async () =>
-        new Response(
-          JSON.stringify({ task: { id: TASK, project_id: PROJECT, session_id: SESSION } }),
-          {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          },
-        ),
-    ),
+    vi.fn(async () => Response.json(where)),
   )
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -39,7 +71,11 @@ function mount(value: string | null) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <WorkbenchProvider csrfToken="csrf" locale="zh-CN">
+      <WorkbenchProvider
+        csrfToken="csrf"
+        locale="zh-CN"
+        user={{ actorId: ACTOR, name: 'Test', email: null }}
+      >
         <Probe value={value} />
       </WorkbenchProvider>
     </QueryClientProvider>,
@@ -47,11 +83,9 @@ function mount(value: string | null) {
 }
 
 describe('workbench 页认 ?ref=<委托编号>（knowbase 直达上传传完回来）', () => {
-  it('打开那件委托所在的对话', async () => {
+  it('从原任务定位到会话内的原委托', async () => {
     mount(TASK)
-    await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith(`/zh-CN/workbench/projects/${PROJECT}/c/${SESSION}`),
-    )
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(destination))
   })
 
   it('不像委托编号的不去问', () => {
@@ -60,5 +94,86 @@ describe('workbench 页认 ?ref=<委托编号>（knowbase 直达上传传完回�
     expect(taskIdOf(TASK)).toBe(TASK)
     mount('../etc')
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('没有项目的聊天按原会话打开，工作会话不带委托参数', async () => {
+    const request = vi.mocked(fetch)
+    request.mockResolvedValueOnce(
+      Response.json({ ...where, kind: 'chat', project_id: null, commission_id: null }),
+    )
+    const chat = mount(TASK)
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/zh-CN/workbench/chat/' + SESSION))
+    chat.unmount()
+    request.mockResolvedValueOnce(Response.json({ ...where, kind: 'work', commission_id: null }))
+    mount(TASK)
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        '/zh-CN/workbench/projects/' + PROJECT + '/c/' + SESSION,
+      ),
+    )
+  })
+
+  it.each([
+    { actor_id: OTHER },
+    { task_id: OTHER },
+    { project_id: null },
+    { commission_id: null },
+    { kind: 'chat' },
+    { session_id: 'invalid' },
+  ])('位置回包不符合原请求时停在原处 %o', async (change) => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ ...where, ...change }))
+    show('ref=' + TASK)
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(screen.getByRole('link', { name: '返回项目列表' })).toHaveAttribute(
+      'href',
+      '/zh-CN/workbench/projects',
+    )
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('拒绝重复或空引用，不运行其他回跳动作', async () => {
+    for (const value of ['ref=&', 'ref=' + TASK + '&ref=' + OTHER + '&']) {
+      const page = show(value + 'knowbot=' + OTHER + '@2')
+      expect(await screen.findByRole('alert')).toBeVisible()
+      expect(fetch).not.toHaveBeenCalled()
+      expect(replace).not.toHaveBeenCalled()
+      page.unmount()
+    }
+  })
+
+  it('定位失败可重试，只按任务查位置，不消费混入的安装和项目参数', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ code: 'unavailable' }, { status: 503 }))
+    show('ref=' + TASK + '&mode=expert&project=' + OTHER + '&knowbot=' + OTHER + '@2')
+    await screen.findByRole('alert')
+    expect(replace).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: messages.requestFailure.retry }))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(destination))
+    expect(vi.mocked(fetch).mock.calls.map(([path, init]) => [path, init?.method])).toEqual([
+      ['/api/workbench/tasks/' + TASK + '/location', 'GET'],
+      ['/api/workbench/tasks/' + TASK + '/location', 'GET'],
+    ])
+  })
+  it('换人后迟到的原回包不能把新账号带回旧项目', async () => {
+    let finish!: (r: Response) => void
+    vi.mocked(fetch)
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            finish = resolve
+          }),
+      )
+      .mockResolvedValueOnce(Response.json({ code: 'not_found' }, { status: 404 }))
+    params = 'ref=' + TASK
+    const client = new QueryClient()
+    const view = render(home(client, ACTOR))
+    await waitFor(() => expect(fetch).toHaveBeenCalledOnce())
+    view.rerender(home(client, OTHER))
+    expect(await screen.findByRole('alert')).toBeVisible()
+    await act(async () => {
+      finish(Response.json(where))
+    })
+    expect(replace).not.toHaveBeenCalled()
+    expect(vi.mocked(fetch).mock.calls[0][1]?.signal?.aborted).toBe(true)
+    expect(screen.getByRole('alert')).toBeVisible()
   })
 })
