@@ -23,6 +23,7 @@ import { ConversationTitle } from '@/components/workbench/conversation-title'
 import { ActivityLine } from '@/components/workbench/activity-line'
 import { WorkSidePanel, type SideTab } from '@/components/workbench/side-panel'
 import { useWorkbench } from '@/lib/workbench/context'
+import { useWaitingTurn } from '@/lib/workbench/turn-requests'
 import { turnControl } from '@/lib/workbench/turn-control'
 import { useConversation, useConversationActions, useWaiting } from '@/lib/workbench/conversation'
 import { useConversationEvents } from '@/lib/workbench/conversation-events'
@@ -53,6 +54,12 @@ export function WorkScreen({
   const projects = useProjects()
   const act = useConversationActions(id)
   const control = turnControl(events)
+  const waitingTurn = useWaitingTurn(
+    id,
+    control?.target.request_id ?? '',
+    control?.waitingCommand ?? '',
+  )
+  const dispatchLabel = useTranslations('agentDispatch')
   const stoppedRequest =
     act.stop.data?.request_id === control?.target.request_id && act.stop.isSuccess
   const verifying =
@@ -91,6 +98,12 @@ export function WorkScreen({
     : undefined
   const directory = project?.directory ?? session?.project_root ?? null
   const runtimeDriving = session?.wheel === 'runtime'
+  const held =
+    waitingTurn?.status === 'project_hold' &&
+    waitingTurn.project_id &&
+    waitingTurn.project_id === session?.project_id
+      ? waitingTurn
+      : null
   const failed = [act.say, act.stop, act.rename, act.answer].find((each) => each.isError)?.error
   const problem = failed
     ? act.answer.isError
@@ -233,6 +246,26 @@ export function WorkScreen({
             </MessageScroller>
           </MessageScrollerProvider>
 
+          {held?.project_id && (
+            <p role="status" className="rounded-lg border px-3 py-2 text-sm">
+              {dispatchLabel('projectBusy')}{' '}
+              <Link
+                className="underline underline-offset-2"
+                href={
+                  held.blocking_session
+                    ? routes.projectConversation(locale, held.project_id, held.blocking_session)
+                    : routes.project(locale, held.project_id)
+                }
+              >
+                {dispatchLabel(held.blocking_session ? 'openHolder' : 'openProject')}
+              </Link>
+            </p>
+          )}
+          {waitingTurn?.status === 'version_hold' && !stoppedRequest && (
+            <p role="status" className="rounded-lg border px-3 py-2 text-sm">
+              {dispatchLabel('waitingVersion')}
+            </p>
+          )}
           <CapabilityPanel sessionId={id} enableFormalInvocations />
           <Composer
             conversationId={id}
@@ -246,7 +279,9 @@ export function WorkScreen({
               if (control) act.stop.mutate(control.target)
             }}
             placeholder={t('placeholder')}
-            disabledReason={runtimeDriving ? t('taskBusy') : null}
+            disabledReason={
+              runtimeDriving ? t('taskBusy') : held ? dispatchLabel('projectBusy') : null
+            }
             footer={cost}
           >
             <Button

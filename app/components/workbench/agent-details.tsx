@@ -30,6 +30,14 @@ export function AgentDetails({ assignment }: { assignment?: AttemptDispatch }) {
                 roleVersion: assignment.role_version,
               })}
             </p>
+            {assignment.previousVersion && (
+              <p>
+                {t('changed', {
+                  from: assignment.previousVersion,
+                  to: assignment.definition_version,
+                })}
+              </p>
+            )}
             <p>{t(assignment.human_role === 'session_owner' ? 'owner' : 'automatic')}</p>
             {assignment.role_phase && <p>{t(`phase.${assignment.role_phase}`)}</p>}
           </>

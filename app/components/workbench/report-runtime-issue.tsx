@@ -86,6 +86,14 @@ const labels: Record<string, [string, string]> = {
   started: ['已启动', 'Started'],
   finished: ['已结束', 'Finished'],
   unconfirmed: ['受理未明', 'Acceptance unknown'],
+  project_hold: [
+    '项目正由其他委托使用，保留原提交',
+    'Project in use by another task. Submission retained.',
+  ],
+  version_hold: [
+    '原版本暂不可用，保留原提交等待兼容版本',
+    'Waiting for a compatible version under the original submission',
+  ],
   verification_required: ['执行结果待核', 'Needs verification'],
   cancelled: ['已取消', 'Cancelled'],
   running: ['运行中', 'Running'],

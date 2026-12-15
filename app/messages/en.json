@@ -542,6 +542,8 @@
       "accepted": "Request {id} was accepted and is waiting to start",
       "started": "Request {id} started",
       "finished": "The turn for request {id} ended",
+      "project_hold": "Request {id} is waiting for the original project",
+      "version_hold": "Request {id} is waiting for a compatible version. Open the original conversation.",
       "verification_required": "Check the original conversation to verify request {id}",
       "open": "Open conversation"
     },
@@ -681,6 +683,11 @@
     "retired": "External agent tools have closed. Check pending requests in the original call history."
   },
   "agentDispatch": {
+    "projectBusy": "An expert is working in this project. This turn will wait for handback.",
+    "openHolder": "Open the task using the project",
+    "openProject": "View project",
+    "waitingVersion": "The current Agent or role version cannot take over. Your request is saved. Wait for the platform to restore compatibility or stop this turn here. No need to resend.",
+    "changed": "Accepted with version {from}. This turn ran with compatible version {to}.",
     "evidence": {
       "family": "Model family",
       "enabled": "Enabled tools",

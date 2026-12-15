@@ -16,10 +16,11 @@ export type FirstInput = { kind: 'chat' | 'work'; project: string | null; text: 
 type Followup = { conversation: string; text: string; revision?: number }
 type Input = FirstInput | Followup
 const prefix = (actor: string) => 'workbench:turn:' + actor + ':'
-const lookup = (id: string) =>
+const lookup = (id: string, signal?: AbortSignal) =>
   getJson(
     turnReceiptSchema.refine((row) => row.request_id === id),
     path + '/' + id,
+    signal ? (input, init) => fetch(input, { ...init, signal }) : undefined,
   )
 const recoverKey = (actor?: string) => ['workbench', 'recover-turns', actor] as const
 
@@ -151,6 +152,32 @@ export function useSubmitTurn() {
       throw error
     }
   }
+}
+
+// Read only the currently waiting command. Keep its identity separate from
+// draft recovery, which is keyed by the original submitted text.
+export function useWaitingTurn(session: string, request: string, command: string) {
+  const actor = useWorkbench().user?.actorId
+  const active =
+    !!actor && z.uuid().safeParse(request).success && z.uuid().safeParse(command).success
+  const result = useQuery({
+    queryKey: ['workbench', 'waiting-turn', actor, session, request, command],
+    enabled: active,
+    queryFn: async ({ signal }) => {
+      const row = await lookup(request, signal)
+      if (row.session_id !== session || row.command_id !== command)
+        throw new WorkbenchError('contract_invalid')
+      return row
+    },
+    retry: false,
+    gcTime: 0,
+    staleTime: 0,
+    refetchInterval: (q) =>
+      ['accepted', 'version_hold', 'project_hold'].includes(q.state.data?.status ?? '')
+        ? 15000
+        : false,
+  })
+  return active && result.isSuccess && !result.isPlaceholderData ? result.data : null
 }
 
 export function useRecoverTurns() {

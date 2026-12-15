@@ -542,6 +542,8 @@
       "accepted": "请求 {id} 已受理，等待执行",
       "started": "请求 {id} 已启动",
       "finished": "请求 {id} 的回合已结束",
+      "project_hold": "请求 {id} 正在等待原项目交回",
+      "version_hold": "请求 {id} 等待兼容版本，请查看原会话",
       "verification_required": "请求 {id} 的执行结果待核实，请查看原会话",
       "open": "打开原会话"
     },
@@ -681,6 +683,11 @@
     "retired": "外部智能体工具已停用。请从原调用记录查证在途请求。"
   },
   "agentDispatch": {
+    "projectBusy": "专家正在处理这个项目，本轮保留在原处，等待项目交回。",
+    "openHolder": "打开占用项目的委托",
+    "openProject": "查看原项目",
+    "waitingVersion": "当前 Agent 或职责版本无法接手，原提交已保留。可等待平台恢复，也可在这里停止本轮，无需重新发送。",
+    "changed": "本轮受理时为第 {from} 版，从本轮起由兼容的第 {to} 版执行。",
     "evidence": {
       "family": "模型家族",
       "enabled": "本轮开放工具",

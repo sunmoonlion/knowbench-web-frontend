@@ -334,8 +334,17 @@ export const turnReceiptSchema = z
     project_id: uuid.nullable(),
     cursor: z.number().int().positive(),
     command_id: uuid,
-    status: z.enum(['accepted', 'started', 'finished', 'cancelled', 'verification_required']),
+    status: z.enum([
+      'accepted',
+      'started',
+      'finished',
+      'cancelled',
+      'verification_required',
+      'version_hold',
+      'project_hold',
+    ]),
     turn_id: z.string().nullable(),
+    blocking_session: uuid.optional(),
   })
   .strict()
 export const stopReceiptSchema = z

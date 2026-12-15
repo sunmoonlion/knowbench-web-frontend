@@ -28,6 +28,7 @@ import { WorkbenchError } from '@/lib/workbench/http'
 import { useProjects } from '@/lib/workbench/queries'
 import { routes } from '@/lib/workbench/routes'
 
+import { useWaitingTurn } from '@/lib/workbench/turn-requests'
 import { turnControl } from '@/lib/workbench/turn-control'
 import { useConversation, useConversationActions } from '@/lib/workbench/conversation'
 import { running, thread } from '../model/thread'
@@ -54,6 +55,12 @@ export function ChatScreen({
   const projects = useProjects()
   const act = useConversationActions(id)
   const control = turnControl(events)
+  const waitingTurn = useWaitingTurn(
+    id,
+    control?.target.request_id ?? '',
+    control?.waitingCommand ?? '',
+  )
+  const dispatchLabel = useTranslations('agentDispatch')
   const stoppedRequest =
     act.stop.data?.request_id === control?.target.request_id && act.stop.isSuccess
   const verifying =
@@ -166,6 +173,11 @@ export function ChatScreen({
             </MessageScroller>
           </MessageScrollerProvider>
 
+          {waitingTurn?.status === 'version_hold' && !stoppedRequest && (
+            <p role="status" className="rounded-lg border px-3 py-2 text-sm">
+              {dispatchLabel('waitingVersion')}
+            </p>
+          )}
           <CapabilityPanel sessionId={id} enableFormalInvocations />
           <Composer
             conversationId={id}

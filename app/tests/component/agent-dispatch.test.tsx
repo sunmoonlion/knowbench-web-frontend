@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { expect, it } from 'vitest'
 
+import { AgentDetails } from '@/components/workbench/agent-details'
 import { conversationEventSchema, runStepDetailSchema } from '@/contracts/workbench-v2'
 import { thread } from '@/features/chat/model/thread'
 import { StepDetail } from '@/features/expert/ui/parts'
@@ -150,9 +151,16 @@ it('私有身份、跨会话、串单和重复受理不能显示成默认执行�
   expect(
     thread([original, accepted, changed({ definition_version: '2' })])[0].assignment,
   ).toBeUndefined()
-  expect(
-    thread([original, changed({ definition_version: '2' })])[0].assignment?.definition_version,
-  ).toBe('2')
+  const switched = thread([original, changed({ definition_version: '2' })])[0].assignment
+  expect(switched?.definition_version).toBe('2')
+  expect(switched?.previousVersion).toBe('1')
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      <AgentDetails assignment={switched} />
+    </NextIntlClientProvider>,
+  )
+  expect(screen.getByText(/受理时为第 1 版.*第 2 版/)).toBeInTheDocument()
+  expect(thread([original, accepted])[0].assignment?.previousVersion).toBeUndefined()
 })
 
 it('只有原尝试明确记录无需 AI 时才显示程序直调', () => {

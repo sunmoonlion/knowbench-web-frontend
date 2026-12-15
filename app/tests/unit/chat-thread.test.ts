@@ -230,3 +230,14 @@ it('执行结果待核时不报告已失败或已停止', () => {
   expect(turnControl(events)).toMatchObject({ verify: true, stopping: true })
   expect(running(thread(events))?.status).toBe('queued')
 })
+
+it('回执明确引用别的命令时不向该回合开放停止', () => {
+  const original = event('turn/requested', { request_id: 'one', command_id: 'c1' })
+  expect(turnControl([original])?.waitingCommand).toBe('c1')
+  expect(
+    turnControl([
+      original,
+      event('turn/accepted', { request_id: 'one', command_id: 'c2', turn: { id: 'foreign' } }),
+    ]),
+  ).toBeNull()
+})

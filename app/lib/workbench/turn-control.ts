@@ -12,6 +12,9 @@ export function turnControl(events: readonly ConversationEvent[]) {
     (event) => event.type === 'turn/accepted' && event.payload.request_id === id,
   )
   if (matches.length > 1) return null
+  const command = text(prompt.payload.command_id)
+  if (matches[0]?.payload.command_id && command && command !== matches[0].payload.command_id)
+    return null
   const turn = matches.length ? turnIdOf(matches[0].payload) : null
   if (matches.length && !turn) return null
   let stopping = false
@@ -32,5 +35,10 @@ export function turnControl(events: readonly ConversationEvent[]) {
     }
     if (event.type === 'turn/stop_pending' || event.type === 'turn/stop_requested') stopping = true
   }
-  return { target: { request_id: id, turn_id: turn }, stopping, verify }
+  return {
+    target: { request_id: id, turn_id: turn },
+    stopping,
+    verify,
+    waitingCommand: !turn && !stopping && !verify ? command : '',
+  }
 }

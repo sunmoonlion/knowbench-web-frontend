@@ -24,7 +24,8 @@ const assignment = z
 export type ReceiptSource = { session: string; event: string }
 const source = (event: ConversationEvent) => ({ session: event.session_id, event: event.id })
 
-export type AgentAssignment = z.infer<typeof assignment> & ReceiptSource
+export type AgentAssignment = z.infer<typeof assignment> &
+  ReceiptSource & { previousVersion?: string }
 
 export type AttemptDispatch =
   | AgentAssignment
@@ -59,6 +60,7 @@ export function turnAssignments(events: readonly ConversationEvent[]) {
       continue
     // A compatible release may have changed version. It cannot change the
     // accepted work or participant, even when two questions read identically.
+    let previousVersion: string | undefined
     if ('agent_dispatch' in original.payload) {
       const prior = assignment.safeParse(original.payload.agent_dispatch)
       if (
@@ -70,8 +72,14 @@ export function turnAssignments(events: readonly ConversationEvent[]) {
         prior.data.role_version !== result.data.role_version
       )
         continue
+      if (prior.data.definition_version !== result.data.definition_version)
+        previousVersion = prior.data.definition_version
     }
-    turns.set(id, { ...result.data, ...source(event) })
+    turns.set(id, {
+      ...result.data,
+      ...source(event),
+      ...(previousVersion ? { previousVersion } : {}),
+    })
   }
   return turns
 }
