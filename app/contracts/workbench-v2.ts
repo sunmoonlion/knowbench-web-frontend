@@ -197,7 +197,14 @@ export const conversationEventSchema = z
 export type ConversationEvent = z.infer<typeof conversationEventSchema>
 
 export const eventsPageSchema = z
-  .object({ events: z.array(conversationEventSchema), next_cursor: z.number().int().nullable() })
+  .object({
+    events: z.array(conversationEventSchema),
+    next_cursor: z.number().int().nullable(),
+    access_revision: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .optional(),
+  })
   .loose()
 
 // ---------------- 花费 ----------------

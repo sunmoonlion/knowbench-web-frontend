@@ -62,6 +62,17 @@ export function WorkScreen({
     }
   }
   const line = timeline(events)
+  const active = waiting.isError ? [] : (waiting.data ?? [])
+  // A second pending request can survive a sibling's reply. The opening event
+  // alone cannot establish that either request is still actionable.
+  const awaitingReply = line.entries.some((entry) => {
+    const request =
+      entry.kind === 'approval' ? entry.approval : entry.kind === 'question' ? entry.question : null
+    return (
+      request?.state === 'pending' && request.token && active.some((row) => row.id === request.id)
+    )
+  })
+  const activity = awaitingReply ? 'approval' : line.live === 'approval' ? null : line.live
   const queued = queuedTaskOf(events)
   const cancellingQueued =
     queued?.task === act.cancelQueuedTask.variables &&
@@ -152,7 +163,7 @@ export function WorkScreen({
                       <TimelineEntry
                         entry={entry}
                         directory={directory}
-                        waiting={waiting.data ?? []}
+                        waiting={active}
                         answering={act.answer.isPending}
                         onAnswer={(approval, answer) =>
                           act.answer.mutate({
@@ -176,9 +187,9 @@ export function WorkScreen({
                       />
                     </MessageScrollerItem>
                   ))}
-                  {line.live !== null ? (
+                  {activity !== null ? (
                     <MessageScrollerItem key="live">
-                      <ActivityLine activity={line.live} detail={liveDetail(line)} />
+                      <ActivityLine activity={activity} detail={liveDetail(line)} />
                     </MessageScrollerItem>
                   ) : null}
                 </MessageScrollerContent>

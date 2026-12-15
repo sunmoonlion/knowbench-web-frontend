@@ -2,6 +2,7 @@
 
 // 一段对话的事件：先按游标把已有的取完，再开实时流接着收；按游标去重。断了退避重连，重连前再补取一次。
 // 一段对话只开一条流：页面放一个 Provider，各功能（对话、花费）都从这里读。
+import { QueryClientContext } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
@@ -22,6 +23,11 @@ const Context = createContext<Value | null>(null)
 
 const PAGE = 1000
 
+function Reconnecting() {
+  const t = useTranslations('conversation')
+  return <p role="status">{t('stream.offline')}</p>
+}
+
 function Unavailable() {
   const t = useTranslations('chat')
   return <p role="alert">{t('unavailable')}</p>
@@ -34,6 +40,23 @@ export function ConversationEventsProvider({
   conversation: string
   children: React.ReactNode
 }) {
+  return (
+    <ScopedEvents key={conversation} conversation={conversation}>
+      {children}
+    </ScopedEvents>
+  )
+}
+
+function ScopedEvents({
+  conversation,
+  children,
+}: {
+  conversation: string
+  children: React.ReactNode
+}) {
+  const client = useContext(QueryClientContext)
+  const [accessChange, setAccessChange] = useState(0)
+  const [rechecking, setRechecking] = useState(false)
   const [events, setEvents] = useState<ConversationEvent[]>([])
   const [state, setState] = useState<StreamState>('connecting')
   const [denied, setDenied] = useState<string | null>(null)
@@ -60,17 +83,64 @@ export function ConversationEventsProvider({
     cursor.current = 0
     setEvents([])
 
-    const revoke = () => {
+    let scope: string | undefined
+    const seen = new Set<string>()
+    const related = new Set([conversation])
+    const clearRelated = () => {
       cursor.current = 0
       setEvents([])
+      void client?.resetQueries({
+        predicate: ({ queryKey }) =>
+          queryKey[0] === 'workbench' &&
+          (queryKey[1] === 'pending' ||
+            (queryKey[1] === 'expert' && queryKey[2] === 'overview') ||
+            queryKey.some((key) => typeof key === 'string' && related.has(key))),
+      })
+    }
+
+    const accessChanged = () => {
+      if (stale()) return
+      stopped = true
+      source?.close()
+      source = null
+      setRechecking(true)
+      clearRelated()
+      setAccessChange((value) => value + 1)
+    }
+
+    const revoke = () => {
+      clearRelated()
       setDenied(conversation)
     }
 
     const append = (incoming: ConversationEvent[]) => {
-      const fresh = incoming.filter((event) => event.cursor > cursor.current)
+      const fresh: ConversationEvent[] = []
+      for (const event of [...incoming].sort((a, b) => a.cursor - b.cursor)) {
+        if (event.session_id !== conversation) throw new Error('conversation mismatch')
+        if (event.cursor <= cursor.current) continue
+        cursor.current = event.cursor
+        if (seen.has(event.id)) continue
+        seen.add(event.id)
+        if (event.task_id) related.add(event.task_id)
+        if (typeof event.payload.interaction_id === 'string')
+          related.add(event.payload.interaction_id)
+        fresh.push(event)
+      }
       if (!fresh.length) return
-      cursor.current = fresh[fresh.length - 1].cursor
       setEvents((previous) => [...previous, ...fresh])
+      const changes = new Set(
+        fresh.filter((e) => e.type.startsWith('interaction/')).map((e) => e.payload.interaction_id),
+      )
+      if (changes.size) {
+        void client?.invalidateQueries({
+          predicate: ({ queryKey }) =>
+            queryKey[0] === 'workbench' &&
+            ((queryKey[1] === 'conversation' && queryKey[2] === conversation) ||
+              queryKey[1] === 'pending' ||
+              (queryKey[1] === 'expert' && queryKey[2] === 'overview') ||
+              (queryKey[1] === 'review' && changes.has(queryKey[2]))),
+        })
+      }
     }
 
     const catchUp = async () => {
@@ -82,6 +152,8 @@ export function ConversationEventsProvider({
           }`,
         )
         if (stale()) return
+        if (scope && scope !== page.access_revision) return accessChanged()
+        scope = page.access_revision
         append(page.events)
         if (page.events.length < PAGE) return
       }
@@ -94,6 +166,7 @@ export function ConversationEventsProvider({
         await catchUp()
       } catch (error) {
         if (stale()) return
+        if (error instanceof WorkbenchError && error.status === 409) return accessChanged()
         if (error instanceof WorkbenchError && (error.status === 403 || error.status === 404)) {
           revoke()
           return
@@ -102,8 +175,10 @@ export function ConversationEventsProvider({
         return retry()
       }
       if (stale()) return
+      setRechecking(false)
       const stream = new EventSource(
-        `/api/workbench/sessions/${seg(conversation)}/stream?after=${cursor.current}`,
+        `/api/workbench/sessions/${seg(conversation)}/stream?after=${cursor.current}` +
+          (scope ? '&access_revision=' + scope : ''),
         { withCredentials: true },
       )
       source = stream
@@ -114,6 +189,9 @@ export function ConversationEventsProvider({
         if (loginExpired) sessionRecovery.expire(generation)
         else revoke()
       }
+      stream.addEventListener('access-changed', () => {
+        if (source === stream) accessChanged()
+      })
       stream.addEventListener('session-expired', () => end(true))
       stream.addEventListener('conversation-unavailable', () => end(false))
       const reconnect = () => {
@@ -152,9 +230,10 @@ export function ConversationEventsProvider({
       source?.close()
       if (timer) clearTimeout(timer)
     }
-  }, [conversation, expired])
+  }, [conversation, expired, accessChange, client])
 
   if (denied === conversation) return <Unavailable />
+  if (rechecking) return state === 'offline' ? <Reconnecting /> : null
   return <Context.Provider value={{ events, state }}>{children}</Context.Provider>
 }
 

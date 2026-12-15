@@ -241,3 +241,24 @@ it('排队中的专家会话说明原因并链接项目任务，不显示空白�
     calls.some((call) => call.path.includes('00000000-0000-4000-8000-000000000203/cancel')),
   ).toBe(false)
 })
+
+it.each(['gone', 'no-options'])('不凭历史消息恢复已失效的选择 %s', async (mode) => {
+  const id = idOf('工作（')
+  const current = fetch
+  const path = '/api/workbench/sessions/' + id
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    const response = await current(input, init)
+    if (input !== path) return response
+    const view = await response.json()
+    if (mode === 'gone') view.pending_interactions = []
+    else delete view.pending_interactions[0].prompt.options
+    return Response.json(view)
+  })
+  page(id)
+  await screen.findByText(
+    mode === 'gone' ? messages.shell.pending.missing : messages.shell.pending.noOptions,
+  )
+  expect(screen.queryByRole('button', { name: '允许一次' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '拒绝这一步' })).toBeNull()
+  expect(calls.every((call) => call.method === 'GET')).toBe(true)
+})

@@ -137,14 +137,13 @@ it('工作时间线不会给缺少选项的历史审批补造决定', () => {
           reason: '',
           state: 'pending',
           decision: null,
-          options: [],
           step: null,
           dependents: [],
           afterDecline: false,
         },
       }}
       directory={null}
-      waiting={[]}
+      waiting={[{ id: first, kind: 'tool_approval', prompt: {} }]}
       answering={false}
       onAnswer={send}
     />,

@@ -97,7 +97,7 @@ function ApprovalCard({
       </Marker>
     )
   }
-  const options = waiting?.prompt.options ?? approval.options
+  const options = waiting?.prompt.options ?? []
   const send = (id: string) =>
     onAnswer(
       approval,
@@ -350,6 +350,17 @@ export function TimelineEntry({
   const t = useTranslations('work')
   const tc = useTranslations('conversation')
   const locale = useLocale()
+  const pendingText = useTranslations('shell.pending')
+  const request =
+    entry.kind === 'approval' ? entry.approval : entry.kind === 'question' ? entry.question : null
+  const current = request ? waiting.find((each) => each.id === request.id) : undefined
+  if (request?.state === 'pending' && (!current || !request.token)) {
+    return (
+      <Marker>
+        <MarkerContent>{pendingText('missing')}</MarkerContent>
+      </Marker>
+    )
+  }
   switch (entry.kind) {
     case 'delegation':
       return (
@@ -394,7 +405,7 @@ export function TimelineEntry({
       return (
         <ApprovalCard
           approval={entry.approval}
-          waiting={waiting.find((each) => each.id === entry.approval.id)}
+          waiting={current}
           answering={answering}
           onAnswer={onAnswer}
         />
