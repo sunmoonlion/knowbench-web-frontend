@@ -17,6 +17,9 @@ export function AgentDetails({ assignment }: { assignment?: AttemptDispatch }) {
       {assignment.ai_role === 'not_required' && (
         <p className="text-muted-foreground text-xs leading-5">{t('program')}</p>
       )}
+      {assignment.ai_role !== 'not_required' && assignment.recovered && (
+        <p className="text-muted-foreground text-xs leading-5">{t('recovered')}</p>
+      )}
       <details
         onToggle={(e) => setOpen(e.currentTarget.open)}
         className="text-muted-foreground text-xs leading-5"

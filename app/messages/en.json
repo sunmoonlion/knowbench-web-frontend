@@ -720,6 +720,7 @@
     "owner": "Requested by the session owner",
     "automatic": "No manual action required for this step",
     "details": "Execution details",
+    "recovered": "Reply recovered from the original thread. Your message was sent only once.",
     "description": "Default Agent v{version} · {role} v{roleVersion}",
     "paused": "The original agent version is unavailable. Progress is saved until a compatible version is available.",
     "role": {

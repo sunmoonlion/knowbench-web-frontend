@@ -27,7 +27,7 @@ export type ReceiptSource = { session: string; event: string }
 const source = (event: ConversationEvent) => ({ session: event.session_id, event: event.id })
 
 export type AgentAssignment = z.infer<typeof assignment> &
-  ReceiptSource & { previousVersion?: string }
+  ReceiptSource & { previousVersion?: string; recovered?: true }
 
 export type AttemptDispatch =
   | AgentAssignment
@@ -85,6 +85,12 @@ export function turnAssignments(events: readonly ConversationEvent[]) {
     turns.set(id, {
       ...result.data,
       ...source(event),
+      ...(event.payload.receipt_source === 'thread_history' &&
+      typeof event.payload.command_id === 'string' &&
+      event.payload.command_id &&
+      'agent_dispatch' in original.payload
+        ? { recovered: true as const }
+        : {}),
       ...(previousVersion ? { previousVersion } : {}),
     })
   }

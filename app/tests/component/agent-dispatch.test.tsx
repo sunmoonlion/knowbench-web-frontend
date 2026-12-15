@@ -211,3 +211,33 @@ it('只展示原约定和执行回执都能核实的协作规则，旧工作不�
   )
   expect(screen.getByText(/第 3 版协作设置 · 单智能体办理 · 不提出协助请求/)).toBeInTheDocument()
 })
+
+it('只在与原命令匹配的服务端回执标明查证时显示找回提示', () => {
+  const pair = { request_id: 'orig', command_id: crypto.randomUUID(), agent_dispatch: assignment }
+  const request = event('turn/requested', {
+    ...pair,
+    text: 'hello',
+    receipt_source: 'thread_history',
+  })
+  const regular = event('turn/accepted', {
+    ...pair,
+    turn: { id: 't' },
+    agent_dispatch: { ...assignment, recovered: true },
+  })
+  expect(thread([request, regular])[0].assignment?.recovered).toBeUndefined()
+  const accepted = event('turn/accepted', {
+    ...pair,
+    turn: { id: 't' },
+    receipt_source: 'thread_history',
+  })
+  const rows = [request, accepted]
+  const selected = thread(rows)[0].assignment
+  expect(selected?.recovered).toBe(true)
+  expect(timeline(rows).entries.find((e) => e.kind === 'user')?.assignment).toEqual(selected)
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
+      <AgentDetails assignment={selected} />
+    </NextIntlClientProvider>,
+  )
+  expect(screen.getByText('已从原会话找回回复，未重复发送。')).toBeVisible()
+})
