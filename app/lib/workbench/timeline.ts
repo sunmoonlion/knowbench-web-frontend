@@ -199,6 +199,12 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
   let live: Activity | null = null
   let last: Timeline['last'] = 'none'
   let asked = 0
+  let currentRequest = ''
+  const accepted = new Map(
+    events
+      .filter((e) => e.type === 'turn/accepted')
+      .map((e) => [text(e.payload.request_id), turnIdOf(e.payload)]),
+  )
   // 专家拿着方向盘的时候：过程照常摆（查数、命令、改文件、它说的话），只是每一步最后交回的
   // 那段 JSON 是给验收看的原样，不是给人读的话：折成一行，点开才看（账 148）；一轮结束也不报
   // 「停下了 / 出错了」，那是专家自己的返工，结果在交回那一行说
@@ -290,13 +296,32 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
           text: text(payload.text),
           assignment: assignments.get(text(payload.request_id)),
         })
+        currentRequest = text(payload.request_id)
         asked += 1
         live = 'waiting'
         break
+      case 'turn/cancelled':
+        if (
+          currentRequest &&
+          currentRequest === payload.request_id &&
+          !accepted.get(currentRequest)
+        ) {
+          live = null
+          last = 'stopped'
+          entries.push({ kind: 'notice', key: 'notice:' + event.cursor, what: 'stopped' })
+        }
+        break
       case 'turn/started':
+        if (accepted.get(currentRequest) && turn !== accepted.get(currentRequest)) break
         if (asked > 0) live = 'thinking'
         break
       case 'turn/completed': {
+        if (
+          turn &&
+          currentRequest &&
+          [...accepted].some(([request, id]) => id === turn && request !== currentRequest)
+        )
+          break
         const status = text((payload.turn as Item | undefined)?.status)
         live = null
         last = status === 'interrupted' ? 'stopped' : status === 'failed' ? 'failed' : 'completed'
@@ -317,7 +342,12 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         })
         break
       case 'command/failed':
-        if (live !== null && text(payload.kind).startsWith('turn')) {
+        if (
+          live !== null &&
+          currentRequest &&
+          payload.request_id === currentRequest &&
+          payload.kind === 'turn.start'
+        ) {
           live = null
           last = 'failed'
           entries.push({ kind: 'notice', key: `notice:${event.cursor}`, what: 'failed' })

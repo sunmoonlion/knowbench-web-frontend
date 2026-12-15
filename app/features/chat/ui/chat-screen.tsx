@@ -28,6 +28,7 @@ import { WorkbenchError } from '@/lib/workbench/http'
 import { useProjects } from '@/lib/workbench/queries'
 import { routes } from '@/lib/workbench/routes'
 
+import { turnControl } from '@/lib/workbench/turn-control'
 import { useConversation, useConversationActions } from '@/lib/workbench/conversation'
 import { running, thread } from '../model/thread'
 import { Turn } from './turn'
@@ -52,6 +53,11 @@ export function ChatScreen({
   const conversation = useConversation(id)
   const projects = useProjects()
   const act = useConversationActions(id)
+  const control = turnControl(events)
+  const stoppedRequest =
+    act.stop.data?.request_id === control?.target.request_id && act.stop.isSuccess
+  const verifying =
+    control?.verify || (stoppedRequest && act.stop.data?.status === 'verification_required')
   const [asking, setAsking] = useState<Asking>(null)
 
   const [target, setTarget] = useState<string | null>(null)
@@ -165,10 +171,13 @@ export function ChatScreen({
             conversationId={id}
             busy={live !== null}
             sending={act.say.isPending}
-            stopping={act.stop.isPending}
+            stopping={!control || control.stopping || act.stop.isPending || stoppedRequest}
+            stopCheck={Boolean(!control || verifying)}
             problem={problem}
             onSend={(text) => act.say.mutateAsync(text)}
-            onStop={() => act.stop.mutate()}
+            onStop={() => {
+              if (control) act.stop.mutate(control.target)
+            }}
             placeholder={t('placeholder')}
             footer={cost}
           >

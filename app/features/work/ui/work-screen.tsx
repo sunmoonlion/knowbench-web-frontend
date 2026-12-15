@@ -23,6 +23,7 @@ import { ConversationTitle } from '@/components/workbench/conversation-title'
 import { ActivityLine } from '@/components/workbench/activity-line'
 import { WorkSidePanel, type SideTab } from '@/components/workbench/side-panel'
 import { useWorkbench } from '@/lib/workbench/context'
+import { turnControl } from '@/lib/workbench/turn-control'
 import { useConversation, useConversationActions, useWaiting } from '@/lib/workbench/conversation'
 import { useConversationEvents } from '@/lib/workbench/conversation-events'
 import { WorkbenchError } from '@/lib/workbench/http'
@@ -51,6 +52,11 @@ export function WorkScreen({
   const waiting = useWaiting(id)
   const projects = useProjects()
   const act = useConversationActions(id)
+  const control = turnControl(events)
+  const stoppedRequest =
+    act.stop.data?.request_id === control?.target.request_id && act.stop.isSuccess
+  const verifying =
+    control?.verify || (stoppedRequest && act.stop.data?.status === 'verification_required')
   // 专家交回那一行点「打开工作底稿」：右边栏切到那一栏
   const [side, setSide] = useState<{ tab: SideTab; at: number } | null>(null)
 
@@ -203,10 +209,13 @@ export function WorkScreen({
             conversationId={id}
             busy={line.live !== null}
             sending={act.say.isPending}
-            stopping={act.stop.isPending}
+            stopping={!control || control.stopping || act.stop.isPending || stoppedRequest}
+            stopCheck={Boolean(!control || verifying)}
             problem={problem}
             onSend={(text) => act.say.mutateAsync(text)}
-            onStop={() => act.stop.mutate()}
+            onStop={() => {
+              if (control) act.stop.mutate(control.target)
+            }}
             placeholder={t('placeholder')}
             disabledReason={runtimeDriving ? t('taskBusy') : null}
             footer={cost}

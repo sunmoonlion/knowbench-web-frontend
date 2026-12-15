@@ -104,7 +104,10 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
       }
       continue
     }
-    const turn = byTurnId(turnIdOf(payload))
+    const turn =
+      event.type === 'turn/cancelled' || event.type === 'command/failed'
+        ? turns.find((row) => row.key === payload.request_id)
+        : byTurnId(turnIdOf(payload))
     if (!turn) continue
     const live = turn.status === 'queued' || turn.status === 'running'
 
@@ -119,8 +122,11 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
         status === 'interrupted' ? 'interrupted' : status === 'failed' ? 'failed' : 'completed'
       turn.activity = null
       for (const step of turn.steps) if (step.kind !== 'said') step.running = false
+    } else if (event.type === 'turn/cancelled' && turn.status === 'queued') {
+      turn.status = 'interrupted'
+      turn.activity = null
     } else if (event.type === 'command/failed') {
-      if (live && text(payload.kind).startsWith('turn')) {
+      if (live && payload.kind === 'turn.start') {
         turn.status = 'failed'
         turn.activity = null
       }

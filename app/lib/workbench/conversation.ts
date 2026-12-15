@@ -1,10 +1,12 @@
 'use client'
 
+import type { StopTarget } from './turn-control'
 import { useSubmitTurn } from './turn-requests'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   acceptedSchema,
+  stopReceiptSchema,
   conversationSchema,
   workReviewSchema,
   type WorkReview,
@@ -78,9 +80,22 @@ export function useConversationActions(conversation: string) {
       },
       onSuccess: changed,
     }),
-    // 不用说停哪一轮：停的是这段对话正在跑的那一轮
     stop: useMutation({
-      mutationFn: () => sendJson(acceptedSchema, `${base(conversation)}/interrupt`, { csrfToken }),
+      retry: false,
+      mutationFn: (target: StopTarget) =>
+        sendJson(
+          stopReceiptSchema.refine(
+            (row) =>
+              row.request_id === target.request_id &&
+              (!target.turn_id || row.turn_id === target.turn_id),
+          ),
+          `${base(conversation)}/interrupt`,
+          {
+            csrfToken,
+            body: { ...target, operation_id: crypto.randomUUID() },
+          },
+        ),
+      onSuccess: changed,
     }),
     cancelQueuedTask: useMutation({
       mutationFn: (task: string) =>

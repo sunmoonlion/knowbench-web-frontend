@@ -831,6 +831,8 @@
       "label": "Say to it",
       "send": "Send",
       "stop": "Stop",
+      "stopPending": "Waiting for this turn to stop.",
+      "stopCheck": "This turn needs verification. Check the original record.",
       "hint": "Enter to send, Shift + Enter for a new line. Amounts are estimates at public prices."
     },
     "notBuilt": "This page is still being built"

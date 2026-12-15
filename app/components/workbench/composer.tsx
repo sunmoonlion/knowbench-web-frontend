@@ -14,6 +14,7 @@ export function Composer({
   busy,
   sending,
   stopping,
+  stopCheck,
   problem,
   onSend,
   onStop,
@@ -26,6 +27,7 @@ export function Composer({
   busy: boolean
   sending: boolean
   stopping: boolean
+  stopCheck?: boolean
   problem: string | null
   onSend: (text: string) => Promise<unknown>
   onStop: () => void
@@ -53,6 +55,11 @@ export function Composer({
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-4">
+      {busy && stopping && disabledReason === null ? (
+        <p role="status" className="text-muted-foreground mb-2 text-sm">
+          {t(stopCheck ? 'composer.stopCheck' : 'composer.stopPending')}
+        </p>
+      ) : null}
       {problem ? (
         <p role="alert" className="text-destructive mb-2 text-[13px]">
           {problem}

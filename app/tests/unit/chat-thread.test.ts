@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { conversationEventSchema, type ConversationEvent } from '@/contracts/workbench-v2'
+import { turnControl } from '@/lib/workbench/turn-control'
+import { timeline } from '@/lib/workbench/timeline'
 import { running, tally, thread } from '@/features/chat/model/thread'
 import { spent } from '@/features/usage/model/spent'
 import { money, toMicros } from '@/lib/workbench/money'
@@ -198,4 +200,33 @@ it('counts old token notifications and avoids adding different currencies', () =
     tokens: 36,
     micros: null,
   })
+})
+
+it('旧轮迟到、停止未确认和排队撤下均只认原请求', () => {
+  const events = [
+    event('turn/requested', { request_id: 'old' }),
+    event('turn/accepted', { request_id: 'old', turn: { id: 'one' } }),
+    event('turn/requested', { request_id: 'next' }),
+    event('turn/completed', { turn: { id: 'one', status: 'interrupted' } }),
+    event('command/failed', { request_id: 'old', kind: 'turn.interrupt' }),
+  ]
+  expect(turnControl(events)?.target).toEqual({ request_id: 'next', turn_id: null })
+  expect(running(thread(events))?.key).toBe('next')
+  expect(timeline(events).live).toBe('waiting')
+  events.push(event('turn/stop_pending', { request_id: 'next' }))
+  expect(turnControl(events)?.stopping).toBe(true)
+  expect(running(thread(events))?.key).toBe('next')
+  events.push(event('turn/cancelled', { request_id: 'next' }))
+  expect(turnControl(events)).toBeNull()
+  expect(running(thread(events))).toBeNull()
+  expect(timeline(events).last).toBe('stopped')
+})
+
+it('执行结果待核时不报告已失败或已停止', () => {
+  const events = [
+    event('turn/requested', { request_id: 'pending' }),
+    event('command/verification_required', { request_id: 'pending', kind: 'turn.start' }),
+  ]
+  expect(turnControl(events)).toMatchObject({ verify: true, stopping: true })
+  expect(running(thread(events))?.status).toBe('queued')
 })

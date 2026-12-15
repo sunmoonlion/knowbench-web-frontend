@@ -91,6 +91,8 @@ beforeEach(() => {
       if (custom) return custom
       if (method === 'POST' && path.endsWith('/turns'))
         return answer({ request_id: JSON.parse(String(init.body)).request_id, ok: true }, 202)
+      if (method === 'POST' && path.endsWith('/interrupt'))
+        return answer({ ...JSON.parse(String(init.body)), status: 'pending' }, 202)
       if (method !== 'GET') return answer({ request_id: 'r', ok: true }, 202)
       if (path.endsWith('/events') && events) return answer({ events, next_cursor: null })
       const body = sample(path)
@@ -194,7 +196,7 @@ describe('聊天页', () => {
     expect(screen.getByRole('button', { name: '放进项目' })).toBeInTheDocument()
   })
 
-  it('正在答的时候：说得出在干什么，发送钮变成停止钮，点了就停', async () => {
+  it('正在答的时候：说得出在干什么，发送钮变成停止钮，确认回执到达才显示已停止', async () => {
     events = [
       event(1, 'turn/requested', { request_id: 'r1', text: '宁德时代的毛利率？', by: 'user' }),
       event(2, 'turn/accepted', { request_id: 'r1', turn: { id: 't1' } }),
@@ -214,9 +216,13 @@ describe('聊天页', () => {
     fireEvent.click(stop)
     await waitFor(() => expect(calls.some((call) => call.path.endsWith('/interrupt'))).toBe(true))
     const sent = calls.find((call) => call.path.endsWith('/interrupt'))!
-    // 不用说停哪一轮；带着 CSRF
-    expect(sent).toMatchObject({ method: 'POST', body: {}, csrf: 'csrf-for-test' })
-
+    expect(sent).toMatchObject({
+      method: 'POST',
+      body: { request_id: 'r1', turn_id: 't1', operation_id: expect.any(String) },
+      csrf: 'csrf-for-test',
+    })
+    expect(await screen.findByText(/正在等这一轮的停止回执/)).toBeInTheDocument()
+    expect(stop).toBeDisabled()
     // 实时流里来了「被停下」：停止钮变回发送钮，页面说这一轮被停下了
     await waitFor(() => expect(FakeEventSource.last).not.toBeNull())
     act(() => {

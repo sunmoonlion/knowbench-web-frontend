@@ -302,8 +302,16 @@ export const turnReceiptSchema = z
     project_id: uuid.nullable(),
     cursor: z.number().int().positive(),
     command_id: uuid,
-    status: z.enum(['accepted', 'started', 'finished', 'verification_required']),
+    status: z.enum(['accepted', 'started', 'finished', 'cancelled', 'verification_required']),
     turn_id: z.string().nullable(),
+  })
+  .strict()
+export const stopReceiptSchema = z
+  .object({
+    operation_id: z.uuid().nullable(),
+    request_id: z.string().min(1),
+    turn_id: z.string().nullable(),
+    status: z.enum(['cancelled', 'pending', 'finished', 'verification_required']),
   })
   .strict()
 export const turnAcceptedSchema = z.object({ request_id: z.string() }).loose()
