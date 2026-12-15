@@ -152,16 +152,27 @@ function Evidence({ assignment }: { assignment: AttemptDispatch }) {
               <dd>{record.reported_tokens ?? pending}</dd>
             </>
           )}
-          <dt>{t('calls')}</dt>
-          <dd>
-            {record.calls
-              ? Object.entries(record.calls).map(([key, count]) => (
-                  <p key={key}>
-                    {t(`action.${key as keyof NonNullable<ExecutionEvidence['calls']>}`)} × {count}
-                  </p>
-                ))
-              : pending}
-          </dd>
+          {(record.path === 'program' || record.operation_status) && (
+            <>
+              <dt>{t('operation')}</dt>
+              <dd>{record.operation_status ? t(`status.${record.operation_status}`) : pending}</dd>
+            </>
+          )}
+          {record.path === 'agent' && (
+            <>
+              <dt>{t('calls')}</dt>
+              <dd>
+                {record.calls
+                  ? Object.entries(record.calls).map(([key, count]) => (
+                      <p key={key}>
+                        {t(`action.${key as keyof NonNullable<ExecutionEvidence['calls']>}`)} ×{' '}
+                        {count}
+                      </p>
+                    ))
+                  : pending}
+              </dd>
+            </>
+          )}
           <dt>{t('fee')}</dt>
           <dd>
             {record.ledger_amount && record.ledger_currency

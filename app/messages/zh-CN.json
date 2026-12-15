@@ -705,6 +705,17 @@
       "executor": "执行器回报",
       "tokens": "已报用量（Token）",
       "calls": "已记录操作",
+      "operation": "工具调用回执",
+      "status": {
+        "awaiting_approval": "等待批准",
+        "dispatching": "派发中，结果待核",
+        "succeeded": "调用成功",
+        "failed": "调用失败",
+        "declined": "已拒绝",
+        "cancelled": "已取消",
+        "expired": "已过期",
+        "unknown": "结果未知，需核对原调用"
+      },
       "fee": "预算账扣减",
       "refresh": "重新核对",
       "action": {
@@ -720,6 +731,7 @@
     "owner": "由会话本人发起",
     "automatic": "本步无需人工操作",
     "details": "执行信息",
+    "attempts": "执行尝试",
     "recovered": "已从原会话找回回复，未重复发送。",
     "description": "默认 Agent 第 {version} 版 · {role} 第 {roleVersion} 版",
     "paused": "原 Agent 版本暂不可用。已保留进度，等待平台恢复兼容版本。",

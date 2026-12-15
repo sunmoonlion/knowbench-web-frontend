@@ -88,3 +88,54 @@ it('重新核对前清空原数据，权限收回不留旧用量，无回执不�
     executionEvidenceSchema.safeParse({ ...record, credential_id: 'unnecessary' }).success,
   ).toBe(false)
 })
+
+it('程序直调按原回执更新，待核时不补金额或模型，不展示重复的调用数', async () => {
+  const attempt = {
+    event: source.event,
+    session: source.session,
+    human_role: 'not_required',
+    ai_role: 'not_required',
+  } as const
+  const pending = {
+    ...record,
+    path: 'program',
+    planned: null,
+    reported_model: null,
+    reported_provider: null,
+    reported_family: null,
+    enabled_tools: null,
+    calls: null,
+    reported_tokens: null,
+    model_source: null,
+    operation_status: 'unknown',
+  }
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(pending))
+    .mockResolvedValueOnce(
+      Response.json({
+        ...pending,
+        operation_status: 'succeeded',
+        ledger_amount: '0.040000',
+        ledger_currency: 'CNY',
+      }),
+    )
+  vi.stubGlobal('fetch', read)
+  render(
+    <NextIntlClientProvider messages={messages} locale="zh-CN" timeZone="Asia/Shanghai">
+      <AgentDetails assignment={attempt} />
+    </NextIntlClientProvider>,
+  )
+  fireEvent.click(screen.getByText('执行信息'))
+  expect(await screen.findByText('结果未知，需核对原调用')).toBeVisible()
+  expect(screen.getByText('预算账扣减').nextSibling?.textContent).toBe('待核')
+  expect(screen.queryByText('实际回报')).toBeNull()
+  fireEvent.click(screen.getByText('重新核对'))
+  expect(await screen.findByText('调用成功')).toBeVisible()
+  expect(screen.getByText('0.040000 CNY')).toBeVisible()
+  expect(screen.queryByText('已记录操作')).toBeNull()
+  expect(read.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'GET'])
+  expect(
+    executionEvidenceSchema.safeParse({ ...pending, operation_status: 'running' }).success,
+  ).toBe(false)
+})

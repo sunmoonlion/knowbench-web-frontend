@@ -26,7 +26,7 @@ import { useClock } from '@/lib/workbench/use-clock'
 
 import { useReview, useRun, useRunActions, useRunStep } from '../api/run'
 import { shownStep, tokenOf } from '../model/run'
-import { amountText, NowStrip, StepDetail, StepRail, TaskPlan } from './parts'
+import { amountText, AttemptHistory, NowStrip, StepDetail, StepRail, TaskPlan } from './parts'
 import { ReviewPanel } from './review-panel'
 import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 
@@ -159,18 +159,26 @@ export function ExpertRunScreen({
       ) : null}
 
       <div className="flex min-h-0 flex-1">
-        <StepRail steps={steps} shown={shown} onPick={setPicked} />
+        {steps.length > 0 && <StepRail steps={steps} shown={shown} onPick={setPicked} />}
         <div className="min-w-0 flex-1 overflow-y-auto">
           {data.isError ? (
             <RequestFailure error={data.error} retry={() => void data.refetch()} />
           ) : data.data ? (
             <TaskDataPanel task={task} data={data.data} />
           ) : null}
-          <StepDetail
-            assignments={dispatch.attempts}
-            step={detail.data ?? steps.find((step) => step.index === shown)}
-            loading={shown !== null && detail.isPending}
-          />
+          {steps.length === 0 && !run.isError && sheet.task_id === task ? (
+            <AttemptHistory
+              events={events}
+              assignments={dispatch.attempts}
+              session={sheet.session_id}
+            />
+          ) : (
+            <StepDetail
+              assignments={dispatch.attempts}
+              step={detail.data ?? steps.find((step) => step.index === shown)}
+              loading={shown !== null && detail.isPending}
+            />
+          )}
           {reviewHere && review.data?.subject?.connector_call_id ? (
             <PendingConnectorAction
               sessionId={sheet.session_id}

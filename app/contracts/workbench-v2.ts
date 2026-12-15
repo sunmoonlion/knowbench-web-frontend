@@ -225,6 +225,18 @@ export const executionEvidenceSchema = z.strictObject({
   source_id: uuid,
   session_id: uuid,
   path: z.enum(['agent', 'program', 'unknown']),
+  operation_status: z
+    .enum([
+      'awaiting_approval',
+      'dispatching',
+      'succeeded',
+      'failed',
+      'declined',
+      'cancelled',
+      'expired',
+      'unknown',
+    ])
+    .nullish(),
   planned: z.strictObject({ provider: modelLabel, model: modelLabel }).nullable(),
   reported_model: modelLabel.nullable(),
   reported_provider: modelLabel.nullable(),

@@ -705,6 +705,17 @@
       "executor": "Executor report",
       "tokens": "Reported tokens",
       "calls": "Recorded actions",
+      "operation": "Tool receipt",
+      "status": {
+        "awaiting_approval": "Awaiting approval",
+        "dispatching": "Dispatching, outcome pending",
+        "succeeded": "Call succeeded",
+        "failed": "Call failed",
+        "declined": "Declined",
+        "cancelled": "Cancelled",
+        "expired": "Expired",
+        "unknown": "Outcome unknown. Check the original call."
+      },
       "fee": "Budget debit",
       "refresh": "Check again",
       "action": {
@@ -720,6 +731,7 @@
     "owner": "Requested by the session owner",
     "automatic": "No manual action required for this step",
     "details": "Execution details",
+    "attempts": "Execution attempts",
     "recovered": "Reply recovered from the original thread. Your message was sent only once.",
     "description": "Default Agent v{version} · {role} v{roleVersion}",
     "paused": "The original agent version is unavailable. Progress is saved until a compatible version is available.",

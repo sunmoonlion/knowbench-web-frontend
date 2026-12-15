@@ -2,11 +2,11 @@
 
 import { AgentDetails } from '@/components/workbench/agent-details'
 import { CheckIcon, LoaderIcon, MinusIcon, XIcon } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import type { AttemptDispatch } from '@/lib/workbench/agent-dispatch'
-import type { Attempt, Now, RunSheet, RunStep } from '@/contracts/workbench-v2'
+import type { ConversationEvent, Attempt, Now, RunSheet, RunStep } from '@/contracts/workbench-v2'
 import { money, symbol, toMicros } from '@/lib/workbench/money'
 import { cn } from '@/lib/utils'
 
@@ -284,6 +284,56 @@ function Checks({ attempt }: { attempt: Attempt }) {
 }
 
 // 中间：一步的细节。用了什么、每一次交回了什么、验收的每一条。
+export function AttemptHistory({
+  events,
+  assignments,
+  session,
+}: {
+  events: readonly ConversationEvent[]
+  assignments: ReadonlyMap<string, AttemptDispatch>
+  session: string
+}) {
+  const t = useTranslations('agentDispatch')
+  const format = useFormatter()
+  const byEvent = new Map(events.map((event) => [event.id, event]))
+  const rows = [...assignments].flatMap(([id, assignment]) => {
+    const opened = byEvent.get(assignment.event)
+    if (
+      !opened ||
+      opened.session_id !== session ||
+      assignment.session !== session ||
+      opened.attempt_id !== id ||
+      opened.payload.attempt_id !== id ||
+      opened.type !== 'attempt/opened' ||
+      opened.kind !== 'task'
+    )
+      return []
+    return [{ opened, assignment }]
+  })
+  if (!rows.length) return null
+  return (
+    <section aria-label={t('attempts')} className="min-w-0 space-y-2 p-4 sm:p-6">
+      <h2 className="text-sm font-medium">{t('attempts')}</h2>
+      <ol className="divide-y">
+        {rows.map(({ opened, assignment }) => (
+          <li key={opened.id} className="space-y-2 py-3 wrap-anywhere">
+            <time
+              dateTime={opened.created_at}
+              className="text-muted-foreground text-xs tabular-nums"
+            >
+              {format.dateTime(new Date(opened.created_at), {
+                dateStyle: 'medium',
+                timeStyle: 'medium',
+              })}
+            </time>
+            <AgentDetails assignment={assignment} />
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
 export function StepDetail({
   step,
   loading,

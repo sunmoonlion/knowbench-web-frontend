@@ -5,7 +5,7 @@ import { expect, it } from 'vitest'
 import { AgentDetails } from '@/components/workbench/agent-details'
 import { conversationEventSchema, runStepDetailSchema } from '@/contracts/workbench-v2'
 import { thread } from '@/features/chat/model/thread'
-import { StepDetail } from '@/features/expert/ui/parts'
+import { AttemptHistory, StepDetail } from '@/features/expert/ui/parts'
 import { taskAssignments } from '@/lib/workbench/agent-dispatch'
 import { timeline } from '@/lib/workbench/timeline'
 import messages from '@/messages/zh-CN.json'
@@ -240,4 +240,35 @@ it('只在与原命令匹配的服务端回执标明查证时显示找回提示'
     </NextIntlClientProvider>,
   )
   expect(screen.getByText('已从原会话找回回复，未重复发送。')).toBeVisible()
+})
+
+it('没有步骤清单时逐条显示本会话的原尝试，不把串单或重复事件列作新尝试', () => {
+  const direct = () => {
+    const id = crypto.randomUUID()
+    return event(
+      'attempt/opened',
+      { role: 'execute', attempt_id: id, human_role: 'not_required', ai_role: 'not_required' },
+      id,
+    )
+  }
+  const original = direct()
+  const next = direct()
+  const duplicate = direct()
+  const events = [
+    original,
+    next,
+    duplicate,
+    duplicate,
+    { ...direct(), session_id: crypto.randomUUID() },
+    { ...direct(), task_id: crypto.randomUUID() },
+  ]
+  const { attempts } = taskAssignments(events, assignment.work_id)
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
+      <AttemptHistory events={events} assignments={attempts} session={original.session_id} />
+    </NextIntlClientProvider>,
+  )
+  expect(screen.getByRole('region', { name: '执行尝试' })).toBeVisible()
+  expect(screen.getAllByText('执行信息')).toHaveLength(2)
+  expect(screen.queryByText(original.attempt_id!)).toBeNull()
 })
