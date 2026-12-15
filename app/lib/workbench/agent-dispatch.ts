@@ -21,11 +21,14 @@ const assignment = z
     (a) => !a.role_phase || a.ai_role === (a.role_phase === 'revision' ? 'executor' : 'reviewer'),
   )
 
-export type AgentAssignment = z.infer<typeof assignment>
+export type ReceiptSource = { session: string; event: string }
+const source = (event: ConversationEvent) => ({ session: event.session_id, event: event.id })
+
+export type AgentAssignment = z.infer<typeof assignment> & ReceiptSource
 
 export type AttemptDispatch =
   | AgentAssignment
-  | { ai_role: 'not_required'; human_role: 'not_required'; role_phase?: never }
+  | (ReceiptSource & { ai_role: 'not_required'; human_role: 'not_required'; role_phase?: never })
 
 export function turnAssignments(events: readonly ConversationEvent[]) {
   const turns = new Map<string, AgentAssignment>()
@@ -68,7 +71,7 @@ export function turnAssignments(events: readonly ConversationEvent[]) {
       )
         continue
     }
-    turns.set(id, result.data)
+    turns.set(id, { ...result.data, ...source(event) })
   }
   return turns
 }
@@ -94,12 +97,16 @@ export function taskAssignments(events: readonly ConversationEvent[], task: stri
       event.payload.attempt_id === event.attempt_id &&
       !('agent_dispatch' in event.payload)
     ) {
-      attempts.set(event.attempt_id, { ai_role: 'not_required', human_role: 'not_required' })
+      attempts.set(event.attempt_id, {
+        ...source(event),
+        ai_role: 'not_required',
+        human_role: 'not_required',
+      })
       continue
     }
     const result = assignment.safeParse(event.payload.agent_dispatch)
     if (result.success && result.data.human_role === 'not_required')
-      attempts.set(event.attempt_id, result.data)
+      attempts.set(event.attempt_id, { ...result.data, ...source(event) })
   }
   return { attempts, paused }
 }

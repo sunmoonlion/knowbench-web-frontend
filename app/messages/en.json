@@ -681,6 +681,33 @@
     "retired": "External agent tools have closed. Check pending requests in the original call history."
   },
   "agentDispatch": {
+    "evidence": {
+      "family": "Model family",
+      "enabled": "Enabled tools",
+      "none": "No managed tools enabled",
+      "title": "Original execution",
+      "pending": "Unverified",
+      "loading": "Checking the original record…",
+      "error": "The original record is unavailable.",
+      "unverified": "The original execution is ambiguous. Usage and cost are unavailable.",
+      "plan": "Planned model",
+      "actual": "Reported model",
+      "conflict": "Conflicting reports",
+      "provider": "Provider receipt",
+      "executor": "Executor report",
+      "tokens": "Reported tokens",
+      "calls": "Recorded actions",
+      "fee": "Budget debit",
+      "refresh": "Check again",
+      "action": {
+        "tool": "Tool call",
+        "command": "Command",
+        "file_change": "File change",
+        "permissions": "Permission request",
+        "web_search": "Web search",
+        "question": "Question"
+      }
+    },
     "program": "This attempt uses a direct program call and requires no AI role.",
     "owner": "Requested by the session owner",
     "automatic": "No manual action required for this step",

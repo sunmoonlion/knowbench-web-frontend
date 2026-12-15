@@ -681,6 +681,33 @@
     "retired": "外部智能体工具已停用。请从原调用记录查证在途请求。"
   },
   "agentDispatch": {
+    "evidence": {
+      "family": "模型家族",
+      "enabled": "本轮开放工具",
+      "none": "未开放托管工具",
+      "title": "原执行记录",
+      "pending": "待核",
+      "loading": "正在核对原记录…",
+      "error": "暂时无法读取原记录。",
+      "unverified": "原执行记录无法唯一对应，暂不展示用量和费用。",
+      "plan": "预选模型",
+      "actual": "实际回报",
+      "conflict": "回报不一致，待核",
+      "provider": "服务方回执",
+      "executor": "执行器回报",
+      "tokens": "已报用量（Token）",
+      "calls": "已记录操作",
+      "fee": "预算账扣减",
+      "refresh": "重新核对",
+      "action": {
+        "tool": "工具调用",
+        "command": "执行命令",
+        "file_change": "文件变更",
+        "permissions": "权限请求",
+        "web_search": "网页搜索",
+        "question": "询问本人"
+      }
+    },
     "program": "本次由程序直接办理，无需 AI 执行。",
     "owner": "由会话本人发起",
     "automatic": "本步无需人工操作",

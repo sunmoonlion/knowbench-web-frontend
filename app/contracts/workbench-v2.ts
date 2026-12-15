@@ -216,6 +216,36 @@ export const conversationEventSchema = z
   .loose()
 export type ConversationEvent = z.infer<typeof conversationEventSchema>
 
+const modelLabel = z
+  .string()
+  .min(1)
+  .max(128)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/)
+export const executionEvidenceSchema = z.strictObject({
+  source_id: uuid,
+  session_id: uuid,
+  path: z.enum(['agent', 'program', 'unknown']),
+  planned: z.strictObject({ provider: modelLabel, model: modelLabel }).nullable(),
+  reported_model: modelLabel.nullable(),
+  reported_provider: modelLabel.nullable(),
+  reported_family: modelLabel.nullable(),
+  enabled_tools: z.array(modelLabel).max(256).nullable(),
+  model_source: z.enum(['provider', 'executor', 'conflict']).nullable(),
+  calls: z
+    .partialRecord(
+      z.enum(['command', 'file_change', 'permissions', 'web_search', 'question', 'tool']),
+      z.number().int().positive(),
+    )
+    .nullable(),
+  reported_tokens: z.number().int().nonnegative().nullable(),
+  ledger_amount: z
+    .string()
+    .regex(/^\d+(?:\.\d+)?$/)
+    .nullable(),
+  ledger_currency: z.string().min(1).max(12).nullable(),
+})
+export type ExecutionEvidence = z.infer<typeof executionEvidenceSchema>
+
 export const eventsPageSchema = z
   .object({
     linked_cursors: z.boolean().optional(),

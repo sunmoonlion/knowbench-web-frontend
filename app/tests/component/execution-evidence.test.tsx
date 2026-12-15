@@ -1,0 +1,90 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { expect, it, vi, afterEach } from 'vitest'
+import { AgentDetails } from '@/components/workbench/agent-details'
+import { executionEvidenceSchema } from '@/contracts/workbench-v2'
+import messages from '@/messages/zh-CN.json'
+
+const source = {
+  event: crypto.randomUUID(),
+  session: crypto.randomUUID(),
+  participant_id: crypto.randomUUID(),
+  work_id: crypto.randomUUID(),
+  definition_id: 'knowbench.default',
+  definition_version: '1',
+  human_role: 'session_owner',
+  ai_role: 'interactor',
+  role_version: '1',
+} as const
+const record = {
+  source_id: source.event,
+  session_id: source.session,
+  path: 'agent',
+  planned: { provider: 'vendor', model: 'planned-v1' },
+  reported_model: 'actual-v2',
+  reported_provider: 'provider',
+  model_source: 'executor',
+  reported_family: 'verified-2',
+  enabled_tools: ['approved-only'],
+  calls: { command: 1 },
+  reported_tokens: 42,
+  ledger_amount: null,
+  ledger_currency: null,
+}
+function view(event = source.event) {
+  return (
+    <NextIntlClientProvider messages={messages} locale="zh-CN" timeZone="Asia/Shanghai">
+      <AgentDetails assignment={{ ...source, event }} />
+    </NextIntlClientProvider>
+  )
+}
+afterEach(() => vi.unstubAllGlobals())
+it('按原事件读取，改看另一条后拒绝迟到和串单的结果', async () => {
+  let resolve!: (value: Response) => void
+  const pending = new Promise<Response>((r) => {
+    resolve = r
+  })
+  const read = vi.fn().mockReturnValueOnce(pending).mockResolvedValueOnce(Response.json(record))
+  vi.stubGlobal('fetch', read)
+  const page = render(view())
+  expect(read).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByText('执行信息'))
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(1))
+  const second = crypto.randomUUID()
+  page.rerender(view(second))
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+  expect(read.mock.calls[0][1].signal.aborted).toBe(true)
+  expect(read.mock.calls[1][0]).toContain(second)
+  resolve(Response.json(record))
+  expect(await screen.findByText('暂时无法读取原记录。')).toBeVisible()
+  expect(screen.queryByText(/actual-v2/)).toBeNull()
+})
+it('重新核对前清空原数据，权限收回不留旧用量，无回执不补零', async () => {
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(record))
+    .mockResolvedValueOnce(Response.json({ code: 'not_found' }, { status: 404 }))
+  vi.stubGlobal('fetch', read)
+  render(view())
+  fireEvent.click(screen.getByText('执行信息'))
+  expect(await screen.findByText('vendor / planned-v1')).toBeVisible()
+  expect(screen.getByText(/actual-v2/)).toBeVisible()
+  expect(screen.getByText('verified-2')).toBeVisible()
+  expect(screen.getByText('approved-only')).toBeVisible()
+  expect(screen.getByText('执行命令 × 1')).toBeVisible()
+  expect(screen.getByText('42')).toBeVisible()
+  expect(screen.getByText('预算账扣减').nextSibling?.textContent).toBe('待核')
+  fireEvent.click(screen.getByText('重新核对'))
+  expect(screen.queryByText(/actual-v2/)).toBeNull()
+  expect(await screen.findByText('暂时无法读取原记录。')).toBeVisible()
+  expect(screen.queryByText('42')).toBeNull()
+  expect(
+    read.mock.calls.every(
+      ([url, init]) =>
+        init.method === 'GET' && url.endsWith('/events/' + source.event + '/execution'),
+    ),
+  ).toBe(true)
+  expect(
+    executionEvidenceSchema.safeParse({ ...record, credential_id: 'unnecessary' }).success,
+  ).toBe(false)
+})
