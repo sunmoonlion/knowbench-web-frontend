@@ -441,9 +441,11 @@ export function TimelineEntry({
       return (
         <Marker className={entry.decision === 'decline' ? 'text-destructive' : undefined}>
           <MarkerContent>
-            {t(entry.decision === 'decline' ? 'policy.denied' : 'policy.allowed', {
-              command: entry.command,
-            })}
+            {entry.fileRetryBlocked
+              ? t('policy.fileRetryBlocked')
+              : t(entry.decision === 'decline' ? 'policy.denied' : 'policy.allowed', {
+                  command: entry.command,
+                })}
           </MarkerContent>
         </Marker>
       )

@@ -14,6 +14,7 @@ const WITH_NOTE = new Set([
   'decline',
   'cancel',
   'rework',
+  'reviewed_rework',
   'accept_delivery',
   'confirm_route',
   'stop',

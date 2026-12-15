@@ -67,3 +67,16 @@ it.each([
   expect(screen.getByText(title)).toBeInTheDocument()
   expect(screen.queryByText('专家交回了')).not.toBeInTheDocument()
 })
+
+it('在原会话说明受限重写已拦截，不留下可再授权的按钮', () => {
+  line({
+    kind: 'policy',
+    decision: 'decline',
+    key: 'p',
+    command: 'file_change_in_project',
+    source: 'policy',
+    fileRetryBlocked: true,
+  })
+  expect(screen.getByText(/已阻止放宽限制后重新写入/)).toHaveTextContent('结果未明时不要重复提交')
+  expect(screen.queryByRole('button')).toBeNull()
+})

@@ -978,6 +978,7 @@
       "secret": "只给这一次用，不留档"
     },
     "policy": {
+      "fileRetryBlocked": "已阻止放宽限制后重新写入。请先核对原回合的文件变更和当前版本，结果未明时不要重复提交。",
       "allowed": "按规则放行：{command}",
       "denied": "任务请求执行 {command}，专家包规则已拒绝"
     },

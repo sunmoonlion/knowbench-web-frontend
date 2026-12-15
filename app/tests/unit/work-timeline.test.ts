@@ -35,6 +35,21 @@ function work(): ConversationEvent[] {
 describe('工作页的时间线', () => {
   const all = work()
   const line = timeline(all)
+  it('keeps the restricted patch retry separate from ordinary decisions', () => {
+    const subject = {
+      method: 'item/fileChange/requestApproval',
+      category: 'file_change_in_project',
+      block_code: 'file_retry_requires_review',
+    }
+    const denied = {
+      ...all[0],
+      type: 'approval/policy',
+      payload: { decision: 'decline', source: 'policy', subject },
+    }
+    expect(timeline([denied]).entries[0]).toMatchObject({ kind: 'policy', fileRetryBlocked: true })
+    const accept = { ...denied, payload: { ...denied.payload, decision: 'accept' } }
+    expect(timeline([accept]).entries[0]).not.toHaveProperty('fileRetryBlocked')
+  })
 
   it('keeps the confirmed expert task attached to its source conversation', () => {
     const project = '2569f98f-563c-4953-a573-00f98dfdb87c'

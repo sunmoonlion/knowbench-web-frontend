@@ -978,6 +978,7 @@
       "secret": "Used once, not kept"
     },
     "policy": {
+      "fileRetryBlocked": "A file retry with fewer restrictions was blocked. Check the changes in this turn and the current file version. Keep the request on hold until you know the original outcome.",
       "allowed": "Allowed by rule: {command}",
       "denied": "The expert pack’s rules blocked the requested command: {command}"
     },

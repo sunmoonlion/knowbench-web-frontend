@@ -109,7 +109,14 @@ export type Entry =
   | { kind: 'approval'; key: string; approval: Approval }
   | { kind: 'question'; key: string; question: Question }
   // 策略替用户答的：放行折叠一行，拒绝说明「任务运行时想做 X，按专家包规则拒绝了」
-  | { kind: 'policy'; key: string; decision: 'accept' | 'decline'; command: string; source: string }
+  | {
+      kind: 'policy'
+      key: string
+      decision: 'accept' | 'decline'
+      command: string
+      source: string
+      fileRetryBlocked?: boolean
+    }
   // 本机上限（approval.md 第三条路）：请求越出了你电脑上的默认上限，你在电脑上当面允许或没允许。
   // 云端没有人能替你答；这里只是把那次决定摆出来
   | {
@@ -478,6 +485,12 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
           decision: payload.decision === 'decline' ? 'decline' : 'accept',
           command: text(subject.command) || text(subject.category),
           source: text(payload.source),
+          ...(subject.block_code === 'file_retry_requires_review' &&
+          subject.method === 'item/fileChange/requestApproval' &&
+          payload.decision === 'decline' &&
+          payload.source === 'policy'
+            ? { fileRetryBlocked: true }
+            : {}),
         })
         break
       }
