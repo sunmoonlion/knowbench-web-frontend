@@ -55,7 +55,8 @@ export function Composer({
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-4">
-      {busy && stopping && disabledReason === null ? (
+      {/* A pending request can still be withdrawn while its delivery is in doubt. */}
+      {busy && (stopping || stopCheck) && disabledReason === null ? (
         <p role="status" className="text-muted-foreground mb-2 text-sm">
           {t(stopCheck ? 'composer.stopCheck' : 'composer.stopPending')}
         </p>

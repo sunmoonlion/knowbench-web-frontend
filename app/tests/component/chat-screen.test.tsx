@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConversationView } from '@/app/[locale]/(dashboard)/workbench/projects/[project]/c/[conversation]/conversation-view'
 import { MemoryScreen } from '@/features/memory/ui/memory-screen'
 import { ChatScreen } from '@/features/chat'
+import { WorkScreen } from '@/features/work'
 import { CostLine } from '@/features/usage'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import { ConversationEventsProvider } from '@/lib/workbench/conversation-events'
@@ -494,3 +495,67 @@ it('来源消息只链接已关联的专家会话', async () => {
     '/zh-CN/workbench/projects/' + pid + '/expert/new?from=' + CHAT + '&formalMatch=' + tid,
   )
 })
+
+it.each(['chat', 'work'] as const)(
+  '原命令查回待核时 %s 提示核对并保留按原请求停止',
+  async (kind) => {
+    const conversation =
+      kind === 'chat'
+        ? CHAT
+        : manifest.pages
+            .find((p) => p.title.startsWith('工作（'))!
+            .path.split('/')
+            .pop()!
+    const request = crypto.randomUUID()
+    const command = crypto.randomUUID()
+    const receiptPath = '/api/workbench/turn-requests/' + request
+    events = [
+      {
+        ...event(1, 'turn/requested', {
+          request_id: request,
+          command_id: command,
+          text: 'test',
+          by: 'user',
+        }),
+        session_id: conversation,
+      },
+    ]
+    workReplies = (path, method) =>
+      method === 'GET' && path === receiptPath
+        ? answer({
+            request_id: request,
+            command_id: command,
+            kind,
+            session_id: conversation,
+            session_revision: 1,
+            entry: 'first',
+            project_id: null,
+            cursor: 1,
+            status: 'verification_required',
+            turn_id: null,
+          })
+        : undefined
+    page(
+      conversation,
+      <ConversationEventsProvider conversation={conversation}>
+        {kind === 'chat' ? (
+          <ChatScreen conversation={conversation} />
+        ) : (
+          <WorkScreen conversation={conversation} />
+        )}
+      </ConversationEventsProvider>,
+    )
+    expect(await screen.findByText(messages.conversation.composer.stopCheck)).toBeInTheDocument()
+    expect(calls.filter((c) => c.method === 'POST')).toEqual([])
+    const stop = screen.getByRole('button', { name: '停止' })
+    expect(stop).toBeEnabled()
+    fireEvent.click(stop)
+    await waitFor(() => expect(stop).toBeDisabled())
+    expect(calls.filter((c) => c.method === 'POST')).toMatchObject([
+      {
+        path: '/api/workbench/sessions/' + conversation + '/interrupt',
+        body: { request_id: request, turn_id: null },
+      },
+    ])
+  },
+)

@@ -173,7 +173,9 @@ export function useWaitingTurn(session: string, request: string, command: string
     gcTime: 0,
     staleTime: 0,
     refetchInterval: (q) =>
-      ['accepted', 'version_hold', 'project_hold'].includes(q.state.data?.status ?? '')
+      ['accepted', 'version_hold', 'project_hold', 'verification_required'].includes(
+        q.state.data?.status ?? '',
+      )
         ? 15000
         : false,
   })

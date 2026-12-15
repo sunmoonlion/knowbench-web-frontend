@@ -64,7 +64,9 @@ export function ChatScreen({
   const stoppedRequest =
     act.stop.data?.request_id === control?.target.request_id && act.stop.isSuccess
   const verifying =
-    control?.verify || (stoppedRequest && act.stop.data?.status === 'verification_required')
+    control?.verify ||
+    waitingTurn?.status === 'verification_required' ||
+    (stoppedRequest && act.stop.data?.status === 'verification_required')
   const [asking, setAsking] = useState<Asking>(null)
 
   const [target, setTarget] = useState<string | null>(null)

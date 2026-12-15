@@ -63,7 +63,9 @@ export function WorkScreen({
   const stoppedRequest =
     act.stop.data?.request_id === control?.target.request_id && act.stop.isSuccess
   const verifying =
-    control?.verify || (stoppedRequest && act.stop.data?.status === 'verification_required')
+    control?.verify ||
+    waitingTurn?.status === 'verification_required' ||
+    (stoppedRequest && act.stop.data?.status === 'verification_required')
   // 专家交回那一行点「打开工作底稿」：右边栏切到那一栏
   const [side, setSide] = useState<{ tab: SideTab; at: number } | null>(null)
 
