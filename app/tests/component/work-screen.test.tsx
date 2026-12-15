@@ -124,6 +124,8 @@ describe('工作页', () => {
     await waitFor(() => expect(document.activeElement?.id).toMatch(/^(turn|change)-/))
     // 活动行在时间线末尾：它在等我批准。顶栏没有状态带了
     expect(screen.getByRole('status')).toHaveTextContent('在等你批准')
+    // 旧样例没有停止所需的命令和线程，原审批凭据仍可单独核对。
+    expect(screen.getByRole('button', { name: '停止' })).toBeDisabled()
     expect(document.body.textContent).not.toContain('你在操作')
   })
 

@@ -1,4 +1,5 @@
 import type { ConversationEvent } from '@/contracts/workbench-v2'
+import { turnThread } from './turn-identity'
 import { turnIdOf, text } from './items'
 
 export type StopTarget = { request_id: string; turn_id: string | null }
@@ -13,16 +14,39 @@ export function turnControl(events: readonly ConversationEvent[]) {
   )
   if (matches.length > 1) return null
   const command = text(prompt.payload.command_id)
-  if (matches[0]?.payload.command_id && command && command !== matches[0].payload.command_id)
+  const ack = matches[0]
+  const turn = ack ? turnIdOf(ack.payload) : null
+  const thread = ack ? turnThread(ack.payload) : null
+  if (
+    ack &&
+    (ack.session_id !== prompt.session_id ||
+      ack.cursor <= prompt.cursor ||
+      !command ||
+      command !== ack.payload.command_id ||
+      !thread ||
+      !turn ||
+      (ack.payload.by && ack.payload.by !== 'user'))
+  )
     return null
-  const turn = matches.length ? turnIdOf(matches[0].payload) : null
-  if (matches.length && !turn) return null
   let stopping = false
   let verify = false
   for (const event of events) {
-    if (event.cursor <= prompt.cursor) continue
+    if (event.cursor <= prompt.cursor || event.session_id !== prompt.session_id) continue
+    if (
+      thread &&
+      event.type === 'session/thread_started' &&
+      event.cursor > ack.cursor &&
+      event.payload.thread_id !== thread
+    )
+      return null
     const same = event.payload.request_id === id
-    if (event.type === 'turn/completed' && turn && turnIdOf(event.payload) === turn) return null
+    if (
+      event.type === 'turn/completed' &&
+      turn &&
+      turnIdOf(event.payload) === turn &&
+      turnThread(event.payload) === thread
+    )
+      return null
     if (!same) continue
     if (event.type === 'turn/cancelled') return null
     if (event.type === 'command/verification_required') {

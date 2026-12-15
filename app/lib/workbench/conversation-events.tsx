@@ -13,6 +13,7 @@ import {
 } from '@/contracts/workbench-v2'
 
 import { sessionRecovery } from '@/lib/auth/session-recovery'
+import { turnThread } from './turn-identity'
 import { turnIdOf, text } from './items'
 import { getJson, seg, WorkbenchError } from './http'
 
@@ -130,6 +131,7 @@ function ScopedEvents({
         const identity = JSON.stringify([
           event.cursor,
           event.type,
+          turnThread(event.payload),
           turnIdOf(event.payload) ?? text(event.payload.turn_id),
           text(event.payload.request_id),
           event.task_id,

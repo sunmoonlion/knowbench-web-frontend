@@ -2,6 +2,7 @@
 // 时间线不是气泡：重点是「它在我的目录里做了什么」。
 // 一段过程（它说了一句要做什么，接着跑了几条命令）收成一行，点开才看细节；
 // 改文件、等你批准、没有数据这三样一直摆在外面，不收起来。
+import { displayTurnKeys, turnThread } from './turn-identity'
 import { turnAssignments, type AgentAssignment } from './agent-dispatch'
 import { z } from 'zod'
 import type { ConversationEvent, TaskFileOrigin } from '@/contracts/workbench-v2'
@@ -214,10 +215,11 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
   let last: Timeline['last'] = 'none'
   let asked = 0
   let currentRequest = ''
+  const keyOf = displayTurnKeys(events)
   const accepted = new Map(
     events
       .filter((e) => e.type === 'turn/accepted')
-      .map((e) => [text(e.payload.request_id), turnIdOf(e.payload)]),
+      .map((e) => [text(e.payload.request_id), keyOf(e)]),
   )
   // A file change may arrive after the next question. A missing or ambiguous
   // link must stay read-only rather than inheriting the last open request.
@@ -234,9 +236,10 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
     const id = turnIdOf(e.payload)
     const request = text(e.payload.request_id)
     const pair = JSON.stringify([e.session_id, request])
-    const key = JSON.stringify([e.session_id, id])
+    const key = JSON.stringify([e.session_id, turnThread(e.payload), id])
     receipts.set(pair, (receipts.get(pair) ?? 0) + 1)
-    if (id) sources.set(key, sources.has(key) || requests.get(pair) !== 1 ? null : request)
+    if (id && turnThread(e.payload) !== undefined)
+      sources.set(key, sources.has(key) || requests.get(pair) !== 1 ? null : request)
   }
   const requestByTurn = new Map(Array.from(accepted, ([request, id]) => [id, request] as const))
   // 专家拿着方向盘的时候：过程照常摆（查数、命令、改文件、它说的话），只是每一步最后交回的
@@ -247,7 +250,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
 
   const attach = (step: DataStep | CommandStep, turn: string | null) => {
     for (const entry of entries) {
-      if (entry.kind !== 'phase') continue
+      if (entry.kind !== 'phase' || entry.turn !== turn) continue
       const at = entry.steps.findIndex((each) => each.id === step.id && each.kind === step.kind)
       if (at >= 0) {
         entry.steps[at] = step
@@ -267,13 +270,20 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         turn,
       }
     } else {
-      entries.push({ kind: 'phase', key: `phase:${step.id}`, said: null, steps: [step], turn })
+      entries.push({
+        kind: 'phase',
+        key: `phase:${turn}:${step.id}`,
+        said: null,
+        steps: [step],
+        turn,
+      })
     }
   }
 
   for (const event of events) {
     const payload = event.payload as Item
-    const turn = turnIdOf(payload)
+    const turn = keyOf(event)
+    if (turn === undefined) continue
     if (expert) {
       if (event.type === 'step/started') {
         const id = text(payload.step_id)
@@ -286,7 +296,8 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
       if (event.type === 'turn/completed') {
         live = null
         for (const entry of entries) {
-          if (entry.kind === 'phase') for (const step of entry.steps) step.running = false
+          if (entry.kind === 'phase' && (!turn || entry.turn === turn))
+            for (const step of entry.steps) step.running = false
         }
         continue
       }
@@ -297,7 +308,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         if (returned) {
           entries.push({
             kind: 'returned',
-            key: `returned:${text(item.id) || event.cursor}`,
+            key: `returned:${event.cursor}`,
             ...returned,
           })
           continue
@@ -352,17 +363,18 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         break
       case 'turn/completed': {
         if (
-          turn &&
           currentRequest &&
-          requestByTurn.has(turn) &&
-          requestByTurn.get(turn) !== currentRequest
+          (accepted.get(currentRequest)
+            ? accepted.get(currentRequest) !== turn
+            : turn && requestByTurn.get(turn) !== currentRequest)
         )
           break
         const status = text((payload.turn as Item | undefined)?.status)
         live = null
         last = status === 'interrupted' ? 'stopped' : status === 'failed' ? 'failed' : 'completed'
         for (const entry of entries) {
-          if (entry.kind === 'phase') for (const step of entry.steps) step.running = false
+          if (entry.kind === 'phase' && (!turn || entry.turn === turn))
+            for (const step of entry.steps) step.running = false
         }
         if (last !== 'completed') {
           entries.push({ kind: 'notice', key: `notice:${event.cursor}`, what: last })
@@ -542,7 +554,14 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
       case 'item/completed': {
         const item = (payload.item ?? {}) as Item
         const running = event.type === 'item/started'
-        const busy = live !== null && live !== 'approval'
+        const busy =
+          live !== null &&
+          live !== 'approval' &&
+          (expert ||
+            !currentRequest ||
+            !turn ||
+            !accepted.get(currentRequest) ||
+            accepted.get(currentRequest) === turn)
         if (item.type === 'reasoning') {
           if (running && busy) live = 'thinking'
         } else if (item.type === 'mcpToolCall') {
@@ -562,7 +581,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
               turn,
               step.id || event.id,
             ])
-          const source = turn ? sources.get(JSON.stringify([event.session_id, turn])) : null
+          const source = turn ? sources.get(turn) : null
           const request =
             source &&
             !event.task_id &&
@@ -575,7 +594,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
               eventId: event.id,
               cursor: event.cursor,
               at: event.created_at,
-              turn,
+              turn: turnIdOf(payload),
               request,
               task: event.task_id,
               attempt: event.attempt_id,
@@ -593,7 +612,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
           } else if (text(item.text)) {
             entries.push({
               kind: 'model',
-              key: `model:${text(item.id) || event.cursor}`,
+              key: `model:${event.cursor}`,
               text: text(item.text),
               turn,
             })

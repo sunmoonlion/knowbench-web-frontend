@@ -30,7 +30,7 @@ export function Composer({
   stopCheck?: boolean
   problem: string | null
   onSend: (text: string) => Promise<unknown>
-  onStop: () => void
+  onStop?: () => void
   children?: React.ReactNode
   placeholder: string
   // 不能说话的时候（专家正在处理）：输入框禁用，这里写原因
@@ -91,7 +91,7 @@ export function Composer({
               size="icon"
               variant="destructive"
               onClick={onStop}
-              disabled={stopping}
+              disabled={stopping || !onStop}
               aria-label={t('composer.stop')}
               title={t('composer.stop')}
             >

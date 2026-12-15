@@ -1,5 +1,6 @@
 // 事件 → 聊天页上要显示的东西。纯函数，不取数、不渲染。
 // 一轮：用户的一句话，模型在回答之前做的事（查数据、读文件、顺口说的话），最后的回答。
+import { displayTurnKeys } from '@/lib/workbench/turn-identity'
 import { z } from 'zod'
 import { turnAssignments, type AgentAssignment } from '@/lib/workbench/agent-dispatch'
 import type { ConversationEvent } from '@/contracts/workbench-v2'
@@ -39,15 +40,14 @@ export type TurnView = {
 export function thread(events: readonly ConversationEvent[]): TurnView[] {
   const turns: TurnView[] = []
   const assignments = turnAssignments(events)
-  const accepted = new Map<string, string>()
+  const keyOf = displayTurnKeys(events)
+  const accepted = new Map<string, ConversationEvent | null>()
+  const sources = new Map<string, TurnView | null>()
   for (const event of events) {
     if (event.type !== 'turn/accepted') continue
-    const payload = event.payload as Item
-    const id = turnIdOf(payload)
-    if (id) accepted.set(text(payload.request_id), id)
+    const id = text(event.payload.request_id)
+    accepted.set(id, accepted.has(id) ? null : event)
   }
-  const byTurnId = (id: string | null) =>
-    id ? turns.find((turn) => turn.turnId === id) : turns[turns.length - 1]
 
   // 回答之后又做了别的事：那句话就不是最后的回答，退回成顺口说的话
   const demote = (turn: TurnView) => {
@@ -67,11 +67,13 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
   for (const event of events) {
     const payload = event.payload as Item
     if (event.type === 'turn/requested') {
-      turns.push({
+      const receipt = accepted.get(text(payload.request_id))
+      const key = receipt && keyOf(receipt)
+      const view: TurnView = {
         key: text(payload.request_id) || event.id,
         sourceEvent: event.id,
         delegations: [],
-        turnId: accepted.get(text(payload.request_id)) ?? null,
+        turnId: receipt && key ? turnIdOf(receipt.payload) : null,
         assignment: assignments.get(text(payload.request_id)),
         text: text(payload.text),
         at: event.created_at,
@@ -79,7 +81,9 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
         answer: null,
         status: 'queued',
         activity: 'waiting',
-      })
+      }
+      turns.push(view)
+      if (key) sources.set(key, sources.has(key) ? null : view)
       continue
     }
     if (event.type === 'expert/delegation') {
@@ -98,16 +102,18 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
     }
     if (event.type === 'turn/accepted') {
       const turn = turns.find((each) => each.key === text(payload.request_id))
-      if (turn) {
-        turn.turnId = turnIdOf(payload)
+      if (turn && turn.turnId) {
         if (turn.status === 'queued') turn.status = 'running'
       }
       continue
     }
+    const key = keyOf(event)
     const turn =
       event.type === 'turn/cancelled' || event.type === 'command/failed'
         ? turns.find((row) => row.key === payload.request_id)
-        : byTurnId(turnIdOf(payload))
+        : key === null
+          ? turns.at(-1)
+          : key && sources.get(key)
     if (!turn) continue
     const live = turn.status === 'queued' || turn.status === 'running'
 

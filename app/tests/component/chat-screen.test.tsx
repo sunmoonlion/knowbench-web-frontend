@@ -199,10 +199,21 @@ describe('聊天页', () => {
 
   it('正在答的时候：说得出在干什么，发送钮变成停止钮，确认回执到达才显示已停止', async () => {
     events = [
-      event(1, 'turn/requested', { request_id: 'r1', text: '宁德时代的毛利率？', by: 'user' }),
-      event(2, 'turn/accepted', { request_id: 'r1', turn: { id: 't1' } }),
-      event(3, 'turn/started', { turn: { id: 't1' } }),
+      event(1, 'turn/requested', {
+        request_id: 'r1',
+        command_id: 'cmd',
+        text: '宁德时代的毛利率？',
+        by: 'user',
+      }),
+      event(2, 'turn/accepted', {
+        request_id: 'r1',
+        command_id: 'cmd',
+        thread_id: 'current',
+        turn: { id: 't1' },
+      }),
+      event(3, 'turn/started', { threadId: 'current', turn: { id: 't1' } }),
       event(4, 'item/started', {
+        threadId: 'current',
         turnId: 't1',
         item: { type: 'mcpToolCall', id: 'c1', server: 's', tool: 'query', arguments: {} },
       }),
@@ -229,7 +240,10 @@ describe('聊天页', () => {
     act(() => {
       FakeEventSource.last!.onmessage!({
         data: JSON.stringify(
-          event(5, 'turn/completed', { turn: { id: 't1', status: 'interrupted' } }),
+          event(5, 'turn/completed', {
+            threadId: 'current',
+            turn: { id: 't1', status: 'interrupted' },
+          }),
         ),
       })
     })

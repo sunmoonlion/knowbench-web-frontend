@@ -273,13 +273,11 @@ export function WorkScreen({
             conversationId={id}
             busy={line.live !== null}
             sending={act.say.isPending}
-            stopping={!control || control.stopping || act.stop.isPending || stoppedRequest}
-            stopCheck={Boolean(!control || verifying)}
+            stopping={Boolean(control?.stopping || act.stop.isPending || stoppedRequest)}
+            stopCheck={Boolean((!control && !awaitingReply) || verifying)}
             problem={problem}
             onSend={(text) => act.say.mutateAsync(text)}
-            onStop={() => {
-              if (control) act.stop.mutate(control.target)
-            }}
+            onStop={control ? () => act.stop.mutate(control.target) : undefined}
             placeholder={t('placeholder')}
             disabledReason={
               runtimeDriving ? t('taskBusy') : held ? dispatchLabel('projectBusy') : null

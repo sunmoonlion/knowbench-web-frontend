@@ -241,3 +241,90 @@ it('回执明确引用别的命令时不向该回合开放停止', () => {
     ]),
   ).toBeNull()
 })
+
+it('换线后回合号和条目号都相同，仍按原问题显示回答、文件、操作和停止状态', () => {
+  const ask = (request: string) =>
+    event('turn/requested', { request_id: request, command_id: request })
+  const accepted = (request: string) =>
+    event('turn/accepted', {
+      request_id: request,
+      command_id: request,
+      thread_id: request,
+      turn: { id: 'one' },
+    })
+  const finished = (threadId: string) =>
+    event('turn/completed', { threadId, turn: { id: 'one', status: 'completed' } })
+  const delivered = (threadId: string) => [
+    event('item/completed', {
+      threadId,
+      turnId: 'one',
+      item: { type: 'commandExecution', id: 'same', command: threadId },
+    }),
+    event('item/completed', {
+      threadId,
+      turnId: 'one',
+      item: { type: 'fileChange', id: 'patch', changes: [{ path: 'notes', diff: threadId }] },
+    }),
+    event('item/completed', {
+      threadId,
+      turnId: 'one',
+      item: { type: 'agentMessage', id: 'answer', text: threadId },
+    }),
+  ]
+  const events = [
+    ask('old'),
+    accepted('old'),
+    ...delivered('old'),
+    ask('new'),
+    event('session/thread_started', { thread_id: 'new', replaced_thread_id: 'old' }),
+    ...delivered('new'),
+    accepted('new'),
+    finished('old'),
+  ]
+  expect(thread(events).map((t) => [t.answer?.text, t.status])).toEqual([
+    ['old', 'completed'],
+    ['new', 'running'],
+  ])
+  expect(turnControl(events)?.target).toEqual({ request_id: 'new', turn_id: 'one' })
+  const history = timeline(events)
+  expect(history.live).not.toBeNull()
+  expect(history.changes.map((c) => [c.origin?.turn, c.origin?.request])).toEqual([
+    ['one', 'old'],
+    ['one', 'new'],
+  ])
+  expect(history.entries.filter((e) => e.kind === 'phase')).toHaveLength(2)
+  expect(new Set(history.entries.map((e) => e.key)).size).toBe(history.entries.length)
+  events.push(finished('new'))
+  expect(turnControl(events)).toBeNull()
+  expect(running(thread(events))).toBeNull()
+  expect(timeline(events).live).toBeNull()
+})
+it('旧记录可读，线程缺失、已换线或回执自相矛盾时不提供停止', () => {
+  const request = event('turn/requested', { request_id: 'r', command_id: 'c' })
+  const data = { request_id: 'r', command_id: 'c', turn: { id: 'one' } }
+  const legacy = event('turn/accepted', data)
+  expect(turnControl([request, legacy])).toBeNull()
+  expect(
+    thread([request, legacy, event('turn/completed', { threadId: 'old', turn: { id: 'one' } })])[0]
+      .status,
+  ).toBe('completed')
+  const ack = event('turn/accepted', { ...data, thread_id: 'old' })
+  expect(
+    turnControl([
+      request,
+      ack,
+      event('session/thread_started', { replaced_thread_id: 'old', thread_id: 'new' }),
+    ]),
+  ).toBeNull()
+  expect(
+    turnControl([request, event('turn/accepted', { ...data, thread_id: 'old', threadId: 'new' })]),
+  ).toBeNull()
+  const conflict = [
+    request,
+    ack,
+    event('turn/completed', { threadId: 'old', turnId: 'one', turn: { id: 'other' } }),
+  ]
+  expect(turnControl(conflict)?.target.turn_id).toBe('one')
+  expect(thread(conflict)[0].status).toBe('running')
+  expect(timeline(conflict).live).not.toBeNull()
+})
