@@ -1013,7 +1013,12 @@ export const memoryMadeSchema = z.object({ memory: memorySchema }).loose()
 // ---------------- 代理回环口（0022 乙案，账 87）：那台电脑上的文件与设置，不经工作台 ----------------
 // 工作台只发票：网页拿它去敲 127.0.0.1:47811
 export const localTicketSchema = z
-  .object({ ticket: z.string(), expires_at: z.number().int(), relay_user: z.string() })
+  .object({
+    ticket: z.string(),
+    expires_at: z.number().int(),
+    relay_user: z.string(),
+    device_id: z.string().min(1).optional(),
+  })
   .loose()
 export type LocalTicket = z.infer<typeof localTicketSchema>
 

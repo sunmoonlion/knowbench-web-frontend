@@ -19,7 +19,7 @@ import { useLocalFile } from '@/lib/workbench/queries'
 
 import { ServiceProblem } from './file-tree'
 
-// 点开一个文件看内容（0022 乙案；在装有本地 link 的电脑上直接从本机读、不经云端，在远程登录 link 的电脑上经工作台转发，账 165）：≤ 1 MiB 的文本直接看，Markdown 渲染；二进制只给大小。只读。
+// 点开一个文件看内容（0022 乙案；在装有本地 link 的电脑上直接从本机读、不经云端，在远程登录 link 的电脑上经工作台转发，账 165）：分段查看文本，Markdown 渲染；二进制只给大小。只读。
 // 完整读到的 Markdown 可以导出成 Word、Excel（只含表格）、PDF（0031），都在浏览器里做。
 export function FileView({
   agent,
@@ -32,7 +32,10 @@ export function FileView({
 }) {
   const t = useTranslations('work')
   const file = useLocalFile(agent, path)
-  const decoded = useMemo(() => (file.data ? decodeText(file.data.bytes) : null), [file.data])
+  const decoded = useMemo(
+    () => (file.data ? decodeText(file.data.bytes, !file.data.eof) : null),
+    [file.data],
+  )
   const rendered = useRef<HTMLDivElement>(null)
   const exportable =
     isMarkdown(path) && file.data?.eof && decoded && !('binary' in decoded) ? decoded.text : null
@@ -61,7 +64,12 @@ export function FileView({
           {t('files.loading')}
         </p>
       ) : file.isError ? (
-        <ServiceProblem error={file.error} />
+        <div className="space-y-3">
+          <ServiceProblem error={file.error} />
+          <Button variant="outline" size="sm" onClick={file.restart}>
+            {t('files.restart')}
+          </Button>
+        </div>
       ) : decoded && 'binary' in decoded ? (
         <p className="text-muted-foreground leading-6">{t('files.binary')}</p>
       ) : decoded ? (
@@ -73,8 +81,22 @@ export function FileView({
           ) : (
             <pre className="font-mono text-xs leading-5 whitespace-pre-wrap">{decoded.text}</pre>
           )}
-          {!file.data.eof ? (
-            <p className="text-muted-foreground mt-2 text-xs">{t('files.partial')}</p>
+          {!file.data?.eof ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <p className="text-muted-foreground text-xs">
+                {t(file.hasNextPage ? 'files.partial' : 'files.legacyPartial')}
+              </p>
+              {file.hasNextPage ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={file.isFetching}
+                  onClick={() => void file.fetchNextPage({ cancelRefetch: false })}
+                >
+                  {t(file.isFetching ? 'files.loading' : 'files.more')}
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         </div>
       ) : null}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
@@ -26,6 +27,9 @@ import {
   readFile,
   readSettings,
   type LinkHandle,
+  type FileChunk,
+  type ReadPosition,
+  isRemote,
   type LocalAgent,
 } from './local-agent'
 
@@ -232,9 +236,18 @@ export function useLinkHandle(environment: string | null) {
   })
 }
 
+function readerKey(agent: LinkHandle | null) {
+  return agent
+    ? JSON.stringify([
+        agent.info.userId,
+        agent.environment,
+        isRemote(agent) ? 'remote' : agent.port,
+      ])
+    : ''
+}
 export function useLocalDirectory(agent: LinkHandle | null, path: string | null) {
   return useQuery({
-    queryKey: workbenchKeys.directory(agent?.info.userId ?? '', path ?? ''),
+    queryKey: workbenchKeys.directory(readerKey(agent), path ?? ''),
     enabled: agent !== null && path !== null,
     retry: false,
     staleTime: 5_000,
@@ -242,14 +255,44 @@ export function useLocalDirectory(agent: LinkHandle | null, path: string | null)
   })
 }
 
+function combineBlocks(data: { pages: FileChunk[] }): FileChunk {
+  const last = data.pages[data.pages.length - 1]
+  if (data.pages.length === 1) return last
+  const bytes = new Uint8Array(data.pages.reduce((n, b) => n + b.bytes.length, 0))
+  let at = 0
+  for (const block of data.pages) {
+    bytes.set(block.bytes, at)
+    at += block.bytes.length
+  }
+  return { ...last, bytes }
+}
+
 export function useLocalFile(agent: LinkHandle | null, path: string | null) {
-  return useQuery({
-    queryKey: workbenchKeys.file(agent?.info.userId ?? '', path ?? ''),
+  const [generation, reset] = useState(0)
+  const query = useInfiniteQuery({
+    queryKey: [...workbenchKeys.file(readerKey(agent), path ?? ''), generation],
     enabled: agent !== null && path !== null,
     retry: false,
-    staleTime: 5_000,
-    queryFn: () => readFile(agent!, path!),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    initialPageParam: { offset: 0 } as ReadPosition,
+    queryFn: ({ pageParam }) => readFile(agent!, path!, pageParam),
+    getNextPageParam: (block, _pages, position) =>
+      block.eof || !block.version
+        ? undefined
+        : {
+            offset: position.offset + block.bytes.length,
+            version: block.version,
+            size: block.size,
+          },
+    select: combineBlocks,
   })
+  return {
+    ...query,
+    data: query.isError ? undefined : query.data,
+    restart: () => reset((n) => n + 1),
+  }
 }
 
 // 这台电脑上有没有在跑的代理（账 92）：页面加载探一次，一分钟内不重探；探不到不是错

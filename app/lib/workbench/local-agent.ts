@@ -130,7 +130,12 @@ export async function ticketFor(
   return fresh
 }
 
-export type LocalAgent = { port: number; ticket: LocalTicket; info: LocalInfo }
+export type LocalAgent = {
+  environment?: string
+  port: number
+  ticket: LocalTicket
+  info: LocalInfo
+}
 
 // 浏览器不在装有本地 link 的电脑上（远程登录 link 的电脑，账 165、会合点备忘第十一节）：看文件、新建项目改走
 // 工作台 → 会合点服务流 → 那台电脑上的本地 link。内容经云端转发、不落盘，页面要提醒。
@@ -184,7 +189,10 @@ export async function connectLink(
   try {
     return await connectLocalAgent(environment, fetchImpl)
   } catch (error) {
-    if (error instanceof LocalAgentError && ['no_agent_here', 'other_account'].includes(error.code))
+    if (
+      error instanceof LocalAgentError &&
+      ['no_agent_here', 'other_account', 'machine_not_connected'].includes(error.code)
+    )
       return connectRemoteLink(environment, csrfToken, fetchImpl)
     throw error
   }
@@ -195,6 +203,10 @@ const remoteBase = (link: RemoteLink) =>
 const remoteFileSchema = z
   .object({
     content: z.string(),
+    version: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
     size: z.number(),
     mtime: z.number().nullable().optional(),
     eof: z.boolean(),
@@ -212,9 +224,11 @@ export async function connectLocalAgent(
   const found = await probeLocalAgent(fetchImpl)
   if (!found) throw new LocalAgentError('no_agent_here')
   const ticket = await ticketFor(environment, fetchImpl)
+  if (ticket.device_id && found.presence.device_id !== ticket.device_id)
+    throw new LocalAgentError('machine_not_connected', 409)
   const info = await localJson(localInfoSchema, found.port, ticket, '/local/v1/info', {}, fetchImpl)
   if (info.userId !== ticket.relay_user) throw new LocalAgentError('other_account')
-  return { port: found.port, ticket, info }
+  return { environment, port: found.port, ticket, info }
 }
 
 async function localFetch(
@@ -291,41 +305,93 @@ export async function readDirectory(
   )
 }
 
-export type FileChunk = { bytes: Uint8Array; size: number; eof: boolean; mtime: number | null }
+export type FileChunk = {
+  bytes: Uint8Array
+  size: number
+  eof: boolean
+  mtime: number | null
+  version?: string
+}
+export type ReadPosition = { offset: number; version?: string; size?: number }
+const MAX_FILE = 64 * 1024 * 1024
 
-// 文件内容是原始字节，不是 base64；总长、是否读完在响应头里
+// A legacy agent can return the first block, but cannot prove that later blocks still match.
 export async function readFile(
   agent: LinkHandle,
   path: string,
-  { offset = 0, length = MAX_READ_BYTES }: { offset?: number; length?: number } = {},
+  { offset = 0, length, version, size }: Partial<ReadPosition> & { length?: number } = {},
   fetchImpl: Fetch = fetch,
 ): Promise<FileChunk> {
+  const cap = isRemote(agent) ? 512 * 1024 : MAX_READ_BYTES
+  const limit = length ?? cap
+  if (
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    limit > cap ||
+    ((offset > 0 || version !== undefined) && !/^[a-f0-9]{64}$/.test(version ?? ''))
+  )
+    throw new LocalAgentError('invalid_params')
+  const query =
+    '?path=' +
+    encodeURIComponent(path) +
+    '&offset=' +
+    offset +
+    '&length=' +
+    limit +
+    (version ? '&version=' + version : '')
+  let block: FileChunk
   if (isRemote(agent)) {
-    // 服务流里是 base64（和本地 link 的 fs/readFile 一样）
-    const chunk = await getJson(
-      remoteFileSchema,
-      `${remoteBase(agent)}/fs/file?path=${encodeURIComponent(path)}&offset=${offset}&length=${length}`,
+    const chunk = await getJson(remoteFileSchema, remoteBase(agent) + '/fs/file' + query, fetchImpl)
+    const bytes = Uint8Array.from(atob(chunk.content), (c) => c.charCodeAt(0))
+    block = {
+      bytes,
+      size: chunk.size,
+      eof: chunk.eof,
+      mtime: chunk.mtime ?? null,
+      version: chunk.version,
+    }
+  } else {
+    const response = await localFetch(
+      agent.port,
+      agent.ticket,
+      '/local/v1/fs/file' + query,
+      { headers: { Accept: 'application/octet-stream' } },
       fetchImpl,
     )
-    const bytes = Uint8Array.from(atob(chunk.content), (c) => c.charCodeAt(0))
-    return { bytes, size: chunk.size, eof: chunk.eof, mtime: chunk.mtime ?? null }
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    const raw = response.headers.get('X-File-Size')
+    const mtime = response.headers.get('X-File-Mtime')
+    const eof = response.headers.get('X-File-Eof')
+    if (raw === null || !/^\d+$/.test(raw) || !['true', 'false'].includes(eof ?? ''))
+      throw new LocalAgentError('contract_invalid')
+    block = {
+      bytes,
+      size: Number(raw),
+      eof: eof === 'true',
+      mtime: mtime ? Number(mtime) : null,
+      version: response.headers.get('X-File-Version') ?? undefined,
+    }
   }
-  const response = await localFetch(
-    agent.port,
-    agent.ticket,
-    `/local/v1/fs/file?path=${encodeURIComponent(path)}&offset=${offset}&length=${length}`,
-    { headers: { Accept: 'application/octet-stream' } },
-    fetchImpl,
+  if (
+    (version !== undefined && block.version !== version) ||
+    (size !== undefined && size !== block.size)
   )
-  const bytes = new Uint8Array(await response.arrayBuffer())
-  const size = Number(response.headers.get('X-File-Size') ?? bytes.length)
-  const mtimeHeader = response.headers.get('X-File-Mtime')
-  return {
-    bytes,
-    size: Number.isFinite(size) ? size : bytes.length,
-    eof: response.headers.get('X-File-Eof') !== 'false',
-    mtime: mtimeHeader ? Number(mtimeHeader) : null,
-  }
+    throw new LocalAgentError('file_changed', 409)
+  const end = offset + block.bytes.length
+  if (
+    (block.version !== undefined && !/^[a-f0-9]{64}$/.test(block.version)) ||
+    !Number.isSafeInteger(block.size) ||
+    block.size < 0 ||
+    block.size > MAX_FILE ||
+    block.bytes.length > limit ||
+    (!block.eof && !block.bytes.length) ||
+    end > block.size ||
+    block.eof !== (end === block.size)
+  )
+    throw new LocalAgentError('contract_invalid')
+  return block
 }
 
 export function readSettings(agent: LocalAgent, fetchImpl: Fetch = fetch): Promise<LocalSettings> {

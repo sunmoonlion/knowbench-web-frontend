@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WorkSidePanel } from '@/components/workbench/side-panel'
 import { PANE_WIDTHS_KEY, usePaneWidths } from '@/lib/pane-widths'
 import { WorkbenchProvider } from '@/lib/workbench/context'
-import { forgetTicket } from '@/lib/workbench/local-agent'
+import { forgetTicket, readFile, type RemoteLink } from '@/lib/workbench/local-agent'
 import messages from '@/messages/zh-CN.json'
 
 const ENV = '33333333-3333-4333-8333-333333333333'
@@ -70,7 +70,7 @@ beforeEach(() => {
       status: 200,
       raw: true,
       body: '# 标题\n正文',
-      headers: { 'X-File-Size': '13', 'X-File-Eof': 'true' },
+      headers: { 'X-File-Size': '15', 'X-File-Eof': 'true' },
     },
   }
   vi.stubGlobal(
@@ -153,7 +153,7 @@ describe('右边栏「文件」：直接问本机代理，文件不经云端', (
       status: 200,
       raw: true,
       body: '# 标题\n\n| 科目 | 2024 |\n| --- | --- |\n| 营业收入 | 100 |\n',
-      headers: { 'X-File-Size': '60', 'X-File-Eof': 'true' },
+      headers: { 'X-File-Size': '65', 'X-File-Eof': 'true' },
     }
     await open()
     expect(screen.getByRole('button', { name: '下载 Word' })).toBeEnabled()
@@ -195,6 +195,67 @@ describe('右边栏「文件」：直接问本机代理，文件不经云端', (
     }
     await open()
     expect(screen.queryByRole('button', { name: '下载 Word' })).toBeNull()
+  })
+
+  it('同名文件续读变化就清空旧片段，重读完整版本才允许导出', async () => {
+    const token = 'b'.repeat(64)
+    let count = 0
+    answers[LOCAL + '/local/v1/fs/file'] = (url) => {
+      count++
+      if (count === 1)
+        return {
+          status: 200,
+          raw: true,
+          body: '# Old',
+          headers: { 'X-File-Size': '10', 'X-File-Version': token, 'X-File-Eof': 'false' },
+        }
+      if (count === 2) {
+        expect(url.searchParams.get('version')).toBe(token)
+        expect(url.searchParams.get('offset')).toBe('5')
+        return { status: 409, body: { code: 'file_changed' } }
+      }
+      expect(url.searchParams.get('offset')).toBe('0')
+      expect(url.searchParams.has('version')).toBe(false)
+      return {
+        status: 200,
+        raw: true,
+        body: '# New',
+        headers: { 'X-File-Size': '5', 'X-File-Version': 'e'.repeat(64), 'X-File-Eof': 'true' },
+      }
+    }
+    panel(ENV, 'C:\\r\\恒瑞医药')
+    fireEvent.click(screen.getByRole('button', { name: '文件' }))
+    const tree = await screen.findByRole('tree', { name: '文件' })
+    fireEvent.click(await within(tree).findByRole('button', { name: /笔记\.md/ }))
+    await screen.findByRole('heading', { name: 'Old' })
+    expect(screen.queryByRole('button', { name: '下载 Word' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '继续读取' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('文件已更改')
+    expect(screen.queryByText('Old')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '从头重读' }))
+    await screen.findByRole('heading', { name: 'New' })
+    expect(screen.getByRole('button', { name: '下载 Word' })).toBeEnabled()
+    expect(count).toBe(3)
+  })
+  it('远程每段不超过 512 KiB，旧版或短回包不能凑成完整文件', async () => {
+    const remote: RemoteLink = {
+      remote: true,
+      environment: ENV,
+      csrfToken: 'csrf',
+      info: { userId: 'r', roots: [] },
+    }
+    const url = 'http://testserver/api/workbench/environments/' + ENV + '/remote/fs/file'
+    answers[url] = { status: 200, body: { size: 8, eof: false, content: btoa('hello') } }
+    const part = await readFile(remote, '/a')
+    expect(part.version).toBeUndefined()
+    expect(new URL(seen.at(-1)!.url).searchParams.get('length')).toBe('524288')
+    const calls = seen.length
+    await expect(readFile(remote, '/a', { offset: 5 })).rejects.toMatchObject({
+      code: 'invalid_params',
+    })
+    expect(seen).toHaveLength(calls)
+    answers[url] = { status: 200, body: { size: 8, eof: true, content: btoa('hello') } }
+    await expect(readFile(remote, '/a')).rejects.toMatchObject({ code: 'contract_invalid' })
   })
 
   it('右栏的分割线能拖，往左变宽，记住宽度；双击复原（所有者 2026-10-17）', async () => {

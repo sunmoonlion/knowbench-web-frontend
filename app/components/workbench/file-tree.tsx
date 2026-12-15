@@ -88,6 +88,9 @@ export function ServiceProblem({ error }: { error: unknown }) {
     'agent_outdated',
     'agent_busy',
     'agent_service_failed',
+    'file_changed',
+    'machine_not_connected',
+    'contract_invalid',
     'outside_whitelist',
   ]
   return (

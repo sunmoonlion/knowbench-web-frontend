@@ -86,10 +86,13 @@ export function sortEntries(entries: readonly DirectoryEntry[]): DirectoryEntry[
 }
 
 // 前 8 KiB 里有 NUL 就当二进制；否则按 UTF-8 解
-export function decodeText(bytes: Uint8Array): { text: string } | { binary: true } {
+export function decodeText(
+  bytes: Uint8Array,
+  partial = false,
+): { text: string } | { binary: true } {
   const head = bytes.subarray(0, 8192)
   if (head.includes(0)) return { binary: true }
-  return { text: new TextDecoder('utf-8').decode(bytes) }
+  return { text: new TextDecoder('utf-8').decode(bytes, { stream: partial }) }
 }
 
 export function isMarkdown(path: string): boolean {

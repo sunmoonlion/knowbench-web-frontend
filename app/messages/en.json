@@ -973,7 +973,10 @@
       "truncated": "Too many items; only the first 2000 are listed",
       "back": "Back to the file tree",
       "binary": "Not a text file; contents are not shown here.",
-      "partial": "The file is larger than 1 MiB; only the beginning is shown.",
+      "partial": "Showing part of the file. Read to the end to export.",
+      "legacyPartial": "This Link did not supply a file revision. Only the first block is available.",
+      "more": "Read more",
+      "restart": "Read from start",
       "problem": {
         "no_agent_here": "No local link is running on the computer you are using, so files cannot be shown. Files are only visible on the computer that runs the local link; they never go through the cloud.",
         "other_account": "The local link on this computer is assigned to another account.",
@@ -987,6 +990,8 @@
         "agent_outdated": "The local link on that computer is too old to show files.",
         "agent_busy": "The local link on that computer is busy; try again shortly.",
         "agent_service_failed": "Could not reach the local link on that computer; try again later.",
+        "file_changed": "The file changed. Read the new version from the start.",
+        "contract_invalid": "Incomplete file data. Read again.",
         "outside_whitelist": "This place is not in that computer's whitelist."
       },
       "export": {
