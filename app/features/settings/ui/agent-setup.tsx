@@ -46,9 +46,13 @@ export function AgentSetup({ csrfToken }: { csrfToken: string }) {
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   type DeleteTarget = { expected_sandbox_id: string; expected_revision: string }
   const [confirming, setConfirming] = useState<DeleteTarget | null>(null)
-  const target = status.data?.sandbox_id && status.data.provision_revision
-    ? { expected_sandbox_id: status.data.sandbox_id, expected_revision: status.data.provision_revision }
-    : null
+  const target =
+    status.data?.sandbox_id && status.data.provision_revision
+      ? {
+          expected_sandbox_id: status.data.sandbox_id,
+          expected_revision: status.data.provision_revision,
+        }
+      : null
   const errorText = (error: unknown) => {
     const code = (error as Error).message
     if (['relay_identity_changed', 'relay_identity_busy', 'sandbox_changed'].includes(code))
@@ -60,10 +64,9 @@ export function AgentSetup({ csrfToken }: { csrfToken: string }) {
   }
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['wb-provisioned'] })
-    void queryClient.invalidateQueries({ queryKey: ['wb-sandboxes'] })
     void queryClient.invalidateQueries({ queryKey: ['workbench', 'sandboxes'] })
   }
-  const state = status.data?.status ?? 'absent'
+  const state = status.isSuccess ? status.data.status : undefined
   const live = state === 'ready' || state === 'starting'
   const provision = useMutation({
     retry: false,
@@ -113,15 +116,17 @@ export function AgentSetup({ csrfToken }: { csrfToken: string }) {
       </p>
       {status.isError ? <p role="alert">{u('statusFailed')}</p> : null}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <span className="rounded-full border px-3 py-1 text-xs" data-sandbox-status={state}>
-          {t(
-            `sandboxStatus.${['absent', 'starting', 'ready', 'deleted'].includes(state) ? state : 'starting'}` as 'sandboxStatus.absent',
-          )}
-        </span>
+        {state ? (
+          <span className="rounded-full border px-3 py-1 text-xs" data-sandbox-status={state}>
+            {t(
+              `sandboxStatus.${['absent', 'starting', 'ready', 'deleted'].includes(state) ? state : 'starting'}` as 'sandboxStatus.absent',
+            )}
+          </span>
+        ) : null}
         <button
           type="button"
           className="bg-primary text-primary-foreground rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
-          disabled={busy || status.isPending || status.isError}
+          disabled={busy || !state}
           onClick={() => provision.mutate()}
         >
           {provision.isPending
@@ -144,7 +149,11 @@ export function AgentSetup({ csrfToken }: { csrfToken: string }) {
         ) : null}
       </div>
       {confirming ? (
-        <div className="mt-3 rounded-lg border border-amber-300 p-3 text-sm" role="alertdialog" data-confirm="delete">
+        <div
+          className="mt-3 rounded-lg border border-amber-300 p-3 text-sm"
+          role="alertdialog"
+          data-confirm="delete"
+        >
           <p>{t('confirmDelete')}</p>
           <div className="mt-2 flex gap-2">
             <button
@@ -197,9 +206,20 @@ export function AgentSetup({ csrfToken }: { csrfToken: string }) {
 }
 
 export function ReconnectComputer({ csrfToken }: { csrfToken: string }) {
+  const status = useAgentStatus()
+  if (!status.isSuccess || !status.data.relay_user || !status.data.identity_revision) return null
+  return <RotateIdentity csrfToken={csrfToken} currentRevision={status.data.identity_revision} />
+}
+
+function RotateIdentity({
+  csrfToken,
+  currentRevision,
+}: {
+  csrfToken: string
+  currentRevision: string
+}) {
   const t = useTranslations('workbench.settings')
   const u = useTranslations('machines.setup')
-  const status = useAgentStatus()
   const queryClient = useQueryClient()
   const [revision, setRevision] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
@@ -218,11 +238,12 @@ export function ReconnectComputer({ csrfToken }: { csrfToken: string }) {
     onError: (error) => {
       const code = (error as Error).message
       setNotice(
-        ['relay_identity_changed', 'relay_identity_busy'].includes(code) ? u('refreshRequired') : code,
+        ['relay_identity_changed', 'relay_identity_busy'].includes(code)
+          ? u('refreshRequired')
+          : code,
       )
     },
   })
-  if (!status.data?.relay_user || !status.data.identity_revision) return null
   return (
     <div className="space-y-2">
       <p className="text-sm">{t('reconnectHint')}</p>
@@ -231,7 +252,7 @@ export function ReconnectComputer({ csrfToken }: { csrfToken: string }) {
         className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
         disabled={rotate.isPending}
         onClick={() => {
-          setRevision(status.data!.identity_revision!)
+          setRevision(currentRevision)
           setConfirming(true)
         }}
       >
@@ -251,7 +272,11 @@ export function ReconnectComputer({ csrfToken }: { csrfToken: string }) {
             >
               {t('confirmRotateYes')}
             </button>
-            <button type="button" className="rounded-lg border px-3 py-1.5 text-sm" onClick={() => setConfirming(false)}>
+            <button
+              type="button"
+              className="rounded-lg border px-3 py-1.5 text-sm"
+              onClick={() => setConfirming(false)}
+            >
               {t('cancel')}
             </button>
           </div>

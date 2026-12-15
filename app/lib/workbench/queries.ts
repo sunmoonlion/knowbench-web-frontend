@@ -127,6 +127,7 @@ export function useMachines(refetchInterval: number | false = false, enabled = t
 export function useSandboxStatus() {
   return useQuery({
     queryKey: ['wb-provisioned'],
+    retry: false,
     queryFn: () => getJson(provisionedSandboxSchema, '/api/workbench/sandboxes/provisioned'),
     refetchInterval: 5000,
   })

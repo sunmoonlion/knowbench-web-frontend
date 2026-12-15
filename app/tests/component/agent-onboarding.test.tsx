@@ -131,6 +131,42 @@ describe('agent onboarding', () => {
     fireEvent.click(screen.getByRole('button', { name: '清除页面上的令牌' }))
     expect(screen.queryByLabelText('本人的本地 link 令牌')).toBeNull()
   })
+  it('hides stale readiness and rotation until a successful status refresh', async () => {
+    let available = true
+    const methods: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        methods.push(init.method ?? 'GET')
+        return available
+          ? json({ status: 'ready', ready: true, relay_user: 'u-fixture', ...metadata })
+          : json({ code: 'provisioner_failed', status: 502 }, 502)
+      }),
+    )
+    const p = page(
+      <>
+        <AgentSetup csrfToken="csrf-fixture" />
+        <ReconnectComputer csrfToken="csrf-fixture" />
+      </>,
+    )
+    expect(screen.queryByText('还没有沙箱')).toBeNull()
+    await screen.findByText('运行中')
+    fireEvent.click(screen.getByRole('button', { name: '重新颁发令牌' }))
+    expect(screen.getByRole('alertdialog')).toBeVisible()
+    available = false
+    await p.client.invalidateQueries({ queryKey: ['wb-provisioned'] })
+    await screen.findByRole('alert')
+    expect(screen.queryByText('运行中')).toBeNull()
+    expect(screen.queryByText('还没有沙箱')).toBeNull()
+    expect(screen.queryByRole('button', { name: '确定更换' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '重新颁发令牌' })).toBeNull()
+    available = true
+    await p.client.invalidateQueries({ queryKey: ['wb-provisioned'] })
+    await screen.findByText('运行中')
+    expect(screen.getByRole('button', { name: '重新颁发令牌' })).toBeEnabled()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(methods.every((method) => method === 'GET')).toBe(true)
+  })
   it('rotation confirmation stays bound to the revision shown when opened; no automatic retry', async () => {
     let current = revision
     const mutations: unknown[] = []
