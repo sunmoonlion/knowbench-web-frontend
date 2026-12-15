@@ -139,3 +139,50 @@ it('程序直调按原回执更新，待核时不补金额或模型，不展示�
     executionEvidenceSchema.safeParse({ ...pending, operation_status: 'running' }).success,
   ).toBe(false)
 })
+
+it('分开标明另行指派、执行隔离和模型家族，查证时不沿用上次结论', async () => {
+  const attempt = {
+    ...source,
+    ai_role: 'reviewer',
+    human_role: 'not_required',
+    role_phase: 'blind',
+  } as const
+  const reply = {
+    ...record,
+    planned: { provider: 'provider', model: 'actual-v2' },
+    model_source: 'provider',
+    member: 'separate',
+    isolation_check: 'verified',
+    family_check: 'different',
+    operation_status: 'succeeded',
+  }
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(reply))
+    .mockResolvedValueOnce(
+      Response.json({ ...reply, isolation_check: 'unverified', family_check: 'unverified' }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({ ...reply, reported_family: null, family_check: 'model_changed' }),
+    )
+  vi.stubGlobal('fetch', read)
+  render(
+    <NextIntlClientProvider messages={messages} locale="zh-CN" timeZone="Asia/Shanghai">
+      <AgentDetails assignment={attempt} />
+    </NextIntlClientProvider>,
+  )
+  fireEvent.click(screen.getByText('执行信息'))
+  expect(await screen.findByText('本单另行指派的参与者')).toBeVisible()
+  expect(screen.getByText('盲审')).toBeVisible()
+  expect(screen.getByText(/已核实本次与前序尝试/)).toBeVisible()
+  expect(screen.getByText(/已核对双方回执/)).toBeVisible()
+  fireEvent.click(screen.getByText('重新核对'))
+  expect(await screen.findByText(/暂时无法确认执行隔离/)).toBeVisible()
+  expect(screen.getByText(/原回执不足/)).toBeVisible()
+  expect(screen.queryByText(/已核对双方回执/)).toBeNull()
+  fireEvent.click(screen.getByText('重新核对'))
+  expect(await screen.findByText(/实报模型与原约定不符/)).toBeVisible()
+  expect(screen.queryByText('verified-2')).toBeNull()
+  expect(screen.getByText('模型家族').nextSibling?.textContent).toBe('待核')
+  expect(read.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'GET', 'GET'])
+})

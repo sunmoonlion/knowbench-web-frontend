@@ -241,6 +241,9 @@ export const executionEvidenceSchema = z.strictObject({
   reported_model: modelLabel.nullable(),
   reported_provider: modelLabel.nullable(),
   reported_family: modelLabel.nullable(),
+  member: z.enum(['original', 'separate']).nullish(),
+  isolation_check: z.enum(['verified', 'unverified']).nullish(),
+  family_check: z.enum(['different', 'same', 'unverified', 'model_changed']).nullish(),
   enabled_tools: z.array(modelLabel).max(256).nullable(),
   model_source: z.enum(['provider', 'executor', 'conflict']).nullable(),
   calls: z

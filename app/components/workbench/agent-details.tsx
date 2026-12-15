@@ -121,6 +121,18 @@ function Evidence({ assignment }: { assignment: AttemptDispatch }) {
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
           {record.path === 'agent' && (
             <>
+              {record.member && (
+                <>
+                  <dt>{t('assigned')}</dt>
+                  <dd>{t(`member.${record.member}`)}</dd>
+                </>
+              )}
+              {record.isolation_check && (
+                <>
+                  <dt>{t('isolation')}</dt>
+                  <dd>{t(`isolationCheck.${record.isolation_check}`)}</dd>
+                </>
+              )}
               <dt>{t('plan')}</dt>
               <dd>
                 {record.planned ? `${record.planned.provider} / ${record.planned.model}` : pending}
@@ -140,6 +152,12 @@ function Evidence({ assignment }: { assignment: AttemptDispatch }) {
               </dd>
               <dt>{t('family')}</dt>
               <dd>{record.reported_family ?? pending}</dd>
+              {record.family_check && (
+                <>
+                  <dt>{t('comparison')}</dt>
+                  <dd>{t(`familyCheck.${record.family_check}`)}</dd>
+                </>
+              )}
               <dt>{t('enabled')}</dt>
               <dd>
                 {record.enabled_tools === null

@@ -691,6 +691,20 @@
     "changed": "本轮受理时为第 {from} 版，从本轮起由兼容的第 {to} 版执行。",
     "evidence": {
       "family": "模型家族",
+      "isolation": "执行隔离",
+      "isolationCheck": {
+        "verified": "已核实本次与前序尝试分别使用独立网关、执行器和线程。",
+        "unverified": "原记录不足，暂时无法确认执行隔离。"
+      },
+      "assigned": "本步派工",
+      "member": { "original": "本单原参与者", "separate": "本单另行指派的参与者" },
+      "comparison": "模型家族核对",
+      "familyCheck": {
+        "different": "已核对双方回执，模型家族不同。",
+        "same": "双方模型家族相同，未满足复核要求。",
+        "unverified": "要求不同模型家族，原回执不足，待核。",
+        "model_changed": "实报模型与原约定不符，无法确认模型家族。"
+      },
       "enabled": "本轮开放工具",
       "none": "未开放托管工具",
       "title": "原执行记录",

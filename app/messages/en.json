@@ -691,6 +691,23 @@
     "changed": "Accepted with version {from}. This turn ran with compatible version {to}.",
     "evidence": {
       "family": "Model family",
+      "isolation": "Execution isolation",
+      "isolationCheck": {
+        "verified": "The gateway, worker and thread were distinct from those of earlier attempts.",
+        "unverified": "The original records do not establish isolation."
+      },
+      "assigned": "Assigned to",
+      "member": {
+        "original": "Original participant",
+        "separate": "Separately assigned participant"
+      },
+      "comparison": "Family check",
+      "familyCheck": {
+        "different": "Receipts confirm different model families.",
+        "same": "Both models belong to the same family. The review requirement was not met.",
+        "unverified": "Different families required. The original receipts are incomplete.",
+        "model_changed": "The reported model differs from the agreed model. Its family is unverified."
+      },
       "enabled": "Enabled tools",
       "none": "No managed tools enabled",
       "title": "Original execution",
