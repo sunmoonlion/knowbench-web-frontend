@@ -161,7 +161,7 @@ test('connection settings redirect the browser for the selected account revision
       auth: 'oauth',
       oauth: {
         provider_id: 'agent',
-        protocol: 'a2a',
+        protocol: 'mcp',
         issuer: 'https://login.example.test',
         account_id: 'external-one',
         scopes: ['task.read'],
@@ -179,7 +179,7 @@ test('connection settings redirect the browser for the selected account revision
             url: asset.detail.url,
             authentication: ['oauth'],
             provider_id: 'agent',
-            protocol: 'a2a',
+            protocol: 'mcp',
           },
         ],
         skill_formats: [],

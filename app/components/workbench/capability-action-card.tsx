@@ -2,6 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNow, useTranslations } from 'next-intl'
+import Link from 'next/link'
+import { routes } from '@/lib/workbench/routes'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
@@ -38,6 +40,12 @@ export function CapabilityActionCard({
   call: api.CapabilityCall
   showResult?: boolean
 }) {
+  const history = useTranslations('externalHistory')
+  const external =
+    call.detail.execution_kind === 'formal_a2a' ||
+    ['a2a_get_task', 'a2a_submit_task', 'a2a_cancel_task', 'a2a_reconcile_task'].includes(
+      call.detail.tool.name,
+    )
   const isScript = ['skill_script', 'formal_script', 'registry_script'].includes(
     call.detail.execution_kind ?? '',
   )
@@ -199,16 +207,33 @@ export function CapabilityActionCard({
         </div>
       ) : null}
       {materialHash && <p className="break-all">SHA-256 {materialHash}</p>}
-      {call.status === 'awaiting_approval' && <p>{t('actionHint')}</p>}
+      {external ? (
+        <p>
+          {history('retired')}{' '}
+          <Link
+            className="underline"
+            href={
+              routes.agents(locale) +
+              '?tab=external&connection=' +
+              encodeURIComponent(call.connection_id ?? '')
+            }
+          >
+            {history('title')}
+          </Link>
+        </p>
+      ) : null}
+      {!external && call.status === 'awaiting_approval' && <p>{t('actionHint')}</p>}
       <pre className="bg-muted max-h-48 overflow-auto rounded p-2 text-xs whitespace-pre-wrap">
         {JSON.stringify(call.detail.arguments, null, 2)}
       </pre>
       {call.status === 'awaiting_approval' ? (
         <div className="flex gap-2">
-          <Button disabled={decision.isPending} onClick={() => decision.mutate('accept')}>
-            {t(materialHash ? 'allowMaterialRead' : 'allowOnce')}
-          </Button>
-          {!materialHash && approval?.read_until && (
+          {!external ? (
+            <Button disabled={decision.isPending} onClick={() => decision.mutate('accept')}>
+              {t(materialHash ? 'allowMaterialRead' : 'allowOnce')}
+            </Button>
+          ) : null}
+          {!external && !materialHash && approval?.read_until && (
             <Button
               variant="outline"
               disabled={decision.isPending || Date.parse(approval.read_until) <= now.getTime()}

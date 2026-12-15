@@ -44,6 +44,7 @@ function InstructionText({ id }: { id: string }) {
 
 export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
   const t = useTranslations('capabilities')
+  const history = useTranslations('externalHistory')
   const { csrfToken, locale } = useWorkbench()
   const params = useSearchParams()
   const target = params.get('returnTo') ?? ''
@@ -85,7 +86,11 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
   if (query.isError)
     return <RequestFailure error={query.error} retry={() => void query.refetch()} />
   if (!query.data) return <p>{t('loading')}</p>
-  const assets = query.data.assets.filter((a) => a.kind === kind)
+  const assets = query.data.assets.filter(
+    (a) => a.kind === kind && a.detail.oauth?.protocol !== 'a2a',
+  )
+  const retired =
+    kind === 'connection' && query.data.assets.some((a) => a.detail.oauth?.protocol === 'a2a')
   return (
     <div className="space-y-5">
       {kind === 'connection' && params.get('authorization') === 'incomplete' && (
@@ -114,11 +119,19 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
           {t('runtimeUnavailable')}
         </p>
       ) : null}
+      {retired ? (
+        <p className="text-sm">
+          {history('retired')}{' '}
+          <Link className="underline" href={routes.agents(locale) + '?tab=external'}>
+            {history('title')}
+          </Link>
+        </p>
+      ) : null}
       {creating ? (
         kind === 'connection' ? (
           <ConnectionForm
             returnTo={returnTo}
-            services={query.data.services}
+            services={query.data.services.filter((service) => service.protocol !== 'a2a')}
             done={() => setCreating(false)}
           />
         ) : (

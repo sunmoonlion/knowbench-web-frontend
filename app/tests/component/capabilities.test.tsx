@@ -4,7 +4,11 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CapabilitySettings } from '@/features/settings/ui/capabilities-section'
 import { MethodConnectionPreview } from '@/components/workbench/method-connection-preview'
-import { PendingConnectorAction } from '@/components/workbench/capability-action-card'
+import { ExternalHistory } from '@/features/agents'
+import {
+  CapabilityActionCard,
+  PendingConnectorAction,
+} from '@/components/workbench/capability-action-card'
 import { CapabilityPanel } from '@/components/workbench/capability-panel'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
@@ -832,7 +836,7 @@ it('submits the exact account revision and rejects an insecure authorization red
   Object.assign(source.detail, {
     auth: 'oauth',
     oauth: {
-      protocol: 'a2a',
+      protocol: 'mcp',
       provider_id: 'agent',
       issuer: 'https://issuer.example',
       account_id: 'account-a',
@@ -841,7 +845,7 @@ it('submits the exact account revision and rejects an insecure authorization red
   })
   Object.assign(catalog.services[0], {
     provider_id: 'agent',
-    protocol: 'a2a',
+    protocol: 'mcp',
     authentication: ['oauth'],
   })
   page(<CapabilitySettings kind="connection" />)
@@ -1056,4 +1060,110 @@ it('requires a new uninstall confirmation when the asset revision changes', asyn
     expect(screen.queryByRole('button', { name: zh.capabilities.confirmUninstall })).toBeNull(),
   )
   expect(writes).toHaveLength(0)
+})
+
+it('retains the external account and blocks tool approval and reauthorization', async () => {
+  const asset = catalog.assets[0]
+  Object.assign(asset.detail, {
+    auth: 'oauth',
+    oauth: {
+      protocol: 'a2a',
+      provider_id: 'agent',
+      issuer: 'https://issuer.example',
+      account_id: 'account-a',
+      scopes: ['read'],
+    },
+  })
+  Object.assign(catalog.services[0], {
+    protocol: 'a2a',
+    provider_id: 'agent',
+    authentication: ['oauth'],
+  })
+  const call = callSchema.parse(structuredClone(fixtures.HostCall))
+  Object.assign(call.detail, { execution_kind: 'formal_a2a' })
+  page(
+    <>
+      <CapabilitySettings kind="connection" />
+      <CapabilityActionCard call={call} />
+    </>,
+  )
+  await waitFor(() => expect(screen.getAllByText(zh.externalHistory.title)).toHaveLength(2))
+  expect(screen.queryByRole('button', { name: zh.capabilities.reauthorizeAccount })).toBeNull()
+  expect(screen.queryByRole('button', { name: zh.capabilities.allowOnce })).toBeNull()
+  expect(screen.getByRole('button', { name: zh.capabilities.decline })).toBeVisible()
+  expect(writes).toHaveLength(0)
+})
+
+it('shows separate external accounts and submits only the confirmed original receipt reference', async () => {
+  const first = fixtures.Asset.id,
+    second = fixtures.HostCall.id
+  const record = {
+    id: fixtures.Call.id,
+    session_id: fixtures.Call.session_id,
+    project_id: null,
+    task_id: null,
+    work_visible: true,
+    submitted_at: '2026-12-15T01:02:00Z',
+    original_status: 'unknown',
+    remote_id: 'remote-only',
+    remote_state: 'TASK_STATE_WORKING',
+    latest_action: 'check',
+    latest_status: 'confirmed',
+    cancel_requested: false,
+    snapshot: 'a'.repeat(64),
+    can_check: true,
+    can_cancel: true,
+  }
+  const account = {
+    id: first,
+    revision: 4,
+    name: 'Example',
+    service: 'https://external.example',
+    account: 'Account one',
+    scopes: ['read'],
+    status: 'active',
+    activity: '2026-12-15T02:02:00Z',
+    bindings: 2,
+    calls: 1,
+  }
+  const base = '/api/workbench/capabilities/external-accounts'
+  const path = base + '/' + first + '/submissions'
+  const requests: unknown[] = []
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    if (url === base)
+      return Response.json({ accounts: [account], next: { at: account.activity, id: first } })
+    if (url.startsWith(base + '?at='))
+      return Response.json({
+        accounts: [{ ...account, id: second, account: 'Account two' }],
+        next: null,
+      })
+    if (url === path) return Response.json({ submissions: [record], next: null })
+    if (url === path + '/' + record.id && init.method === 'POST') {
+      requests.push(JSON.parse(String(init.body)))
+      Object.assign(record, {
+        can_cancel: false,
+        cancel_requested: true,
+        latest_action: 'cancel',
+        latest_status: 'unknown',
+      })
+      return Response.json(record)
+    }
+    throw new Error('unexpected path ' + url)
+  })
+  page(<ExternalHistory />)
+  fireEvent.click(await screen.findByText(zh.externalHistory.moreAccounts))
+  expect(await screen.findByText(/Account two/)).toBeVisible()
+  fireEvent.click(screen.getAllByRole('button', { name: /查看原工作/ })[0])
+  expect(await screen.findByRole('link', { name: zh.externalHistory.work })).toHaveAttribute(
+    'href',
+    '/zh-CN/workbench/chat/' + record.session_id,
+  )
+  fireEvent.click(screen.getByRole('button', { name: zh.externalHistory.requestCancel }))
+  expect(requests).toHaveLength(0)
+  fireEvent.click(screen.getByRole('button', { name: zh.externalHistory.confirmCancel }))
+  expect(await screen.findByText(zh.externalHistory.unknown)).toBeVisible()
+  expect(screen.queryByRole('button', { name: zh.externalHistory.requestCancel })).toBeNull()
+  expect(requests).toEqual([
+    { session_id: record.session_id, revision: 4, action: 'cancel', snapshot: record.snapshot },
+  ])
 })

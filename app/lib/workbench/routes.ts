@@ -32,6 +32,7 @@ export const routes = {
   // 接入电脑是第三类；旧的 settings#computer 由 SettingsRedirect 转过来
   computer: (locale: string) => at(locale, 'settings', 'computer'),
   // 长期记忆（0019 §四）
+  agents: (locale: string) => at(locale, 'agents'),
   methods: (locale: string) => at(locale, 'methods'),
   memory: (locale: string) => at(locale, 'memory'),
 }
@@ -85,6 +86,7 @@ export type Page =
   | 'expert'
   | 'machines'
   | 'settings'
+  | 'agents'
   | 'methods'
   | 'memory'
 
@@ -98,6 +100,7 @@ const BUILT: ReadonlySet<Page> = new Set([
   'askExpert',
   'machines',
   'settings',
+  'agents',
   'methods',
   'memory',
 ])

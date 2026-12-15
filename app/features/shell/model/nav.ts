@@ -25,7 +25,7 @@ export type FootEntry = { key: string; kind: 'page'; page: Page; href: (locale: 
 
 export const FOOT: readonly FootEntry[] = [
   { key: 'pending', kind: 'page', page: 'home', href: (locale) => routes.home(locale) },
-  // 长期记忆：关于这位用户的几条事实（0019 §四）
+  { key: 'agents', kind: 'page', page: 'agents', href: routes.agents },
   { key: 'methods', kind: 'page', page: 'methods', href: routes.methods },
   { key: 'memory', kind: 'page', page: 'memory', href: routes.memory },
   { key: 'settings', kind: 'page', page: 'settings', href: routes.settings },
