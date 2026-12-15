@@ -6,8 +6,36 @@ const piece = z.enum(['status', 'receipt'])
 const item = z
   .object({ issue_id: z.uuid(), category, claimed: z.boolean(), received_at: z.string() })
   .strict()
+const executionSummary = z.strictObject({
+  duty: z.enum([
+    'program',
+    'interactor',
+    'planner',
+    'executor',
+    'reviewer',
+    'synthesizer',
+    'coordinator',
+  ]),
+  phase: z.enum(['blind', 'comparison', 'review', 'revision']).nullable(),
+  definition_version: z
+    .string()
+    .max(24)
+    .regex(/^[0-9]+(?:[.][0-9]+)*$/)
+    .nullable(),
+  role_version: z
+    .string()
+    .max(24)
+    .regex(/^[0-9]+(?:[.][0-9]+)*$/)
+    .nullable(),
+  model: z.enum(['matched', 'different', 'conflict', 'unknown', 'not_required']),
+  family: z.enum(['verified', 'unknown', 'not_required']),
+  operations: z.enum(['reported', 'unknown']),
+  debit: z.enum(['reported', 'unknown']),
+})
+export type ExecutionSummary = z.infer<typeof executionSummary>
 const preview = z
   .object({
+    execution: executionSummary.nullish(),
     snapshot: z.string().regex(/^[a-f0-9]{64}$/),
     status: z.string(),
     observed_at: z.string().nullable(),
@@ -69,7 +97,13 @@ export const recoverIssue = (op: string) => getJson(item, root + '/submissions/'
 export const submitReport = (
   csrfToken: string,
   source: Source,
-  body: { operation_id: string; snapshot: string; category: Category; explanation: string | null },
+  body: {
+    operation_id: string
+    include_execution?: boolean
+    snapshot: string
+    category: Category
+    explanation: string | null
+  },
 ) => sendJson(item, pathFor(source), { csrfToken, body, signal: AbortSignal.timeout(12000) })
 export function submitAnswer(
   csrfToken: string,

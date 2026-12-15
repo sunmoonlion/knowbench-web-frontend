@@ -51,12 +51,13 @@ const draftKey = 'workbench:draft:user:issue:reply:' + issue + ':' + evidence
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
 const edit = async (label: RegExp, value: string) =>
   fireEvent.change(await screen.findByLabelText(label), { target: { value } })
-async function open() {
+async function open(execution?: service.ExecutionSummary) {
   vi.mocked(service.readPreview).mockResolvedValue({
     snapshot: 'c'.repeat(64),
     status: 'queued',
     observed_at: item.received_at,
-    items: [item],
+    items: execution ? [] : [item],
+    execution,
   })
   render(
     <NextIntlClientProvider locale="zh-CN" messages={messages}>
@@ -136,4 +137,31 @@ it('补证断线后仅在原请求和原答复均吻合时清草稿，重开不�
   await screen.findByText('确认收到')
   expect(screen.queryByRole('textbox')).toBeNull()
   expect(service.submitAnswer).toHaveBeenCalledTimes(1)
+})
+
+it.each([true, false])('执行摘要默认不附送，确认时按选择提交 %s', async (include) => {
+  vi.mocked(service.submitReport).mockRejectedValue(new Error())
+  await open({
+    duty: 'interactor',
+    phase: null,
+    definition_version: '1',
+    role_version: '1',
+    model: 'different',
+    family: 'unknown',
+    operations: 'reported',
+    debit: 'unknown',
+  })
+  const box = await screen.findByRole('checkbox', { name: /执行摘要/ })
+  expect(box).not.toBeChecked()
+  if (include) fireEvent.click(box)
+  await click('预览报告')
+  expect(service.submitReport).not.toHaveBeenCalled()
+  if (include) {
+    expect(screen.getByText('与预选不同')).toBeVisible()
+    expect(box).toBeDisabled()
+  } else expect(screen.queryByText('与预选不同')).toBeNull()
+  await click('确认提交')
+  const body = vi.mocked(service.submitReport).mock.calls[0][2]
+  expect(body.include_execution).toBe(include ? true : undefined)
+  expect(body).not.toHaveProperty('execution')
 })

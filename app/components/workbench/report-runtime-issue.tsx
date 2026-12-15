@@ -17,11 +17,60 @@ import {
   submitReport,
   recoverIssue,
   submitAnswer,
+  type ExecutionSummary,
   type Source,
   type Category,
   type Status,
   type ReportItem,
 } from '@/lib/workbench/runtime-issues'
+
+const summaryTerms = {
+  program: ['程序直调', 'Program'],
+  interactor: ['交互者', 'Interactor'],
+  planner: ['规划者', 'Planner'],
+  executor: ['执行者', 'Executor'],
+  reviewer: ['复核者', 'Reviewer'],
+  synthesizer: ['综合者', 'Synthesizer'],
+  coordinator: ['协调者', 'Coordinator'],
+  blind: ['盲审', 'Blind review'],
+  comparison: ['封存后对照', 'Comparison'],
+  review: ['复核', 'Review'],
+  revision: ['返修', 'Revision'],
+  matched: ['与预选相符', 'Matches plan'],
+  different: ['与预选不同', 'Differs from plan'],
+  conflict: ['回报不一致', 'Conflicting reports'],
+  unknown: ['待核', 'Unverified'],
+  not_required: ['无需模型', 'No model required'],
+  verified: ['已核实', 'Verified'],
+  reported: ['有记录', 'Recorded'],
+}
+function Summary({ value, zh }: { value: ExecutionSummary; zh: boolean }) {
+  const text = (key: keyof typeof summaryTerms) => summaryTerms[key][zh ? 0 : 1]
+  return (
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm wrap-anywhere">
+      <dt>{zh ? '职责' : 'Duty'}</dt>
+      <dd>
+        {text(value.duty)}
+        {value.role_version && ' v' + value.role_version}
+        {value.phase && ' · ' + text(value.phase)}
+      </dd>
+      {value.definition_version && (
+        <>
+          <dt>{zh ? '默认定义' : 'Default agent'}</dt>
+          <dd>v{value.definition_version}</dd>
+        </>
+      )}
+      <dt>{zh ? '模型回报' : 'Model report'}</dt>
+      <dd>{text(value.model)}</dd>
+      <dt>{zh ? '模型家族' : 'Model family'}</dt>
+      <dd>{text(value.family)}</dd>
+      <dt>{zh ? '实际操作' : 'Recorded actions'}</dt>
+      <dd>{text(value.operations)}</dd>
+      <dt>{zh ? '预算扣减' : 'Budget debit'}</dt>
+      <dd>{text(value.debit)}</dd>
+    </dl>
+  )
+}
 
 const field = 'w-full min-w-0 rounded-md border bg-background p-2 text-sm'
 const labels: Record<string, [string, string]> = {
@@ -147,6 +196,7 @@ function NewReport({
 }) {
   const { csrfToken } = useWorkbench()
   const [kind, setKind] = useState<Category>('progress')
+  const [shared, share] = useState<string | null>(null)
   const [note, write] = useDraft(slot)
   const opKey = slot ? slot + ':pending' : ''
   const [operation, pending] = useState(() => stored(opKey))
@@ -200,6 +250,7 @@ function NewReport({
               operation_id: op,
               category: kind,
               snapshot: review,
+              ...(shared === review && view.data.execution ? { include_execution: true } : {}),
               explanation: note.trim() || null,
             })
           ).issue_id,
@@ -249,7 +300,10 @@ function NewReport({
           className={field}
           disabled={readonly}
           value={kind}
-          onChange={(e) => setKind(category.parse(e.target.value))}
+          onChange={(e) => {
+            share(null)
+            setKind(category.parse(e.target.value))
+          }}
         >
           {category.options.map((c) => (
             <option key={c} value={c}>
@@ -258,6 +312,29 @@ function NewReport({
           ))}
         </select>
       </label>
+      {view.data.execution &&
+      !view.data.items.some((item) => item.category === kind) &&
+      (!review || shared === review) ? (
+        <section className="grid gap-2 rounded-lg border p-3">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={shared === view.data.snapshot}
+              disabled={readonly}
+              onChange={(e) => share(e.target.checked ? view.data.snapshot : null)}
+            />
+            {zh
+              ? '向本问题获派经办人附送以下执行摘要'
+              : 'Include this summary for the assigned issue handler'}
+          </label>
+          <Summary value={view.data.execution} zh={zh} />
+          <p className="text-muted-foreground">
+            {zh
+              ? '不含模型名、工具名、金额或正文。'
+              : 'Excludes model and tool names, amounts and content.'}
+          </p>
+        </section>
+      ) : null}
       <label>
         {zh ? '补充说明（选填）' : 'Additional details (optional)'}
         <textarea
@@ -272,8 +349,8 @@ function NewReport({
       {review ? (
         <p>
           {zh
-            ? '请确认以上定位、状态和说明。经办人仅能查看本问题获准的状态回执。'
-            : 'Confirm the reference, status and note. Staff can inspect the permitted status receipt.'}
+            ? '请确认以上提交内容。获派经办人可查看本问题的定位、状态和你选定的内容。'
+            : 'Confirm the content above. Assigned staff can see the reference, status and selected details.'}
         </p>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
@@ -637,8 +714,8 @@ export function ReportRuntimeIssue(source: Source) {
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             {zh
-              ? '只提交定位、时间、状态和你确认的说明。请勿填写账号、凭据或正文。报告不会停止工作，经办人不能代为审批。'
-              : 'Only the reference, time, status and confirmed note are shared. Omit private details. Reporting cannot stop work or grant approval.'}
+              ? '提交定位、时间、状态和你确认的内容。请勿填写账号、凭据或正文。报告不会停止工作，经办人不能代为审批。'
+              : 'Only the reference, time, status and confirmed details are shared. Omit private details. Reporting cannot stop work or grant approval.'}
           </DialogDescription>
           {open ? <Reports source={source} zh={zh} /> : null}
           <Button variant="outline" onClick={() => set(false)}>
