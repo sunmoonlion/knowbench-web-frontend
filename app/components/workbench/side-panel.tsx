@@ -41,6 +41,7 @@ export function WorkSidePanel({
   only = null,
   fileNotice,
   returnToChange = false,
+  attemptTrigger,
 }: {
   files: FileChanges[]
   directory: string | null
@@ -55,6 +56,7 @@ export function WorkSidePanel({
   only?: readonly SideTab[] | null
   fileNotice?: React.ReactNode
   returnToChange?: boolean
+  attemptTrigger?: string
 }) {
   const t = useTranslations('work')
   const tr = useTranslations('results')
@@ -68,10 +70,12 @@ export function WorkSidePanel({
     setLast(tab)
     setTab(null)
     setAnchor(null)
-    const id = target ?? anchor
+    const id = target ?? anchor ?? (tab === 'changes' ? attemptTrigger : undefined)
     if (id)
       window.requestAnimationFrame(() => {
-        const element = document.getElementById(id)
+        const element =
+          document.getElementById(id) ??
+          (attemptTrigger ? document.getElementById(attemptTrigger) : null)
         element?.scrollIntoView?.({ block: 'center' })
         element?.focus({ preventScroll: true })
       })
@@ -222,7 +226,13 @@ export function WorkSidePanel({
             files={files}
             directory={directory}
             onReturn={returnToChange ? close : undefined}
-            onSelect={returnToChange ? setAnchor : undefined}
+            onSelect={
+              attemptTrigger
+                ? (_, attempt) => setAnchor(attempt ? 'expert-attempt-' + attempt : attemptTrigger)
+                : returnToChange
+                  ? setAnchor
+                  : undefined
+            }
           />
         ) : tab === 'dossier' ? (
           paper && environment ? (

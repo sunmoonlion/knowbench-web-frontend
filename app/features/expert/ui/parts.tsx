@@ -316,7 +316,12 @@ export function AttemptHistory({
       <h2 className="text-sm font-medium">{t('attempts')}</h2>
       <ol className="divide-y">
         {rows.map(({ opened, assignment }) => (
-          <li key={opened.id} className="space-y-2 py-3 wrap-anywhere">
+          <li
+            key={opened.id}
+            id={'expert-attempt-' + opened.attempt_id}
+            tabIndex={-1}
+            className="space-y-2 py-3 wrap-anywhere"
+          >
             <time
               dateTime={opened.created_at}
               className="text-muted-foreground text-xs tabular-nums"
@@ -417,7 +422,12 @@ export function StepDetail({
         </section>
       ) : (
         step.attempts.map((attempt) => (
-          <section key={attempt.attempt_id} className="space-y-3 rounded-lg border p-4">
+          <section
+            key={attempt.attempt_id}
+            id={'expert-attempt-' + attempt.attempt_id}
+            tabIndex={-1}
+            className="space-y-3 rounded-lg border p-4"
+          >
             {step.attempts.length > 1 || attempt.outcome !== 'accepted' ? (
               <p className="text-[13px] font-medium">
                 {t('detail.attempt', { n: attempt.n })}，

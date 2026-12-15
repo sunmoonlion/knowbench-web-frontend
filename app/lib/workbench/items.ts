@@ -28,6 +28,7 @@ export type CommandStep = {
 }
 
 export type FileOrigin = {
+  opening?: string
   eventId: string
   cursor: number
   at: string

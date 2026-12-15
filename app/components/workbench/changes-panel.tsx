@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 import { DiffBlock } from '@/components/workbench/step-line'
-import { relativeTo } from '@/lib/workbench/items'
+import { relativeTo, type FileOrigin } from '@/lib/workbench/items'
 
 import type { FileChanges } from '@/lib/workbench/timeline'
 
@@ -19,11 +19,18 @@ export function ChangesPanel({
   files: FileChanges[]
   directory: string | null
   onReturn?: (id: string) => void
-  onSelect?: (id: string) => void
+  onSelect?: (id: string, attempt?: string) => void
 }) {
   const t = useTranslations('work')
   const tc = useTranslations('conversation')
   const [open, setOpen] = useState<string | null>(null)
+  function select(source?: FileOrigin) {
+    if (source)
+      onSelect?.(
+        source.request ? 'turn-' + source.request : 'change-' + source.eventId,
+        source.opening ? (source.attempt ?? undefined) : undefined,
+      )
+  }
   return (
     <section aria-label={t('changes.title')}>
       <h2 className="flex items-baseline gap-2 text-sm font-medium">
@@ -45,11 +52,7 @@ export function ChangesPanel({
                 aria-expanded={open === file.path}
                 onClick={() => {
                   setOpen(open === file.path ? null : file.path)
-                  const source = file.diffs.at(-1)?.origin
-                  if (source && open !== file.path)
-                    onSelect?.(
-                      source.request ? 'turn-' + source.request : 'change-' + source.eventId,
-                    )
+                  if (open !== file.path) select(file.diffs.at(-1)?.origin)
                 }}
                 title={open === file.path ? t('changes.hide') : t('changes.show')}
                 className="hover:bg-muted flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left"
@@ -70,6 +73,7 @@ export function ChangesPanel({
                   {file.diffs.map(({ diff, origin }, index) => (
                     <article
                       key={origin?.eventId ?? index}
+                      onFocusCapture={() => select(origin)}
                       className="min-w-0 space-y-2 border-l pl-2"
                     >
                       {origin ? (
@@ -105,8 +109,8 @@ export function ChangesPanel({
                             {t('changes.back')}
                           </button>
                         ) : null}
-                        {origin?.task ? (
-                          <ReportRuntimeIssue task={origin.task} />
+                        {origin?.task && origin.opening ? (
+                          <ReportRuntimeIssue task={origin.task} event={origin.opening} />
                         ) : origin?.request ? (
                           <ReportRuntimeIssue request={origin.request} />
                         ) : null}

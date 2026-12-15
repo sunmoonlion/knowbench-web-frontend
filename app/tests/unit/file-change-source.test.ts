@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { timeline, byFile } from '@/lib/workbench/timeline'
+import { timeline, byFile, taskFileChanges } from '@/lib/workbench/timeline'
 import type { ConversationEvent } from '@/contracts/workbench-v2'
 const session = crypto.randomUUID()
 const first = crypto.randomUUID()
@@ -68,4 +68,46 @@ describe('文件变更以受理回合为准', () => {
       expect(result.changes[0].origin?.turn).toBe('one')
     }
   })
+})
+
+it('专家差异仅按服务端确认的原尝试显示，过期、重号或异主事件不串单', () => {
+  const task = crypto.randomUUID()
+  const attempt = crypto.randomUUID()
+  const opened = {
+    ...event(1, 'attempt/opened', { attempt_id: attempt }),
+    kind: 'task',
+    task_id: task,
+    attempt_id: attempt,
+  }
+  const file = { ...changed(3, 'early'), kind: 'item' }
+  const other = { ...changed(4, 'later'), kind: 'item' }
+  const link = { opening_id: opened.id, attempt_id: attempt, change_id: file.id }
+  const events = [opened, file, other]
+  const [found] = taskFileChanges(events, task, session, [link])
+  expect(found.origin).toMatchObject({
+    task,
+    attempt,
+    opening: opened.id,
+    eventId: file.id,
+    turn: 'early',
+  })
+  expect(file.task_id).toBeNull()
+  expect(taskFileChanges(events, task, session, [link])).toHaveLength(1)
+  expect(taskFileChanges(events, task, session, [link, link])).toEqual([])
+  expect(taskFileChanges(events, task, session, [])).toEqual([])
+  expect(
+    taskFileChanges(events, task, session, [{ ...link, attempt_id: crypto.randomUUID() }]),
+  ).toEqual([])
+  for (const wrong of [
+    [file],
+    [opened, file, file],
+    [opened, opened, file],
+    [{ ...opened, session_id: crypto.randomUUID() }, file],
+    [opened, { ...file, task_id: crypto.randomUUID() }],
+    [opened, { ...file, attempt_id: crypto.randomUUID() }],
+    [opened, { ...file, cursor: 1 }],
+  ])
+    expect(taskFileChanges(wrong, task, session, [link])).toEqual([])
+  const [legacy] = taskFileChanges([{ ...file, task_id: task, attempt_id: attempt }], task, session)
+  expect(legacy.origin?.opening).toBeUndefined()
 })

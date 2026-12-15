@@ -20,7 +20,7 @@ import { TaskDataPanel } from '@/components/workbench/task-data-panel'
 import { taskAssignments } from '@/lib/workbench/agent-dispatch'
 import { useConversationEvents } from '@/lib/workbench/conversation-events'
 import { useTaskData } from '@/lib/workbench/task-data'
-import { byFile, timeline } from '@/lib/workbench/timeline'
+import { byFile, taskFileChanges } from '@/lib/workbench/timeline'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useClock } from '@/lib/workbench/use-clock'
 
@@ -45,6 +45,9 @@ export function ExpertRunScreen({
   const { events, state } = useConversationEvents()
   const dispatch = taskAssignments(events, task)
   const ta = useTranslations('agentDispatch')
+  const work = useTranslations('work')
+  const [changesRequest, showChanges] = useState(0)
+  const trigger = 'expert-files-' + task
   const clock = useClock()
   // 每来一条事件就重取一次：步骤的状态、花了多少、现在在干什么都跟着变
   const beat = events.length
@@ -56,8 +59,6 @@ export function ExpertRunScreen({
 
   const shown = shownStep(run.data, picked)
   const detail = useRunStep(task, shown, beat)
-  // 成稿写在项目文件里（0015）：右边栏「改动」就是产出视图，和工作页同一个
-  const line = timeline(scope ? events.filter((e) => e.task_id === task) : events)
   const pending = focus?.id ?? run.data?.task.active_interaction_id ?? null
   const review = useReview(pending)
 
@@ -79,6 +80,10 @@ export function ExpertRunScreen({
   ) {
     return <RequestFailure error={run.error ?? { status: 404 }} retry={() => void run.refetch()} />
   }
+  const changes =
+    run.isError || run.isPlaceholderData || sheet.task_id !== task
+      ? []
+      : taskFileChanges(events, task, sheet.session_id, run.data.file_origins)
   const waiting = sheet.state === 'WAITING'
   // 操作权看任务状态。机器断开、实时快照暂缺时仍须能取消。
   const live = ['RECEIVED', 'VALIDATING', 'QUEUED', 'RUNNING', 'WAITING'].includes(sheet.state)
@@ -123,6 +128,18 @@ export function ExpertRunScreen({
           {t('band.spent', { amount: amountText(sheet.budget.spent, sheet.budget.currency) })}
           <span className="text-muted-foreground ml-1 text-xs">{t('band.estimated')}</span>
         </span>
+        {changes.length > 0 && (
+          <Button
+            id={trigger}
+            type="button"
+            variant="link"
+            size="xs"
+            className="sm:hidden"
+            onClick={() => showChanges((n) => n + 1)}
+          >
+            {work('changes.open')}
+          </Button>
+        )}
         <ReportRuntimeIssue key={task} task={task} />
         {live ? (
           <Button
@@ -204,7 +221,13 @@ export function ExpertRunScreen({
             />
           ) : null}
         </div>
-        <WorkSidePanel files={byFile(line.changes)} directory={null} live={state === 'live'} />
+        <WorkSidePanel
+          attemptTrigger={trigger}
+          request={changesRequest ? { tab: 'changes', at: changesRequest } : null}
+          files={byFile(changes)}
+          directory={null}
+          live={state === 'live'}
+        />
       </div>
 
       <Dialog open={confirming} onOpenChange={setConfirming}>

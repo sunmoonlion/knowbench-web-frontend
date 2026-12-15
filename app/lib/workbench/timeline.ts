@@ -4,7 +4,7 @@
 // 改文件、等你批准、没有数据这三样一直摆在外面，不收起来。
 import { turnAssignments, type AgentAssignment } from './agent-dispatch'
 import { z } from 'zod'
-import type { ConversationEvent } from '@/contracts/workbench-v2'
+import type { ConversationEvent, TaskFileOrigin } from '@/contracts/workbench-v2'
 import {
   changeStep,
   commandStep,
@@ -643,6 +643,52 @@ export type FileChanges = {
   added: number
   removed: number
   diffs: Pick<ChangedFile, 'diff' | 'origin'>[]
+}
+
+// A native file notification may have arrived before its attempt was bound.
+// Join only the server's unique link to both visible events in this session.
+// Keep explicitly scoped old diffs readable without guessing an opening.
+export function taskFileChanges(
+  events: readonly ConversationEvent[],
+  task: string,
+  session: string,
+  links: readonly TaskFileOrigin[] = [],
+) {
+  const visible = new Map<string, ConversationEvent | null>()
+  for (const e of events) {
+    if (e.session_id === session) visible.set(e.id, visible.has(e.id) ? null : e)
+  }
+  const linked = new Map<string, TaskFileOrigin | null>()
+  for (const link of links) linked.set(link.change_id, linked.has(link.change_id) ? null : link)
+  const opening = new Map<string, string>()
+  const changes: ConversationEvent[] = []
+  for (const e of visible.values()) {
+    if (!e || e.kind !== 'item' || e.type !== 'item/completed' || (e.task_id && e.task_id !== task))
+      continue
+    const item = e.payload.item as Item | undefined
+    if (item?.type !== 'fileChange') continue
+    const link = linked.get(e.id)
+    const start = link && visible.get(link.opening_id)
+    if (
+      link &&
+      start &&
+      start.kind === 'task' &&
+      start.type === 'attempt/opened' &&
+      start.task_id === task &&
+      start.attempt_id === link.attempt_id &&
+      start.payload.attempt_id === link.attempt_id &&
+      (!e.attempt_id || e.attempt_id === link.attempt_id) &&
+      start.cursor < e.cursor &&
+      item.status === 'completed'
+    ) {
+      opening.set(e.id, start.id)
+      changes.push({ ...e, task_id: task, attempt_id: link.attempt_id })
+    } else if (e.task_id === task) changes.push(e)
+  }
+  return timeline(changes).changes.map((file) => {
+    const source = file.origin && opening.get(file.origin.eventId)
+    return source && file.origin ? { ...file, origin: { ...file.origin, opening: source } } : file
+  })
 }
 
 export function byFile(changes: readonly ChangedFile[]): FileChanges[] {

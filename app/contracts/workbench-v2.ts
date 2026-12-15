@@ -559,9 +559,12 @@ export const nowSchema = z
   .loose()
 export type Now = z.infer<typeof nowSchema>
 
+const fileOrigin = z.strictObject({ change_id: uuid, opening_id: uuid, attempt_id: uuid })
+export type TaskFileOrigin = z.infer<typeof fileOrigin>
 export const runSchema = z
   .object({
     task: runSheetSchema,
+    file_origins: z.array(fileOrigin).optional(),
     now: nowSchema.nullable(),
     position: z
       .object({ step: z.number().int(), of: z.number().int(), title: z.string() })
