@@ -146,7 +146,7 @@ export const isRemote = (link: LinkHandle): link is RemoteLink => 'remote' in li
 const serviceHelloSchema = z
   .object({ roots: z.array(z.string()), capabilities: z.array(z.string()).optional() })
   .loose()
-const SERVICE_PROJECTS = 'service-projects-v1'
+const SERVICE_PROJECTS = 'service-projects-v2'
 
 export async function connectRemoteLink(
   environment: string,
@@ -165,7 +165,7 @@ export async function connectRemoteLink(
     info: {
       userId: `remote:${environment}`,
       roots: hello.roots,
-      // 0.5.2 起本地 link 的服务流能新建项目；老版本只能看
+      // 目录操作要求 Link 能按原号回查回执。
       capabilities: (hello.capabilities ?? []).includes(SERVICE_PROJECTS)
         ? [PROJECT_CAPABILITY]
         : [],
@@ -366,75 +366,97 @@ export function writeSettings(
   )
 }
 
-// 新建项目（0024）：代理在工作区里建好文件夹、或拉好仓库，网页再去工作台登记。代理是 0.4.1 起才有这两个口
-export const PROJECT_CAPABILITY = 'local-project-v1'
+export const PROJECT_CAPABILITY = 'local-project-v2'
 export const canMakeProjects = (agent: LinkHandle) =>
   (agent.info.capabilities ?? []).includes(PROJECT_CAPABILITY)
 
-export function makeFolder(
+const operationSchema = z.object({
+  request_id: z.uuid(),
+  project_id: z.uuid(),
+  device_id: z.string().min(1).max(64),
+  operation: z.enum(['folder', 'clone']),
+  path: z.string().min(1).max(1024),
+})
+export const pendingDirectorySchema = z.object({
+  operation: operationSchema,
+  environment: z.uuid(),
+  root: z.string().min(1),
+  relative: z.string(),
+})
+export type PendingDirectory = z.infer<typeof pendingDirectorySchema>
+type CloneInput = { url: string; auth?: { username?: string; token: string; remember?: boolean } }
+
+function verifyOperation(expected: PendingDirectory['operation'], discover = false) {
+  return operationSchema.refine(
+    (result) =>
+      (discover || result.request_id === expected.request_id) &&
+      result.project_id === expected.project_id &&
+      result.device_id === expected.device_id &&
+      result.operation === expected.operation &&
+      result.path === expected.path,
+  )
+}
+
+export async function checkLocalDirectory(
+  order: PendingDirectory,
+  csrfToken: string,
+  signal: AbortSignal,
+) {
+  await sendJson(
+    verifyOperation(order.operation),
+    `/api/workbench/environments/${seg(order.environment)}/projects/check`,
+    { csrfToken, body: order.operation, signal },
+  )
+}
+
+// The read-only receipt path never sends a repository URL or credentials.
+export async function directoryOperation(
   agent: LinkHandle,
-  path: string,
-  fetchImpl: Fetch = fetch,
-): Promise<{ path: string; created: boolean }> {
-  const schema = z.object({ path: z.string(), created: z.boolean() }).loose()
-  if (isRemote(agent))
-    return sendJson(
-      schema,
-      `${remoteBase(agent)}/projects/folder`,
-      { csrfToken: agent.csrfToken, body: { path } },
-      fetchImpl,
-    )
+  order: PendingDirectory,
+  signal: AbortSignal,
+  input: 'receipt' | 'folder' | 'discover' | CloneInput,
+) {
+  const { operation, ...scope } = order.operation
+  const discover = input === 'discover'
+  const action =
+    discover || input === 'receipt' ? 'receipt' : typeof input === 'string' ? 'folder' : 'clone'
+  if (
+    (action !== 'receipt' && action !== operation) ||
+    (isRemote(agent) && agent.environment !== order.environment)
+  )
+    throw new LocalAgentError('machine_not_connected')
+  const body = discover
+    ? { project_id: scope.project_id, device_id: scope.device_id, path: scope.path, operation }
+    : input === 'receipt'
+      ? order.operation
+      : input === 'folder'
+        ? scope
+        : { ...scope, ...input }
+  const schema = verifyOperation(order.operation, discover).and(
+    operation === 'folder'
+      ? z.object({ created: z.boolean() })
+      : z.object({ branch: z.string().nullable() }),
+  )
+  if (isRemote(agent)) {
+    return sendJson(schema, `${remoteBase(agent)}/projects/${action}`, {
+      csrfToken: agent.csrfToken,
+      body,
+      signal,
+    })
+  }
   return localJson(
     schema,
     agent.port,
     agent.ticket,
-    '/local/v1/projects/folder',
+    `/local/v1/projects/${action}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path }),
+      body: JSON.stringify(body),
+      signal,
     },
-    fetchImpl,
+    fetch,
   )
-}
-
-export type CloneAuth = { username?: string; token: string; remember?: boolean }
-
-// 装有本地 link 的电脑上：令牌只发往 127.0.0.1 上的本地 link，用这一次，不经工作台。远程登录 link 的电脑上：先不带令牌
-// （用那台电脑上 git 现有的登录）；要令牌时经工作台转发、不落盘，页面先提醒（账 165）。拉大仓库要几分钟，取消就断开请求：
-// 回环口那头本地 link 停 git、删半截；远程时只是不再等，那台电脑上可能还在拉
-export async function cloneRepository(
-  agent: LinkHandle,
-  request: { url: string; path: string; auth?: CloneAuth },
-  signal?: AbortSignal,
-  fetchImpl: Fetch = fetch,
-): Promise<{ path: string; branch: string | null }> {
-  const schema = z.object({ path: z.string(), branch: z.string().nullable() }).loose()
-  try {
-    if (isRemote(agent))
-      return await sendJson(
-        schema,
-        `${remoteBase(agent)}/projects/clone`,
-        { csrfToken: agent.csrfToken, body: request, signal },
-        fetchImpl,
-      )
-    return await localJson(
-      schema,
-      agent.port,
-      agent.ticket,
-      '/local/v1/projects/clone',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(request),
-        signal,
-      },
-      fetchImpl,
-    )
-  } catch (error) {
-    if (signal?.aborted) throw new LocalAgentError('cancelled')
-    throw error
-  }
 }
 
 // 工作台那头的错也可能到这里（要票时）：统一成一个 code 给页面挑话说

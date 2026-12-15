@@ -16,10 +16,13 @@ import { Input } from '@/components/ui/input'
 import {
   canMakeProjects,
   isRemote,
-  cloneRepository,
+  directoryOperation,
+  checkLocalDirectory,
+  pendingDirectorySchema,
+  type PendingDirectory,
   localProblemCode,
-  makeFolder,
 } from '@/lib/workbench/local-agent'
+import { useWorkbench } from '@/lib/workbench/context'
 import { useLinkHandle, useMachines } from '@/lib/workbench/queries'
 import { cn } from '@/lib/utils'
 
@@ -30,7 +33,7 @@ const label = 'text-muted-foreground mb-1.5 block text-xs font-medium'
 const choice = 'hover:bg-muted/60 w-full rounded-lg border px-3 py-2 text-left text-sm'
 
 type Mode = 'existing' | 'folder' | 'clone'
-type Busy = 'making' | 'cloning' | 'registering' | null
+type Busy = 'checkingReceipt' | 'making' | 'cloning' | 'registering' | null
 
 // This screen only works on an existing project. Rechecking a folder never
 // invokes a file-creating operation, even when a prior reply was lost.
@@ -44,6 +47,31 @@ export function ProjectDirectoryDialog({
   onBound: (id: string) => void
 }) {
   const t = useTranslations('projects.create')
+  const { user, csrfToken } = useWorkbench()
+  const storageKey = `workbench:draft:${user?.actorId ?? ''}:directory:${project}`
+  const [pending, setPending] = useState<PendingDirectory | null>(() => {
+    if (!user?.actorId) return null
+    try {
+      const value = pendingDirectorySchema.parse(
+        JSON.parse(sessionStorage.getItem(storageKey) ?? 'null'),
+      )
+      return value.operation.project_id === project &&
+        fullDirectory(value.root, value.relative) === value.operation.path
+        ? value
+        : null
+    } catch {
+      return null
+    }
+  })
+  function rememberOrder(order: PendingDirectory | null) {
+    if (!user?.actorId) return
+    try {
+      if (order) sessionStorage.setItem(storageKey, JSON.stringify(order))
+      else sessionStorage.removeItem(storageKey)
+    } catch {
+      /* The open dialog still remembers the operation. */
+    }
+  }
   const machines = useMachines()
   const { bind } = useProjectActions()
   const all = machines.data ?? []
@@ -58,27 +86,40 @@ export function ProjectDirectoryDialog({
   const [token, setToken] = useState('')
   const [remember, setRemember] = useState(false)
   const [busy, setBusy] = useState<Busy>(null)
+  const [recovered, setRecovered] = useState<PendingDirectory['operation'] | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const stop = useRef<AbortController | null>(null)
 
-  const machine = picked ?? onlyMachine(all)
+  const machine = pending?.environment ?? picked ?? onlyMachine(all)
+  const device = all.find((each) => each.id === machine)?.device_id
   const roots = rootsOf(all, machine)
-  const workspace = root && roots.includes(root) ? root : roots.length === 1 ? roots[0] : null
+  const workspace = pending
+    ? roots.includes(pending.root)
+      ? pending.root
+      : null
+    : root && roots.includes(root)
+      ? root
+      : roots.length === 1
+        ? roots[0]
+        : null
   // 这台是装有本地 link 的电脑就直连回环口；是远程登录 link 的电脑就经工作台转发（账 165）
-  const local = useLinkHandle(workspace && mode !== 'existing' ? machine : null)
+  const local = useLinkHandle(workspace && (pending || mode !== 'existing') ? machine : null)
   const agent = local.data && canMakeProjects(local.data) ? local.data : null
   const remote = !!local.data && isRemote(local.data)
-  const relative = mode === 'clone' && !path.trim() ? repoFolder(url) : path
+  const relative = pending?.relative ?? (mode === 'clone' && !path.trim() ? repoFolder(url) : path)
   const wrong = pathProblem(relative)
-  const ready =
+  const inScope =
     machines.isSuccess &&
     !!machine &&
     !!workspace &&
-    (mode === 'existing' || !!agent) &&
+    ((!pending && mode === 'existing') ||
+      (!!agent && !!device && (!pending || device === pending.operation.device_id))) &&
     all.some((each) => each.id === machine && each.status === 'online') &&
     wrong === null &&
-    busy === null &&
-    (mode !== 'clone' || (!!url.trim() && !!relative.trim() && (!asking || !!token)))
+    busy === null
+  const ready =
+    inScope &&
+    (!!pending || mode !== 'clone' || (!!url.trim() && !!relative.trim() && (!asking || !!token)))
 
   useEffect(() => () => stop.current?.abort(), [])
   function close(next: boolean) {
@@ -91,42 +132,85 @@ export function ProjectDirectoryDialog({
     onOpenChange(next)
   }
 
-  async function submit() {
-    if (!ready || (!agent && mode !== 'existing') || !workspace || !machine || stop.current) return
+  async function submit(discover = false) {
+    if (
+      (discover ? !inScope : !ready) ||
+      (!agent && mode !== 'existing') ||
+      !workspace ||
+      !machine ||
+      stop.current
+    )
+      return
     const directory = fullDirectory(workspace, relative)
     const controller = new AbortController()
     stop.current = controller
     setProblem(null)
-    let prepared = mode === 'existing'
+    setRecovered(null)
+    let order: PendingDirectory | null = pending
+    let dispatched = !!pending
+    let prepared = false
     try {
-      if (mode === 'folder' && agent) {
-        setBusy('making')
-        const made = await makeFolder(agent, directory)
-        if (made.path !== directory) throw new Error('unexpected directory')
-      } else if (mode === 'clone' && agent) {
-        setBusy('cloning')
-        const cloned = await cloneRepository(
+      if (pending || mode !== 'existing') {
+        if (!agent || !device) return
+        if (!order) {
+          if (mode === 'existing') return
+          order = {
+            environment: machine,
+            root: workspace,
+            relative,
+            operation: {
+              project_id: project,
+              request_id: crypto.randomUUID(),
+              device_id: device,
+              path: directory,
+              operation: mode,
+            },
+          }
+        }
+        setBusy(pending || discover ? 'checkingReceipt' : mode === 'clone' ? 'cloning' : 'making')
+        if (!isRemote(agent)) await checkLocalDirectory(order, csrfToken, controller.signal)
+        if (controller.signal.aborted) return
+        if (!discover) {
+          rememberOrder(order)
+          dispatched = true
+        }
+        const result = await directoryOperation(
           agent,
-          {
-            url: url.trim(),
-            path: directory,
-            auth: asking
-              ? {
-                  token,
-                  // 远程：令牌只用这一次、不落盘，不问记不记住（Fable 评审 P1-4）
-                  ...(remote ? {} : { remember }),
-                  ...(username.trim() ? { username: username.trim() } : {}),
-                }
-              : undefined,
-          },
+          order,
           controller.signal,
+          discover
+            ? 'discover'
+            : pending
+              ? 'receipt'
+              : mode === 'folder'
+                ? 'folder'
+                : {
+                    url: url.trim(),
+                    auth: asking
+                      ? {
+                          token,
+                          ...(remote ? {} : { remember }),
+                          ...(username.trim() ? { username: username.trim() } : {}),
+                        }
+                      : undefined,
+                  },
         )
-        if (cloned.path !== directory) throw new Error('unexpected directory')
+        if (controller.signal.aborted) return
+        rememberOrder(null)
+        setPending(null)
+        setAsking(false)
+        setToken('')
+        setMode('existing')
+        setRoot(workspace)
+        setPicked(machine)
+        setPath(relative)
+        if (pending || discover) {
+          setRecovered(result)
+          setProblem(null)
+          return
+        }
       }
-      if (controller.signal.aborted) return
       prepared = true
-      setToken('')
-      setAsking(false)
       setBusy('registering')
       const made = await bind.mutateAsync({
         project,
@@ -140,20 +224,54 @@ export function ProjectDirectoryDialog({
       if (made.id !== project) throw new Error('unexpected project')
       onBound(project)
     } catch (error) {
-      if (controller.signal.aborted) return
       const code = localProblemCode(error)
       setToken('')
-      if (code === 'auth_required' && !prepared) {
-        setAsking(true)
+      if (discover) {
         setProblem(code)
-      } else {
-        // Lost command replies may still represent completed filesystem work.
-        // Return to verification, never to an automatic clone or mkdir retry.
+        return
+      }
+      const refused = [
+        'auth_required',
+        'invalid_url',
+        'invalid_params',
+        'not_a_directory',
+        'target_not_empty',
+        'repo_not_found',
+        'host_key_unknown',
+        'ssh_auth_failed',
+        'clone_failed',
+        'clone_timeout',
+        'git_missing',
+        'project_target_busy',
+      ].includes(code)
+      if (dispatched && !prepared && !refused && order) {
+        setPending(order)
+        setAsking(false)
+        setProblem(
+          [
+            'local_read_only',
+            'outside_whitelist',
+            'machine_not_connected',
+            'project_request_conflict',
+            'project_receipt_pending',
+          ].includes(code) && t.has('problem.' + code)
+            ? code
+            : 'unknownResult',
+        )
+        return
+      }
+      if (controller.signal.aborted) return
+      if (refused) {
+        rememberOrder(null)
+        setPending(null)
+      }
+      if (code === 'auth_required' && !pending && !prepared) setAsking(true)
+      else {
         setAsking(false)
         setMode('existing')
         setPath(relative)
-        setProblem(prepared || t.has('problem.' + code) ? code : 'unknownResult')
       }
+      setProblem(code)
     } finally {
       if (stop.current === controller) {
         setBusy(null)
@@ -163,7 +281,7 @@ export function ProjectDirectoryDialog({
   }
 
   const agentNote =
-    !workspace || mode === 'existing'
+    !workspace || (!pending && mode === 'existing')
       ? null
       : local.isPending
         ? t('agent.checking')
@@ -173,9 +291,11 @@ export function ProjectDirectoryDialog({
             : t('agent.failed')
           : !agent
             ? t(remote ? 'agent.remoteOutdated' : 'agent.outdated')
-            : remote
-              ? t('agent.remote')
-              : null
+            : !device
+              ? t('problem.machine_not_connected')
+              : remote
+                ? t('agent.remote')
+                : null
 
   return (
     <Dialog open onOpenChange={close}>
@@ -205,7 +325,20 @@ export function ProjectDirectoryDialog({
               <ConnectComputerLink />
             </div>
           ) : null}
-          {all.length > 1 ? (
+          {pending && (
+            <div className="text-sm break-all" role="status">
+              <p>
+                {t('pendingReceipt', {
+                  operation: t(
+                    pending.operation.operation === 'folder' ? 'modeFolder' : 'modeClone',
+                  ),
+                })}
+              </p>
+              <p>{pending.operation.path}</p>
+              <p>{pending.operation.request_id}</p>
+            </div>
+          )}
+          {!pending && all.length > 1 ? (
             <div>
               <span className={label}>{t('machine')}</span>
               <ul className="space-y-1.5">
@@ -214,7 +347,11 @@ export function ProjectDirectoryDialog({
                     <button
                       type="button"
                       aria-pressed={machine === each.id}
+                      disabled={busy !== null}
                       onClick={() => {
+                        setToken('')
+                        setAsking(false)
+                        setRemember(false)
                         setPicked(each.id)
                         setRoot(null)
                       }}
@@ -229,7 +366,7 @@ export function ProjectDirectoryDialog({
             </div>
           ) : null}
 
-          {machine ? (
+          {!pending && machine ? (
             <div>
               <span className={label}>{t('workspace')}</span>
               <ul className="space-y-1.5">
@@ -238,6 +375,7 @@ export function ProjectDirectoryDialog({
                     <button
                       type="button"
                       aria-pressed={workspace === each}
+                      disabled={busy !== null}
                       onClick={() => setRoot(each)}
                       className={cn(
                         choice,
@@ -253,13 +391,17 @@ export function ProjectDirectoryDialog({
             </div>
           ) : null}
 
+          {pending &&
+            machine &&
+            (!workspace || device !== pending.operation.device_id) &&
+            machines.isSuccess && <p role="alert">{t('problem.machine_not_connected')}</p>}
           {agentNote ? (
             <p role={local.isPending ? 'status' : 'alert'} className="text-[13px]">
               {agentNote}
             </p>
           ) : null}
 
-          {workspace ? (
+          {!pending && workspace ? (
             <>
               <div className="flex gap-2" role="group" aria-label={t('how')}>
                 {(['existing', 'folder', 'clone'] as const).map((each) => (
@@ -293,6 +435,7 @@ export function ProjectDirectoryDialog({
                     {t('repo')}
                   </label>
                   <Input
+                    disabled={busy !== null}
                     id="project-repo"
                     value={url}
                     placeholder="https://github.com/owner/repo.git"
@@ -313,10 +456,14 @@ export function ProjectDirectoryDialog({
                   {t('path')}
                 </label>
                 <Input
+                  disabled={busy !== null}
                   id="project-path"
                   value={path}
                   placeholder={mode === 'clone' ? repoFolder(url) : undefined}
-                  onChange={(event) => setPath(event.target.value)}
+                  onChange={(event) => {
+                    setRecovered(null)
+                    setPath(event.target.value)
+                  }}
                   aria-invalid={wrong !== null}
                   className="font-mono"
                 />
@@ -327,6 +474,26 @@ export function ProjectDirectoryDialog({
                       ? t('clonePathHint')
                       : t('pathHint')}
                 </p>
+                {mode !== 'existing' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    disabled={!inScope || (mode === 'clone' && !relative.trim())}
+                    onClick={() => void submit(true)}
+                  >
+                    {t('discoverReceipt')}
+                  </Button>
+                )}
+                {mode === 'existing' &&
+                  recovered &&
+                  recovered.device_id === device &&
+                  recovered.path === fullDirectory(workspace, relative) && (
+                    <p role="status" className="mt-2 text-sm break-all">
+                      {t('foundReceipt', { id: recovered.request_id })}
+                    </p>
+                  )}
                 {wrong ? (
                   <p role="alert" className="text-destructive mt-1 text-[13px]">
                     {t(`problem.${wrong}`)}
@@ -408,13 +575,15 @@ export function ProjectDirectoryDialog({
           <Button disabled={!ready} onClick={() => void submit()}>
             {busy
               ? t('submitting')
-              : mode === 'clone'
-                ? asking
-                  ? t('auth.retry')
-                  : t('submitClone')
-                : mode === 'existing'
-                  ? t('bind')
-                  : t('submit')}
+              : pending
+                ? t('lookupReceipt')
+                : mode === 'clone'
+                  ? asking
+                    ? t('auth.retry')
+                    : t('submitClone')
+                  : mode === 'existing'
+                    ? t('bind')
+                    : t('submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

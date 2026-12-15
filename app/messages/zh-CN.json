@@ -1420,7 +1420,11 @@
         "no_agent_here": "这台电脑上的本地 link 不见了，没建成。",
         "ticket_invalid": "和本地 link 的通行凭据过期了，请再点一次。",
         "local_failed": "本地 link 那头没做成，请再试一次。",
-        "unknownResult": "还不能确定文件操作的结果，请先核对已有目录。"
+        "project_receipt_missing": "没有查到该项目、设备和目录下这类操作的成功回执。",
+        "project_request_conflict": "无法唯一确定原操作，请按原请求号核对。",
+        "project_receipt_pending": "原操作结果仍待核实，请稍后再查。",
+        "project_target_busy": "这个目录还有操作未完成，请先核对原操作。",
+        "unknownResult": "尚未确认结果。请查原回执，避免再次操作。"
       },
       "loadingMachines": "正在读取电脑与目录…",
       "machinesFailed": "暂时无法读取电脑列表，请重试。",
@@ -1442,10 +1446,10 @@
         "checking": "正在找这台电脑上的本地 link…",
         "no_agent_here": "请在连接本地 link 的电脑上准备文件夹。",
         "other_account": "这台电脑上的本地 link 配给的是别的账号，不能在这里新建。",
-        "outdated": "请将本地 link 更新到 0.4.1 或以上版本再创建目录。",
+        "outdated": "请将本机 Link 更新至支持目录回执的版本。",
         "failed": "连不上这台电脑上的本地 link，请稍后再试。",
         "remote": "文件操作将通过云端转发到所选电脑。",
-        "remoteOutdated": "请将所选电脑的本地 link 更新到 0.5.2 或以上版本以远程准备目录。"
+        "remoteOutdated": "请将所选电脑的 Link 更新至支持目录回执的版本。"
       },
       "auth": {
         "title": "这个仓库要登录",
@@ -1458,6 +1462,11 @@
       },
       "modeExisting": "已有目录",
       "existingHint": "填写工作区内已有的子目录。留空使用工作区本身。只核对位置，不创建文件。",
+      "discoverReceipt": "按目录查原回执",
+      "foundReceipt": "已查到回执 {id}。绑定前将重新核对目录。",
+      "lookupReceipt": "查原回执",
+      "checkingReceipt": "正在查询原文件操作…",
+      "pendingReceipt": "上次“{operation}”的结果尚未确认。核对下方目录和请求号后查询回执。",
       "bind": "核对并绑定"
     },
     "page": {

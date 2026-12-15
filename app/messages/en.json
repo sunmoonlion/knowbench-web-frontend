@@ -1420,7 +1420,11 @@
         "no_agent_here": "The local link on this computer went away; nothing was created.",
         "ticket_invalid": "The pass for the local link expired. Click once more.",
         "local_failed": "The local link could not do it. Please try again.",
-        "unknownResult": "The file operation is unconfirmed. Check the existing folder first."
+        "project_receipt_missing": "No successful receipt was found for this operation, project, device and folder.",
+        "project_request_conflict": "The original operation could not be uniquely identified. Check the original request ID.",
+        "project_receipt_pending": "The original operation is still unconfirmed. Check again later.",
+        "project_target_busy": "Another operation on this directory is unresolved. Check the original request first.",
+        "unknownResult": "Check the receipt before trying another file operation."
       },
       "loadingMachines": "Loading computers and directories…",
       "machinesFailed": "Could not load the computer list. Try again.",
@@ -1442,10 +1446,10 @@
         "checking": "Looking for the local link on this computer…",
         "no_agent_here": "Prepare the folder on a computer running the local link.",
         "other_account": "The local link on this computer belongs to another account; you cannot create projects here.",
-        "outdated": "Update the local link to 0.4.1 or later to create folders.",
+        "outdated": "Update Link on this computer to a version that supports folder receipts.",
         "failed": "Could not reach the local link on this computer. Try again later.",
         "remote": "File operations will be relayed through the cloud to the selected computer.",
-        "remoteOutdated": "Update the selected computer’s local link to 0.5.2 or later to set up folders remotely."
+        "remoteOutdated": "Update Link on the selected computer to a version that supports folder receipts."
       },
       "auth": {
         "title": "This repository needs a login",
@@ -1458,6 +1462,11 @@
       },
       "modeExisting": "Existing folder",
       "existingHint": "Enter an existing folder under this workspace or leave blank for the root. Only the location will be checked.",
+      "discoverReceipt": "Find receipt by folder",
+      "foundReceipt": "Found receipt {id}. The folder will be verified before binding.",
+      "lookupReceipt": "Check receipt",
+      "checkingReceipt": "Checking the original file operation…",
+      "pendingReceipt": "The result of “{operation}” is unconfirmed. Check the folder and request ID below before looking up the receipt.",
       "bind": "Verify and link"
     },
     "page": {

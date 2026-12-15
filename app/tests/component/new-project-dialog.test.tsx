@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -27,11 +27,12 @@ let clone: (body: Record<string, unknown>) => { status: number; body: unknown }
 let serviceCapabilities: string[]
 
 beforeEach(() => {
+  sessionStorage.clear()
   calls = []
-  capabilities = ['local-fs-v1', 'local-project-v1']
+  capabilities = ['local-fs-v1', 'local-project-v2']
   agentHere = true
   clone = (body) => ({ status: 200, body: { path: body.path, branch: 'main' } })
-  serviceCapabilities = ['service-v1', 'service-projects-v1']
+  serviceCapabilities = ['service-v1', 'service-projects-v2']
   forgetTicket(ENV)
   vi.stubGlobal(
     'fetch',
@@ -51,8 +52,20 @@ beforeEach(() => {
       if (where === 'http://testserver/api/auth/web/me') return json(200, { authenticated: true })
       if (where === 'http://testserver/api/workbench/environments')
         return json(200, {
-          environments: [{ id: ENV, name: 'zymun', status: 'online', roots: [ROOT] }],
+          environments: [
+            { id: ENV, device_id: 'test-device', name: 'zymun', status: 'online', roots: [ROOT] },
+          ],
         })
+      if (where.endsWith('/projects/check')) return json(200, body)
+      const receipt = (operation: string) => ({
+        project_id: body.project_id,
+        device_id: body.device_id,
+        request_id: body.request_id,
+        operation,
+        path: body.path,
+      })
+      if (where.endsWith('/projects/receipt'))
+        return json(200, { ...receipt(body.operation), created: true, branch: 'main' })
       if (where === `${LOCAL}/presence`)
         return json(200, {
           agent: 'sunmoon-agent',
@@ -69,19 +82,25 @@ beforeEach(() => {
       if (where === `${LOCAL}/local/v1/info`)
         return json(200, { userId: 'u-abc', roots: [ROOT], capabilities })
       if (where === `${LOCAL}/local/v1/projects/folder`)
-        return json(200, { path: body.path, created: true })
+        return json(200, { ...receipt('folder'), created: true })
       if (where === `${LOCAL}/local/v1/projects/clone`) {
         const answer = clone(body)
-        return json(answer.status, answer.body)
+        return json(
+          answer.status,
+          answer.status === 200 ? { ...receipt('clone'), ...(answer.body as object) } : answer.body,
+        )
       }
       // 远程登录 link 的电脑（账 165）：经工作台转发给那台电脑上的本地 link
       if (where === `http://testserver/api/workbench/environments/${ENV}/service`)
         return json(200, { roots: [ROOT], capabilities: serviceCapabilities })
       if (where === `http://testserver/api/workbench/environments/${ENV}/remote/projects/folder`)
-        return json(200, { path: body.path, created: true })
+        return json(200, { ...receipt('folder'), created: true })
       if (where === `http://testserver/api/workbench/environments/${ENV}/remote/projects/clone`) {
         const answer = clone(body)
-        return json(answer.status, answer.body)
+        return json(
+          answer.status,
+          answer.status === 200 ? { ...receipt('clone'), ...(answer.body as object) } : answer.body,
+        )
       }
       if (where === `http://testserver/api/workbench/projects/${PROJECT}/directory`)
         return json(200, { id: PROJECT, title: '原项目', archived: false })
@@ -96,7 +115,11 @@ function dialog(onCreated = vi.fn()) {
   render(
     <NextIntlClientProvider locale="zh-CN" messages={messages}>
       <QueryClientProvider client={client}>
-        <WorkbenchProvider csrfToken="csrf" locale="zh-CN">
+        <WorkbenchProvider
+          csrfToken="csrf"
+          locale="zh-CN"
+          user={{ actorId: 'test-actor', name: 'Test', email: null }}
+        >
           <ProjectDirectoryDialog project={PROJECT} onOpenChange={() => {}} onBound={onCreated} />
         </WorkbenchProvider>
       </QueryClientProvider>
@@ -108,6 +131,12 @@ const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const posts = () => calls.filter((each) => each.method === 'POST' || each.method === 'PUT')
 
+const expectedScope = {
+  device_id: 'test-device',
+  project_id: PROJECT,
+  request_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+}
+
 describe('在已有项目内单独准备目录', () => {
   it('新建文件夹：代理建好 Windows 路径的文件夹，工作台才登记', async () => {
     const onCreated = dialog()
@@ -118,7 +147,11 @@ describe('在已有项目内单独准备目录', () => {
     fireEvent.click(submit)
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(PROJECT))
     expect(posts().map((each) => [each.url, each.body])).toEqual([
-      [`${LOCAL}/local/v1/projects/folder`, { path: `${ROOT}\\财务预测` }],
+      [
+        `http://testserver/api/workbench/environments/${ENV}/projects/check`,
+        { ...expectedScope, operation: 'folder', path: `${ROOT}\\财务预测` },
+      ],
+      [`${LOCAL}/local/v1/projects/folder`, { ...expectedScope, path: `${ROOT}\\财务预测` }],
       [
         `http://testserver/api/workbench/projects/${PROJECT}/directory`,
         { environment_id: ENV, workspace_root: ROOT, path: '财务预测' },
@@ -148,9 +181,11 @@ describe('在已有项目内单独准备目录', () => {
     fireEvent.click(retry)
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(PROJECT))
     const clones = posts().filter((each) => each.url.endsWith('/projects/clone'))
+    expect(clones[0].body?.request_id).not.toBe(clones[1].body?.request_id)
     expect(clones.map((each) => each.body)).toEqual([
-      { url: 'https://example.com/team/report.git', path: `${ROOT}\\report` },
+      { ...expectedScope, url: 'https://example.com/team/report.git', path: `${ROOT}\\report` },
       {
+        ...expectedScope,
         url: 'https://example.com/team/report.git',
         path: `${ROOT}\\report`,
         auth: { token: 'tok-secret', remember: true },
@@ -216,9 +251,11 @@ describe('在已有项目内单独准备目录', () => {
     fireEvent.click(screen.getByRole('button', { name: t.auth.retry }))
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(PROJECT))
     const clones = posts().filter((each) => each.url.endsWith('/remote/projects/clone'))
+    expect(clones[0].body?.request_id).not.toBe(clones[1].body?.request_id)
     expect(clones.map((each) => each.body)).toEqual([
-      { url: 'https://example.com/team/report.git', path: `${ROOT}\\report` },
+      { ...expectedScope, url: 'https://example.com/team/report.git', path: `${ROOT}\\report` },
       {
+        ...expectedScope,
         url: 'https://example.com/team/report.git',
         path: `${ROOT}\\report`,
         auth: { token: 'tok-secret' },
@@ -226,9 +263,9 @@ describe('在已有项目内单独准备目录', () => {
     ])
   })
 
-  it('远程而那台电脑上的本地 link 是旧版：请更新到 0.5.2，不能建', async () => {
+  it('远程而那台电脑上的本地 link 是旧版：未支持回执不能建', async () => {
     agentHere = false
-    serviceCapabilities = ['service-v1']
+    serviceCapabilities = ['service-v1', 'service-projects-v1']
     dialog()
     fireEvent.click(await screen.findByRole('button', { name: t.modeFolder }))
     expect(await screen.findByText(t.agent.remoteOutdated)).toBeInTheDocument()
@@ -236,8 +273,8 @@ describe('在已有项目内单独准备目录', () => {
     expect(posts()).toEqual([])
   })
 
-  it('代理没有新建项目的口（0.4.0）：请更新代理', async () => {
-    capabilities = ['local-fs-v1']
+  it('代理只有旧版目录操作：请更新代理', async () => {
+    capabilities = ['local-fs-v1', 'local-project-v1']
     dialog()
     fireEvent.click(await screen.findByRole('button', { name: t.modeFolder }))
     expect(await screen.findByText(t.agent.outdated)).toBeInTheDocument()
@@ -310,4 +347,124 @@ it('目录已建但登记回包丢失，下一次只核对目录', async () => {
   await waitFor(() => expect(done).toHaveBeenCalledWith(PROJECT))
   expect(posts().filter((call) => call.url.endsWith('/folder'))).toHaveLength(1)
   expect(attempts).toBe(2)
+})
+
+it.each([true, false])('创建回包失联后重开只查原请求，核对后才绑定 (本机 %s)', async (local) => {
+  agentHere = local
+  const before = fetch
+  let lost = 0,
+    lookups = 0
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    const r = await before(input, init)
+    if (input.endsWith('/projects/folder')) {
+      lost++
+      throw new TypeError('connection lost')
+    }
+    if (input.endsWith('/projects/receipt') && !lookups++) {
+      return Response.json({ ...(await r.json()), device_id: 'wrong' })
+    }
+    return r
+  })
+  dialog()
+  fireEvent.click(await screen.findByRole('button', { name: t.modeFolder }))
+  type(t.path, 'review')
+  const create = screen.getByRole('button', { name: t.submit })
+  await waitFor(() => expect(create).toBeEnabled())
+  fireEvent.click(create)
+  await screen.findByText(t.problem.unknownResult)
+  expect(lost).toBe(1)
+  cleanup()
+  const done = dialog()
+  const lookup = await screen.findByRole('button', { name: t.lookupReceipt })
+  await waitFor(() => expect(lookup).toBeEnabled())
+  fireEvent.click(lookup)
+  await screen.findByText(t.problem.unknownResult)
+  expect(screen.queryByRole('button', { name: t.bind })).toBeNull()
+  await waitFor(() => expect(lookup).toBeEnabled())
+  fireEvent.click(lookup)
+  const bind = await screen.findByRole('button', { name: t.bind })
+  expect(done).not.toHaveBeenCalled()
+  expect(screen.getByLabelText(t.path)).toHaveValue('review')
+  expect(posts().filter((c) => c.url.endsWith('/directory'))).toHaveLength(0)
+  const original = posts().find((c) => c.url.endsWith('/projects/folder'))!.body
+  const receipts = posts().filter((c) => c.url.endsWith('/projects/receipt'))
+  expect(receipts).toHaveLength(2)
+  for (const call of receipts) expect(call.body).toEqual({ ...original, operation: 'folder' })
+  fireEvent.click(bind)
+  await waitFor(() => expect(done).toHaveBeenCalledWith(PROJECT))
+  expect(lost).toBe(1)
+})
+
+it('拉取结果不明时只保存目录和请求身份，查询不重送地址或凭据', async () => {
+  const before = fetch
+  let attempts = 0
+  clone = () => ({ status: 401, body: { code: 'auth_required' } })
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    const response = await before(input, init)
+    if (input.endsWith('/projects/clone') && ++attempts === 2) throw new TypeError('lost')
+    return response
+  })
+  dialog()
+  fireEvent.click(await screen.findByRole('button', { name: t.modeClone }))
+  type(t.repo, 'https://example.test/private/synthetic.git')
+  const submit = screen.getByRole('button', { name: t.submitClone })
+  await waitFor(() => expect(submit).toBeEnabled())
+  fireEvent.click(submit)
+  await screen.findByText(t.auth.title)
+  type(t.auth.token, 'secret-for-tests')
+  fireEvent.click(screen.getByRole('button', { name: t.auth.retry }))
+  await screen.findByText(t.problem.unknownResult)
+  expect(JSON.stringify(sessionStorage)).not.toMatch(/secret-for-tests|example.test|private/)
+  fireEvent.click(screen.getByRole('button', { name: t.lookupReceipt }))
+  await screen.findByRole('button', { name: t.bind })
+  const receipt = posts().find((c) => c.url.endsWith('/projects/receipt'))!
+  expect(receipt.body).toMatchObject({
+    operation: 'clone',
+    request_id: posts().filter((c) => c.url.endsWith('/projects/clone'))[1].body!.request_id,
+  })
+  expect(JSON.stringify(receipt.body)).not.toMatch(/secret-for-tests|example.test|private/)
+  expect(attempts).toBe(2)
+})
+
+it('换浏览器后仅按项目、设备、动作和目录查原回执，不用再提供仓库或凭据', async () => {
+  agentHere = false
+  const oldId = '77777777-7777-4777-8777-777777777777'
+  const real = fetch
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    const response = await real(input, init)
+    if (input.endsWith('/projects/receipt'))
+      return Response.json({ ...(await response.json()), request_id: oldId })
+    return response
+  })
+  const done = dialog()
+  fireEvent.click(await screen.findByRole('button', { name: t.modeClone }))
+  type(t.path, 'review')
+  const lookup = screen.getByRole('button', { name: t.discoverReceipt })
+  await waitFor(() => expect(lookup).toBeEnabled())
+  expect(screen.getByRole('button', { name: t.submitClone })).toBeDisabled()
+  fireEvent.click(lookup)
+  await screen.findByText(new RegExp(oldId))
+  expect(done).not.toHaveBeenCalled()
+  expect(posts().map((c) => c.body)).toEqual([
+    { device_id: 'test-device', project_id: PROJECT, operation: 'clone', path: ROOT + '\\review' },
+  ])
+  expect(screen.getByRole('button', { name: t.bind })).toBeEnabled()
+})
+
+it('没有可核对的设备编号时不能向 Link 派发目录操作', async () => {
+  const real = fetch
+  vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    const response = await real(input, init)
+    if (input.endsWith('/environments')) {
+      const state = await response.json()
+      state.environments[0].device_id = null
+      return Response.json(state)
+    }
+    return response
+  })
+  dialog()
+  fireEvent.click(await screen.findByRole('button', { name: t.modeFolder }))
+  await screen.findByText(t.problem.machine_not_connected)
+  expect(screen.getByRole('button', { name: t.submit })).toBeDisabled()
+  expect(posts()).toHaveLength(0)
 })
