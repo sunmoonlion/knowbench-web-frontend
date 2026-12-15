@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { rules } from './collaboration-rules'
 import { aiRoleSchema } from '@/contracts/workbench-settings'
 import type { ConversationEvent } from '@/contracts/workbench-v2'
 
@@ -12,6 +13,7 @@ const assignment = z
     agent_target: z.never().optional(),
     definition_version: z.string().min(1),
     participant_id: z.uuid(),
+    collaboration: rules.optional(),
     role_version: z.string().min(1),
     human_role: z.enum(['session_owner', 'not_required']),
     ai_role: aiRoleSchema,
@@ -69,12 +71,17 @@ export function turnAssignments(events: readonly ConversationEvent[]) {
         prior.data.participant_id !== result.data.participant_id ||
         prior.data.human_role !== result.data.human_role ||
         prior.data.ai_role !== result.data.ai_role ||
-        prior.data.role_version !== result.data.role_version
+        prior.data.role_version !== result.data.role_version ||
+        prior.data.collaboration?.revision !== result.data.collaboration?.revision ||
+        prior.data.collaboration?.limits_version !== result.data.collaboration?.limits_version ||
+        prior.data.collaboration?.mode !== result.data.collaboration?.mode ||
+        prior.data.collaboration?.allow_requests !== result.data.collaboration?.allow_requests
       )
         continue
       if (prior.data.definition_version !== result.data.definition_version)
         previousVersion = prior.data.definition_version
     }
+    if (result.data.collaboration && !('agent_dispatch' in original.payload)) continue
     turns.set(id, {
       ...result.data,
       ...source(event),

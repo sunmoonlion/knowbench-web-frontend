@@ -9,6 +9,7 @@ import type { AttemptDispatch } from '@/lib/workbench/agent-dispatch'
 
 export function AgentDetails({ assignment }: { assignment?: AttemptDispatch }) {
   const t = useTranslations('agentDispatch')
+  const rules = useTranslations('collaborationRules')
   const [open, setOpen] = useState(false)
   if (!assignment) return null
   return (
@@ -30,6 +31,15 @@ export function AgentDetails({ assignment }: { assignment?: AttemptDispatch }) {
                 roleVersion: assignment.role_version,
               })}
             </p>
+            {assignment.collaboration && (
+              <p>
+                {rules('adopted', {
+                  revision: assignment.collaboration.revision,
+                  mode: rules('mode.' + assignment.collaboration.mode),
+                  help: rules(assignment.collaboration.allow_requests ? 'byRequest' : 'noRequest'),
+                })}
+              </p>
+            )}
             {assignment.previousVersion && (
               <p>
                 {t('changed', {

@@ -189,3 +189,25 @@ it('只有原尝试明确记录无需 AI 时才显示程序直调', () => {
   )
   expect(screen.getByText(messages.agentDispatch.program)).toBeVisible()
 })
+
+it('只展示原约定和执行回执都能核实的协作规则，旧工作不补当前偏好', () => {
+  const agreed = { revision: 3, limits_version: 1, mode: 'single', allow_requests: false }
+  const turn = (kind: string, collaboration: typeof agreed) =>
+    event('turn/' + kind, {
+      request_id: 'case',
+      text: 'hello',
+      turn: { id: 't' },
+      agent_dispatch: { ...assignment, collaboration },
+    })
+  const sent = turn('requested', agreed)
+  const wrong = turn('accepted', { ...agreed, revision: 4 })
+  expect(thread([sent, wrong])[0].assignment).toBeUndefined()
+  const original = thread([sent, turn('accepted', agreed)])[0].assignment
+  expect(original?.collaboration).toEqual(agreed)
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
+      <AgentDetails assignment={original} />
+    </NextIntlClientProvider>,
+  )
+  expect(screen.getByText(/第 3 版协作设置 · 单智能体办理 · 不提出协助请求/)).toBeInTheDocument()
+})

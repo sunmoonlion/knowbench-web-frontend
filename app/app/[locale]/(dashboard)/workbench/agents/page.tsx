@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { routes } from '@/lib/workbench/routes'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { ExternalHistory, PersonalAgents } from '@/features/agents'
+import { CollaborationSettings, ExternalHistory, PersonalAgents } from '@/features/agents'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('shell.foot')
@@ -50,10 +50,7 @@ export default async function AgentsPage({
         {section === 'external' ? (
           <ExternalHistory selected={connection} />
         ) : section === 'collaboration' ? (
-          <section className="space-y-3 text-sm">
-            <h2 className="font-semibold">{t('single')}</h2>
-            <p>{t('bounds')}</p>
-          </section>
+          <CollaborationSettings />
         ) : (
           <PersonalAgents />
         )}
