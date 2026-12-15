@@ -29,11 +29,13 @@ function sample(path: string): unknown {
 const parts = (title: string) =>
   manifest.pages.find((page) => page.title.startsWith(title))!.path.split('/')
 
-class FakeEventSource {
+class FakeEventSource extends EventTarget {
   onopen: (() => void) | null = null
   onmessage: ((message: { data: string }) => void) | null = null
   onerror: (() => void) | null = null
-  constructor(public url: string) {}
+  constructor(public url: string) {
+    super()
+  }
   close() {}
 }
 

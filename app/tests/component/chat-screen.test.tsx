@@ -41,12 +41,13 @@ function sample(path: string): unknown {
   return found ? JSON.parse(readFileSync(join(full, found.file), 'utf8')) : null
 }
 
-class FakeEventSource {
+class FakeEventSource extends EventTarget {
   static last: FakeEventSource | null = null
   onopen: (() => void) | null = null
   onmessage: ((message: { data: string }) => void) | null = null
   onerror: (() => void) | null = null
   constructor(public url: string) {
+    super()
     FakeEventSource.last = this
     queueMicrotask(() => this.onopen?.())
   }

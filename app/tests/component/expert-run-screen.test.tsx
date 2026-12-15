@@ -37,11 +37,12 @@ const taskOf = (conversation: string) =>
   (sample('/api/workbench/tasks', `session_id=${conversation}`) as { tasks: { id: string }[] })
     .tasks[0].id
 
-class FakeEventSource {
+class FakeEventSource extends EventTarget {
   onopen: (() => void) | null = null
   onmessage: ((message: { data: string }) => void) | null = null
   onerror: (() => void) | null = null
   constructor(public url: string) {
+    super()
     queueMicrotask(() => this.onopen?.())
   }
   close() {}
