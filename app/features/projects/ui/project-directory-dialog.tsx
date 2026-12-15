@@ -91,7 +91,8 @@ export function ProjectDirectoryDialog({
   const stop = useRef<AbortController | null>(null)
 
   const machine = pending?.environment ?? picked ?? onlyMachine(all)
-  const device = all.find((each) => each.id === machine)?.device_id
+  const selected = all.find((each) => each.id === machine)
+  const device = selected?.device_id
   const roots = rootsOf(all, machine)
   const workspace = pending
     ? roots.includes(pending.root)
@@ -103,18 +104,22 @@ export function ProjectDirectoryDialog({
         ? roots[0]
         : null
   // 这台是装有本地 link 的电脑就直连回环口；是远程登录 link 的电脑就经工作台转发（账 165）
-  const local = useLinkHandle(workspace && (pending || mode !== 'existing') ? machine : null)
+  const connected =
+    machines.isSuccess &&
+    selected?.status === 'online' &&
+    !!device &&
+    (!pending || (device === pending.operation.device_id && !!workspace))
+  const needsLink = !!pending || mode !== 'existing'
+  const local = useLinkHandle(connected && workspace && needsLink ? machine : null)
   const agent = local.data && canMakeProjects(local.data) ? local.data : null
   const remote = !!local.data && isRemote(local.data)
   const relative = pending?.relative ?? (mode === 'clone' && !path.trim() ? repoFolder(url) : path)
   const wrong = pathProblem(relative)
   const inScope =
-    machines.isSuccess &&
+    connected &&
     !!machine &&
     !!workspace &&
-    ((!pending && mode === 'existing') ||
-      (!!agent && !!device && (!pending || device === pending.operation.device_id))) &&
-    all.some((each) => each.id === machine && each.status === 'online') &&
+    (!needsLink || !!agent) &&
     wrong === null &&
     busy === null
   const ready =
@@ -281,7 +286,7 @@ export function ProjectDirectoryDialog({
   }
 
   const agentNote =
-    !workspace || (!pending && mode === 'existing')
+    !connected || !workspace || !needsLink
       ? null
       : local.isPending
         ? t('agent.checking')
@@ -291,11 +296,9 @@ export function ProjectDirectoryDialog({
             : t('agent.failed')
           : !agent
             ? t(remote ? 'agent.remoteOutdated' : 'agent.outdated')
-            : !device
-              ? t('problem.machine_not_connected')
-              : remote
-                ? t('agent.remote')
-                : null
+            : remote
+              ? t('agent.remote')
+              : null
 
   return (
     <Dialog open onOpenChange={close}>
@@ -319,7 +322,7 @@ export function ProjectDirectoryDialog({
               <ConnectComputerLink />
             </div>
           ) : null}
-          {machines.isSuccess && machine && roots.length === 0 ? (
+          {connected && roots.length === 0 ? (
             <div className="space-y-3">
               <p>{t('noRoots')}</p>
               <ConnectComputerLink />
@@ -338,7 +341,7 @@ export function ProjectDirectoryDialog({
               <p>{pending.operation.request_id}</p>
             </div>
           )}
-          {!pending && all.length > 1 ? (
+          {!pending && (all.length > 1 || (all.length === 1 && !selected)) ? (
             <div>
               <span className={label}>{t('machine')}</span>
               <ul className="space-y-1.5">
@@ -352,6 +355,7 @@ export function ProjectDirectoryDialog({
                         setToken('')
                         setAsking(false)
                         setRemember(false)
+                        setProblem(null)
                         setPicked(each.id)
                         setRoot(null)
                       }}
@@ -391,10 +395,27 @@ export function ProjectDirectoryDialog({
             </div>
           ) : null}
 
-          {pending &&
-            machine &&
-            (!workspace || device !== pending.operation.device_id) &&
-            machines.isSuccess && <p role="alert">{t('problem.machine_not_connected')}</p>}
+          {machines.isSuccess && machine && (!connected || problem === 'machine_not_connected') ? (
+            <div className="space-y-2 text-sm">
+              <p role="alert">{t('problem.machine_not_connected')}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <ConnectComputerLink />
+                <button
+                  type="button"
+                  className="underline"
+                  disabled={machines.isFetching || busy !== null}
+                  onClick={() => {
+                    setPicked(machine)
+                    setRoot(workspace)
+                    setProblem(null)
+                    void machines.refetch()
+                  }}
+                >
+                  {t('retryMachines')}
+                </button>
+              </div>
+            </div>
+          ) : null}
           {agentNote ? (
             <p role={local.isPending ? 'status' : 'alert'} className="text-[13px]">
               {agentNote}
@@ -556,7 +577,7 @@ export function ProjectDirectoryDialog({
               {t(busy)}
             </p>
           ) : null}
-          {problem ? (
+          {problem && problem !== 'machine_not_connected' ? (
             <p role="alert" className="text-destructive text-[13px]">
               {t.has(`problem.${problem}`) ? t(`problem.${problem}`) : t('problem.other')}
             </p>

@@ -468,3 +468,32 @@ it('没有可核对的设备编号时不能向 Link 派发目录操作', async (
   expect(screen.getByRole('button', { name: t.submit })).toBeDisabled()
   expect(posts()).toHaveLength(0)
 })
+
+it.each(['offline', 'unidentified'])(
+  '绑定已有目录前核实原电脑，刷新仅查状态并保留输入 (%s)',
+  async (reason) => {
+    let restored = false
+    const real = fetch
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      const response = await real(input, init)
+      if (input.endsWith('/environments') && !restored) {
+        const state = await response.json()
+        if (reason === 'offline') state.environments[0].status = 'offline'
+        else state.environments[0].device_id = null
+        return Response.json(state)
+      }
+      return response
+    })
+    const done = dialog()
+    const bind = await screen.findByRole('button', { name: t.bind })
+    await screen.findByText(t.problem.machine_not_connected)
+    type(t.path, 'original')
+    expect(bind).toBeDisabled()
+    restored = true
+    fireEvent.click(screen.getByRole('button', { name: t.retryMachines }))
+    await waitFor(() => expect(bind).toBeEnabled())
+    expect(screen.getByDisplayValue('original')).toBeInTheDocument()
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([])
+    expect(done).not.toHaveBeenCalled()
+  },
+)

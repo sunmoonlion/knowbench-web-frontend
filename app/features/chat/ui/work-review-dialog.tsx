@@ -33,6 +33,12 @@ export function WorkReviewDialog({
   const locked = submit.isPending || submit.isSuccess
   const failure = review.error ?? submit.error
   const code = failure instanceof WorkbenchError ? failure.code : 'other'
+  const check =
+    code === 'machine_not_connected'
+      ? { href: routes.computer(locale) + '#link-status', label: t('computerLink') }
+      : code === 'no_sandbox'
+        ? { href: routes.computer(locale) + '#agent-token', label: t('sandboxLink') }
+        : { href: routes.project(locale, project), label: t('projectLink') }
   const row = review.data
   return (
     <Dialog
@@ -51,13 +57,8 @@ export function WorkReviewDialog({
         ) : failure ? (
           <div className="space-y-3 text-sm">
             <p role="alert">{t(t.has('error.' + code) ? 'error.' + code : 'error.other')}</p>
-            <Link
-              className="underline"
-              href={
-                code === 'no_sandbox' ? routes.settings(locale) : routes.project(locale, project)
-              }
-            >
-              {t(code === 'no_sandbox' ? 'sandboxLink' : 'projectLink')}
+            <Link className="underline" href={check.href}>
+              {check.label}
             </Link>
           </div>
         ) : row ? (

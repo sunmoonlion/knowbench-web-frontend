@@ -359,66 +359,77 @@ it('navigates a chat to its assigned project after the server accepts it', async
   expect(calls.find((c) => c.path.endsWith('/project'))?.body).toEqual({ project_id: first.id })
 })
 
-it('只在确认后原子转换，撤销、失败、重开都保留原聊天的未发送输入', async () => {
-  const path = '/api/workbench/sessions/' + CHAT
-  const projects = (
-    sample('/api/workbench/projects') as {
-      projects: { id: string; title: string; environment_id: string; archived: boolean }[]
+it.each(['stale_state_version', 'machine_not_connected', 'no_sandbox'] as const)(
+  '只在确认后原子转换，撤销、失败、重开都保留原聊天的未发送输入 (%s)',
+  async (code) => {
+    const path = '/api/workbench/sessions/' + CHAT
+    const projects = (
+      sample('/api/workbench/projects') as {
+        projects: { id: string; title: string; environment_id: string; archived: boolean }[]
+      }
+    ).projects
+    const project = projects.find((row) => !row.archived)!
+    const review = {
+      session_id: CHAT,
+      project_id: project.id,
+      project_title: project.title,
+      environment_id: project.environment_id,
+      environment_name: '核对电脑',
+      kind: 'work',
+      directory: '/home/selected/project',
+      sandbox_id: '10000000-0000-4000-8000-000000000002',
+      expected_revision: 4,
+      cursor: 10,
+      selection_revision: 8,
+      capabilities: ['保留文档分析'],
+      scope_digest: 'a'.repeat(64),
     }
-  ).projects
-  const project = projects.find((row) => !row.archived)!
-  const review = {
-    session_id: CHAT,
-    project_id: project.id,
-    project_title: project.title,
-    environment_id: project.environment_id,
-    environment_name: '核对电脑',
-    kind: 'work',
-    directory: '/home/selected/project',
-    sandbox_id: '10000000-0000-4000-8000-000000000002',
-    expected_revision: 4,
-    cursor: 10,
-    selection_revision: 8,
-    capabilities: ['保留文档分析'],
-    scope_digest: 'a'.repeat(64),
-  }
-  workReplies = (url, method) => {
-    if (url === path + '/work-preview') return answer(review)
-    if (method === 'POST' && url === path + '/kind')
-      return answer({ code: 'stale_state_version' }, 409)
-  }
-  page()
-  const draft = '还没有发出的工作问题'
-  fireEvent.change(await screen.findByRole('textbox'), { target: { value: draft } })
-  async function choose() {
-    const open = screen.getByRole('button', { name: messages.chat.intoWork })
-    await waitFor(() => expect(open).toBeEnabled())
-    fireEvent.click(open)
-    const dialog = await screen.findByRole('dialog')
-    fireEvent.click((await within(dialog).findAllByText(project.title))[0])
-    expect(await screen.findByText(review.directory)).toBeInTheDocument()
-    expect(screen.getByText('保留文档分析')).toBeInTheDocument()
-  }
-  await choose()
-  fireEvent.click(screen.getByRole('button', { name: messages.chat.review.cancel }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(calls.filter((x) => x.method === 'POST')).toHaveLength(0)
-  await choose()
-  fireEvent.click(screen.getByRole('button', { name: messages.chat.review.confirm }))
-  expect(
-    await screen.findByText(messages.chat.review.error.stale_state_version),
-  ).toBeInTheDocument()
-  expect(calls.filter((x) => x.method === 'POST')).toEqual([
-    { path: path + '/kind', method: 'POST', body: review, csrf: 'csrf-for-test' },
-  ])
-  expect(replaced).not.toHaveBeenCalled()
-  cleanup()
-  page()
-  expect(await screen.findByRole('textbox')).toHaveValue(draft)
-  cleanup()
-  page(IN_PROJECT)
-  expect(await screen.findByRole('textbox')).toHaveValue('')
-})
+    workReplies = (url, method) => {
+      if (url === path + '/work-preview') return answer(review)
+      if (method === 'POST' && url === path + '/kind') return answer({ code }, 409)
+    }
+    page()
+    const draft = '还没有发出的工作问题'
+    fireEvent.change(await screen.findByRole('textbox'), { target: { value: draft } })
+    async function choose() {
+      const open = screen.getByRole('button', { name: messages.chat.intoWork })
+      await waitFor(() => expect(open).toBeEnabled())
+      fireEvent.click(open)
+      const dialog = await screen.findByRole('dialog')
+      fireEvent.click((await within(dialog).findAllByText(project.title))[0])
+      expect(await screen.findByText(review.directory)).toBeInTheDocument()
+      expect(screen.getByText('保留文档分析')).toBeInTheDocument()
+    }
+    await choose()
+    fireEvent.click(screen.getByRole('button', { name: messages.chat.review.cancel }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.filter((x) => x.method === 'POST')).toHaveLength(0)
+    await choose()
+    fireEvent.click(screen.getByRole('button', { name: messages.chat.review.confirm }))
+    expect(await screen.findByText(messages.chat.review.error[code])).toBeInTheDocument()
+    expect(calls.filter((x) => x.method === 'POST')).toEqual([
+      { path: path + '/kind', method: 'POST', body: review, csrf: 'csrf-for-test' },
+    ])
+    if (code !== 'stale_state_version') {
+      const dialog = within(screen.getByRole('dialog'))
+      expect(dialog.getByRole('link')).toHaveAttribute(
+        'href',
+        '/zh-CN/workbench/settings/computer' +
+          (code === 'machine_not_connected' ? '#link-status' : '#agent-token'),
+      )
+      fireEvent.click(dialog.getByRole('button', { name: messages.chat.review.retry }))
+      await dialog.findByText(review.directory)
+      expect(calls.filter((x) => x.method === 'POST')).toHaveLength(1)
+    }
+    expect(replaced).not.toHaveBeenCalled()
+    cleanup()
+    page()
+    expect(await screen.findByRole('textbox')).toHaveValue(draft)
+    cleanup()
+    page(IN_PROJECT)
+    expect(await screen.findByRole('textbox')).toHaveValue('')
+  },
+)
 
 it('项目内聊天转工作遇到回包中断，查原会话且不重发', async () => {
   const path = '/api/workbench/sessions/' + IN_PROJECT
