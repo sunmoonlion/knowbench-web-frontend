@@ -43,11 +43,63 @@ const summaryTerms = {
   not_required: ['无需模型', 'No model required'],
   verified: ['已核实', 'Verified'],
   reported: ['有记录', 'Recorded'],
+  original: ['本单原参与者', 'Original participant'],
+  separate: ['本单另行指派的参与者', 'Separately assigned participant'],
+  unverified: ['待核实', 'Unverified'],
+  awaiting_approval: ['待审批', 'Awaiting approval'],
+  dispatching: ['派发中', 'Dispatching'],
+  succeeded: ['调用成功', 'Succeeded'],
+  failed: ['调用失败', 'Failed'],
+  declined: ['已拒绝', 'Declined'],
+  cancelled: ['已取消', 'Cancelled'],
+  expired: ['已过期', 'Expired'],
 }
 function Summary({ value, zh }: { value: ExecutionSummary; zh: boolean }) {
   const text = (key: keyof typeof summaryTerms) => summaryTerms[key][zh ? 0 : 1]
+  const selected = value.selected
+  const comparison = {
+    different: ['模型家族不同', 'Different model families'],
+    same: ['模型家族相同', 'Same model family'],
+    model_changed: ['回报与约定不符', 'Reported model differs from plan'],
+    unverified: ['待核实', 'Unverified'],
+  }
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm wrap-anywhere">
+      {selected && (
+        <>
+          <dt>{zh ? '所选尝试' : 'Selected attempt'}</dt>
+          <dd>
+            {zh ? '第 ' + selected.number + ' 次' : 'Attempt ' + selected.number} ·{' '}
+            <time dateTime={selected.opened_at}>
+              {new Date(selected.opened_at).toLocaleString(zh ? 'zh-CN' : 'en')}
+            </time>
+          </dd>
+          {selected.member && (
+            <>
+              <dt>{zh ? '本步派工' : 'Assignment'}</dt>
+              <dd>{text(selected.member)}</dd>
+            </>
+          )}
+          {selected.isolation && (
+            <>
+              <dt>{zh ? '执行隔离' : 'Isolation'}</dt>
+              <dd>{text(selected.isolation)}</dd>
+            </>
+          )}
+          {selected.comparison && (
+            <>
+              <dt>{zh ? '家族对照' : 'Family check'}</dt>
+              <dd>{comparison[selected.comparison][zh ? 0 : 1]}</dd>
+            </>
+          )}
+          {selected.operation && (
+            <>
+              <dt>{zh ? '调用结果' : 'Operation'}</dt>
+              <dd>{text(selected.operation)}</dd>
+            </>
+          )}
+        </>
+      )}
       <dt>{zh ? '职责' : 'Duty'}</dt>
       <dd>
         {text(value.duty)}
@@ -666,7 +718,11 @@ function AllReports({ zh, show }: { zh: boolean; show: (id: string) => void }) {
 function Reports({ source, zh }: { source: Source; zh: boolean }) {
   const { user } = useWorkbench()
   const slot = user?.actorId
-    ? 'workbench:draft:' + user.actorId + ':issue:' + (source.task ?? source.request ?? 'mine')
+    ? 'workbench:draft:' +
+      user.actorId +
+      ':issue:' +
+      (source.task ?? source.request ?? 'mine') +
+      (source.event ? ':event:' + source.event : '')
     : ''
   const [id, show] = useState('')
   return (
@@ -695,17 +751,23 @@ export function ReportRuntimeIssue(source: Source) {
   const zh = useLocale().startsWith('zh')
   const [open, set] = useState(false)
   if (source.request !== undefined && !z.uuid().safeParse(source.request).success) return null
-  const title = source.task
+  if (source.event && (!source.task || source.request || !z.uuid().safeParse(source.event).success))
+    return null
+  const title = source.event
     ? zh
-      ? '报告运行问题'
-      : 'Report a runtime issue'
-    : source.request
+      ? '报告这次尝试'
+      : 'Report this attempt'
+    : source.task
       ? zh
-        ? '报告问题'
-        : 'Report issue'
-      : zh
-        ? '我的报告'
-        : 'My reports'
+        ? '报告运行问题'
+        : 'Report a runtime issue'
+      : source.request
+        ? zh
+          ? '报告问题'
+          : 'Report issue'
+        : zh
+          ? '我的报告'
+          : 'My reports'
   return (
     <>
       <Button

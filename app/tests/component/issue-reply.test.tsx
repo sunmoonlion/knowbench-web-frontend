@@ -51,7 +51,7 @@ const draftKey = 'workbench:draft:user:issue:reply:' + issue + ':' + evidence
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
 const edit = async (label: RegExp, value: string) =>
   fireEvent.change(await screen.findByLabelText(label), { target: { value } })
-async function open(execution?: service.ExecutionSummary) {
+async function open(execution?: service.ExecutionSummary, source: service.Source = { request }) {
   vi.mocked(service.readPreview).mockResolvedValue({
     snapshot: 'c'.repeat(64),
     status: 'queued',
@@ -62,11 +62,11 @@ async function open(execution?: service.ExecutionSummary) {
   render(
     <NextIntlClientProvider locale="zh-CN" messages={messages}>
       <QueryClientProvider client={new QueryClient()}>
-        <ReportRuntimeIssue request={request} />
+        <ReportRuntimeIssue {...source} />
       </QueryClientProvider>
     </NextIntlClientProvider>,
   )
-  await click('报告问题')
+  await click(source.event ? '报告这次尝试' : '报告问题')
 }
 async function detail() {
   await open()
@@ -164,4 +164,56 @@ it.each([true, false])('执行摘要默认不附送，确认时按选择提交 %
   const body = vi.mocked(service.submitReport).mock.calls[0][2]
   expect(body.include_execution).toBe(include ? true : undefined)
   expect(body).not.toHaveProperty('execution')
+})
+
+it('原步骤以所选开启事件预览、附送，关闭后草稿不会带到其他尝试', async () => {
+  const task = crypto.randomUUID()
+  const event = crypto.randomUUID()
+  const selected = {
+    number: 2,
+    opened_at: item.received_at,
+    member: 'separate',
+    isolation: 'verified',
+    comparison: 'different',
+    operation: 'succeeded',
+  } as const
+  const summary: service.ExecutionSummary = {
+    duty: 'reviewer',
+    phase: 'blind',
+    definition_version: '1',
+    role_version: '1',
+    model: 'matched',
+    family: 'verified',
+    operations: 'reported',
+    debit: 'reported',
+    selected,
+  }
+  vi.mocked(service.submitReport).mockRejectedValue(new Error())
+  await open(summary, { task, event })
+  expect(service.pathFor({ task, event })).toBe(
+    '/api/workbench/issues?task_id=' + task + '&event_id=' + event,
+  )
+  expect(await screen.findByText('模型家族不同')).toBeVisible()
+  expect(screen.getByText(/第 2 次/)).toBeVisible()
+  expect(screen.getByText(/盲审/)).toBeVisible()
+  expect(screen.getByText('本单另行指派的参与者')).toBeVisible()
+  expect(screen.getByText('调用成功')).toBeVisible()
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '这次盲审进度不明确' } })
+  await click('关闭并保留草稿')
+  cleanup()
+  await open(
+    { ...summary, phase: 'comparison', selected: { ...selected, number: 3 } },
+    { task, event: crypto.randomUUID() },
+  )
+  expect(await screen.findByRole('textbox')).toHaveValue('')
+  cleanup()
+  await open(summary, { task, event })
+  expect(await screen.findByRole('textbox')).toHaveValue('这次盲审进度不明确')
+  fireEvent.click(screen.getByRole('checkbox', { name: /执行摘要/ }))
+  await click('预览报告')
+  await click('确认提交')
+  const [, source, body] = vi.mocked(service.submitReport).mock.calls[0]
+  expect(source).toEqual({ task, event })
+  expect(body.include_execution).toBe(true)
+  expect(body).not.toHaveProperty('selected')
 })

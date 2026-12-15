@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { executionEvidenceSchema, type ExecutionEvidence } from '@/contracts/workbench-v2'
 import { getJson, seg } from '@/lib/workbench/http'
+import { ReportRuntimeIssue } from './report-runtime-issue'
 import { useTranslations } from 'next-intl'
 
 import type { AttemptDispatch } from '@/lib/workbench/agent-dispatch'
@@ -57,6 +58,9 @@ export function AgentDetails({ assignment }: { assignment?: AttemptDispatch }) {
         )}
         {open && (
           <Evidence key={assignment.session + '/' + assignment.event} assignment={assignment} />
+        )}
+        {open && assignment.task && (
+          <ReportRuntimeIssue task={assignment.task} event={assignment.event} />
         )}
       </details>
     </>

@@ -7,6 +7,27 @@ const item = z
   .object({ issue_id: z.uuid(), category, claimed: z.boolean(), received_at: z.string() })
   .strict()
 const executionSummary = z.strictObject({
+  selected: z
+    .strictObject({
+      number: z.number().int().positive(),
+      opened_at: z.string().datetime({ offset: true }),
+      member: z.enum(['original', 'separate']).nullable(),
+      isolation: z.enum(['verified', 'unverified']).nullable(),
+      comparison: z.enum(['different', 'same', 'unverified', 'model_changed']).nullable(),
+      operation: z
+        .enum([
+          'awaiting_approval',
+          'dispatching',
+          'succeeded',
+          'failed',
+          'declined',
+          'cancelled',
+          'expired',
+          'unknown',
+        ])
+        .nullable(),
+    })
+    .nullish(),
   duty: z.enum([
     'program',
     'interactor',
@@ -81,10 +102,13 @@ const progress = z
 export type Status = z.infer<typeof progress>
 export type ReportItem = z.infer<typeof item>
 export type Category = z.infer<typeof category>
-export type Source = { task?: string; request?: string }
+export type Source = { task?: string; request?: string; event?: string }
 const root = '/api/workbench/issues'
-export const pathFor = ({ task, request }: Source) =>
-  root + (task ? '?task_id=' + seg(task) : '?request_id=' + seg(request ?? ''))
+export const pathFor = ({ task, request, event }: Source) =>
+  root +
+  (task
+    ? '?task_id=' + seg(task) + (event ? '&event_id=' + seg(event) : '')
+    : '?request_id=' + seg(request ?? ''))
 export const readPreview = (source: Source) => getJson(preview, pathFor(source))
 export const myReports = (after: string | null) =>
   getJson(list, root + '/mine' + (after ? '?after=' + seg(after) : ''))

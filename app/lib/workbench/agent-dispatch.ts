@@ -23,7 +23,7 @@ const assignment = z
     (a) => !a.role_phase || a.ai_role === (a.role_phase === 'revision' ? 'executor' : 'reviewer'),
   )
 
-export type ReceiptSource = { session: string; event: string }
+export type ReceiptSource = { session: string; event: string; task?: string }
 const source = (event: ConversationEvent) => ({ session: event.session_id, event: event.id })
 
 export type AgentAssignment = z.infer<typeof assignment> &
@@ -120,6 +120,7 @@ export function taskAssignments(events: readonly ConversationEvent[], task: stri
     ) {
       attempts.set(event.attempt_id, {
         ...source(event),
+        task,
         ai_role: 'not_required',
         human_role: 'not_required',
       })
@@ -127,7 +128,7 @@ export function taskAssignments(events: readonly ConversationEvent[], task: stri
     }
     const result = assignment.safeParse(event.payload.agent_dispatch)
     if (result.success && result.data.human_role === 'not_required')
-      attempts.set(event.attempt_id, { ...result.data, ...source(event) })
+      attempts.set(event.attempt_id, { ...result.data, ...source(event), task })
   }
   return { attempts, paused }
 }
