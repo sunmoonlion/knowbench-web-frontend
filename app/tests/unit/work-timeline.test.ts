@@ -486,3 +486,18 @@ describe('一步久无进展的提醒（账 183）', () => {
     expect(line.last).not.toBe('failed')
   })
 })
+
+it('切换前按原事件认回聊天，后续工作回合不会继承聊天标识', () => {
+  const base = work().find((event) => event.type === 'turn/requested')!
+  const line = timeline([
+    { ...base, cursor: 1, payload: { text: '聊天中提到文件' } },
+    { ...base, cursor: 2, type: 'session/project_attached', payload: {} },
+    { ...base, cursor: 3, type: 'session/kind_changed', payload: { from: 'chat', to: 'work' } },
+    { ...base, cursor: 4, payload: { text: '确认后开始工作' } },
+  ])
+  const requests = line.entries.filter((row) => row.kind === 'user')
+  expect(requests.map((row) => [row.text, row.wasChat])).toEqual([
+    ['聊天中提到文件', true],
+    ['确认后开始工作', undefined],
+  ])
+})

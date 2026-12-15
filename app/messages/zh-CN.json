@@ -664,7 +664,7 @@
       },
       "work": {
         "title": "在哪个项目里工作",
-        "description": "工作要在一个项目里做。选好之后，这段聊天会转成工作。"
+        "description": "选择后先核对工作目录、运行位置和保留的能力。"
       },
       "expert": {
         "title": "请专家处理哪个项目",
@@ -673,7 +673,35 @@
     },
     "placeholder": "接着问…",
     "fileNotice": "聊天归入项目后仍没有文件访问权限。可前往项目核对工作目录。",
-    "openProject": "打开项目"
+    "openProject": "打开项目",
+    "review": {
+      "title": "核对工作范围",
+      "description": "确认后在原会话继续工作。保留聊天记录和下列能力，不添加新会话的默认能力。文件操作仍需相应许可。",
+      "project": "项目",
+      "computer": "运行电脑",
+      "directory": "工作目录",
+      "sandbox": "原沙箱",
+      "capabilities": "保留能力",
+      "none": "未选用工具、技能或方法",
+      "cancel": "返回聊天",
+      "retry": "重新核对",
+      "confirm": "确认转为工作",
+      "checking": "正在核对当前会话和项目…",
+      "saving": "正在确认…",
+      "sandboxLink": "检查沙箱",
+      "projectLink": "打开项目核对",
+      "error": {
+        "machine_not_connected": "所选电脑未连接。请重新连接这台电脑后再核对。",
+        "project_directory_missing": "请在项目中准备或核对工作目录。",
+        "no_sandbox": "原沙箱不可用。请先检查运行状态。",
+        "project_held_by_expert": "专家还在处理这个项目。可前往项目查看原委托。",
+        "project_busy": "会话仍在处理请求。请等本轮结束再核对。",
+        "wheel_held_by_other": "当前会话仍由运行器控制。请先查看在办事项。",
+        "conversation_change_refused": "会话归属或可用能力已改变。请返回聊天检查。",
+        "stale_state_version": "会话或工作范围有变化。请重新核对后再确认。",
+        "other": "未能核实结果。请先重新核对原会话。"
+      }
+    }
   },
   "usage": {
     "button": "这段对话花了多少",
@@ -901,7 +929,8 @@
         "notes": "按成稿原样导出，数没有改动。"
       },
       "remoteNote": "你现在用的不是装有本地 link 的那台电脑：文件内容经云端转发给你看，不落盘。"
-    }
+    },
+    "earlierChat": "转为工作前的聊天"
   },
   "expert": {
     "band": {

@@ -89,7 +89,7 @@ export type Question = {
 }
 
 export type Entry =
-  | { kind: 'user'; key: string; text: string; assignment?: AgentAssignment }
+  | { kind: 'user'; key: string; text: string; wasChat?: true; assignment?: AgentAssignment }
   | { kind: 'model'; key: string; text: string; turn: string | null }
   | {
       kind: 'phase'
@@ -193,6 +193,9 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
   const entries: Entry[] = []
   const changes = new Map<string, ChangeStep>()
   const assignments = turnAssignments(events)
+  const lastChatCursor = events.find(
+    (event) => event.type === 'session/kind_changed' && event.payload.from === 'chat',
+  )?.cursor
   let live: Activity | null = null
   let last: Timeline['last'] = 'none'
   let asked = 0
@@ -281,6 +284,9 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         entries.push({
           kind: 'user',
           key: `user:${event.cursor}`,
+          ...(lastChatCursor !== undefined && event.cursor < lastChatCursor
+            ? { wasChat: true as const }
+            : {}),
           text: text(payload.text),
           assignment: assignments.get(text(payload.request_id)),
         })

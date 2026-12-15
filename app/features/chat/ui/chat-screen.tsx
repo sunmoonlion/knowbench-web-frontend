@@ -4,7 +4,7 @@ import { FolderIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { CapabilityPanel } from '@/components/workbench/capability-panel'
 
@@ -26,11 +26,12 @@ import { useConversationEvents } from '@/lib/workbench/conversation-events'
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { useProjects } from '@/lib/workbench/queries'
-import { isBuilt, routes } from '@/lib/workbench/routes'
+import { routes } from '@/lib/workbench/routes'
 
 import { useConversation, useConversationActions } from '@/lib/workbench/conversation'
 import { running, thread } from '../model/thread'
 import { Turn } from './turn'
+import { WorkReviewDialog } from './work-review-dialog'
 
 type Asking = 'project' | 'work' | 'expert' | null
 
@@ -53,13 +54,14 @@ export function ChatScreen({
   const act = useConversationActions(id)
   const [asking, setAsking] = useState<Asking>(null)
 
+  const [target, setTarget] = useState<string | null>(null)
   const turns = thread(events)
   const live = running(turns)
   const session = conversation.data
   const project = session?.project_id
     ? (projects.data ?? []).find((each) => each.id === session.project_id)
     : undefined
-  const failed = [act.say, act.stop, act.rename, act.putInProject, act.turnIntoWork].find(
+  const failed = [act.say, act.stop, act.rename, act.putInProject].find(
     (each) => each.isError,
   )?.error
   const problem = failed
@@ -68,14 +70,10 @@ export function ChatScreen({
       : tc('problem.other')
     : null
 
-  async function intoWork(projectId: string | null) {
-    if (projectId) await act.putInProject.mutateAsync(projectId)
-    await act.turnIntoWork.mutateAsync()
-    const target = projectId ?? session?.project_id
-    if (target && isBuilt('projectConversation')) {
-      router.push(routes.projectConversation(locale, target, id))
-    }
-  }
+  useEffect(() => {
+    if (session?.kind === 'work' && session.project_id)
+      router.replace(routes.projectConversation(locale, session.project_id, id))
+  }, [session, router, locale, id])
 
   async function picked(projectId: string) {
     const why = asking
@@ -84,7 +82,7 @@ export function ChatScreen({
       if (why === 'project') {
         await act.putInProject.mutateAsync(projectId)
         router.replace(routes.projectConversation(locale, projectId, id))
-      } else if (why === 'work') await intoWork(projectId)
+      } else if (why === 'work') setTarget(projectId)
       else if (why === 'expert') {
         await act.putInProject.mutateAsync(projectId)
         router.push(routes.askExpert(locale, projectId, id))
@@ -152,6 +150,7 @@ export function ChatScreen({
 
           <CapabilityPanel sessionId={id} enableFormalInvocations />
           <Composer
+            conversationId={id}
             busy={live !== null}
             sending={act.say.isPending}
             stopping={act.stop.isPending}
@@ -164,9 +163,9 @@ export function ChatScreen({
             <Button
               variant="outline"
               size="sm"
-              disabled={live !== null || !session}
+              disabled={live !== null || act.say.isPending || session?.kind !== 'chat'}
               onClick={() =>
-                session?.project_id ? void intoWork(null).catch(() => {}) : setAsking('work')
+                session?.project_id ? setTarget(session.project_id) : setAsking('work')
               }
             >
               {t('intoWork')}
@@ -174,7 +173,7 @@ export function ChatScreen({
             <Button
               variant="outline"
               size="sm"
-              disabled={live !== null || !session}
+              disabled={live !== null || act.say.isPending || session?.kind !== 'chat'}
               onClick={() =>
                 session?.project_id
                   ? router.push(routes.askExpert(locale, session.project_id, id))
@@ -206,6 +205,14 @@ export function ChatScreen({
         ) : null}
       </div>
 
+      {target && (
+        <WorkReviewDialog
+          key={id + target}
+          id={id}
+          project={target}
+          onClose={() => setTarget(null)}
+        />
+      )}
       <ProjectPicker
         open={asking !== null}
         onOpenChange={(open) => !open && setAsking(null)}

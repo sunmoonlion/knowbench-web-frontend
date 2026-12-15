@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
+import { useWorkbench } from './context'
 import type { Mode } from './routes'
 
 const prefix = 'workbench:draft:'
@@ -82,4 +83,47 @@ export function useHomeDraft(
     setProjectId: (project: string) => write({ ...current, project }),
     clearDraft: () => write(null),
   }
+}
+
+export function useConversationDraft(conversation?: string) {
+  const actor = useWorkbench().user?.actorId
+  const key = prefix + (actor ?? '') + ':conversation:' + (conversation ?? '')
+  const persist = !!actor && !!conversation
+  const [edits, setEdits] = useState<Record<string, string>>({})
+  const latest = useRef<Record<string, string>>({})
+  const saved = useSyncExternalStore(
+    noSubscription,
+    () => {
+      try {
+        return persist ? sessionStorage.getItem(key) : null
+      } catch {
+        return null
+      }
+    },
+    noSnapshot,
+  )
+  const draft = edits[key] ?? saved ?? ''
+  function setDraft(text: string) {
+    latest.current[key] = text
+    setEdits((old) => ({ ...old, [key]: text }))
+    if (!persist) return
+    try {
+      if (text) sessionStorage.setItem(key, text)
+      else sessionStorage.removeItem(key)
+    } catch {
+      /* Keep editing in memory. */
+    }
+  }
+  function clearIfUnchanged() {
+    if ((latest.current[key] ?? draft) !== draft) return
+    if (persist) {
+      try {
+        if (sessionStorage.getItem(key) !== draft) return
+      } catch {
+        /* memory only */
+      }
+    }
+    setDraft('')
+  }
+  return { draft, setDraft, clearIfUnchanged }
 }

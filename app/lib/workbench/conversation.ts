@@ -5,6 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   acceptedSchema,
+  conversationSchema,
+  workReviewSchema,
+  type WorkReview,
   conversationViewSchema,
   turnAcceptedSchema,
 } from '@/contracts/workbench-v2'
@@ -21,6 +24,23 @@ export function useConversation(conversation: string) {
     queryKey: key(conversation),
     queryFn: () => getJson(conversationViewSchema, base(conversation)),
     select: (view) => view.session,
+  })
+}
+
+export function useWorkReview(conversation: string, project: string) {
+  return useQuery({
+    queryKey: ['workbench', 'work-preview', conversation, project],
+    queryFn: () =>
+      getJson(
+        workReviewSchema.refine(
+          (row) => row.session_id === conversation && row.project_id === project,
+        ),
+        `${base(conversation)}/work-preview?project_id=${seg(project)}`,
+      ),
+    retry: false,
+    gcTime: 0,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   })
 }
 
@@ -101,12 +121,29 @@ export function useConversationActions(conversation: string) {
     }),
     answer: useInteractionAnswer(null),
     turnIntoWork: useMutation({
-      mutationFn: () =>
-        sendJson(acceptedSchema, `${base(conversation)}/kind`, {
-          csrfToken,
-          body: { kind: 'work' },
-        }),
-      onSuccess: changed,
+      retry: false,
+      mutationFn: async (review: WorkReview) => {
+        const expected = conversationSchema.refine(
+          (row) =>
+            row.id === conversation && row.kind === 'work' && row.project_id === review.project_id,
+        )
+        try {
+          return await sendJson(expected, `${base(conversation)}/kind`, { csrfToken, body: review })
+        } catch (error) {
+          // A dropped response may hide an already committed change. Only read the original session.
+          const found = await getJson(conversationViewSchema, base(conversation)).catch(() => null)
+          if (found && expected.safeParse(found.session).success) return found.session
+          throw error
+        }
+      },
+      onSuccess: async () => {
+        await Promise.all([
+          changed(),
+          client.invalidateQueries({ queryKey: workbenchKeys.projects }),
+          client.invalidateQueries({ queryKey: ['workbench', 'project'] }),
+          client.invalidateQueries({ queryKey: ['capability-selection', conversation] }),
+        ])
+      },
     }),
   }
 }

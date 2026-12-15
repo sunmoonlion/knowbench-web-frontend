@@ -200,6 +200,7 @@ export function WorkScreen({
 
           <CapabilityPanel sessionId={id} enableFormalInvocations />
           <Composer
+            conversationId={id}
             busy={line.live !== null}
             sending={act.say.isPending}
             stopping={act.stop.isPending}

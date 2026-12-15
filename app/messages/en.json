@@ -664,7 +664,7 @@
       },
       "work": {
         "title": "Work in which project",
-        "description": "Work happens inside a project. After choosing, this chat becomes work."
+        "description": "Choose a project to review the directory, computer and capabilities."
       },
       "expert": {
         "title": "Which project for the expert",
@@ -673,7 +673,35 @@
     },
     "placeholder": "Ask a follow-up…",
     "fileNotice": "Filing this chat in a project does not grant file access. Open the project to check the working folder.",
-    "openProject": "Open project"
+    "openProject": "Open project",
+    "review": {
+      "title": "Review work settings",
+      "description": "Continue in this conversation with its history and only the capabilities listed here. File operations still require permission.",
+      "project": "Project",
+      "computer": "Computer",
+      "directory": "Directory",
+      "sandbox": "Current sandbox",
+      "capabilities": "Keep",
+      "none": "No tools, skills or methods selected",
+      "cancel": "Back to chat",
+      "retry": "Review again",
+      "confirm": "Confirm switch to work",
+      "checking": "Checking the conversation and project…",
+      "saving": "Confirming…",
+      "sandboxLink": "Check sandbox",
+      "projectLink": "Check project",
+      "error": {
+        "machine_not_connected": "Reconnect the selected computer and review again.",
+        "project_directory_missing": "Choose or verify a working directory in this project.",
+        "no_sandbox": "The original sandbox is unavailable. Check its status first.",
+        "project_held_by_expert": "An expert is using this project. Open the project to review the assignment.",
+        "project_busy": "Wait for the current request to finish before switching.",
+        "wheel_held_by_other": "The runtime controls this conversation. Review the current task first.",
+        "conversation_change_refused": "The project or available capabilities changed. Check the conversation.",
+        "stale_state_version": "The conversation or work settings changed. Review them before confirming.",
+        "other": "The result could not be verified. Check this conversation again."
+      }
+    }
   },
   "usage": {
     "button": "What this conversation has cost",
@@ -901,7 +929,8 @@
         "notes": "Exported as written in the file; no numbers were changed."
       },
       "remoteNote": "You are not on the computer with the local link: file contents are relayed to you through the cloud and not stored."
-    }
+    },
+    "earlierChat": "Earlier chat"
   },
   "expert": {
     "band": {

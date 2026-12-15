@@ -376,6 +376,9 @@ export function TimelineEntry({
     case 'user':
       return (
         <div className="bg-muted rounded-lg px-3 py-2 text-sm whitespace-pre-wrap">
+          {entry.wasChat && (
+            <span className="text-muted-foreground block text-xs">{t('earlierChat')}</span>
+          )}
           {entry.text}
           <AgentDetails assignment={entry.assignment} />
         </div>

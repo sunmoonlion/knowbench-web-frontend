@@ -30,6 +30,23 @@ export const conversationSchema = z
   .loose()
 export type Conversation = z.infer<typeof conversationSchema>
 
+export const workReviewSchema = z.strictObject({
+  kind: z.literal('work'),
+  session_id: uuid,
+  project_id: uuid,
+  project_title: z.string(),
+  environment_id: uuid,
+  environment_name: z.string(),
+  directory: z.string().min(1),
+  sandbox_id: uuid,
+  expected_revision: z.number().int().nonnegative(),
+  cursor: z.number().int().nonnegative(),
+  selection_revision: z.number().int().nonnegative(),
+  capabilities: z.array(z.string()),
+  scope_digest: z.string().regex(/^[a-f0-9]{64}$/),
+})
+export type WorkReview = z.infer<typeof workReviewSchema>
+
 export const conversationsSchema = z.object({ sessions: z.array(conversationSchema) }).loose()
 
 // 这段对话里等着用户答复的事。能选什么、每一项怎么说，由后端给

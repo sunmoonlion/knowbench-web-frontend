@@ -2,7 +2,7 @@
 
 import { ArrowUpIcon, SquareIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useConversationDraft } from '@/lib/workbench/drafts'
 
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 
 // 输入框。模型在答的时候，发送钮变成停止钮：随时能停。
 export function Composer({
+  conversationId,
   busy,
   sending,
   stopping,
@@ -21,6 +22,7 @@ export function Composer({
   disabledReason = null,
   footer = null,
 }: {
+  conversationId?: string
   busy: boolean
   sending: boolean
   stopping: boolean
@@ -35,7 +37,7 @@ export function Composer({
   footer?: React.ReactNode
 }) {
   const t = useTranslations('conversation')
-  const [draft, setDraft] = useState('')
+  const { draft, setDraft, clearIfUnchanged } = useConversationDraft(conversationId)
   const ready = draft.trim().length > 0 && !busy && !sending && disabledReason === null
 
   async function send() {
@@ -43,7 +45,7 @@ export function Composer({
     const text = draft.trim()
     try {
       await onSend(text)
-      setDraft((current) => (current === draft ? '' : current))
+      clearIfUnchanged()
     } catch {
       // 没发出去：话留在输入框里，原因由上面显示
     }

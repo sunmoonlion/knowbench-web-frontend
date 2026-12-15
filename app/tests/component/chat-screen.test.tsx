@@ -57,6 +57,7 @@ class FakeEventSource extends EventTarget {
 type Call = { method: string; path: string; body: unknown; csrf: string | null }
 let calls: Call[] = []
 let events: unknown[] | null = null
+let workReplies: ((path: string, method: string) => Response | undefined) | undefined
 
 function answer(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -69,6 +70,8 @@ beforeEach(() => {
   replaced.mockClear()
   calls = []
   events = null
+  workReplies = undefined
+  sessionStorage.clear()
   vi.stubGlobal('EventSource', FakeEventSource)
   vi.stubGlobal(
     'fetch',
@@ -82,6 +85,8 @@ beforeEach(() => {
         body: init.body ? JSON.parse(String(init.body)) : undefined,
         csrf: headers['X-CSRF-Token'] ?? null,
       })
+      const custom = workReplies?.(path, method)
+      if (custom) return custom
       if (method !== 'GET') return answer({ request_id: 'r', ok: true }, 202)
       if (path.endsWith('/events') && events) return answer({ events, next_cursor: null })
       const body = sample(path)
@@ -99,7 +104,11 @@ function page(conversation: string = CHAT, content?: React.ReactNode) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={messages}>
       <QueryClientProvider client={client}>
-        <WorkbenchProvider csrfToken="csrf-for-test" locale="zh-CN">
+        <WorkbenchProvider
+          csrfToken="csrf-for-test"
+          locale="zh-CN"
+          user={{ actorId: 'person-a', name: 'tester', email: null }}
+        >
           {content ?? (
             <ConversationEventsProvider conversation={conversation}>
               <ChatScreen
@@ -323,4 +332,117 @@ it('navigates a chat to its assigned project after the server accepts it', async
     expect(replaced).toHaveBeenCalledWith('/zh-CN/workbench/projects/' + first.id + '/c/' + CHAT),
   )
   expect(calls.find((c) => c.path.endsWith('/project'))?.body).toEqual({ project_id: first.id })
+})
+
+it('只在确认后原子转换，撤销、失败、重开都保留原聊天的未发送输入', async () => {
+  const path = '/api/workbench/sessions/' + CHAT
+  const projects = (
+    sample('/api/workbench/projects') as {
+      projects: { id: string; title: string; environment_id: string; archived: boolean }[]
+    }
+  ).projects
+  const project = projects.find((row) => !row.archived)!
+  const review = {
+    session_id: CHAT,
+    project_id: project.id,
+    project_title: project.title,
+    environment_id: project.environment_id,
+    environment_name: '核对电脑',
+    kind: 'work',
+    directory: '/home/selected/project',
+    sandbox_id: '10000000-0000-4000-8000-000000000002',
+    expected_revision: 4,
+    cursor: 10,
+    selection_revision: 8,
+    capabilities: ['保留文档分析'],
+    scope_digest: 'a'.repeat(64),
+  }
+  workReplies = (url, method) => {
+    if (url === path + '/work-preview') return answer(review)
+    if (method === 'POST' && url === path + '/kind')
+      return answer({ code: 'stale_state_version' }, 409)
+  }
+  page()
+  const draft = '还没有发出的工作问题'
+  fireEvent.change(await screen.findByRole('textbox'), { target: { value: draft } })
+  async function choose() {
+    const open = screen.getByRole('button', { name: messages.chat.intoWork })
+    await waitFor(() => expect(open).toBeEnabled())
+    fireEvent.click(open)
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click((await within(dialog).findAllByText(project.title))[0])
+    expect(await screen.findByText(review.directory)).toBeInTheDocument()
+    expect(screen.getByText('保留文档分析')).toBeInTheDocument()
+  }
+  await choose()
+  fireEvent.click(screen.getByRole('button', { name: messages.chat.review.cancel }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(calls.filter((x) => x.method === 'POST')).toHaveLength(0)
+  await choose()
+  fireEvent.click(screen.getByRole('button', { name: messages.chat.review.confirm }))
+  expect(
+    await screen.findByText(messages.chat.review.error.stale_state_version),
+  ).toBeInTheDocument()
+  expect(calls.filter((x) => x.method === 'POST')).toEqual([
+    { path: path + '/kind', method: 'POST', body: review, csrf: 'csrf-for-test' },
+  ])
+  expect(replaced).not.toHaveBeenCalled()
+  cleanup()
+  page()
+  expect(await screen.findByRole('textbox')).toHaveValue(draft)
+  cleanup()
+  page(IN_PROJECT)
+  expect(await screen.findByRole('textbox')).toHaveValue('')
+})
+
+it('项目内聊天转工作遇到回包中断，查原会话且不重发', async () => {
+  const path = '/api/workbench/sessions/' + IN_PROJECT
+  const view = sample(path) as { session: { project_id: string } }
+  const project = view.session.project_id
+  const review = {
+    session_id: IN_PROJECT,
+    project_id: project,
+    project_title: '项目',
+    environment_id: '10000000-0000-4000-8000-000000000003',
+    environment_name: '电脑',
+    kind: 'work',
+    directory: '/home/existing',
+    sandbox_id: '10000000-0000-4000-8000-000000000002',
+    expected_revision: 4,
+    cursor: 10,
+    selection_revision: 8,
+    capabilities: [],
+    scope_digest: 'b'.repeat(64),
+  }
+  let committed = false
+  workReplies = (url, method) => {
+    if (url === path + '/work-preview') return answer(review)
+    if (url === path + '/kind' && method === 'POST') {
+      committed = true
+      throw new TypeError('no response')
+    }
+    if (url === path && committed)
+      return answer({
+        ...view,
+        session: {
+          ...view.session,
+          kind: 'work',
+          environment_id: review.environment_id,
+          project_root: review.directory,
+        },
+      })
+  }
+  page(IN_PROJECT)
+  const open = await screen.findByRole('button', { name: messages.chat.intoWork })
+  await waitFor(() => expect(open).toBeEnabled())
+  fireEvent.click(open)
+  expect(await screen.findByText(review.directory)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: messages.chat.review.confirm }))
+  await waitFor(() =>
+    expect(replaced).toHaveBeenCalledWith(
+      '/zh-CN/workbench/projects/' + project + '/c/' + IN_PROJECT,
+    ),
+  )
+  expect(calls.filter((x) => x.method === 'POST')).toHaveLength(1)
+  expect(calls.filter((x) => x.path === path && x.method === 'GET').length).toBeGreaterThan(1)
 })
