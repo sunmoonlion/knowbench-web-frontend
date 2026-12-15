@@ -37,6 +37,8 @@ export const waitingSchema = z
   .object({
     id: uuid,
     kind: z.string(),
+    target_state_version: z.number().int().nullable().optional(),
+    subject_digest: z.string().nullable().optional(),
     prompt: z
       .object({
         options: z
@@ -515,6 +517,7 @@ export const reviewSchema = z
           .object({
             decided: z.boolean(),
             chosen: z.string().nullable(),
+            label: z.string().nullable().optional(),
             at: z.string().nullable().optional(),
           })
           .loose(),

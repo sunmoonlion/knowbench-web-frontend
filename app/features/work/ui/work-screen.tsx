@@ -54,6 +54,13 @@ export function WorkScreen({
   // 专家交回那一行点「打开工作底稿」：右边栏切到那一栏
   const [side, setSide] = useState<{ tab: SideTab; at: number } | null>(null)
 
+  const basis = (request: string) => {
+    const row = waiting.data?.find((each) => each.id === request)
+    return {
+      target_state_version: row?.target_state_version,
+      subject_digest: row?.subject_digest ?? undefined,
+    }
+  }
   const line = timeline(events)
   const queued = queuedTaskOf(events)
   const cancellingQueued =
@@ -149,6 +156,7 @@ export function WorkScreen({
                         answering={act.answer.isPending}
                         onAnswer={(approval, answer) =>
                           act.answer.mutate({
+                            ...basis(approval.id),
                             pending: approval.id,
                             token: approval.token,
                             decision: answer.decision,
@@ -158,6 +166,7 @@ export function WorkScreen({
                         onOpenDossier={() => setSide({ tab: 'dossier', at: Date.now() })}
                         onQuestion={(answer) =>
                           act.answer.mutate({
+                            ...basis(answer.id),
                             pending: answer.id,
                             token: answer.token,
                             decision: answer.decision,
@@ -194,7 +203,10 @@ export function WorkScreen({
               variant="outline"
               size="sm"
               disabled={
-                line.live !== null || runtimeDriving || !session?.project_id || !isBuilt('askExpert')
+                line.live !== null ||
+                runtimeDriving ||
+                !session?.project_id ||
+                !isBuilt('askExpert')
               }
               title={isBuilt('askExpert') ? undefined : tc('notBuilt')}
               onClick={() =>

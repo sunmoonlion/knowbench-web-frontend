@@ -36,6 +36,7 @@ export const workbenchKeys = {
   projects: ['workbench', 'projects'] as const,
   conversations: ['workbench', 'conversations'] as const,
   pending: ['workbench', 'pending'] as const,
+  run: (task: string) => ['workbench', 'run', task] as const,
   machines: ['workbench', 'machines'] as const,
   sandboxes: ['workbench', 'sandboxes'] as const,
   // 代理服务流（0022）：按电脑、按路径

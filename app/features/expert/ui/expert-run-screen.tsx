@@ -177,6 +177,7 @@ export function ExpertRunScreen({
                   act.answer.mutate({
                     pending,
                     token,
+                    target_state_version: review.data?.target_state_version,
                     subject_digest: review.data?.subject?.digest ?? undefined,
                     ...answer,
                   })

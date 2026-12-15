@@ -147,6 +147,38 @@ describe('工作页', () => {
     expect((sent.body as { token: string }).token.length).toBeGreaterThan(16)
   })
 
+  it('同一会话有两件待办时，提交被选中请求自己的修订和摘要', async () => {
+    const id = idOf('工作（')
+    const current = fetch
+    const path = '/api/workbench/sessions/' + id
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      const response = await current(input, init)
+      if (input !== path) return response
+      const view = await response.json()
+      const row = view.pending_interactions[0]
+      view.pending_interactions = [
+        {
+          ...row,
+          id: crypto.randomUUID(),
+          target_state_version: 5,
+          subject_digest: 'a'.repeat(64),
+        },
+        { ...row, target_state_version: 9, subject_digest: 'b'.repeat(64) },
+      ]
+      return Response.json(view)
+    })
+    page(id)
+    fireEvent.click(await screen.findByRole('button', { name: '拒绝这一步' }))
+    await waitFor(() =>
+      expect(calls.find((c) => c.path.endsWith('/respond'))?.body).toMatchObject({
+        decision: 'decline',
+        target_state_version: 9,
+        subject_digest: 'b'.repeat(64),
+      }),
+    )
+    expect(calls.filter((c) => c.path.endsWith('/respond'))).toHaveLength(1)
+  })
+
   it('任务进行中：输入框禁用并写明原因；专家交回的原样不显示', async () => {
     page(idOf('专家处理中'))
     expect(await screen.findByText('交给了专家')).toBeInTheDocument()

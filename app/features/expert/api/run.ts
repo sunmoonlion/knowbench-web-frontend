@@ -10,9 +10,10 @@ import {
 } from '@/contracts/workbench-v2'
 import { useWorkbench } from '@/lib/workbench/context'
 import { getJson, seg, sendJson } from '@/lib/workbench/http'
+import { useInteractionAnswer } from '@/lib/workbench/interaction-answer'
 import { workbenchKeys } from '@/lib/workbench/queries'
 
-const runKey = (task: string) => ['workbench', 'run', task] as const
+const runKey = workbenchKeys.run
 
 // 一件委托：委托单、现在在干什么、每一步的状态。`beat` 变了就重取（页面拿事件的条数当它）
 export function useRun(task: string, beat: number) {
@@ -72,41 +73,4 @@ export function useRunActions(task: string) {
     }),
     answer: useInteractionAnswer(task),
   }
-}
-
-export function useInteractionAnswer(task: string | null) {
-  const { csrfToken } = useWorkbench()
-  const client = useQueryClient()
-  return useMutation({
-    mutationFn: (input: {
-      pending: string
-      token: string
-      subject_digest?: string
-      decision: string
-      amount?: string
-      answer?: Record<string, unknown>
-    }) =>
-      sendJson(acceptedSchema, `/api/workbench/interactions/${seg(input.pending)}/respond`, {
-        csrfToken,
-        body: {
-          token: input.token,
-          ...(input.subject_digest ? { subject_digest: input.subject_digest } : {}),
-          decision: input.decision,
-          ...(input.amount === undefined ? {} : { amount: input.amount }),
-          ...(input.answer ? { answer: input.answer } : {}),
-        },
-      }),
-    onSettled: async (_data, _error, input) => {
-      await Promise.all([
-        ...(task ? [client.invalidateQueries({ queryKey: runKey(task) })] : []),
-        client.invalidateQueries({ queryKey: ['workbench', 'review', input.pending] }),
-        client.invalidateQueries({ queryKey: ['workbench', 'conversation'] }),
-        client.invalidateQueries({ queryKey: ['workbench', 'project'] }),
-        client.invalidateQueries({ queryKey: ['workbench', 'expert', 'overview'] }),
-        client.invalidateQueries({ queryKey: workbenchKeys.conversations }),
-        client.invalidateQueries({ queryKey: workbenchKeys.pending }),
-      ])
-    },
-    retry: false,
-  })
 }

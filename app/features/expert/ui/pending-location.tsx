@@ -12,7 +12,8 @@ import {
   useConversationEvents,
 } from '@/lib/workbench/conversation-events'
 import { routes } from '@/lib/workbench/routes'
-import { useInteractionAnswer, useReview } from '../api/run'
+import { useInteractionAnswer } from '@/lib/workbench/interaction-answer'
+import { useReview } from '../api/run'
 import { tokenOf } from '../model/run'
 import { ExpertRunScreen } from './expert-run-screen'
 import { ReviewPanel } from './review-panel'
@@ -76,12 +77,7 @@ export function PendingLocation({ conversation, project, request }: Place) {
       {item.status !== 'pending' ? (
         <div role="status" className="space-y-2 p-5">
           <h2>{t(item.decision.decided ? 'done' : 'closed')}</h2>
-          {item.decision.decided && (
-            <p>
-              {item.pending.options.find((o) => o.id === item.decision.chosen)?.label ??
-                item.decision.chosen}
-            </p>
-          )}
+          {item.decision.decided && <p>{item.decision.label ?? item.decision.chosen}</p>}
           {item.decision.at && (
             <time dateTime={item.decision.at}>
               {format.dateTime(new Date(item.decision.at), {
@@ -131,6 +127,7 @@ function TurnRequest({ review }: { review: Review }) {
             send.mutate({
               pending,
               token,
+              target_state_version: review.target_state_version,
               subject_digest: review.subject?.digest ?? undefined,
               ...answer,
             })
