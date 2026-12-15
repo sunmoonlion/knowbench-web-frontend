@@ -193,6 +193,14 @@
    "status": 200,
    "content_type": "application/json",
    "file": "agent-pairing-approve.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/sandboxes",
+   "query": "for_start=true",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "0018-38d6905e1ff776be3961b74785d66ee7869230a7ce4ea4832cd1899e0f0d33d1.json"
   }
  ],
  "streams": []

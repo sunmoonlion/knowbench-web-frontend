@@ -232,7 +232,18 @@ describe('电脑接入入口', () => {
     const p = page(<ExpertHomeScreen />)
     await screen.findByText(zh.expertHome.noMachine)
     checkLink()
-    p.rerender(<AskExpertScreen project="fixture-project" from={null} />)
+    const id = fixture('full', '/api/workbench/projects').projects[0].id
+    const path = '/api/workbench/projects/' + id
+    const base = globalThis.fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init?: RequestInit) =>
+        input === path
+          ? Response.json({ ...fixture('full', path), actor_id: actor })
+          : base(input, init),
+      ),
+    )
+    p.rerender(<AskExpertScreen project={id} from={null} />)
     await screen.findByText(zh.askExpert.blocker.noMachine)
     checkLink()
     expect(screen.getByRole('button', { name: '请专家' })).toBeDisabled()
@@ -600,5 +611,42 @@ it.each(['en', 'zh-CN'] as const)(
     expect(
       screen.getAllByRole('button', { name: locale === 'en' ? 'Close' : '关闭' }),
     ).toHaveLength(2)
+  },
+)
+
+it.each(['work', 'expert', 'chat'] as const)(
+  '项目 %s 只看当前电脑，断线后保留原问题',
+  async (mode) => {
+    environment = 'full'
+    const project = fixture('full', '/api/workbench/projects').projects[0]
+    navigation.query = 'mode=' + mode + '&project=' + project.id
+    const { client } = page(<HomeScreen />)
+    await screen.findByRole('heading', { name: project.title })
+    const edit = screen.getByRole('textbox')
+    fireEvent.change(edit, { target: { value: '核对两张表' } })
+    const button = await screen.findByRole('button', {
+      name: mode === 'expert' ? '请专家' : zh.home.mode[mode].send,
+    })
+    await waitFor(() => expect(button).toBeEnabled())
+    const unrelated = { ...connected[0], id: 'b4947a62-50e4-4a9d-92fd-bba308134d2e' }
+    act(() =>
+      client.setQueryData(workbenchKeys.machines, [
+        unrelated,
+        { ...connected[0], status: 'offline' },
+      ]),
+    )
+    if (mode !== 'chat') {
+      await waitFor(() => expect(button).toBeDisabled())
+      expect(screen.getByText(zh.home.blocker.machineOffline)).toBeVisible()
+      act(() => client.setQueryData(workbenchKeys.machines, [unrelated]))
+      await waitFor(() => expect(button).toBeDisabled())
+    } else {
+      expect(button).toBeEnabled()
+      expect(screen.queryByText(zh.home.blocker.machineOffline)).toBeNull()
+    }
+    act(() => client.setQueryData(workbenchKeys.machines, connected))
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(edit).toHaveValue('核对两张表')
+    expect(calls.every((c) => c.method === 'GET')).toBe(true)
   },
 )

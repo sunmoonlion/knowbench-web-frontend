@@ -10,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useProjects } from '@/lib/workbench/queries'
+import { projectOnline } from '@/lib/workbench/project-connection'
+import { useMachines, useProjects } from '@/lib/workbench/queries'
 
 // 「选一个项目」。聊天放进项目、聊天转为工作、请专家之前都要用。
 export function ProjectPicker({
@@ -30,6 +31,7 @@ export function ProjectPicker({
 }) {
   const t = useTranslations('projectPicker')
   const projects = useProjects()
+  const machines = useMachines(5000, open)
   const usable = (projects.data ?? []).filter((project) => !project.archived)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -65,7 +67,7 @@ export function ProjectPicker({
                       {project.environment_id ? (
                         <>
                           {project.environment_name} · {project.directory}
-                          {project.online ? '' : `（${t('offline')}）`}
+                          {projectOnline(project, machines.data) ? '' : `（${t('offline')}）`}
                         </>
                       ) : (
                         t('unbound')

@@ -109,7 +109,9 @@ function HomeComposer() {
   const [creating, setCreating] = useState(false)
   const [picking, setPicking] = useState(false)
   const formalButton = useRef<HTMLButtonElement>(null)
-  const project = (projects.data ?? []).find((each) => each.id === projectId)
+  const project = projects.isError
+    ? undefined
+    : projects.data?.find((each) => each.id === projectId && !each.archived)
   const blocker =
     projectId && !project
       ? projects.isPending
@@ -120,7 +122,7 @@ function HomeComposer() {
           text,
           project,
           sandboxes: sandboxes.data?.length,
-          machines: machines.isSuccess ? machines.data : undefined,
+          machines: machines.data,
         })
   const held = start.isError && (start.error as WorkbenchError).code === 'project_held_by_expert'
   const expertConversation = (conversations.data ?? []).find(

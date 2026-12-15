@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useState } from 'react'
+import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ConnectComputerLink } from '@/components/workbench/connect-computer'
@@ -30,9 +31,10 @@ export function AskExpertScreen({
   from: string | null
 }) {
   const t = useTranslations('askExpert')
+  const home = useTranslations('home')
   const { locale } = useWorkbench()
   const project = useProjectDetail(projectId)
-  const machines = useMachines()
+  const machines = useMachines(5000)
   const sandboxes = useSandboxes()
   const said = useSaid(from)
   const origin = useConversations().data?.find((row) => row.id === from)
@@ -58,11 +60,24 @@ export function AskExpertScreen({
   const [typed, setTyped] = useState<string | null>(null)
   const question = typed ?? (from ? said.data?.last : null) ?? ''
 
+  if (project.isError || project.data?.project.archived)
+    return (
+      <section className="space-y-2 p-6">
+        {project.isError ? (
+          <RequestFailure error={project.error} retry={() => void project.refetch()} />
+        ) : (
+          <p role="alert">{home('blocker.missingProject')}</p>
+        )}
+        <Link className="underline" href={routes.projects(locale)}>
+          {home('project.return')}
+        </Link>
+      </section>
+    )
   const findBlocked = findBlocker({
     question,
     project: project.data,
     sandboxes: sandboxes.data?.length,
-    machines: machines.isSuccess ? machines.data.length : undefined,
+    machines: machines.data,
   })
   return (
     <div className="h-full overflow-y-auto">
@@ -165,7 +180,16 @@ export function AskExpertScreen({
           </fieldset>
         )}
         <p id="ask-find-reason" role="status" tabIndex={-1} className="mb-2 text-sm">
-          {findBlocked ? t(`blocker.${findBlocked}`) : null}
+          {findBlocked === 'needDirectory' ? (
+            <>
+              {home('blocker.needDirectory')}
+              <Link href={routes.project(locale, projectId)} className="ml-2 underline">
+                {home('project.prepare')}
+              </Link>
+            </>
+          ) : findBlocked ? (
+            t(`blocker.${findBlocked}`)
+          ) : null}
           {findBlocked === 'noMachine' || findBlocked === 'offline' ? (
             <ConnectComputerLink className="ml-2" />
           ) : null}
@@ -178,6 +202,7 @@ export function AskExpertScreen({
 
         <FormalExpertIntake
           blocked={
+            !project.data ||
             findBlocked !== null ||
             (!!from && (!source || said.isError || said.isFetching)) ||
             (chosen.length > 0 && (library.isError || library.isFetching))

@@ -580,6 +580,11 @@
     },
     "toSettings": "Go to settings",
     "problem": {
+      "environment_offline": "The selected computer is offline. Reconnect it before sending.",
+      "project_archived": "The project was archived. Check your projects.",
+      "project_directory_missing": "Set up the working directory in the project first.",
+      "root_outside_whitelist": "Check permission for the original workspace on the selected computer.",
+      "no_sandbox": "The sandbox is unavailable. Check its status in Settings.",
       "project_held_by_expert": "An expert still holds this project. Wait for it to finish or open and stop its task. Chat remains available.",
       "openExpert": "Open expert task",
       "backend_unavailable": "Cannot reach the service. Try again later.",

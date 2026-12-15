@@ -109,9 +109,10 @@ export function usePending() {
   }
 }
 
-export function useMachines(refetchInterval: number | false = false) {
+export function useMachines(refetchInterval: number | false = false, enabled = true) {
   return useQuery({
     queryKey: workbenchKeys.machines,
+    enabled,
     refetchInterval,
     queryFn: async () =>
       (await getJson(machinesSchema, '/api/workbench/environments')).environments,
@@ -152,7 +153,9 @@ export function useLocalLink() {
 export function useSandboxes() {
   return useQuery({
     queryKey: workbenchKeys.sandboxes,
-    queryFn: async () => (await getJson(sandboxesSchema, '/api/workbench/sandboxes')).sandboxes,
+    queryFn: async () =>
+      (await getJson(sandboxesSchema, '/api/workbench/sandboxes?for_start=true')).sandboxes,
+    refetchInterval: 15000,
   })
 }
 

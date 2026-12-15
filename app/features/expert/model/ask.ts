@@ -1,11 +1,13 @@
 // 「请专家」这一页的规则。纯函数。
-import type { Pack, ProjectDetail } from '@/contracts/workbench-v2'
+import { projectOnline } from '@/lib/workbench/project-connection'
+import type { Machine, Pack, ProjectDetail } from '@/contracts/workbench-v2'
 
 // 交不出去的原因。页面按这个词去说
 export type AskBlocker =
   | 'noExpert' // 还没选哪位专家
   | 'noQuestion'
   | 'noSandbox'
+  | 'needDirectory'
   | 'noMachine'
   | 'offline' // 项目所在的机器不在线：专家要在上面干活
 
@@ -14,12 +16,13 @@ export function askBlocker(input: {
   question: string
   project: ProjectDetail | undefined
   sandboxes: number | undefined
-  machines?: number
+  machines?: Machine[]
 }): AskBlocker | null {
   const { pack, question, project, sandboxes } = input
-  if (input.machines === 0) return 'noMachine'
+  if (project && !project.project.environment_id) return 'needDirectory'
+  if (input.machines?.length === 0) return 'noMachine'
+  if (project && !projectOnline(project.project, input.machines)) return 'offline'
   if (sandboxes === 0) return 'noSandbox'
-  if (project && !project.project.online) return 'offline'
   if (!pack) return 'noExpert'
   if (!question.trim()) return 'noQuestion'
   return null
@@ -30,7 +33,7 @@ export function findBlocker(input: {
   question: string
   project: ProjectDetail | undefined
   sandboxes: number | undefined
-  machines?: number
+  machines?: Machine[]
 }): AskBlocker | null {
   const blocker = askBlocker({ ...input, pack: undefined })
   if (blocker !== 'noExpert') return blocker

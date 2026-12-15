@@ -1,5 +1,6 @@
 // 首页的输入框：三个功能各要什么、现在能不能开始。纯函数。
 import type { Machine, Project } from '@/contracts/workbench-v2'
+import { projectOnline } from '@/lib/workbench/project-connection'
 import { isBuilt, type Mode } from '@/lib/workbench/routes'
 
 // 不能开始的原因。页面按这个词去说
@@ -24,7 +25,7 @@ export function blockerOf(input: {
     if (!isBuilt(mode === 'work' ? 'projectConversation' : 'askExpert')) return 'notBuilt'
     if (!project) return 'needProject'
     if (project.environment_id === null) return 'needDirectory'
-    if (!project.online) return 'machineOffline'
+    if (!projectOnline(project, input.machines)) return 'machineOffline'
   }
   if (sandboxes === 0) return 'noSandbox'
   if (!text.trim()) return 'empty'

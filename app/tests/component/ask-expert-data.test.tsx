@@ -21,6 +21,7 @@ vi.mock('next/navigation', () => ({
 
 const full = join(process.cwd(), 'preview/fixtures/full')
 const manifest = JSON.parse(readFileSync(join(full, 'manifest.json'), 'utf8')) as {
+  user: { actor_id: string }
   pages: { title: string; path: string }[]
   responses: { method: string; path: string; query: string; file: string }[]
 }
@@ -92,7 +93,7 @@ function page(children: React.ReactNode) {
         <WorkbenchProvider
           csrfToken="csrf-for-test"
           locale="zh-CN"
-          user={{ actorId: 'user-a', name: 'Test', email: null }}
+          user={{ actorId: manifest.user.actor_id, name: 'Test', email: null }}
         >
           {children}
         </WorkbenchProvider>

@@ -19,7 +19,8 @@ import { WorkSidePanel } from '@/components/workbench/side-panel'
 import { useWorkbench } from '@/lib/workbench/context'
 import { CommissionFacts } from '@/components/workbench/commission-facts'
 import { RequestFailure } from '@/components/common/request-failure'
-import { useProjectDetail } from '@/lib/workbench/queries'
+import { projectOnline } from '@/lib/workbench/project-connection'
+import { useMachines, useProjectDetail } from '@/lib/workbench/queries'
 import { routes, commissionRoute } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 
@@ -32,6 +33,7 @@ export function ProjectScreen({ project: id }: { project: string }) {
   const format = useFormatter()
   const { locale } = useWorkbench()
   const detail = useProjectDetail(id)
+  const machines = useMachines(5000, Boolean(detail.data?.project.environment_id))
   const [term, setTerm] = useState('')
   const [filters, setFilters] = useState({ title: '', kind: '' })
   const results = useProjectDetail(id, filters.title, filters.kind)
@@ -64,7 +66,7 @@ export function ProjectScreen({ project: id }: { project: string }) {
   const conversations = results.data?.conversations ?? []
   const occupying = commissions.find((c) => c.id === detail.data.active_commission_id)
   const unbound = !project.environment_id
-  const offline = !unbound && !project.online
+  const offline = !unbound && !projectOnline(project, machines.data)
   const closed = project.archived
   const start = (mode: 'chat' | 'work') =>
     `${routes.home(locale)}?mode=${mode}&project=${encodeURIComponent(id)}`

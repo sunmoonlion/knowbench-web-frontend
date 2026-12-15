@@ -45,6 +45,7 @@ export function FormalExpertStart({
   onStarted: (id: string, question: string) => void
 }) {
   const t = useTranslations('formalIntake')
+  const problem = useTranslations('home.problem')
   const { csrfToken, user } = useWorkbench()
   const availability = useQuery({
     queryKey: ['formal-expert-entry'],
@@ -221,7 +222,13 @@ export function FormalExpertStart({
       </Button>
       <p className="text-muted-foreground text-sm">{t('cost')}</p>
       {emptyPage && <p role="status">{emptyPage.next ? t('emptyWindow') : t('empty')}</p>}
-      {start.isError && !unknown && !receipt.data && <p role="alert">{t('failed')}</p>}
+      {start.isError && !unknown && !receipt.data && (
+        <p role="alert">
+          {start.error instanceof WorkbenchError && problem.has(start.error.code)
+            ? problem(start.error.code)
+            : t('failed')}
+        </p>
+      )}
     </div>
   )
 }

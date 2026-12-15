@@ -109,7 +109,7 @@ describe('专家首页', () => {
 })
 
 it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选择只提交确认', async () => {
-  const project = '11111111-1111-4111-8111-111111111111'
+  const project = parts('项目页')[4]
   const task = '22222222-2222-4222-8222-222222222222'
   const digest = 'sha256:' + 'a'.repeat(64)
   const review = 'sha256:' + 'b'.repeat(64)
@@ -383,7 +383,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
 })
 
 it('空窗口只在用户继续查找时翻页，改题从头查，查尽后撤下继续入口', async () => {
-  const project = '11111111-1111-4111-8111-111111111111'
+  const project = parts('项目页')[4]
   const requests: { question: string; directory_offset?: number }[] = []
   vi.stubGlobal(
     'fetch',
@@ -423,7 +423,7 @@ it('空窗口只在用户继续查找时翻页，改题从头查，查尽后撤�
 })
 
 it('未匹配时由用户明确结束，重读回执，改题另开委托', async () => {
-  const project = '11111111-1111-4111-8111-111111111111'
+  const project = parts('项目页')[4]
   const task = '33333333-3333-4333-8333-333333333333'
   const fingerprint = 'sha256:' + 'a'.repeat(64)
   const starts: Record<string, unknown>[] = []
