@@ -1,0 +1,14 @@
+{
+ "task": {
+  "id": "f0fb1647-6d14-5a5a-a59e-f5660c17edce",
+  "session_id": "e622161e-278e-510c-a294-d321919a97e8",
+  "project_id": "b76b252a-dd57-5c80-90af-4a9823df06b0",
+  "state": "RECEIVED",
+  "state_version": 0,
+  "created_at": "2026-12-16T07:08:23.640649+00:00",
+  "active_attempt_id": null,
+  "current_step": 0,
+  "waiting_reason": null,
+  "active_interaction_id": null
+ }
+}

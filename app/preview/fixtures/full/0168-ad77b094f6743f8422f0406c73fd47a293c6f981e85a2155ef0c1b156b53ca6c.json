@@ -1,0 +1,14 @@
+{
+ "task": {
+  "id": "e360da80-c794-5489-9aef-1545babb5931",
+  "session_id": "70e43539-fc2b-5bde-a0c6-9e9ceea16ac1",
+  "project_id": "b76b252a-dd57-5c80-90af-4a9823df06b0",
+  "state": "RUNNING",
+  "state_version": 16,
+  "created_at": "2026-12-16T07:08:16.339600+00:00",
+  "active_attempt_id": "4816f691-3c61-5bff-a6ba-e4c76bd94692",
+  "current_step": 2,
+  "waiting_reason": null,
+  "active_interaction_id": null
+ }
+}

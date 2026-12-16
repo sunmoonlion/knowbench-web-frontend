@@ -8,28 +8,21 @@ import * as api from '@/features/expert/api/handoffs'
 import messages from '@/messages/zh-CN.json'
 
 afterEach(() => vi.restoreAllMocks())
-it('requires a nonblank next owner on deferred or declined decisions and displays pending settlement', async () => {
+it('shows the returned version without output access or disposition and clears it on loss of access', async () => {
   const id = '61023ed4-24b5-414e-928f-43074ddf28b6'
   const request = {
     role: ['review'],
-    goal: '核验',
     attempt_id: id,
-    reference: { method_id: id, version: 1, digest: 'v1' },
-    input_digest: 'input',
-    inputs: [],
+    version: 1,
   }
-  vi.spyOn(api, 'readHandoffs').mockResolvedValue({
+  const read = vi.spyOn(api, 'readHandoffs').mockResolvedValue({
     parents: [
       {
         parent_call_id: id,
-        scope_digest: 'scope',
-        can_close: true,
         missing: [],
-        closure: null,
         children: [
           {
             child_call_id: id,
-            evidence_digest: 'd',
             state: 'COMPLETED',
             rounds: [
               {
@@ -38,8 +31,7 @@ it('requires a nonblank next owner on deferred or declined decisions and display
                 receipts: [
                   {
                     state: 'COMPLETED',
-                    artifacts: [],
-                    failure: null,
+                    artifacts: [{ id, version: 2, digest: 'recorded-digest' }],
                     executor: {},
                     cost: null,
                     cost_pending: true,
@@ -52,30 +44,36 @@ it('requires a nonblank next owner on deferred or declined decisions and display
       },
     ],
   })
-  render(
+  const cache = new QueryClient()
+  const component = (actorId: string) => (
     <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
-      <QueryClientProvider client={new QueryClient()}>
-        <WorkbenchProvider csrfToken="fixture" locale="zh-CN">
+      <QueryClientProvider client={cache}>
+        <WorkbenchProvider
+          csrfToken="fixture"
+          locale="zh-CN"
+          user={{ actorId, name: 'user', email: null }}
+        >
           <ChildHandoffs task={id} />
         </WorkbenchProvider>
       </QueryClientProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   )
+  const { rerender } = render(component(id))
   fireEvent.click(screen.getByText(messages.formalIntake.handoffTitle))
-  const decision = await screen.findByRole('combobox')
-  const owner = screen.getByLabelText(messages.formalIntake.handoffNext) as HTMLInputElement
-  for (const value of ['defer', 'decline']) {
-    fireEvent.change(decision, { target: { value } })
-    expect(owner).toBeRequired()
-    for (const name of ['', '   ']) {
-      fireEvent.change(owner, { target: { value: name } })
-      expect(owner.checkValidity()).toBe(false)
-    }
-    fireEvent.change(owner, { target: { value: '作者' } })
-    expect(owner.checkValidity()).toBe(true)
-  }
-  fireEvent.change(decision, { target: { value: 'accept' } })
-  fireEvent.change(owner, { target: { value: '' } })
-  expect(owner.checkValidity()).toBe(true)
-  expect(screen.getByText(messages.formalIntake.handoffCostPending)).toBeInTheDocument()
+  fireEvent.click(await screen.findByText('第 1 次 · 方法 v1'))
+  expect(screen.getByText('recorded-digest')).toBeVisible()
+  expect(screen.getByText(/费用待核/)).toBeVisible()
+  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.getAllByRole('button')).toHaveLength(1)
+  read.mockRejectedValueOnce(new Error('denied'))
+  fireEvent.click(screen.getByText(messages.formalIntake.handoffRefresh))
+  await screen.findByRole('alert')
+  expect(screen.queryByText('recorded-digest')).toBeNull()
+  fireEvent.click(screen.getByText(messages.formalIntake.handoffRefresh))
+  await screen.findByText('recorded-digest')
+  read.mockResolvedValue({ parents: [] })
+  rerender(component('other'))
+  expect(screen.queryByText('recorded-digest')).toBeNull()
+  expect(await screen.findByText(messages.formalIntake.handoffEmpty)).toBeVisible()
+  expect(read).toHaveBeenCalledTimes(4)
 })

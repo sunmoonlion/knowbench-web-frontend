@@ -148,7 +148,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0014-12c91590757ebdaf9a87fb38f6ab70e25cdaf9683dcd26e69b41aeefcb4bf79a.json"
+   "file": "0014-ce0d27bd07c97723a5d6d0dcefe9ec36ef545ac4c604fffb31552595582ee920.json"
   },
   {
    "method": "GET",
@@ -316,7 +316,7 @@
    "query": "session_id=e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e",
    "status": 200,
    "content_type": "application/json",
-   "file": "0035-12c91590757ebdaf9a87fb38f6ab70e25cdaf9683dcd26e69b41aeefcb4bf79a.json"
+   "file": "0035-ce0d27bd07c97723a5d6d0dcefe9ec36ef545ac4c604fffb31552595582ee920.json"
   },
   {
    "method": "GET",
@@ -332,15 +332,7 @@
    "query": "",
    "status": 200,
    "content_type": "application/json",
-   "file": "0037-38cb008338361bd85c4983272b767014396737f496effba26727e90b19d4b53e.json"
-  },
-  {
-   "method": "GET",
-   "path": "/api/workbench/tasks/8b109ead-42d9-513b-be23-d3fa0e086069/artifacts",
-   "query": "",
-   "status": 200,
-   "content_type": "application/json",
-   "file": "0038-366258ef828e66c64caf996ea61a4b0193615f5491ba1ab0337ed1a25af50f56.json"
+   "file": "0037-c9ee413c3534b1755db1cbf2cf4bbf6b0febd037e16dc4ce8d655eb64e4023a3.json"
   },
   {
    "method": "GET",

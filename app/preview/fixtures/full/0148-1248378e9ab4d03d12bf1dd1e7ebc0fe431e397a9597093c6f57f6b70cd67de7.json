@@ -1,0 +1,14 @@
+{
+ "task": {
+  "id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+  "session_id": "f12f11d1-c5ab-500d-a8ae-386aa5364f48",
+  "project_id": "f0410883-287b-578b-81dc-15f24e5b2d8f",
+  "state": "CANCELLED",
+  "state_version": 26,
+  "created_at": "2026-12-16T07:08:17.385600+00:00",
+  "active_attempt_id": null,
+  "current_step": 3,
+  "waiting_reason": null,
+  "active_interaction_id": null
+ }
+}

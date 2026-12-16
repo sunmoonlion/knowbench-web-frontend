@@ -1,0 +1,25 @@
+{
+ "contract_version": 2,
+ "tasks": [
+  {
+   "id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+   "project_id": "06944124-075a-504f-b4f3-275ef032eb9c",
+   "state": "FAILED",
+   "state_version": 35,
+   "created_at": "2026-12-16T07:08:18.852537+00:00",
+   "active_attempt_id": null,
+   "current_step": 5,
+   "waiting_reason": null,
+   "active_interaction_id": null,
+   "dossier": {
+    "folder": "底稿/对话-e17eac71/2026-12-16-150818-财报体检/任务-a8d00557-4ee4-5cdf-918b-e69884980326",
+    "expert": "财报体检",
+    "files": [
+     "底稿/对话-e17eac71/2026-12-16-150818-财报体检/任务-a8d00557-4ee4-5cdf-918b-e69884980326/底稿/财报体检-成稿.md",
+     "底稿/对话-e17eac71/2026-12-16-150818-财报体检/任务-a8d00557-4ee4-5cdf-918b-e69884980326/交回.md"
+    ]
+   }
+  }
+ ]
+}
