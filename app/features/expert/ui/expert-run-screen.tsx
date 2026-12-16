@@ -26,7 +26,7 @@ import { byFile, taskFileChanges } from '@/lib/workbench/timeline'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useClock } from '@/lib/workbench/use-clock'
 
-import { useReview, useRun, useRunActions, useRunStep } from '../api/run'
+import { type StopRequest, useReview, useRun, useRunActions, useRunStep } from '../api/run'
 import { shownStep, tokenOf } from '../model/run'
 import { amountText, AttemptHistory, NowStrip, StepDetail, StepRail, TaskPlan } from './parts'
 import { ReviewPanel } from './review-panel'
@@ -46,6 +46,7 @@ export function ExpertRunScreen({
   focus?: { id: string; step: number | null }
 }) {
   const t = useTranslations('expert')
+  const callStatus = useTranslations('businessApprovals.state')
   const { events, state } = useConversationEvents()
   const dispatch = taskAssignments(events, task)
   const ta = useTranslations('agentDispatch')
@@ -62,7 +63,7 @@ export function ExpertRunScreen({
   const data = useTaskData(task, beat)
   const act = useRunActions(task)
   const [picked, setPicked] = useState<number | null>(focus?.step ?? null)
-  const [confirming, setConfirming] = useState(false)
+  const [confirming, setConfirming] = useState<(StopRequest & { task: string }) | null>(null)
 
   const shown = shownStep(run.data, picked)
   const detail = useRunStep(task, shown, beat)
@@ -105,13 +106,25 @@ export function ExpertRunScreen({
     run.isError || run.isPlaceholderData || sheet.task_id !== task
       ? []
       : taskFileChanges(events, task, sheet.session_id, run.data.file_origins)
+  const control =
+    sheet.task_id === task && !run.isError && !run.isPlaceholderData ? run.data.control : undefined
+  const receipt = sheet.state === 'CANCELLED' ? control?.cancellation : undefined
   const waiting = sheet.state === 'WAITING'
   // 操作权看任务状态。机器断开、实时快照暂缺时仍须能取消。
   const live = ['RECEIVED', 'VALIDATING', 'QUEUED', 'RUNNING', 'WAITING'].includes(sheet.state)
   const offline = waiting && sheet.waiting_reason === 'ENVIRONMENT'
   const supplying = now?.doing.code === 'supplying'
   // 点了停止、那一轮还没收住：顶上马上说「正在停下」，按钮不再能点，免得以为没点上
-  const stopping = live && (sheet.cancel_requested === true || act.stop.isSuccess)
+  const stopping =
+    live &&
+    (sheet.cancel_requested === true ||
+      (act.stop.variables?.snapshot === control?.snapshot &&
+        (act.stop.isSuccess || act.stop.isPending)))
+  const matches =
+    !!confirming &&
+    confirming.task === task &&
+    confirming.revision === control?.revision &&
+    confirming.snapshot === control.snapshot
   // 审查面摆在停住的那一步下面；看别的步骤时不摆
   const reviewHere =
     !review.isError &&
@@ -177,8 +190,19 @@ export function ExpertRunScreen({
             className="shrink-0"
             variant="destructive"
             size="sm"
-            disabled={stopping}
-            onClick={() => setConfirming(true)}
+            disabled={stopping || !control}
+            onClick={() => {
+              if (control) {
+                act.stop.reset()
+                setConfirming({
+                  task,
+                  action: 'cancel',
+                  operation_id: crypto.randomUUID(),
+                  revision: control.revision,
+                  snapshot: control.snapshot,
+                })
+              }
+            }}
           >
             {t(stopping ? 'stop.stopping' : 'stop.button')}
           </Button>
@@ -214,6 +238,35 @@ export function ExpertRunScreen({
       <div className="flex min-h-0 flex-1">
         {steps.length > 0 && <StepRail steps={steps} shown={shown} onPick={setPicked} />}
         <div className="min-w-0 flex-1 overflow-y-auto">
+          {receipt && (
+            <section
+              className="space-y-1 border-b px-4 py-3 text-sm"
+              aria-label={t('stop.receipt')}
+            >
+              <h2 className="font-medium">{t('stop.receipt')}</h2>
+              <p role="status">
+                {t(`stop.turn.${receipt.turn}`)}{' '}
+                {t(receipt.fees_pending ? 'stop.feesPending' : 'stop.fees')}
+              </p>
+              {receipt.calls.length ? (
+                <ul>
+                  {receipt.calls.map((c) => {
+                    const step = steps.find((s) =>
+                      s.attempts.some((a) => a.attempt_id === c.attempt_id),
+                    )
+                    return (
+                      <li key={c.id} className="break-words">
+                        {step?.title} {t('stop.call', { id: c.id.slice(0, 8) })} ·{' '}
+                        {callStatus(c.status)}
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : (
+                <p>{t('stop.noCalls')}</p>
+              )}
+            </section>
+          )}
           {sheet.expert.id === 'formal-expert' &&
             sheet.task_id === task &&
             !run.isPlaceholderData &&
@@ -282,25 +335,38 @@ export function ExpertRunScreen({
         />
       </div>
 
-      <Dialog open={confirming} onOpenChange={setConfirming}>
+      <Dialog
+        open={confirming?.task === task && live}
+        onOpenChange={(open) => {
+          if (!open) setConfirming(null)
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('stop.title')}</DialogTitle>
             <DialogDescription>{t('stop.body')}</DialogDescription>
           </DialogHeader>
-          {act.stop.isError ? (
+          {!matches || act.stop.isError ? (
             <p role="alert" className="text-destructive text-sm">
-              {t('stop.failed')}
+              {t(matches ? 'stop.failed' : 'stop.changed')}
             </p>
           ) : null}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirming(false)}>
+            <Button variant="outline" onClick={() => setConfirming(null)}>
               {t('stop.cancel')}
             </Button>
             <Button
               variant="destructive"
-              disabled={act.stop.isPending}
-              onClick={() => act.stop.mutate(undefined, { onSuccess: () => setConfirming(false) })}
+              disabled={act.stop.isPending || !matches}
+              onClick={() => {
+                if (confirming && matches) {
+                  const { action, operation_id, revision, snapshot } = confirming
+                  act.stop.mutate(
+                    { action, operation_id, revision, snapshot },
+                    { onSuccess: () => setConfirming(null) },
+                  )
+                }
+              }}
             >
               {t('stop.confirm')}
             </Button>

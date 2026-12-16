@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   acceptedSchema,
+  type RunControl,
   reviewSchema,
   runSchema,
   runStepDetailSchema,
@@ -22,10 +23,21 @@ export function useRun(task: string, beat: number) {
     queryFn: () => getJson(runSchema, `/api/workbench/tasks/${seg(task)}/steps`),
     placeholderData: (previous) => previous,
     // 数据服务可能只更新采单，没有新模型事件；同步等待原因，避免一直显示采集中。
-    refetchInterval: (query) =>
-      query.state.data?.task.state === 'WAITING' && query.state.data.task.waiting_reason === 'DATA'
+    refetchInterval: (query) => {
+      const receipt = query.state.data?.control?.cancellation
+      if (
+        receipt &&
+        query.state.dataUpdateCount < 12 &&
+        (receipt.fees_pending ||
+          !['none', 'ended'].includes(receipt.turn) ||
+          receipt.calls.some((c) => ['dispatching', 'unknown'].includes(c.status)))
+      )
+        return 5000
+      return query.state.data?.task.state === 'WAITING' &&
+        query.state.data.task.waiting_reason === 'DATA'
         ? 10_000
-        : false,
+        : false
+    },
   })
 }
 
@@ -65,6 +77,10 @@ export function useReview(pending: string | null) {
   })
 }
 
+export type StopRequest = Pick<RunControl, 'revision' | 'snapshot'> & {
+  operation_id: string
+  action: 'cancel'
+}
 export function useRunActions(task: string) {
   const { csrfToken } = useWorkbench()
   const client = useQueryClient()
@@ -78,11 +94,21 @@ export function useRunActions(task: string) {
       client.invalidateQueries({ queryKey: workbenchKeys.pending }),
     ])
   return {
-    // 停下专家：正在做的那一步立刻停，不等它做完
     stop: useMutation({
-      mutationFn: () =>
-        sendJson(acceptedSchema, `/api/workbench/tasks/${seg(task)}/cancel`, { csrfToken }),
-      onSuccess: changed,
+      retry: false,
+      mutationFn: (body: StopRequest) =>
+        sendJson(
+          acceptedSchema.refine(
+            (receipt) =>
+              receipt.task_id === task &&
+              receipt.state === 'CANCELLED' &&
+              receipt.operation_id === body.operation_id &&
+              receipt.control_revision === body.revision + 1,
+          ),
+          `/api/workbench/tasks/${seg(task)}/cancel`,
+          { csrfToken, body },
+        ),
+      onSettled: changed,
     }),
     answer: useInteractionAnswer(task),
   }

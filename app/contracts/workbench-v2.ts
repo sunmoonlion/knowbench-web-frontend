@@ -584,9 +584,39 @@ export type Now = z.infer<typeof nowSchema>
 
 const fileOrigin = z.strictObject({ change_id: uuid, opening_id: uuid, attempt_id: uuid })
 export type TaskFileOrigin = z.infer<typeof fileOrigin>
+const runControlSchema = z.object({
+  revision: z.number().int().nonnegative(),
+  snapshot: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  cancellation: z
+    .object({
+      turn: z.enum(['none', 'queued', 'requested', 'ended', 'check']),
+      fees_pending: z.boolean(),
+      calls: z.array(
+        z.object({
+          id: uuid,
+          parent_id: uuid.nullable(),
+          attempt_id: uuid.nullable(),
+          status: z.enum([
+            'awaiting_approval',
+            'pending_dispatch',
+            'not_dispatched',
+            'dispatching',
+            'succeeded',
+            'failed',
+            'declined',
+            'unknown',
+            'expired',
+          ]),
+        }),
+      ),
+    })
+    .optional(),
+})
+export type RunControl = z.infer<typeof runControlSchema>
 export const runSchema = z
   .object({
     task: runSheetSchema,
+    control: runControlSchema.optional(),
     file_origins: z.array(fileOrigin).optional(),
     now: nowSchema.nullable(),
     position: z

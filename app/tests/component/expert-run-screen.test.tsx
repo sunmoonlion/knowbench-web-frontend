@@ -149,6 +149,17 @@ beforeEach(() => {
           now: null,
         }
       }
+      if (method === 'GET' && path.endsWith('/steps') && body) {
+        body = { control: { snapshot: 'sha256:' + 'f'.repeat(64), revision: 7 }, ...(body as Run) }
+      }
+      if (method === 'POST' && path.endsWith('/cancel')) {
+        body = {
+          task_id: path.split('/').at(-2),
+          state: 'CANCELLED',
+          operation_id: JSON.parse(String(init.body)).operation_id,
+          control_revision: 8,
+        }
+      }
       return new Response(JSON.stringify(body ?? { code: 'not_found' }), {
         status: body ? 200 : 404,
         headers: { 'Content-Type': 'application/json' },
@@ -254,7 +265,7 @@ describe('专家处理中', () => {
     expect(await screen.findByText('采单已确认，等待数据服务完成')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('采单已确认')
     expect(screen.queryByText('专家停下来了，等你决定')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '停止' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '取消委托' })).toBeEnabled()
   })
 
   it('一直摆着：做到第几步、花了多少、现在在干什么、为什么', async () => {
@@ -292,28 +303,74 @@ describe('专家处理中', () => {
   it('停止：先问一句，写明已花的不退；确认才停', async () => {
     const conversation = conversationOf('专家处理中')
     page(conversation)
-    fireEvent.click(await screen.findByRole('button', { name: '停止' }))
-    expect(await screen.findByText('停下专家？')).toBeInTheDocument()
-    expect(screen.getByText(/已经花的不退/)).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: '取消委托' }))
+    expect(await screen.findByText('取消这笔委托？')).toBeInTheDocument()
+    expect(screen.getByText(/已发生的费用仍会计入/)).toBeInTheDocument()
     expect(calls.some((call) => call.path.endsWith('/cancel'))).toBe(false)
-    fireEvent.click(screen.getByRole('button', { name: '停下' }))
+    fireEvent.click(screen.getByRole('button', { name: '确认取消' }))
     await waitFor(() => expect(calls.some((call) => call.path.endsWith('/cancel'))).toBe(true))
     expect(calls.find((call) => call.path.endsWith('/cancel'))).toMatchObject({
       method: 'POST',
       path: `/api/workbench/tasks/${taskOf(conversation)}/cancel`,
+      body: {
+        operation_id: expect.any(String),
+        action: 'cancel',
+        revision: 7,
+        snapshot: 'sha256:' + 'f'.repeat(64),
+      },
       csrf: 'csrf-for-test',
     })
-    // 那一轮还没收住时：顶上马上说「正在停下」，按钮变灰，不让人以为没点上（2026-10-14）
-    expect(await screen.findByText(/正在停下/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '停下中…' })).toBeDisabled()
+    // 那一轮还没收住时：顶上马上说「正在取消委托」，按钮变灰，不让人以为没点上（2026-10-14）
+    expect(await screen.findByText(/正在取消委托/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '取消中…' })).toBeDisabled()
+  })
+
+  it('取消后按原调用显示外发与费用，不把送达当成已停', async () => {
+    const conversation = conversationOf('专家处理中')
+    const view = runSchema.parse(dynamicFixture)
+    methodView = {
+      ...view,
+      task: {
+        ...view.task,
+        task_id: taskOf(conversation),
+        state: 'CANCELLED',
+        cancel_requested: true,
+        active_interaction_id: null,
+      },
+      now: null,
+      control: {
+        revision: 8,
+        snapshot: 'sha256:' + 'f'.repeat(64),
+        cancellation: {
+          turn: 'requested',
+          fees_pending: true,
+          calls: ['succeeded', 'unknown', 'not_dispatched'].map((status, i) => ({
+            id: '0000000' + i + '-1234-4000-8000-998877665544',
+            parent_id: null,
+            attempt_id: null,
+            status: status as 'succeeded' | 'unknown' | 'not_dispatched',
+          })),
+        },
+      },
+    }
+    page(conversation)
+    const receipt = within(await screen.findByRole('region', { name: '委托已取消' }))
+    expect(receipt.getByRole('status')).toHaveTextContent(
+      '中断请求已送达，等待原回合结束。 费用待核实。',
+    )
+    expect(receipt.getByText(/调用 00000000 · 已执行/)).toBeVisible()
+    expect(receipt.getByText(/调用 00000001 · 结果待核实/)).toBeVisible()
+    expect(receipt.getByText(/调用 00000002 · 未派发/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: '取消委托' })).toBeNull()
+    expect(calls.every((c) => c.method === 'GET')).toBe(true)
   })
 
   it('等待环境恢复时，即使 now 快照缺失也能停止，不依赖机器连接', async () => {
     withoutNow = true
     const conversation = conversationOf('专家停下来了：勾稽不平')
     page(conversation)
-    fireEvent.click(await screen.findByRole('button', { name: '停止' }))
-    fireEvent.click(await screen.findByRole('button', { name: '停下' }))
+    fireEvent.click(await screen.findByRole('button', { name: '取消委托' }))
+    fireEvent.click(await screen.findByRole('button', { name: '确认取消' }))
     await waitFor(() => expect(calls.some((call) => call.path.endsWith('/cancel'))).toBe(true))
     expect(calls.find((call) => call.path.endsWith('/cancel'))?.csrf).toBe('csrf-for-test')
   })
@@ -326,7 +383,7 @@ describe('专家处理中', () => {
       'href',
       '/zh-CN/workbench/settings/computer',
     )
-    expect(screen.getByRole('button', { name: '停止' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '取消委托' })).toBeEnabled()
     expect(calls.filter((c) => c.method !== 'GET')).toEqual([])
   })
 

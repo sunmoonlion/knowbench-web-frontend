@@ -1160,7 +1160,7 @@
   "expert": {
     "band": {
       "running": "The expert is working: {name}",
-      "stopping": "Stopping: interrupting the step it is on; files already written stay in the project",
+      "stopping": "Cancelling task",
       "waiting": "The expert stopped and is waiting for you",
       "supplying": "Data request confirmed; waiting for the data service",
       "offline": "Waiting for the original computer and folder",
@@ -1173,13 +1173,26 @@
       "queued": "Expert selected; task waiting to start"
     },
     "stop": {
-      "stopping": "Stopping…",
-      "button": "Stop",
-      "title": "Stop the expert?",
-      "body": "What has been spent is not refunded. The finished part is already in the project files; see Changes on the right.",
-      "confirm": "Stop",
-      "cancel": "Keep going",
-      "failed": "Could not stop. Please try again."
+      "stopping": "Cancelling…",
+      "button": "Cancel task",
+      "title": "Cancel this task?",
+      "body": "You cannot resume a cancelled task. Completed work and records stay available. Costs already incurred still apply. External actions already sent may continue.",
+      "confirm": "Confirm cancellation",
+      "cancel": "Back",
+      "failed": "No cancellation receipt yet. Retry with the same operation ID.",
+      "changed": "The task has changed. Go back and review it again.",
+      "receipt": "Task cancelled",
+      "feesPending": "Costs are awaiting verification.",
+      "fees": "No costs currently await verification.",
+      "noCalls": "No managed tool calls recorded.",
+      "call": "Call {id}",
+      "turn": {
+        "none": "No native turn requires interruption.",
+        "queued": "The interrupt request is queued.",
+        "requested": "Interrupt delivered. Waiting for the original turn to end.",
+        "ended": "The original turn has ended.",
+        "check": "The original turn may still be running."
+      }
     },
     "now": {
       "label": "Now",
