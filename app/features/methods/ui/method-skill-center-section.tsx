@@ -482,7 +482,7 @@ function Center({ owner }: { owner?: string }) {
                               '?' +
                               new URLSearchParams({
                                 mode: 'expert',
-                                formalReference: JSON.stringify(m.reference),
+                                formal_method: JSON.stringify(m.reference),
                               })
                             }
                           >
@@ -496,7 +496,7 @@ function Center({ owner }: { owner?: string }) {
                               '?' +
                               new URLSearchParams({
                                 mode: 'expert',
-                                formalReference: JSON.stringify(activeVariant.reference),
+                                formal_method: JSON.stringify(activeVariant.reference),
                               })
                             }
                           >

@@ -26,6 +26,6 @@ it('旧商城结果回跳失效，正式版本仍能进入', async () => {
     Home({ searchParams: Promise.resolve({ knowbot: 'k', task: 't' }) }),
   ).rejects.toThrow('NEXT_404')
   await expect(
-    Home({ searchParams: Promise.resolve({ formalReference: 'pin' }) }),
+    Home({ searchParams: Promise.resolve({ formal_method: 'pin' }) }),
   ).resolves.toBeDefined()
 })

@@ -124,7 +124,36 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
     revision: 0,
     bindings: { values: {}, materials: {}, accounts: {}, budget: null },
     input_types: { ledger: 'string' },
-    account_options: { mail: [{ pin: account, name: '办公室', account_label: '发件账号' }] },
+    material_slots: ['ledger'],
+    account_inputs: false,
+    account_issue: null,
+    account_rows: [
+      {
+        key: digest,
+        path: ['send'],
+        objects: {},
+        mode: 'account',
+        title: '通知',
+        requirement: 'mail',
+        purpose: '发出报告',
+        operations: ['send'],
+        destination: 'test-mail',
+        fields: ['to'],
+      },
+      {
+        key: review,
+        path: ['script'],
+        objects: {},
+        mode: 'runtime',
+        title: '拟稿',
+        requirement: 'script',
+        purpose: '汇总资料',
+        operations: ['execute'],
+        destination: 'isolated',
+        fields: [],
+      },
+    ],
+    account_options: { [digest]: [{ pin: account, name: '办公室', account_label: '发件账号' }] },
     materials: [],
     material_names: {},
     invalid_materials: [],
@@ -197,7 +226,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
             material_names: { [project]: '交易台账' },
             bindings: {
               values: JSON.parse(String(init.body)).values,
-              accounts: { mail: account },
+              accounts: { [digest]: account },
               materials: JSON.parse(String(init.body)).materials,
               budget: { currency: 'CNY', limit: '8.00' },
             },
@@ -341,7 +370,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
   fireEvent.change(screen.getByLabelText(/待核对台账 的参考资料/), {
     target: { value: choice.getAttribute('value') },
   })
-  expect(screen.getByText(messages.formalIntake.scriptEnvironment)).toBeVisible()
+  expect(screen.getByText(messages.formalIntake.runtimeAccess)).toBeVisible()
   fireEvent.change(screen.getByLabelText(/mail 的执行账号/), { target: { value: task } })
   fireEvent.change(screen.getByLabelText(messages.formalIntake.rootBudget), {
     target: { value: '8' },
@@ -361,7 +390,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
     expected_revision: 0,
     values: { ledger: '当期明细' },
     materials: { ledger: material },
-    accounts: { mail: account },
+    accounts: { [digest]: account },
     budget_limit: '8',
   })
   fireEvent.click(save)

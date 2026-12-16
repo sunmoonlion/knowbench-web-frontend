@@ -100,7 +100,7 @@ function HomeComposer() {
     () => window.location.hash,
     () => '',
   )
-  const reference = mode === 'expert' ? query.get('formalReference') : null
+  const reference = mode === 'expert' ? query.get('formal_method') : null
   const incoming = reference ? (new URLSearchParams(fragment.slice(1)).get('question') ?? '') : ''
   const { text, projectId, setText, setProjectId, clearDraft } = useHomeDraft(
     user?.actorId,
@@ -281,8 +281,8 @@ function HomeComposer() {
                   onStarted={(task) => {
                     clearDraft()
                     const params = new URLSearchParams({ formalMatch: task })
-                    const reference = query.get('formalReference')
-                    if (reference !== null) params.set('formalReference', reference)
+                    const reference = query.get('formal_method')
+                    if (reference !== null) params.set('formal_method', reference)
                     router.push(routes.askExpert(locale, projectId) + '?' + params)
                   }}
                 />

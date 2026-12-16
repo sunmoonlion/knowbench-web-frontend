@@ -158,7 +158,7 @@ it('lists an expert with direct summon link and shows who runs each of its leave
   expect(await screen.findByRole('heading', { name: /月末专家/ })).toBeVisible()
   expect(screen.getByRole('link', { name: zh.methodSkillCenter.askVersion })).toHaveAttribute(
     'href',
-    expect.stringContaining('/zh-CN/workbench?mode=expert&formalReference='),
+    expect.stringContaining('/zh-CN/workbench?mode=expert&formal_method='),
   )
   expect(screen.getByText(/专家方法 · runtime/)).toBeVisible()
   expect(screen.getByText(/工具方法 · 隔离脚本/)).toBeVisible()
@@ -348,7 +348,7 @@ it('按问题找到专家后将冻结的检索问题随版本带到首页', asyn
   fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.searchExperts }))
   const link = await screen.findByRole('link', { name: zh.methodSkillCenter.askVersion })
   const params = new URL(link.getAttribute('href')!, 'https://example.test').searchParams
-  expect(JSON.parse(params.get('formalReference')!)).toEqual(reference)
+  expect(JSON.parse(params.get('formal_method')!)).toEqual(reference)
   expect(
     new URLSearchParams(
       new URL(link.getAttribute('href')!, 'https://example.test').hash.slice(1),

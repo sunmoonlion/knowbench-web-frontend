@@ -269,7 +269,7 @@ describe('电脑接入入口', () => {
       }),
     )
     const params = new URLSearchParams({ mode: 'expert', project: project.id })
-    if (action === 'enter') params.set('formalReference', JSON.stringify(reference))
+    if (action === 'enter') params.set('formal_method', JSON.stringify(reference))
     navigation.query = params.toString()
     page(<HomeScreen />)
     await screen.findByRole('heading', { name: project.title })
@@ -546,7 +546,7 @@ it('翻页失败保留第一批项目，重试仍从同一个游标继续', asyn
 })
 
 it('restores the picked expert question in an editable home draft', async () => {
-  navigation.query = 'mode=expert&formalReference=fixture'
+  navigation.query = 'mode=expert&formal_method=fixture'
   window.history.replaceState(null, '', '#question=' + encodeURIComponent('复核本年收入'))
   try {
     page(<HomeScreen />)

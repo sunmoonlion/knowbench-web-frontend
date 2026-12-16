@@ -101,13 +101,15 @@ export function FormalExpertIntake({
   onSubmitted: (value: string) => void
 }) {
   const t = useTranslations('formalIntake')
-  const { csrfToken, locale } = useWorkbench()
+  const { csrfToken, locale, user } = useWorkbench()
   const params = useSearchParams()
-  const param = params.get('formalMatch') ?? params.get('formal_match')
+  const matches = params.getAll('formalMatch')
+  const param = matches.length === 1 ? matches[0] : null
   const [task, setTask] = useState(param)
   const current = question.trim()
   const round = useQuery({
-    queryKey: ['formal-expert-round', project, task],
+    queryKey: ['formal-expert-round', user?.actorId, project, task],
+    gcTime: 0,
     enabled: !!task,
     retry: false,
     queryFn: async () => {

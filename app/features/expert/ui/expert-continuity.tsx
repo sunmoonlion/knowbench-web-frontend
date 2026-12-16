@@ -9,8 +9,7 @@ import { adoptVersion, changeDuty, readDuty, readHandoffVersions } from '../api/
 
 function roundLink(task: string) {
   const query = new URLSearchParams(window.location.search)
-  query.delete('formal_match')
-  query.delete('formalReference')
+  query.delete('formal_method')
   query.set('formalMatch', task)
   return '?' + query.toString()
 }

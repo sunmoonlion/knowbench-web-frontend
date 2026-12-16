@@ -11,20 +11,47 @@ const account = z.object({
   revision: z.number().int(),
   policies_digest: z.string(),
 })
-const view = z.object({
+const digest = z.string().regex(/^sha256:[0-9a-f]{64}$/)
+const accountChoices = z.object({
+  account_options: z.record(
+    digest,
+    z.array(z.object({ pin: account, name: z.string(), account_label: z.string() })),
+  ),
+  account_issue: z
+    .enum([
+      'invalid_object_list',
+      'candidate_unmatched',
+      'collaboration',
+      'unsupported_graph',
+      'dependency_unavailable',
+    ])
+    .nullable(),
+  account_rows: z.array(
+    z.object({
+      key: digest,
+      path: z.array(z.string()),
+      objects: z.record(z.string(), z.string()),
+      mode: z.enum(['account', 'material', 'runtime']),
+      title: z.string(),
+      requirement: z.string(),
+      purpose: z.string(),
+      destination: z.string(),
+      fields: z.array(z.string()),
+      operations: z.array(z.string()),
+    }),
+  ),
+})
+const view = accountChoices.extend({
+  account_inputs: z.boolean(),
   input_types: z.record(z.string(), z.string()),
-  material_slots: z.array(z.string()).optional(),
+  material_slots: z.array(z.string()),
   revision: z.number().int(),
   bindings: z.object({
     values: z.record(z.string(), z.json()),
     materials: z.record(z.string(), material),
-    accounts: z.record(z.string(), account),
+    accounts: z.record(digest, account),
     budget: z.object({ currency: z.literal('CNY'), limit: z.string().nullable() }).nullable(),
   }),
-  account_options: z.record(
-    z.string(),
-    z.array(z.object({ pin: account, name: z.string(), account_label: z.string() })),
-  ),
   materials: z.array(material.extend({ name: z.string() })),
   material_names: z.record(z.string(), z.string()),
   invalid_materials: z.array(z.string()),
@@ -34,6 +61,15 @@ export type Preparation = z.infer<typeof view>
 const url = (task: string) => `/api/workbench/find-expert/${seg(task)}/preparation`
 export const readPreparation = (task: string, library = false) =>
   getJson(view, url(task) + (library ? '?library=true' : ''))
+export const checkAccounts = (
+  task: string,
+  csrfToken: string,
+  body: {
+    review_digest: string
+    expected_revision: number
+    values: Preparation['bindings']['values']
+  },
+) => sendJson(accountChoices, url(task) + '/accounts', { csrfToken, body })
 export const savePreparation = (
   task: string,
   csrfToken: string,

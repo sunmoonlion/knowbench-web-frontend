@@ -269,7 +269,6 @@
     "independentReviewOf": "Independent single-round review of {step}. Only the named outputs below are shared.",
     "fromOutput": "{name} will use {output} from {step}.",
     "unknownPrice": "Some steps have no verified price.",
-    "scriptEnvironment": "The script uses the configured isolated environment. Review the rate and maximum charge in the execution preview.",
     "scriptRate": "¥{rate} per container-second, up to {seconds} seconds.",
     "priceCeiling": "Verified execution cost ceiling: ¥{amount}.",
     "selectedByInput": "{step} selects {method} v{version} when {input} is “{value}”",
@@ -312,7 +311,16 @@
     "receiptUnknown": "The last submission could not be verified. Check its status before submitting again.",
     "checkReceipt": "Check the previous request",
     "recover": "Open the last accepted request",
-    "sourceVersions": "Material versions on the original request ({count})"
+    "sourceVersions": "Material versions on the original request ({count})",
+    "accountNotice": "Account selection is for preparation only. Access, purpose and destination will be rechecked before confirmation.",
+    "repair": "Open the method and skill center in a new tab",
+    "checkAccounts": "Check available accounts",
+    "accountsChanged": "Inputs changed. Check accounts for the selected steps again.",
+    "unmatched": "{count} previous selections no longer match these steps.",
+    "clearUnmatched": "Remove unmatched selections",
+    "destinationLabel": "Destination",
+    "fieldsLabel": "Fields sent",
+    "runtimeAccess": "This step runs in a managed environment. Review permissions and charges before confirming."
   },
   "meta": {
     "title": "SunmoonAI Knowbench",

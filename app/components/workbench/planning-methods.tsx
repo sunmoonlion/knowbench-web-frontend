@@ -209,7 +209,7 @@ export function PlanningMethods({
                       '?' +
                       new URLSearchParams({
                         mode: 'expert',
-                        formalReference: JSON.stringify({
+                        formal_method: JSON.stringify({
                           method_id: m.method_id,
                           version: m.latest_version,
                           digest: m.digest,
@@ -260,7 +260,7 @@ export function PlanningMethods({
                         '?' +
                         new URLSearchParams({
                           mode: 'expert',
-                          formalReference: JSON.stringify(activeMode.reference),
+                          formal_method: JSON.stringify(activeMode.reference),
                         }) +
                         (basis.stage === 'directory'
                           ? ''
@@ -290,7 +290,11 @@ export function PlanningMethods({
                   </Button>
                 )}
                 <CandidateDeclaration
-                  reference={{ method_id: m.method_id, version: m.latest_version, digest: m.digest }}
+                  reference={{
+                    method_id: m.method_id,
+                    version: m.latest_version,
+                    digest: m.digest,
+                  }}
                 />
                 <details>
                   <summary>{t('identity')}</summary>

@@ -53,7 +53,8 @@ export function FormalExpertStart({
   })
   const params = useSearchParams()
   const [submitted, setSubmitted] = useState<string | null>(null)
-  const named = params.get('formalReference')
+  const pins = params.getAll('formal_method')
+  const named = pins.length > 1 ? '' : (pins[0] ?? null)
   let reference: z.infer<typeof pin> | undefined
   if (named !== null) {
     try {

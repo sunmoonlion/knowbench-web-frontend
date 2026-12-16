@@ -33,7 +33,7 @@ export function FormalExpertDirectory() {
       {query.data.items.length === 0 && <p>{t('emptyFormal')}</p>}
       {query.data.items.map((m) => {
         const ref = { method_id: m.method_id, version: m.latest_version, digest: m.digest }
-        const params = new URLSearchParams({ mode: 'expert', formalReference: JSON.stringify(ref) })
+        const params = new URLSearchParams({ mode: 'expert', formal_method: JSON.stringify(ref) })
         return (
           <article className="rounded-xl border p-4" key={m.method_id + ':' + m.latest_version}>
             <h3>

@@ -269,7 +269,6 @@
     "independentReviewOf": "独立单轮复核 {step}，仅交接下列已验收的命名输出。",
     "fromOutput": "{name} 将取自 {step} 的成果 {output}。",
     "unknownPrice": "仍有步骤无法报价。",
-    "scriptEnvironment": "脚本使用已配置的隔离环境。核对步骤时可查看单价和费用上限。",
     "scriptRate": "按容器实际运行时间计费，每秒 ¥{rate}，最多 {seconds} 秒。",
     "priceCeiling": "已核步骤的执行费用上限为 ¥{amount}。",
     "selectedByInput": "{step} 按 {input} 的值「{value}」选中 {method} v{version}",
@@ -312,7 +311,16 @@
     "receiptUnknown": "还未查到上次提交的结果。请先核对原委托，避免重复提交。",
     "checkReceipt": "重新查询原委托",
     "recover": "打开上次已受理的委托",
-    "sourceVersions": "原委托勾选的资料版本（{count}）"
+    "sourceVersions": "原委托勾选的资料版本（{count}）",
+    "accountNotice": "选择账号只用于准备。确认前将重新核对权限、用途和去向。",
+    "repair": "新窗口打开方法与技能中心",
+    "checkAccounts": "核对可用账号",
+    "accountsChanged": "输入已更改，请重新核对本次所需的账号。",
+    "unmatched": "有 {count} 项原选择与当前步骤不符。",
+    "clearUnmatched": "移除不匹配的选择",
+    "destinationLabel": "接收方",
+    "fieldsLabel": "传输字段",
+    "runtimeAccess": "这一步由受控环境执行。确认前可核对权限和费用。"
   },
   "meta": {
     "title": "SunmoonAI Knowbench",

@@ -2,11 +2,14 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import Link from 'next/link'
+import { routes } from '@/lib/workbench/routes'
 import { useWorkbench } from '@/lib/workbench/context'
 import { ExecutionPreview } from './formal-expert-execution-preview'
 import type { FrozenScope } from '../api/formal-expert'
 import {
   readPreparation,
+  checkAccounts,
   savePreparation,
   type Preparation,
 } from '../api/formal-expert-preparation'
@@ -14,6 +17,12 @@ import {
 type Props = { onConfirmed: () => void; task: string; fingerprint: string; scope: FrozenScope }
 
 export function ExpertPreparation(props: Props) {
+  const { user } = useWorkbench()
+  return (
+    <OwnerPreparation key={[user?.actorId, props.task, props.fingerprint].join('/')} {...props} />
+  )
+}
+function OwnerPreparation(props: Props) {
   const t = useTranslations('formalIntake')
   const load = useMutation({ mutationFn: () => readPreparation(props.task), retry: false })
   if (load.data) {
@@ -50,7 +59,7 @@ function BindingEditor({
   reload,
 }: Props & { initial: Preparation; reload: () => void }) {
   const t = useTranslations('formalIntake')
-  const { csrfToken } = useWorkbench()
+  const { csrfToken, locale } = useWorkbench()
   const [view, setView] = useState(initial)
   const [edited, setEdited] = useState(false)
   const [texts, setTexts] = useState<Record<string, string>>(() =>
@@ -85,6 +94,22 @@ function BindingEditor({
   }
   const [materials, setMaterials] = useState(initial.bindings.materials)
   const [accounts, setAccounts] = useState(initial.bindings.accounts)
+  const [checked, setChecked] = useState(texts)
+  const recalc = view.account_inputs && checked !== texts
+  const probe = useMutation({
+    mutationFn: () =>
+      checkAccounts(task, csrfToken, {
+        review_digest: fingerprint,
+        expected_revision: view.revision,
+        values,
+      }),
+    retry: false,
+    onSuccess: (data) => {
+      setView({ ...view, ...data, invalid_accounts: [] })
+      setChecked(texts)
+      setEdited(true)
+    },
+  })
   const [budget, setBudget] = useState(initial.bindings.budget?.limit ?? '')
   const [uncapped, setUncapped] = useState(initial.bindings.budget?.limit === null)
   const shelf = useMutation({ mutationFn: () => readPreparation(task, true), retry: false })
@@ -100,6 +125,7 @@ function BindingEditor({
       }),
     onSuccess: (data) => {
       setView(data)
+      setChecked(texts)
       setEdited(false)
     },
     retry: false,
@@ -108,14 +134,12 @@ function BindingEditor({
     uncapped ||
     (/^\d{1,6}(\.\d{1,2})?$/.test(budget) && Number(budget) > 0 && Number(budget) <= 100000)
   const accountOptions = view.account_options
-  const materialInputSlots =
-    view.material_slots !== undefined
-      ? scope.inputs.filter((slot) => view.material_slots!.includes(slot.name))
-      : scope.inputs
+  const materialInputSlots = scope.inputs.filter((slot) => view.material_slots.includes(slot.name))
+  const obsolete = Object.keys(accounts).filter((k) => !Object.hasOwn(accountOptions, k))
   return (
     <fieldset
       className="space-y-3 rounded-lg border p-3"
-      disabled={save.isPending}
+      disabled={save.isPending || probe.isPending}
       onChange={() => setEdited(true)}
     >
       <legend>{t('prepare')}</legend>
@@ -202,58 +226,128 @@ function BindingEditor({
           })}
         </>
       )}
-      {scope.requirements.map((req) => {
-        const options = accountOptions[req.id] ?? []
-        const current = accounts[req.id]
-        const same = (o: (typeof options)[number]) =>
-          o.pin.asset_id === current?.asset_id &&
-          o.pin.revision === current?.revision &&
-          o.pin.policies_digest === current?.policies_digest
-        if (
-          !current &&
-          req.capability === 'knowbase' &&
-          req.operations.length === 1 &&
-          req.operations[0] === 'read_method_input'
-        )
-          return <p key={req.id}>{t('materialReadAccount')}</p>
-        if (
-          !current &&
-          req.capability === 'isolated-script' &&
-          req.operations.length === 1 &&
-          req.operations[0] === 'execute'
-        )
-          return <p key={req.id}>{t('scriptEnvironment')}</p>
-        if (!options.length && !current)
-          return <p key={req.id}>{t('noAccount', { requirement: req.id })}</p>
-        return (
-          <label key={req.id} className="block">
-            {t('executionAccount', { requirement: req.id })}
-            <select
-              value={current ? (options.find(same)?.pin.asset_id ?? 'stale') : ''}
-              onChange={(e) => {
-                const selected = options.find((o) => o.pin.asset_id === e.target.value)
-                const next = { ...accounts }
-                if (selected) next[req.id] = selected.pin
-                else delete next[req.id]
-                setAccounts(next)
-              }}
-            >
-              <option value="">{t('unbound')}</option>
-              {current && !options.some(same) && (
-                <option value="stale" disabled>
-                  {t('staleAccount')}
-                </option>
-              )}
-              {options.map((o) => (
-                <option key={o.pin.asset_id} value={o.pin.asset_id}>
-                  {[o.name, o.account_label].filter(Boolean).join(' · ')} ·{' '}
-                  {o.pin.asset_id.slice(-8)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )
-      })}
+      <div className="min-w-0 space-y-2 text-sm [overflow-wrap:anywhere]">
+        <p>{t('accountNotice')}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            className="min-h-10 py-2 underline"
+            target="_blank"
+            rel="noopener noreferrer"
+            href={routes.methods(locale)}
+          >
+            {t('repair')}
+          </Link>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={invalidValues.size > 0}
+            onClick={() => probe.mutate()}
+          >
+            {t('checkAccounts')}
+          </Button>
+        </div>
+        {probe.isError && <p role="alert">{t('prepLoadError')}</p>}
+        {recalc ? (
+          <p role="status">{t('accountsChanged')}</p>
+        ) : view.account_issue ? (
+          <p role="alert">{t('previewIssues.' + view.account_issue)}</p>
+        ) : (
+          <>
+            {obsolete.length > 0 && (
+              <p role="alert">
+                {t('unmatched', { count: obsolete.length })}{' '}
+                <button
+                  type="button"
+                  className="min-h-10 underline"
+                  onClick={() => {
+                    setAccounts(
+                      Object.fromEntries(
+                        Object.entries(accounts).filter(([key]) => !obsolete.includes(key)),
+                      ),
+                    )
+                    setEdited(true)
+                  }}
+                >
+                  {t('clearUnmatched')}
+                </button>
+              </p>
+            )}
+            {view.account_rows.map((req) => {
+              const options = accountOptions[req.key] ?? []
+              const current = accounts[req.key]
+              const selected = options.find(
+                (o) =>
+                  o.pin.asset_id === current?.asset_id &&
+                  o.pin.revision === current?.revision &&
+                  o.pin.policies_digest === current?.policies_digest,
+              )
+              return (
+                <div key={req.key} className="space-y-1 rounded-lg border p-3">
+                  <p className="font-medium">
+                    {req.title} · {req.path.join(' / ')}
+                  </p>
+                  {Object.entries(req.objects).map(([key, v]) => (
+                    <p key={key}>
+                      {key} · {v}
+                    </p>
+                  ))}
+                  <p>
+                    {req.operations.join(' / ')} · {req.purpose}
+                  </p>
+                  <p>
+                    {t('destinationLabel')} · {req.destination}
+                  </p>
+                  {req.fields.length > 0 && (
+                    <p>
+                      {t('fieldsLabel')} · {req.fields.join(', ')}
+                    </p>
+                  )}
+                  {req.mode !== 'account' ? (
+                    <p>{t(req.mode === 'material' ? 'materialReadAccount' : 'runtimeAccess')}</p>
+                  ) : (
+                    <>
+                      {!options.length && (
+                        <p role="status">{t('noAccount', { requirement: req.requirement })}</p>
+                      )}
+                      {(options.length > 0 || current) && (
+                        <label className="block">
+                          {t('executionAccount', { requirement: req.requirement })}
+                          <select
+                            className="block min-h-10 w-full max-w-full rounded-md border px-2 text-base"
+                            value={current ? (selected?.pin.asset_id ?? 'stale') : ''}
+                            onChange={(e) => {
+                              const found = options.find((o) => o.pin.asset_id === e.target.value)
+                              const next = { ...accounts }
+                              if (found) next[req.key] = found.pin
+                              else delete next[req.key]
+                              setAccounts(next)
+                            }}
+                          >
+                            <option value="">{t('unbound')}</option>
+                            {current && !selected && (
+                              <option value="stale" disabled>
+                                {t('staleAccount')}
+                              </option>
+                            )}
+                            {options.map((o) => (
+                              <option key={o.pin.asset_id} value={o.pin.asset_id}>
+                                {[o.name, o.account_label, o.pin.asset_id.slice(-8)]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      {current && !selected && <p role="alert">{t('staleAccount')}</p>}
+                    </>
+                  )}
+                </div>
+              )
+            })}
+          </>
+        )}
+      </div>
       <label className="block">
         {t('rootBudget')}{' '}
         <input
@@ -268,16 +362,16 @@ function BindingEditor({
         <input type="checkbox" checked={uncapped} onChange={(e) => setUncapped(e.target.checked)} />{' '}
         {t('uncapped')}
       </label>
-      {view.invalid_materials.concat(view.invalid_accounts).length > 0 && (
+      {view.invalid_materials.length > 0 && (
         <p role="alert">
           {t('bindingUnavailable', {
-            slots: [...view.invalid_materials, ...view.invalid_accounts].join(', '),
+            slots: view.invalid_materials.join(', '),
           })}
         </p>
       )}
       <Button
         type="button"
-        disabled={!budgetValid || invalidValues.size > 0}
+        disabled={!budgetValid || invalidValues.size > 0 || recalc || obsolete.length > 0}
         onClick={() => save.mutate()}
       >
         {t('savePreparation')}
