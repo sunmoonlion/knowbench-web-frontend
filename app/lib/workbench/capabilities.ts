@@ -435,6 +435,19 @@ export const capabilityCallStatusSchema = z.enum([
   'unknown',
   'expired',
 ])
+const businessChoice = z.enum(['accept', 'accept_read_scope', 'decline'])
+const businessDecision = z
+  .object({
+    status: z.enum(['pending', 'consumed', 'expired', 'cancelled']),
+    answer_id: z.uuid().nullable(),
+    target_state_version: z.number().int().nonnegative().nullable(),
+    expires_at: z.iso.datetime({ offset: true }).nullable(),
+    options: z.array(businessChoice),
+    choice: businessChoice.nullable(),
+    decided_at: z.iso.datetime({ offset: true }).nullable(),
+  })
+  .strict()
+
 export const callSchema = z
   .object({
     id: z.uuid(),
@@ -445,6 +458,7 @@ export const callSchema = z
     interaction_id: z.uuid().nullable(),
     digest: z.string(),
     status: capabilityCallStatusSchema,
+    business_decision: businessDecision.nullish(),
     created_at: z.string(),
     updated_at: z.string(),
     receipt_retry_at: z.iso.datetime({ offset: true }).nullish(),
@@ -597,6 +611,9 @@ export const decide = (
       decision,
       token: call.detail.approval_token,
       subject_digest: call.digest,
+      answer_id: crypto.randomUUID(),
+      interaction_id: call.interaction_id,
+      target_state_version: call.business_decision?.target_state_version ?? undefined,
       ...(rememberRead && { remember_read: true }),
     },
   })

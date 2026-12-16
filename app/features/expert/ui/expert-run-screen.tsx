@@ -233,6 +233,8 @@ export function ExpertRunScreen({
             <PendingConnectorAction
               sessionId={sheet.session_id}
               callId={review.data.subject.connector_call_id}
+              interactionId={review.data.interaction_id}
+              digest={review.data.subject.digest ?? undefined}
             />
           ) : reviewHere && review.data ? (
             <ReviewPanel

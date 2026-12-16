@@ -2087,7 +2087,30 @@
     "preparation": "本轮准备",
     "purpose": "本次用途",
     "saveSelection": "保存本次选择",
-    "actionHint": "外部操作尚待独立批准。请核对完整参数中的目标和内容；只允许这一次。",
+    "businessTitle": "业务审批",
+    "actionHint": "请核对本次操作的账号、对象和完整内容。拒绝后本次操作不会执行，已完成的工作保留。",
+    "noDecision": "当前无法核实可用答复或审批已失效，请刷新原请求。",
+    "basis": "查看审批依据",
+    "exactAction": "本次决定限于所示动作和参数，连接修订 {revision}。允许重复读取需另行选择。",
+    "decisionExpiry": "答复截止时间为 {date}",
+    "operationId": "动作编号 {id}",
+    "viewSend": "查看发送内容",
+    "viewInput": "查看操作参数",
+    "approveEffect": {
+      "read": "批准本次读取",
+      "write": "批准本次写入",
+      "send": "批准本次发送"
+    },
+    "declineEffect": {
+      "read": "拒绝读取",
+      "write": "拒绝写入",
+      "send": "拒绝发送"
+    },
+    "decisionReceipt": {
+      "accept": "已批准本次操作，执行结果请核对动作状态。",
+      "accept_read_scope": "已批准本次读取及所列范围内的重复读取。",
+      "decline": "已拒绝，本次操作未执行。"
+    },
     "instructionQuote": "向 {provider} 的 {model} 发起一次推理，发送到 {destination}，最高费用 {currency} {maximum}。",
     "scriptQuote": "隔离环境 {environment} 按容器运行时间收取每秒 {rate} {currency}，本次最多预留 {maximum} {currency}。启动前免费，失败或取消按已运行时间结算。",
     "zeroActionCost": "已核验本次操作无新增费用。",

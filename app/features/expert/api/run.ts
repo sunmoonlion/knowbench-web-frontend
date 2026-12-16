@@ -48,7 +48,15 @@ export function useReview(pending: string | null) {
       (await getJson(reviewSchema, `/api/workbench/interactions/${seg(pending!)}`)).interaction,
     enabled: pending !== null,
     gcTime: 0,
-    refetchInterval: (query) => (query.state.data?.status === 'pending' ? 15000 : false),
+    refetchInterval: (query) => {
+      const item = query.state.data
+      if (item?.status === 'pending') return 15000
+      const receipt = item?.decision.receipt
+      if (receipt?.kind === 'business' && receipt.status === 'dispatching') return 5000
+      if (receipt?.kind === 'codex' && !receipt.outcome && query.state.dataUpdateCount < 12)
+        return 5000
+      return false
+    },
     retry: false,
   })
 }

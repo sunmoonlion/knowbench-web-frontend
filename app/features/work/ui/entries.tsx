@@ -467,7 +467,7 @@ export function TimelineEntry({
         </div>
       )
     case 'approval':
-      if (entry.approval.state === 'pending' && entry.approval.connectorCall) {
+      if (entry.approval.connectorCall) {
         return <PendingConnectorAction {...entry.approval.connectorCall} />
       }
       return (

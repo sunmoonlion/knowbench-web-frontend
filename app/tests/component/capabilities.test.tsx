@@ -151,6 +151,8 @@ it('displays and approves a host method call using its exact existing approval',
   expect(writes.find((w) => w.path.endsWith('/decision'))!.body).toEqual({
     decision: 'accept',
     token: detail.approval_token,
+    answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    interaction_id: calls.calls[0].interaction_id,
     subject_digest: calls.calls[0].digest,
   })
 })
@@ -406,6 +408,8 @@ it('shows pending operations without opening the panel, then approves exact acco
   await waitFor(() => expect(writes).toHaveLength(1))
   expect(writes[0].body).toEqual({
     decision: 'accept',
+    answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    interaction_id: fixtures.Call.interaction_id,
     token: fixtures.Call.detail.approval_token,
     subject_digest: fixtures.Call.digest,
   })
@@ -636,6 +640,8 @@ it('labels a model incubation probe distinctly and submits only its existing app
   await waitFor(() => expect(writes.some((w) => w.path.endsWith('/decision'))).toBe(true))
   expect(writes.find((w) => w.path.endsWith('/decision'))!.body).toEqual({
     decision: 'accept',
+    answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    interaction_id: call.interaction_id,
     token: call.detail.approval_token,
     subject_digest: call.digest,
   })
@@ -886,6 +892,7 @@ it('shows required, conditional and unresolved method connections before selecti
 
 it('shows a bounded read choice, records explicit consent and can revoke it', async () => {
   const call = calls.calls[0]
+  call.business_decision!.options.push('accept_read_scope')
   call.detail.approval = {
     effect: 'read',
     operation: 'read_record',
@@ -908,6 +915,8 @@ it('shows a bounded read choice, records explicit consent and can revoke it', as
       token: call.detail.approval_token,
       subject_digest: call.digest,
       decision: 'accept',
+      answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      interaction_id: call.interaction_id,
       remember_read: true,
     }),
   )
@@ -935,6 +944,13 @@ it('shows the immutable attachment and recipient for a once-only outbound action
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
   expect(await screen.findByText(/report.pdf · 12 B · SHA-256/)).toBeInTheDocument()
   expect(screen.getByText('to · reader@example.test')).toBeInTheDocument()
+  expect(screen.queryByText(zh.capabilities.result)).toBeNull()
+  fireEvent.click(screen.getByText(zh.capabilities.basis))
+  fireEvent.click(screen.getByText(zh.capabilities.viewSend))
+  expect(screen.getByText(zh.capabilities.unknownActionCost)).toBeVisible()
+  expect(screen.getByRole('button', { name: zh.capabilities.approveEffect.send })).toBeEnabled()
+  expect(screen.getByRole('button', { name: zh.capabilities.declineEffect.send })).toBeEnabled()
+  expect(writes).toHaveLength(0)
   expect(
     screen.queryByRole('button', { name: zh.capabilities.allowReadScope }),
   ).not.toBeInTheDocument()
@@ -1166,4 +1182,45 @@ it('shows separate external accounts and submits only the confirmed original rec
   expect(requests).toEqual([
     { session_id: record.session_id, revision: 4, action: 'cancel', snapshot: record.snapshot },
   ])
+})
+
+it.each(['expired', 'missing', 'empty'] as const)(
+  'keeps %s business evidence read-only',
+  async (state) => {
+    const call = calls.calls[0]
+    if (state === 'expired') call.business_decision!.expires_at = '2001-01-01T00:00:00Z'
+    if (state === 'empty') call.business_decision!.options = []
+    if (state === 'missing') delete call.business_decision
+    page(<CapabilityActionCard call={call} />)
+    expect(screen.getByText(zh.capabilities.noDecision)).toBeVisible()
+    expect(screen.queryByRole('button', { name: zh.capabilities.allowOnce })).toBeNull()
+    expect(screen.queryByRole('button', { name: zh.capabilities.decline })).toBeNull()
+    expect(writes).toHaveLength(0)
+  },
+)
+it('does not reuse an action card linked to a different question', async () => {
+  const call = calls.calls[0]
+  page(
+    <PendingConnectorAction
+      sessionId={call.session_id}
+      callId={call.id}
+      interactionId={call.session_id}
+    />,
+  )
+  expect(await screen.findByText(zh.capabilities.missingApproval)).toBeVisible()
+  expect(writes).toHaveLength(0)
+})
+it('presents the original approval independently from an uncertain result', () => {
+  const call = calls.calls[0]
+  call.status = 'unknown'
+  call.business_decision = {
+    ...call.business_decision!,
+    status: 'consumed',
+    choice: 'accept',
+    options: [],
+  }
+  page(<CapabilityActionCard call={call} />)
+  expect(screen.getByText(zh.capabilities.decisionReceipt.accept)).toBeVisible()
+  expect(screen.queryByRole('button', { name: zh.capabilities.allowOnce })).toBeNull()
+  expect(writes).toHaveLength(0)
 })

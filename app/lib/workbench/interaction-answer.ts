@@ -28,6 +28,10 @@ export function useInteractionAnswer(task: string | null) {
           target_state_version: input.target_state_version ?? undefined,
           ...(input.subject_digest ? { subject_digest: input.subject_digest } : {}),
           decision: input.decision,
+          ...(input.subject_digest &&
+          ['accept', 'decline', 'cancel', 'accept_read_scope'].includes(input.decision)
+            ? { answer_id: crypto.randomUUID() }
+            : {}),
           ...(input.task_permission_digest
             ? { task_permission_digest: input.task_permission_digest }
             : {}),

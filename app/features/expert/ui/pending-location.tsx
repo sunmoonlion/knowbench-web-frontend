@@ -25,6 +25,8 @@ export function PendingLocation({ conversation, project, request }: Place) {
   const { locale } = useWorkbench()
   const t = useTranslations('shell.pending')
   const format = useFormatter()
+  const business = useTranslations('capabilities')
+  const native = useTranslations('nativeApproval')
   const valid = z.uuid().safeParse(request).success
   const result = useReview(valid ? request : null)
   const item = result.data
@@ -55,6 +57,7 @@ export function PendingLocation({ conversation, project, request }: Place) {
     )
   }
   const task = item.where.task
+  const receipt = item.decision.receipt
   return (
     <section className="flex h-full min-h-0 flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b p-3 text-sm">
@@ -76,7 +79,27 @@ export function PendingLocation({ conversation, project, request }: Place) {
       </header>
       {item.status !== 'pending' ? (
         <div role="status" className="space-y-2 p-5">
-          <h2>{t(item.decision.decided ? 'done' : 'closed')}</h2>
+          <h2>
+            {receipt?.kind === 'business'
+              ? business('businessTitle')
+              : receipt?.kind === 'codex'
+                ? native('receipt')
+                : t(item.decision.decided ? 'done' : 'closed')}
+          </h2>
+          {receipt?.kind === 'business' && (
+            <>
+              <p>{business(`state.${receipt.status}`)}</p>
+              <p className="text-xs break-all">
+                {business('operationId', { id: receipt.call_id })}
+              </p>
+            </>
+          )}
+          {receipt?.kind === 'codex' && (
+            <p>
+              {native(receipt.delivery)}
+              {receipt.outcome && <> · {native(receipt.outcome)}</>}
+            </p>
+          )}
           {item.decision.decided && <p>{item.decision.label ?? item.decision.chosen}</p>}
           {item.decision.at && (
             <time dateTime={item.decision.at}>
@@ -113,6 +136,8 @@ function TurnRequest({ review }: { review: Review }) {
       <PendingConnectorAction
         sessionId={review.where.conversation.id}
         callId={review.subject.connector_call_id}
+        interactionId={review.interaction_id}
+        digest={review.subject.digest ?? undefined}
       />
     )
   return (

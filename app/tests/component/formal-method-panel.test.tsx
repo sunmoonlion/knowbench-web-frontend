@@ -219,6 +219,8 @@ it('restores model method history distinctly and approves once without exposing 
   expect(posts).toHaveLength(1)
   expect(posts[0].body).toEqual({
     decision: 'accept',
+    answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    interaction_id: record.call.interaction_id,
     token: record.call.detail.approval_token,
     subject_digest: record.call.digest,
   })

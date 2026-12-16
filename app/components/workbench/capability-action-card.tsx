@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNow, useTranslations } from 'next-intl'
 import Link from 'next/link'
+import { workbenchKeys } from '@/lib/workbench/queries'
 import { routes } from '@/lib/workbench/routes'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
@@ -13,9 +14,13 @@ import * as api from '@/lib/workbench/capabilities'
 export function PendingConnectorAction({
   sessionId,
   callId,
+  interactionId,
+  digest,
 }: {
   sessionId: string
   callId: string
+  interactionId?: string
+  digest?: string
 }) {
   const t = useTranslations('capabilities')
   const calls = useQuery({
@@ -25,7 +30,13 @@ export function PendingConnectorAction({
   })
   if (calls.isError)
     return <RequestFailure error={calls.error} retry={() => void calls.refetch()} />
-  const call = calls.data?.calls.find((entry) => entry.id === callId)
+  const call = calls.data?.calls.find(
+    (entry) =>
+      entry.id === callId &&
+      entry.session_id === sessionId &&
+      (!interactionId || entry.interaction_id === interactionId) &&
+      (!digest || entry.digest === digest),
+  )
   return call ? (
     <CapabilityActionCard call={call} />
   ) : (
@@ -80,15 +91,32 @@ export function CapabilityActionCard({
         answer === 'read_scope',
       )
     },
-    onSuccess: async () => {
+    retry: false,
+    onSettled: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ['capability-calls', call.session_id] }),
         client.invalidateQueries({ queryKey: ['formal-method-invocations', call.session_id] }),
+        client.invalidateQueries({ queryKey: workbenchKeys.pending }),
+        client.invalidateQueries({ queryKey: ['workbench', 'review', call.interaction_id] }),
+        client.invalidateQueries({ queryKey: ['workbench', 'expert'] }),
+        client.invalidateQueries({ queryKey: ['workbench', 'conversation'] }),
+        client.invalidateQueries({ queryKey: ['workbench', 'project'] }),
       ])
     },
   })
   const now = useNow({ updateInterval: 30_000 })
   const approval = call.detail.approval
+  const receipt = call.business_decision
+  const pending = call.status === 'awaiting_approval'
+  const options =
+    pending &&
+    call.interaction_id &&
+    call.detail.approval_token &&
+    receipt?.status === 'pending' &&
+    (!receipt.expires_at || Date.parse(receipt.expires_at) > now.getTime())
+      ? receipt.options
+      : []
+  const effect = approval?.effect
   const stop = useMutation({
     mutationFn: () => api.cancelScript(call.id, csrfToken),
     onSuccess: async () => {
@@ -100,6 +128,7 @@ export function CapabilityActionCard({
   })
   return (
     <section className="space-y-3 rounded-lg border p-3">
+      {call.interaction_id && <p className="font-medium">{t('businessTitle')}</p>}
       <h4 className="font-medium">
         {call.detail.execution_kind === 'formal_method_model'
           ? `${call.detail.method_title} · v${call.detail.reference.version}`
@@ -222,33 +251,67 @@ export function CapabilityActionCard({
           </Link>
         </p>
       ) : null}
-      {!external && call.status === 'awaiting_approval' && <p>{t('actionHint')}</p>}
-      <pre className="bg-muted max-h-48 overflow-auto rounded p-2 text-xs whitespace-pre-wrap">
-        {JSON.stringify(call.detail.arguments, null, 2)}
-      </pre>
-      {call.status === 'awaiting_approval' ? (
-        <div className="flex gap-2">
-          {!external ? (
+      {pending && !external && <p>{t('actionHint')}</p>}
+      {pending && !options.length && <p role="status">{t('noDecision')}</p>}
+      {receipt?.choice && <p role="status">{t(`decisionReceipt.${receipt.choice}`)}</p>}
+      {pending && !approval && !isScript && call.detail.execution_kind !== 'formal_instruction' && (
+        <p>{t('unknownActionCost')}</p>
+      )}
+      {call.interaction_id && (
+        <details className="text-sm break-all">
+          <summary className="cursor-pointer">{t('basis')}</summary>
+          <p>{t('exactAction', { revision: call.detail.revision })}</p>
+          {receipt?.expires_at && (
+            <p>
+              {t('decisionExpiry', { date: new Date(receipt.expires_at).toLocaleString(locale) })}
+            </p>
+          )}
+          <p>{t('operationId', { id: call.id })}</p>
+          <p>SHA-256 {call.digest}</p>
+        </details>
+      )}
+      <details className="text-sm" open={!effect}>
+        <summary className="cursor-pointer">
+          {t(effect === 'send' ? 'viewSend' : 'viewInput')}
+        </summary>
+        <pre className="bg-muted max-h-64 overflow-auto rounded p-2 text-xs break-all whitespace-pre-wrap">
+          {JSON.stringify(call.detail.arguments, null, 2)}
+        </pre>
+      </details>
+      {options.length ? (
+        <div className="flex flex-wrap gap-2">
+          {!external && options.includes('accept') ? (
             <Button disabled={decision.isPending} onClick={() => decision.mutate('accept')}>
-              {t(materialHash ? 'allowMaterialRead' : 'allowOnce')}
+              {t(
+                materialHash
+                  ? 'allowMaterialRead'
+                  : effect
+                    ? `approveEffect.${effect}`
+                    : 'allowOnce',
+              )}
             </Button>
           ) : null}
-          {!external && !materialHash && approval?.read_until && (
+          {!external &&
+            !materialHash &&
+            approval?.read_until &&
+            options.includes('accept_read_scope') && (
+              <Button
+                variant="outline"
+                disabled={decision.isPending || Date.parse(approval.read_until) <= now.getTime()}
+                onClick={() => decision.mutate('read_scope')}
+              >
+                {t('allowReadScope')}
+              </Button>
+            )}
+          {options.includes('decline') && (
             <Button
               variant="outline"
-              disabled={decision.isPending || Date.parse(approval.read_until) <= now.getTime()}
-              onClick={() => decision.mutate('read_scope')}
+              disabled={decision.isPending}
+              onClick={() => decision.mutate('decline')}
             >
-              {t('allowReadScope')}
+              {t(effect ? `declineEffect.${effect}` : 'decline')}
             </Button>
           )}
-          <Button
-            variant="outline"
-            disabled={decision.isPending}
-            onClick={() => decision.mutate('decline')}
-          >
-            {t('decline')}
-          </Button>
         </div>
       ) : null}
       {running ? (
@@ -292,7 +355,7 @@ export function CapabilityActionCard({
             </a>
           ))}
         </div>
-      ) : renderResult && call.detail.result !== undefined ? (
+      ) : renderResult && !pending && call.detail.result != null ? (
         <details>
           <summary>{t('result')}</summary>
           <pre className="max-h-64 overflow-auto text-xs whitespace-pre-wrap">

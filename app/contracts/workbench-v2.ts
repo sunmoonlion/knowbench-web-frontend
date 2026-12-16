@@ -643,6 +643,32 @@ export const reviewSchema = z
         decision: z
           .object({
             decided: z.boolean(),
+            receipt: z
+              .discriminatedUnion('kind', [
+                z
+                  .object({
+                    kind: z.literal('business'),
+                    call_id: uuid,
+                    status: z.enum([
+                      'awaiting_approval',
+                      'declined',
+                      'dispatching',
+                      'succeeded',
+                      'failed',
+                      'unknown',
+                      'expired',
+                    ]),
+                  })
+                  .strict(),
+                z
+                  .object({
+                    kind: z.literal('codex'),
+                    delivery: z.enum(['submitted', 'sent', 'resolved']),
+                    outcome: z.enum(['completed', 'failed', 'declined']).nullable(),
+                  })
+                  .strict(),
+              ])
+              .optional(),
             chosen: z.string().nullable(),
             label: z.string().nullable().optional(),
             at: z.string().nullable().optional(),

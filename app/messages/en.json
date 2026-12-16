@@ -2087,7 +2087,30 @@
     "preparation": "Turn preparation",
     "purpose": "Purpose for this conversation",
     "saveSelection": "Save selection",
-    "actionHint": "External actions require an exact approval. Check targets and content in all parameters; permission applies once.",
+    "businessTitle": "Business approval",
+    "actionHint": "Check the account, target and full input. Declining prevents this action and keeps completed work.",
+    "noDecision": "The available choices could not be verified or the request expired. Refresh the original request.",
+    "basis": "Review approval terms",
+    "exactAction": "This decision covers the displayed action and input at connection revision {revision}. Repeat reads require a separate choice.",
+    "decisionExpiry": "Respond by {date}",
+    "operationId": "Action ID {id}",
+    "viewSend": "View outgoing content",
+    "viewInput": "View input",
+    "approveEffect": {
+      "read": "Approve this read",
+      "write": "Approve this write",
+      "send": "Approve this send"
+    },
+    "declineEffect": {
+      "read": "Decline read",
+      "write": "Decline write",
+      "send": "Decline send"
+    },
+    "decisionReceipt": {
+      "accept": "Approved once. Check the action status for the outcome.",
+      "accept_read_scope": "Approved this read and repeat reads within the stated scope.",
+      "decline": "Declined. This action did not run."
+    },
     "instructionQuote": "Send once to {provider} · {model} · {destination}. Maximum {currency} {maximum}.",
     "scriptQuote": "The {environment} environment charges {rate} {currency} per running container second. This call reserves up to {maximum} {currency}. Time before startup is free. Failed and cancelled runs are charged for time used.",
     "zeroActionCost": "Reviewed incremental cost: zero.",

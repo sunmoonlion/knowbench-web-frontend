@@ -152,3 +152,26 @@ it('工作时间线不会给缺少选项的历史审批补造决定', () => {
   expect(screen.queryByRole('button')).toBeNull()
   expect(send).not.toHaveBeenCalled()
 })
+
+it.each([
+  [{ kind: 'business', call_id: second, status: 'succeeded' }, '执行成功'],
+  [{ kind: 'business', call_id: second, status: 'unknown' }, '结果未知'],
+  [{ kind: 'codex', delivery: 'sent', outcome: null }, '已发送，尚未收到执行器回执'],
+  [
+    { kind: 'codex', delivery: 'resolved', outcome: 'declined' },
+    '执行器已确认收到答复 · 操作已拒绝',
+  ],
+] as const)('回读原决定与实际结果 %j', async (receipt, text) => {
+  const item = request(first, 'consumed')
+  const get = vi.fn(async () =>
+    Response.json({
+      interaction: { ...item, kind: 'tool_approval', decision: { ...item.decision, receipt } },
+    }),
+  )
+  vi.stubGlobal('fetch', get)
+  page(<PendingLocation request={first} conversation={conversation} project={project} />)
+  expect(await screen.findByText(text)).toBeVisible()
+  expect(screen.queryByText('保密')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button')).toBeNull()
+  expect(get).toHaveBeenCalledTimes(1)
+})

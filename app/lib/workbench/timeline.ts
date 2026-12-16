@@ -63,7 +63,7 @@ export type Approval = {
   resolved?: boolean
   outcome?: 'completed' | 'declined' | 'failed'
   permissionProfile?: ReturnType<typeof permissionLines>
-  connectorCall?: { sessionId: string; callId: string }
+  connectorCall?: { sessionId: string; callId: string; interactionId: string; digest?: string }
   id: string
   token: string
   command: string
@@ -455,11 +455,15 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
                   },
                 }
               : {}),
-            ...(typeof subject.capability_call_id === 'string' && subject.data_transfer
+            ...(typeof subject.capability_call_id === 'string' &&
+            (!subject.approval_kind || subject.approval_kind === 'business') &&
+            !subject.request_id
               ? {
                   connectorCall: {
                     sessionId: event.session_id,
                     callId: subject.capability_call_id,
+                    interactionId: text(payload.interaction_id),
+                    digest: text(payload.subject_digest) || undefined,
                   },
                 }
               : {}),
