@@ -1,5 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { ResourceSummary, useExecutionResources } from './execution-resources'
+import type { ExecutionScope } from '../api/formal-expert-preparation'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
@@ -21,6 +23,7 @@ export function ExecutionPreview({
   const t = useTranslations('formalIntake')
   const { csrfToken, user } = useWorkbench()
   const key = user?.actorId ? JSON.stringify(['approval-draft', user.actorId, task]) : null
+  const resources = useExecutionResources(key)
   const [choices, setChoices] = useState<string[]>([])
   const [changed, setChanged] = useState(false)
   function save(next: string[]) {
@@ -42,6 +45,7 @@ export function ExecutionPreview({
     },
     onSuccess: (data) => {
       if (data.reviewer !== key) return
+      resources.restore(data.steps)
       let previous: string[] = []
       if (key) {
         try {
@@ -60,8 +64,15 @@ export function ExecutionPreview({
     retry: false,
   })
   const submit = useMutation({
-    mutationFn: ({ fingerprint, ids }: { fingerprint: string; ids: string[] }) =>
-      submitExecution(task, revision, fingerprint, csrfToken, ids),
+    mutationFn: ({
+      fingerprint,
+      ids,
+      grants,
+    }: {
+      fingerprint: string
+      ids: string[]
+      grants: ExecutionScope[]
+    }) => submitExecution(task, revision, fingerprint, csrfToken, ids, grants),
     onSuccess: () => {
       if (key) {
         try {
@@ -70,6 +81,7 @@ export function ExecutionPreview({
           /* Local draft only. */
         }
       }
+      resources.clear()
       onConfirmed()
     },
     retry: false,
@@ -77,12 +89,13 @@ export function ExecutionPreview({
   const result = read.data?.reviewer === key ? read.data : undefined
   const locked = submit.isPending || submit.isSuccess
   const available = eligibleActions(result?.steps ?? [])
+  const grants = resources.values(result?.steps ?? [])
   return (
-    <section className="space-y-2">
+    <section className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
       <Button
         type="button"
         variant="outline"
-        disabled={read.isPending || locked}
+        disabled={read.isPending || locked || !!resources.editing}
         onClick={() => read.mutate()}
       >
         {t('checkExecution')}
@@ -137,6 +150,14 @@ export function ExecutionPreview({
               </ul>
             </details>
           ) : null}
+          {!result.dispatch_gap && !result.issues.length && result.steps.length > 0 && (
+            <ResourceSummary
+              steps={result.steps}
+              hours={result.resource_hours}
+              locked={locked}
+              draft={resources}
+            />
+          )}
           <ol className="list-decimal pl-5">
             {result.steps.map((s) => (
               <li key={s.path.join('/')}>
@@ -299,10 +320,17 @@ export function ExecutionPreview({
             <div className="space-y-2">
               <Button
                 type="button"
-                disabled={submit.isPending || submit.isSuccess}
+                disabled={
+                  locked ||
+                  !key ||
+                  !grants.length ||
+                  grants.length !== result.steps.length ||
+                  !!resources.editing
+                }
                 onClick={() =>
                   submit.mutate({
                     fingerprint: result.preview_digest,
+                    grants,
                     ids: available
                       .filter((a) => choices.includes(a.scope_id))
                       .map((a) => a.action_id),

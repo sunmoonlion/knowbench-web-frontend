@@ -34,6 +34,7 @@ afterEach(() => {
 
 function step(title: string, scope: string, action: string, eligible = true) {
   return {
+    resource_id: review(scope),
     title,
     path: [title],
     human_role: 'not_required',
@@ -71,6 +72,7 @@ it('勾选仅限本人的本单和可选范围，换序后保留原项，实际�
         task_id: task,
         dispatch_gap: null,
         preview_digest: review('4'),
+        resource_hours: 24,
         currency: 'CNY',
         estimated_maximum: '0',
         issues: [],
@@ -117,7 +119,12 @@ it('勾选仅限本人的本单和可选范围，换序后保留原项，实际�
   fireEvent.click(screen.getByRole('button', { name: t.confirmExecution }))
   await waitFor(() =>
     expect(submissions).toEqual([
-      { revision: 3, preview_digest: review('4'), approved_actions: [review('f')] },
+      {
+        revision: 3,
+        preview_digest: review('4'),
+        resources: ['5', '3', '2'].map((v) => ({ scope_id: review(v) })),
+        approved_actions: [review('f')],
+      },
     ]),
   )
 })
@@ -253,4 +260,90 @@ it.each([7, 0])('逐项核对八项预览，实际撤销 %i 项', async (total) 
   fireEvent.click(screen.getByText(tx.confirm))
   expect(await screen.findByText('本次实际撤销 ' + total + ' 项。')).toBeVisible()
   expect(screen.getAllByText(/读取.*已开始派发/)).toHaveLength(8 - total)
+})
+
+it('逐项授权从空选开始，期限随选择保存，提前批准、取消和换版均不扩大范围', async () => {
+  let steps = [step('甲', '1', 'a'), step('乙', '2', 'b')]
+  let revision = 1
+  const sent: Record<string, unknown>[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      if (input.endsWith('/execution')) {
+        sent.push(JSON.parse(String(init.body)))
+        return Response.json({ task_id: task })
+      }
+      return Response.json({
+        revision,
+        task_id: task,
+        resource_hours: 24,
+        dispatch_gap: null,
+        preview_digest: review('7'),
+        currency: 'CNY',
+        estimated_maximum: '0',
+        issues: [],
+        steps,
+      })
+    }),
+  )
+  async function open() {
+    const view = mount(<ExecutionPreview task={task} revision={revision} onConfirmed={() => {}} />)
+    fireEvent.click(screen.getByText(t.checkExecution))
+    await screen.findByText(t.resourcesTitle)
+    return view
+  }
+  const start = () => screen.getByRole('button', { name: t.confirmExecution })
+  const edit = () => {
+    fireEvent.click(screen.getByText(t.resourcesAdvanced))
+    fireEvent.click(screen.getByText(t.resourcesEdit))
+  }
+  let view = await open()
+  expect(start()).toBeEnabled()
+  const approved = screen.getByRole('checkbox', { name: /甲/ })
+  fireEvent.click(approved)
+  edit()
+  expect(start()).toBeDisabled()
+  const choices = screen.getAllByRole('checkbox')
+  expect(choices[0]).not.toBeChecked()
+  expect(choices[1]).not.toBeChecked()
+  fireEvent.click(screen.getByText(t.resourcesAll))
+  fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'minutes' } })
+  fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '30' } })
+  fireEvent.click(screen.getByText(t.resourcesNone))
+  expect(approved).toBeChecked()
+  fireEvent.click(screen.getByText(t.resourcesKeep))
+  expect(start()).toBeDisabled()
+  view.unmount()
+  view = await open()
+  expect(start()).toBeDisabled()
+  edit()
+  fireEvent.click(screen.getByText(t.resourcesAll))
+  expect(screen.getByRole('spinbutton')).toHaveValue(30)
+  fireEvent.click(screen.getByText(t.resourcesCancel))
+  expect(start()).toBeDisabled()
+  fireEvent.click(screen.getByText(t.resourcesEdit))
+  fireEvent.click(screen.getByText(t.resourcesAll))
+  fireEvent.click(screen.getByText(t.resourcesKeep))
+  expect(start()).toBeEnabled()
+  expect(sent).toHaveLength(0)
+  view.unmount()
+  revision = 2
+  steps = [step('丙', '3', 'd'), step('甲', '1', 'e')]
+  await open()
+  expect(start()).toBeDisabled()
+  expect(screen.getByText(t.resourcesChanged)).toBeVisible()
+  edit()
+  fireEvent.click(screen.getByText(t.resourcesAll))
+  fireEvent.click(screen.getByText(t.resourcesKeep))
+  fireEvent.click(start())
+  await waitFor(() =>
+    expect(sent).toEqual([
+      {
+        revision,
+        preview_digest: review('7'),
+        resources: [{ scope_id: review('3') }, { scope_id: review('1'), minutes: 30 }],
+        approved_actions: [review('e')],
+      },
+    ]),
+  )
 })

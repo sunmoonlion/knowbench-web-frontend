@@ -84,7 +84,10 @@ export const savePreparation = (
 ) => sendJson(view, url(task), { method: 'PUT', csrfToken, body })
 
 const methodRef = z.object({ method_id: z.uuid(), version: z.number().int(), digest: z.string() })
+export type ExecutionScope = { scope_id: string; minutes?: number; until?: string }
+
 const preview = z.object({
+  resource_hours: z.int().positive(),
   business_approval_hours: z.number().int().positive().optional(),
   scope_hours: z.number().int().positive().optional(),
   review_budget: z
@@ -123,6 +126,7 @@ const preview = z.object({
   ),
   steps: z.array(
     z.object({
+      resource_id: z.string().regex(/^sha256:[a-f0-9]{64}$/),
       path: z.array(z.string()),
       kind: z.string(),
       title: z.string(),
@@ -182,6 +186,7 @@ export const submitExecution = (
   preview_digest: string,
   csrfToken: string,
   approved_actions: string[],
+  resources: ExecutionScope[],
 ) =>
   sendJson(z.object({ task_id: z.uuid() }), `/api/workbench/find-expert/${seg(task)}/execution`, {
     method: 'PUT',
@@ -189,6 +194,7 @@ export const submitExecution = (
     body: {
       revision,
       preview_digest,
+      resources,
       ...(approved_actions.length ? { approved_actions } : {}),
     },
   })

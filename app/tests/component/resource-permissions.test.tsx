@@ -78,6 +78,7 @@ function makePage(): ResourcePage {
         suggested: { tools: [tool], skills: [], delegations: {} },
         deadline: '2099-09-15T00:00:00Z',
         waiting: true,
+        fixed: false,
         paths: [
           path,
           {
@@ -280,4 +281,20 @@ it('does not recover an operation for another actor or allow a closed task to de
   await screen.findByText(t.closed)
   expect(reads).toEqual([root])
   expect(screen.queryByText(t.action.grant)).toBeNull()
+})
+
+it('补授冻结步骤沿用原账号，不能顺带替换连接', async () => {
+  const group = page.requests[0]
+  group.fixed = true
+  group.paths = group.paths.slice(0, 1)
+  group.options = []
+  group.suggested = null
+  group.paths[0].delegation_options = []
+  show()
+  await click(t.action.grant)
+  expect(screen.queryByRole('link', { name: zh.capabilities.connections })).toBeNull()
+  await click(t.confirm.grant)
+  await waitFor(() =>
+    expect(writes).toMatchObject([{ action: 'grant', choice: null, contexts: ['a'.repeat(64)] }]),
+  )
 })

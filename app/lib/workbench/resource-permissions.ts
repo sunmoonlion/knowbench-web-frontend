@@ -71,6 +71,7 @@ const request = z
     paths: z.array(path).min(1),
     deadline: date,
     waiting: z.boolean(),
+    fixed: z.boolean(),
   })
   .strict()
 export const resourceDecisionSchema = z

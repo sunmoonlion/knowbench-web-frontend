@@ -79,7 +79,17 @@ function page(children: React.ReactNode) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
       <QueryClientProvider client={client}>
-        <WorkbenchProvider csrfToken="csrf-for-test" locale="zh-CN">
+        <WorkbenchProvider
+          csrfToken="csrf-for-test"
+          locale="zh-CN"
+          user={{
+            actorId: (
+              sample('/api/workbench/projects/' + parts('项目页')[4]) as { actor_id: string }
+            ).actor_id,
+            name: 'Owner',
+            email: null,
+          }}
+        >
           {children}
         </WorkbenchProvider>
       </QueryClientProvider>
@@ -170,6 +180,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
           task_id: task,
           dispatch_gap: revision === 1 ? 'material_authority_required' : null,
           preview_digest: review,
+          resource_hours: 24,
           currency: 'CNY',
           estimated_maximum: '0',
           scope_hours: 24,
@@ -180,6 +191,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
           steps: [
             {
               title: '发送结果',
+              resource_id: digest,
               path: ['send'],
               human_role: 'not_required',
               ai_role: 'not_required',
@@ -199,6 +211,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
             },
             {
               title: '核对回执',
+              resource_id: review,
               path: ['audit'],
               human_role: 'not_required',
               ai_role: 'reviewer',
@@ -400,6 +413,16 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
   fireEvent.click(screen.getByText(messages.formalIntake.nestedExperts))
   expect(screen.getByText(/最长有效 24 小时/)).toBeVisible()
   expect(screen.getByText('复核子专家')).toBeVisible()
+  const section = messages.formalIntake
+  fireEvent.click(screen.getByText(section.resourcesAdvanced))
+  fireEvent.click(screen.getByText(section.resourcesEdit))
+  fireEvent.click(screen.getByText(section.resourcesAll))
+  fireEvent.change(screen.getAllByLabelText(section.resourceTerm)[0], {
+    target: { value: 'minutes' },
+  })
+  fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '45' } })
+  fireEvent.click(screen.getByText(section.resourcesKeep))
+  expect(screen.getByText(/45 分钟内/)).toBeVisible()
   expect(screen.getByText(/交给父级专家的输出.*checked/)).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: messages.formalIntake.confirmExecution }))
   expect(
@@ -407,7 +430,11 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
   ).toHaveAttribute('href', `/zh-CN/workbench/projects/${project}/c/${task}`)
   expect(screen.getByText('已接收报告')).toBeInTheDocument()
   expect(requests.filter((r) => r.path.endsWith('/execution')).map((r) => r.body)).toEqual([
-    { revision: 2, preview_digest: review },
+    {
+      revision: 2,
+      preview_digest: review,
+      resources: [{ scope_id: digest, minutes: 45 }, { scope_id: review }],
+    },
   ])
 })
 

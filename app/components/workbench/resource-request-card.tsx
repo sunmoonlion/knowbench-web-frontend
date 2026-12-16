@@ -163,7 +163,7 @@ export function ResourceRequestCard(props: Props) {
           )}
           {g.paths.some((p) => p.status === 'refused') && <p>{t('shortfall')}</p>}
           {unavailable && <p>{t('unavailable')}</p>}
-          {g.paths.some((p) => p.actions.length || p.status === 'unavailable') && (
+          {!g.fixed && g.paths.some((p) => p.actions.length || p.status === 'unavailable') && (
             <div className="flex flex-wrap gap-3">
               {(['connections', 'skills'] as const).map((tab) => (
                 <Link
@@ -239,10 +239,11 @@ function Decision({ group: g, submit, disabled }: Props) {
     (o) => choice.tools.includes(o.key) || choice.skills.includes(o.key),
   )
   const enough =
-    Object.keys(g.skills).length === choice.skills.length &&
-    g.requirements.every((r) => covered.some((o) => o.requirement_id === r.requirement_id)) &&
-    new Set(covered.filter((o) => o.kind === 'tool').map((o) => o.requirement_id)).size ===
-      choice.tools.length
+    g.fixed ||
+    (Object.keys(g.skills).length === choice.skills.length &&
+      g.requirements.every((r) => covered.some((o) => o.requirement_id === r.requirement_id)) &&
+      new Set(covered.filter((o) => o.kind === 'tool').map((o) => o.requirement_id)).size ===
+        choice.tools.length)
   const remaining = g.paths.filter((p) => waiting(p) && !contexts.includes(p.context))
   const start = (action: ResourceAction, previous: string | null = null) => {
     setIntent({ action, previous })
@@ -272,7 +273,7 @@ function Decision({ group: g, submit, disabled }: Props) {
       request_id: g.request_id,
       revision: g.revision,
       contexts: paths.map((p) => p.context),
-      choice: granting ? choice : null,
+      choice: granting && !g.fixed ? choice : null,
       expires_at: granting ? new Date(end).toISOString() : null,
     })
     setIntent(null)
