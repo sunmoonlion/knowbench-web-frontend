@@ -43,6 +43,7 @@ function Withdrawal({ approvalId: id, sessionId, owner, revoked }: Props) {
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['capability-calls', sessionId] })
     void client.invalidateQueries({ queryKey: ['workbench', 'resource-history', owner] })
+    void client.invalidateQueries({ queryKey: ['workbench', 'resource-grants', owner] })
     void client.invalidateQueries({ queryKey: [...key, sessionId], exact: true })
   }
   const accept = (result: ReadReceipt) => {

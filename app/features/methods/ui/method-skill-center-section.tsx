@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { ResourceGrants, GrantImpact } from './resource-grants'
+import { grantKey, type GrantFilters, type GrantLink } from '@/lib/workbench/resource-grants'
 import { ResourceHistory } from './resource-history'
 import { type UsageFilters, usageKey } from '@/lib/workbench/resource-history'
 import { PlanningMethods } from '@/components/workbench/planning-methods'
@@ -123,7 +125,9 @@ function Installation({
   asset,
   methods,
   records,
+  grants,
 }: {
+  grants: GrantLink
   records: (scope: UsageFilters) => void
   asset: MethodSkillCenterAsset
   methods: RegisteredMethod[]
@@ -148,6 +152,7 @@ function Installation({
         [
           methodSkillCenterKey,
           usageKey(user?.actorId ?? ''),
+          grantKey(user?.actorId ?? ''),
           ['capability-catalog'],
           ['capability-selection'],
         ].map((queryKey) => client.invalidateQueries({ queryKey })),
@@ -185,6 +190,9 @@ function Installation({
       {expanded && (
         <>
           <EntryList asset={asset} />
+          <Button variant="outline" onClick={() => grants({ asset_id: asset.asset_id })}>
+            {t('tabs.grants')}
+          </Button>
           <Button variant="outline" onClick={() => records({ asset_id: asset.asset_id })}>
             {t('tabs.usage')}
           </Button>
@@ -217,6 +225,7 @@ function Installation({
       {confirm && (
         <div className="bg-muted rounded-md p-3 text-sm" role="group">
           <p>{t('impact', { count: methods.length, name: asset.name })}</p>
+          {user?.actorId && <GrantImpact owner={user.actorId} asset={asset.asset_id} />}
           <div className="mt-2 flex gap-2">
             <Button
               size="sm"
@@ -254,8 +263,14 @@ export function MethodSkillCenterSection() {
 function Center({ owner }: { owner?: string }) {
   const t = useTranslations('methodSkillCenter')
   const { locale } = useWorkbench()
-  const [tab, setTab] = useState<'formal' | 'installed' | 'usage'>('formal')
+  const [tab, setTab] = useState<'formal' | 'installed' | 'usage' | 'grants'>('formal')
   const [scope, limit] = useState<UsageFilters>({})
+  const [grantScope, setGrantScope] = useState<GrantFilters>({})
+  function grants(next: GrantFilters) {
+    setGrantScope({ view: 'all', ...next })
+    setTab('grants')
+    setTerm('')
+  }
   function records(next: UsageFilters) {
     limit(next)
     setTab('usage')
@@ -321,13 +336,19 @@ function Center({ owner }: { owner?: string }) {
           size="sm"
           variant="outline"
           disabled={query.isFetching}
-          onClick={() => void client.invalidateQueries({ queryKey: methodSkillCenterKey })}
+          onClick={() => {
+            void client.invalidateQueries({ queryKey: methodSkillCenterKey })
+            if (owner) {
+              void client.invalidateQueries({ queryKey: grantKey(owner) })
+              void client.invalidateQueries({ queryKey: usageKey(owner) })
+            }
+          }}
         >
           {t('refresh')}
         </Button>
       </header>
       <div className="flex flex-wrap gap-2">
-        {(['formal', 'installed', 'usage'] as const).map((k) => (
+        {(['formal', 'installed', 'grants', 'usage'] as const).map((k) => (
           <Button
             key={k}
             size="sm"
@@ -335,6 +356,7 @@ function Center({ owner }: { owner?: string }) {
             aria-pressed={tab === k}
             onClick={() => {
               limit({})
+              setGrantScope({})
               setTab(k)
               setTerm('')
             }}
@@ -353,8 +375,21 @@ function Center({ owner }: { owner?: string }) {
           onChange={(e) => setTerm(e.target.value)}
         />
       )}
+      {tab === 'grants' && owner && (
+        <ResourceGrants
+          key={JSON.stringify(grantScope)}
+          owner={owner}
+          initial={grantScope}
+          records={records}
+        />
+      )}
       {tab === 'usage' && owner && (
-        <ResourceHistory key={JSON.stringify(scope)} owner={owner} initial={scope} />
+        <ResourceHistory
+          key={JSON.stringify(scope)}
+          owner={owner}
+          initial={scope}
+          grants={grants}
+        />
       )}
       {query.isError ? (
         <RequestFailure error={query.error} retry={() => void query.refetch()} />
@@ -378,6 +413,7 @@ function Center({ owner }: { owner?: string }) {
                     <Installation
                       key={a.asset_id + ':' + a.revision}
                       asset={a}
+                      grants={grants}
                       records={records}
                       methods={data.formal.filter((m) => m.source_asset_id === a.asset_id)}
                     />
@@ -389,7 +425,7 @@ function Center({ owner }: { owner?: string }) {
 
               <div className="space-y-3 border-t pt-4">
                 <h2 className="text-base font-semibold">{t('sources')}</h2>
-                <MethodSkillCenterSources records={records} />
+                <MethodSkillCenterSources grants={grants} records={records} />
               </div>
             </div>
           )}

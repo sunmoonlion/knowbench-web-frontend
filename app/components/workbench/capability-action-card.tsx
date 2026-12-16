@@ -9,6 +9,7 @@ import { routes } from '@/lib/workbench/routes'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
+import { ConnectorTerms } from '@/components/workbench/connector-terms'
 import { ReadApprovalControl } from './read-approval-control'
 import * as api from '@/lib/workbench/capabilities'
 
@@ -236,29 +237,7 @@ export function CapabilityActionCard({
       ) : null}
       {approval ? (
         <div className="space-y-1 text-sm break-all">
-          <p>
-            {t('actionTarget', {
-              effect: t(`actionEffect.${approval.effect}`),
-              name: approval.operation,
-              destination: approval.destination,
-              revision: call.detail.revision,
-            })}
-          </p>
-          <p>{t(approval.verified_zero_cost ? 'zeroActionCost' : 'unknownActionCost')}</p>
-          {approval.resources.map((resource) => (
-            <p key={resource.resource_role}>
-              {resource.resource_role} · {resource.values.join(', ')}
-            </p>
-          ))}
-          {approval.attachments.map((file, index) => (
-            <p key={index}>
-              {file.name} · {file.size} B · SHA-256 {file.sha256}
-            </p>
-          ))}
-          {approval.read_until && (
-            <p>{t('readTerms', { date: new Date(approval.read_until).toLocaleString(locale) })}</p>
-          )}
-          {approval.origin && <p>{t('readOrigin', { id: approval.origin })}</p>}
+          <ConnectorTerms approval={approval} revision={call.detail.revision} />
           {(approval.granted || approval.origin) &&
             (approval.revoked ||
               (approval.read_until && Date.parse(approval.read_until) > now.getTime())) && (

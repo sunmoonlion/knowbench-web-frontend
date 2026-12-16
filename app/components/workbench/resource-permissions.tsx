@@ -47,6 +47,8 @@ function OwnerPermissions({ task, shown, actor }: Props & { actor: string }) {
     Promise.all(
       [
         key,
+        ['workbench', 'resource-grants', actor],
+        ['workbench', 'resource-history', actor],
         workbenchKeys.run(task),
         workbenchKeys.pending,
         ['workbench', 'review'],

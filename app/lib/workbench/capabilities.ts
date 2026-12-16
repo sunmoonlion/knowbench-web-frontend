@@ -264,7 +264,7 @@ export const approvalResources = z.array(
     })
     .strict(),
 )
-const connectorApproval = z
+export const connectorApproval = z
   .object({
     effect: z.enum(['read', 'write', 'send']),
     verified_zero_cost: z.boolean(),

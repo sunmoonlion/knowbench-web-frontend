@@ -2,9 +2,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
+import type { GrantLink } from '@/lib/workbench/resource-grants'
 import { useState } from 'react'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
+import { ConnectorTerms } from '@/components/workbench/connector-terms'
 import { ReadApprovalControl } from '@/components/workbench/read-approval-control'
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
@@ -35,16 +37,19 @@ const textFields = {
   step: 256,
   task_id: 36,
   approval_id: 36,
+  decision_id: 36,
 }
 const uuidPattern = '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}'
 
-type Scope = { owner: string; filters: UsageFilters }
+type Scope = { owner: string; filters: UsageFilters; grants?: GrantLink }
 export function ResourceHistory({
   owner,
   initial = {},
+  grants,
 }: {
   owner: string
   initial?: UsageFilters
+  grants?: GrantLink
 }) {
   const t = useTranslations('resourceHistory')
   const [filters, set] = useState<UsageFilters>(initial)
@@ -216,13 +221,13 @@ export function ResourceHistory({
           {t('refresh')}
         </button>
       </div>
-      <Results key={'results-' + version} filters={filters} owner={owner} />
+      <Results key={'results-' + version} filters={filters} owner={owner} grants={grants} />
       <p className="text-muted-foreground">{t('coverage')}</p>
     </div>
   )
 }
 
-function Results({ owner, filters, inside = false }: Scope & { inside?: boolean }) {
+function Results({ owner, filters, grants, inside = false }: Scope & { inside?: boolean }) {
   const t = useTranslations('resourceHistory')
   const { csrfToken, locale } = useWorkbench()
   const [back, move] = useState<string[]>([])
@@ -269,7 +274,13 @@ function Results({ owner, filters, inside = false }: Scope & { inside?: boolean 
             {!inside && !group && (!i || day(item.at) !== day(page.items[i - 1].at)) && (
               <h3 className="mt-4 mb-2 font-semibold">{day(item.at)}</h3>
             )}
-            <RecordRow item={item} owner={owner} filters={filters} asOf={page.as_of} />
+            <RecordRow
+              grants={grants}
+              item={item}
+              owner={owner}
+              filters={filters}
+              asOf={page.as_of}
+            />
           </li>
         ))}
       </ul>
@@ -293,7 +304,13 @@ function Results({ owner, filters, inside = false }: Scope & { inside?: boolean 
   )
 }
 
-function RecordRow({ owner, filters, item, asOf }: Scope & { item: UsageRecord; asOf: string }) {
+function RecordRow({
+  owner,
+  filters,
+  grants,
+  item,
+  asOf,
+}: Scope & { item: UsageRecord; asOf: string }) {
   const [open, toggle] = useState(false)
   const t = useTranslations('resourceHistory')
   const { locale } = useWorkbench()
@@ -344,18 +361,27 @@ function RecordRow({ owner, filters, item, asOf }: Scope & { item: UsageRecord; 
       {open &&
         (task ? (
           <Results
+            grants={grants}
             inside
             owner={owner}
             filters={{ ...filters, as_of: asOf, group: 'time', task_id: task }}
           />
         ) : (
-          <RecordDetail owner={owner} item={item} />
+          <RecordDetail grants={grants} owner={owner} item={item} />
         ))}
     </article>
   )
 }
 
-function RecordDetail({ owner, item }: { owner: string; item: UsageRecord }) {
+function RecordDetail({
+  owner,
+  item,
+  grants,
+}: {
+  owner: string
+  item: UsageRecord
+  grants?: GrantLink
+}) {
   const t = useTranslations('resourceHistory')
   const client = useQueryClient()
   const { csrfToken, locale } = useWorkbench()
@@ -398,6 +424,9 @@ function RecordDetail({ owner, item }: { owner: string; item: UsageRecord }) {
     mutation.isError && !stale && mutation.variables && row.revision === mutation.variables.revision
   return (
     <div className="space-y-2 border-t pt-3">
+      {row.approval && row.version && (
+        <ConnectorTerms approval={row.approval} revision={row.version} />
+      )}
       {row.cancel_pending && <p role="status">{t('cancelPending')}</p>}
       {row.delivery && <p>{t('delivery.' + row.delivery)}</p>}
       {row.purpose && (
@@ -410,18 +439,39 @@ function RecordDetail({ owner, item }: { owner: string; item: UsageRecord }) {
         <summary className={action + ' cursor-pointer py-2'}>{t('basis')}</summary>
         <dl className="space-y-1">
           <Line label="authority" value={t('authority.' + row.authority)} />
-          <Line label="authorization" value={row.authorization_id ?? row.approval_id} />
+          <Line
+            label="authorization"
+            value={row.decision_id ?? row.authorization_id ?? row.approval_id}
+          />
           <Line label="revision" value={row.authorization_revision} />
           <Line label="decision" value={t('decision.' + row.decision)} />
           <Line label="native" value={t('native.' + row.native)} />
           <Line label="current" value={t('current.' + row.current)} />
         </dl>
+        {grants && (row.decision_id || row.authorization_id || row.approval_id || row.asset_id) && (
+          <button
+            className={action}
+            onClick={() =>
+              grants(
+                row.decision_id
+                  ? { basis: 'decision', grant_id: row.decision_id }
+                  : row.authorization_id
+                    ? { basis: 'formal', grant_id: row.authorization_id }
+                    : row.approval_id
+                      ? { basis: 'read', grant_id: row.approval_id }
+                      : { asset_id: row.asset_id ?? undefined },
+              )
+            }
+          >
+            {t('grants')}
+          </button>
+        )}
         {row.approval_id && (
           <ReadApprovalControl
             owner={owner}
             sessionId={row.session_id}
             approvalId={row.approval_id}
-            revoked={row.current === 'withdrawn'}
+            revoked={row.read_withdrawn}
           />
         )}
       </details>
@@ -481,6 +531,7 @@ function Execution({ row }: { row: UsageDetail }) {
         <Line label="methodVersion" value={row.reference?.version} />
         <Line label="methodDigest" value={row.reference?.digest} />
         <Line label="digest" value={row.evidence} />
+        <Line label="arguments" value={row.approval?.arguments_digest} />
         <Line label="model" value={row.model} />
         <Line label="turn" value={row.turn_id} />
         <Line label="role" value={row.role} />

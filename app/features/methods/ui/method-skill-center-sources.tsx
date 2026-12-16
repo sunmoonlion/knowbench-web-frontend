@@ -83,7 +83,13 @@ function SourceDetail({
   )
 }
 
-export function MethodSkillCenterSources({ records }: { records?: (scope: UsageFilters) => void }) {
+export function MethodSkillCenterSources({
+  records,
+  grants,
+}: {
+  grants?: import('@/lib/workbench/resource-grants').GrantLink
+  records?: (scope: UsageFilters) => void
+}) {
   const tabs = useTranslations('methodSkillCenter.tabs')
   const t = useTranslations('directRegistry')
   const { csrfToken, user } = useWorkbench()
@@ -250,6 +256,14 @@ export function MethodSkillCenterSources({ records }: { records?: (scope: UsageF
                   {t('wrapInKnowLab')}
                 </CrossAppLink>
               </div>
+              {grants && (
+                <Button
+                  variant="outline"
+                  onClick={() => grants({ asset_id: row.source_id, version: String(row.version) })}
+                >
+                  {tabs('grants')}
+                </Button>
+              )}
               {records && (
                 <Button
                   variant="outline"

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { connectorApproval } from './capabilities'
 import { getJson, sendJson, seg } from './http'
 import { formalMethodReferenceSchema } from './formal-method-reference'
 
@@ -37,6 +38,7 @@ export type UsageFilters = {
   task_id?: string
   record_id?: string
   approval_id?: string
+  decision_id?: string
   since?: string
   until?: string
   visibility?: (typeof visibility)[number]
@@ -91,6 +93,9 @@ const detail = item.extend({
   evidence: str,
   reference: formalMethodReferenceSchema.nullable(),
   approval_id: id.nullable(),
+  decision_id: id.nullable(),
+  approval: connectorApproval.nullable(),
+  read_withdrawn: z.boolean(),
   authorization_id: id.nullable(),
   authorization_revision: count.nullable(),
   authority: z.enum(['read', 'method', 'selection', 'version', 'platform', 'unknown']),

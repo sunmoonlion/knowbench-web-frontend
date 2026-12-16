@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import { ResourceHistory } from '@/features/methods/ui/resource-history'
 import { MethodSkillCenterSection } from '@/features/methods'
+import * as access from '@/lib/workbench/resource-grants'
 import * as registry from '@/lib/workbench/method-skill-center'
 import * as api from '@/lib/workbench/resource-history'
 import zh from '@/messages/zh-CN.json'
@@ -61,6 +62,9 @@ const detail: api.UsageDetail = {
   reference: null,
   approval_id: null,
   authorization_id: null,
+  decision_id: null,
+  approval: null,
+  read_withdrawn: false,
   authorization_revision: 1,
   authority: 'selection',
   decision: 'answered',
@@ -179,4 +183,76 @@ it('drops detail, previous pages and return targets on account changes', async (
   await click(zh.methodSkillCenter.tabs.usage)
   expect(await screen.findByText(t.empty)).toBeVisible()
   expect(lookup.mock.calls.at(-1)?.[0].cursor).toBeUndefined()
+})
+
+it('counts one decision covering two paths, opens its exact receipts and resets on account switch', async () => {
+  const wrapper = fixture()
+  const grant = crypto.randomUUID()
+  vi.spyOn(registry, 'methodSkillCenterInventory').mockResolvedValue({
+    installed: [],
+    formal: [],
+    native: [],
+  })
+  const path: access.Grant['paths'][number] = {
+    state: 'active',
+    name: 'Example mail',
+    account: 'test account',
+    asset_id: crypto.randomUUID(),
+    version: '3',
+    entry: 'send',
+    step: 'Review',
+    purpose: 'Report',
+    fields: [],
+    dependencies: [],
+    delegated: false,
+    verified_zero: false,
+    changed_at: null,
+    context: null,
+    destination: null,
+    expires_at: null,
+    effect: 'send',
+  }
+  const original: access.Grant = {
+    basis: 'decision',
+    grant_id: grant,
+    revision: '2',
+    decided_at: item.at,
+    expires_at: null,
+    reference: null,
+    task_id: task,
+    session_id: item.session_id,
+    paths: [path, { ...path, state: 'withdrawn', step: 'Notify' }],
+  }
+  const lookup = vi.spyOn(access, 'grantPage').mockResolvedValue({
+    items: [original],
+    gaps: [],
+    unverified: 0,
+    matched: 1,
+    checked_at: item.at,
+    cursor: null,
+  })
+  const search = vi.spyOn(api, 'usagePage').mockResolvedValue(page)
+  vi.spyOn(api, 'usageDetail').mockResolvedValue({ ...detail, decision_id: grant })
+  const view = render(wrapper(owner, true))
+  const g = zh.resourceGrants
+  await click(zh.methodSkillCenter.tabs.grants)
+  await click(g.detail)
+  expect(screen.getByText(g.state.withdrawn)).toBeVisible()
+  expect(screen.getByText(g.state.active)).toBeVisible()
+  await click(g.history)
+  await click(t.detail)
+  expect(search).toHaveBeenCalledWith(
+    expect.objectContaining({ decision_id: grant, task_id: task, visibility: 'all' }),
+    'csrf',
+  )
+  fireEvent.click(await screen.findByText(t.basis))
+  await click(t.grants)
+  await click(g.detail)
+  expect(lookup).toHaveBeenCalledWith(
+    expect.objectContaining({ basis: 'decision', grant_id: grant, view: 'all' }),
+    'csrf',
+  )
+  view.rerender(wrapper(crypto.randomUUID(), true))
+  expect(screen.queryByText(/Example mail/)).toBeNull()
+  expect(screen.queryByText(new RegExp(grant))).toBeNull()
 })
