@@ -290,53 +290,56 @@ it('错回执不能当作受理成功，也不静默再发', async () => {
   expect(localStorage.length).toBe(1)
 })
 
-it('只在本人匹配的会话、提交和命令显示兼容等待，旧响应不进入下一单', async () => {
-  const id = crypto.randomUUID()
-  const first = {
-    ...receipt({ request_id: id, kind: 'chat' }),
-    project_id: null,
-    status: 'version_hold',
-  }
-  const next = { ...first, command_id: crypto.randomUUID() }
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  clients.push(client)
-  const calls: string[] = []
-  let late: () => void = () => {}
-  const pending = new Promise<Response>((resolve) => {
-    late = () => resolve(Response.json(first))
-  })
-  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
-    calls.push(init.method + ' ' + path)
-    return calls.length === 1 ? pending : Response.json(first)
-  })
-  const hook = renderHook(({ session, command }) => useWaitingTurn(session, id, command), {
-    initialProps: { session: first.session_id, command: first.command_id },
-    wrapper: ({ children }) => (
-      <QueryClientProvider client={client}>
-        <WorkbenchProvider
-          user={{ actorId: 'user-a', name: 'user', email: null }}
-          csrfToken="test"
-          locale="zh-CN"
-        >
-          {children}
-        </WorkbenchProvider>
-      </QueryClientProvider>
-    ),
-  })
-  await waitFor(() => expect(calls).toHaveLength(1))
-  hook.rerender({ session: first.session_id, command: next.command_id })
-  await waitFor(() => expect(client.isFetching()).toBe(0))
-  await act(async () => {
-    late()
-    await pending
-  })
-  expect(hook.result.current).toBeNull()
-  hook.rerender({ session: crypto.randomUUID(), command: first.command_id })
-  await waitFor(() => expect(client.isFetching()).toBe(0))
-  expect(hook.result.current).toBeNull()
-  hook.rerender({ session: first.session_id, command: first.command_id })
-  await waitFor(() => expect(hook.result.current?.status).toBe('version_hold'))
-  hook.rerender({ session: first.session_id, command: '' })
-  expect(hook.result.current).toBeNull()
-  expect(calls).toEqual(Array(4).fill('GET ' + path + '/' + id))
-})
+it.each(['version_hold', 'device_hold'])(
+  '只为原会话、提交和命令显示 %s，旧响应不进入下一单',
+  async (status) => {
+    const id = crypto.randomUUID()
+    const first = {
+      ...receipt({ request_id: id, kind: status === 'device_hold' ? 'work' : 'chat' }),
+      project_id: status === 'device_hold' ? crypto.randomUUID() : null,
+      status,
+    }
+    const next = { ...first, command_id: crypto.randomUUID() }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    clients.push(client)
+    const calls: string[] = []
+    let late: () => void = () => {}
+    const pending = new Promise<Response>((resolve) => {
+      late = () => resolve(Response.json(first))
+    })
+    vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+      calls.push(init.method + ' ' + path)
+      return calls.length === 1 ? pending : Response.json(first)
+    })
+    const hook = renderHook(({ session, command }) => useWaitingTurn(session, id, command), {
+      initialProps: { session: first.session_id, command: first.command_id },
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <WorkbenchProvider
+            user={{ actorId: 'user-a', name: 'user', email: null }}
+            csrfToken="test"
+            locale="zh-CN"
+          >
+            {children}
+          </WorkbenchProvider>
+        </QueryClientProvider>
+      ),
+    })
+    await waitFor(() => expect(calls).toHaveLength(1))
+    hook.rerender({ session: first.session_id, command: next.command_id })
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    await act(async () => {
+      late()
+      await pending
+    })
+    expect(hook.result.current).toBeNull()
+    hook.rerender({ session: crypto.randomUUID(), command: first.command_id })
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect(hook.result.current).toBeNull()
+    hook.rerender({ session: first.session_id, command: first.command_id })
+    await waitFor(() => expect(hook.result.current?.status).toBe(status))
+    hook.rerender({ session: first.session_id, command: '' })
+    expect(hook.result.current).toBeNull()
+    expect(calls).toEqual(Array(4).fill('GET ' + path + '/' + id))
+  },
+)

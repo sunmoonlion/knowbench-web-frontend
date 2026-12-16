@@ -521,66 +521,76 @@ it('来源消息只链接已关联的专家会话', async () => {
   )
 })
 
-it.each(['chat', 'work'] as const)(
-  '原命令查回待核时 %s 提示核对并保留按原请求停止',
-  async (kind) => {
-    const conversation =
-      kind === 'chat'
-        ? CHAT
-        : manifest.pages
-            .find((p) => p.title.startsWith('工作（'))!
-            .path.split('/')
-            .pop()!
-    const request = crypto.randomUUID()
-    const command = crypto.randomUUID()
-    const receiptPath = '/api/workbench/turn-requests/' + request
-    events = [
-      {
-        ...event(1, 'turn/requested', {
+it.each([
+  ['chat', 'verification_required'],
+  ['work', 'verification_required'],
+  ['work', 'device_hold'],
+] as const)('原命令 %s 查回 %s 时显示原因并保留按原请求停止', async (kind, status) => {
+  const conversation =
+    kind === 'chat'
+      ? CHAT
+      : manifest.pages
+          .find((p) => p.title.startsWith('工作（'))!
+          .path.split('/')
+          .pop()!
+  const request = crypto.randomUUID()
+  const command = crypto.randomUUID()
+  const receiptPath = '/api/workbench/turn-requests/' + request
+  events = [
+    {
+      ...event(1, 'turn/requested', {
+        request_id: request,
+        command_id: command,
+        text: 'test',
+        by: 'user',
+      }),
+      session_id: conversation,
+    },
+  ]
+  workReplies = (path, method) =>
+    method === 'GET' && path === receiptPath
+      ? answer({
           request_id: request,
           command_id: command,
-          text: 'test',
-          by: 'user',
-        }),
-        session_id: conversation,
-      },
-    ]
-    workReplies = (path, method) =>
-      method === 'GET' && path === receiptPath
-        ? answer({
-            request_id: request,
-            command_id: command,
-            kind,
-            session_id: conversation,
-            session_revision: 1,
-            entry: 'first',
-            project_id: null,
-            cursor: 1,
-            status: 'verification_required',
-            turn_id: null,
-          })
-        : undefined
-    page(
-      conversation,
-      <ConversationEventsProvider conversation={conversation}>
-        {kind === 'chat' ? (
-          <ChatScreen conversation={conversation} />
-        ) : (
-          <WorkScreen conversation={conversation} />
-        )}
-      </ConversationEventsProvider>,
+          kind,
+          session_id: conversation,
+          session_revision: 1,
+          entry: 'first',
+          project_id: null,
+          cursor: 1,
+          status,
+          turn_id: null,
+        })
+      : undefined
+  page(
+    conversation,
+    <ConversationEventsProvider conversation={conversation}>
+      {kind === 'chat' ? (
+        <ChatScreen conversation={conversation} />
+      ) : (
+        <WorkScreen conversation={conversation} />
+      )}
+    </ConversationEventsProvider>,
+  )
+  if (status === 'device_hold') {
+    expect(await screen.findByText(/这轮工作还没派出/)).toBeVisible()
+    expect(screen.getByRole('link', { name: '接入电脑' })).toHaveAttribute(
+      'href',
+      '/zh-CN/workbench/settings/computer',
     )
+    expect(screen.queryByText(messages.conversation.composer.stopCheck)).toBeNull()
+  } else {
     expect(await screen.findByText(messages.conversation.composer.stopCheck)).toBeInTheDocument()
-    expect(calls.filter((c) => c.method === 'POST')).toEqual([])
-    const stop = screen.getByRole('button', { name: '停止' })
-    expect(stop).toBeEnabled()
-    fireEvent.click(stop)
-    await waitFor(() => expect(stop).toBeDisabled())
-    expect(calls.filter((c) => c.method === 'POST')).toMatchObject([
-      {
-        path: '/api/workbench/sessions/' + conversation + '/interrupt',
-        body: { request_id: request, turn_id: null },
-      },
-    ])
-  },
-)
+  }
+  expect(calls.filter((c) => c.method === 'POST')).toEqual([])
+  const stop = screen.getByRole('button', { name: '停止' })
+  expect(stop).toBeEnabled()
+  fireEvent.click(stop)
+  await waitFor(() => expect(stop).toBeDisabled())
+  expect(calls.filter((c) => c.method === 'POST')).toMatchObject([
+    {
+      path: '/api/workbench/sessions/' + conversation + '/interrupt',
+      body: { request_id: request, turn_id: null },
+    },
+  ])
+})

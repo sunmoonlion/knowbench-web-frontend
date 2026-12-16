@@ -138,6 +138,10 @@ const labels: Record<string, [string, string]> = {
   started: ['已启动', 'Started'],
   finished: ['已结束', 'Finished'],
   unconfirmed: ['受理未明', 'Acceptance unknown'],
+  device_hold: [
+    '等待原电脑连接和项目目录授权，原提交已保留',
+    'Waiting for Link and folder access on the original computer. Your request is saved.',
+  ],
   project_hold: [
     '项目正由其他委托使用，保留原提交',
     'Project in use by another task. Submission retained.',

@@ -23,6 +23,7 @@ import { ConversationTitle } from '@/components/workbench/conversation-title'
 import { ActivityLine } from '@/components/workbench/activity-line'
 import { WorkSidePanel, type SideTab } from '@/components/workbench/side-panel'
 import { linkOnline } from '@/lib/workbench/project-connection'
+import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { useWorkbench } from '@/lib/workbench/context'
 import { useWaitingTurn } from '@/lib/workbench/turn-requests'
 import { turnControl } from '@/lib/workbench/turn-control'
@@ -262,6 +263,11 @@ export function WorkScreen({
               >
                 {dispatchLabel(held.blocking_session ? 'openHolder' : 'openProject')}
               </Link>
+            </p>
+          )}
+          {waitingTurn?.status === 'device_hold' && !stoppedRequest && (
+            <p role="status" className="rounded-lg border px-3 py-2 text-sm">
+              {dispatchLabel('waitingDevice')} <ConnectComputerLink className="ml-2" />
             </p>
           )}
           {waitingTurn?.status === 'version_hold' && !stoppedRequest && (

@@ -357,6 +357,7 @@ export const turnReceiptSchema = z
       'verification_required',
       'version_hold',
       'project_hold',
+      'device_hold',
     ]),
     turn_id: z.string().nullable(),
     blocking_session: uuid.optional(),

@@ -543,6 +543,7 @@
       "accepted": "Request {id} was accepted and is waiting to start",
       "started": "Request {id} started",
       "finished": "The turn for request {id} ended",
+      "device_hold": "Request {id} is waiting for the original computer and folder",
       "project_hold": "Request {id} is waiting for the original project",
       "version_hold": "Request {id} is waiting for a compatible version. Open the original conversation.",
       "verification_required": "Check the original conversation to verify request {id}",
@@ -690,6 +691,7 @@
     "projectBusy": "An expert is working in this project. This turn will wait for handback.",
     "openHolder": "Open the task using the project",
     "openProject": "View project",
+    "waitingDevice": "This turn has not been sent. Check Link and folder access on the original computer. The request will continue when access returns. You can also stop it here.",
     "waitingVersion": "The current Agent or role version cannot take over. Your request is saved. Wait for the platform to restore compatibility or stop this turn here. No need to resend.",
     "changed": "Accepted with version {from}. This turn ran with compatible version {to}.",
     "evidence": {
