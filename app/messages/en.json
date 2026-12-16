@@ -999,10 +999,8 @@
       "reason": "Its reason",
       "answered": {
         "accept": "You allowed it once",
-        "acceptForSession": "You allowed it; the same thing will not be asked again in this conversation",
         "decline": "You declined this one",
         "other": "You answered",
-        "accept_task": "You allowed it; the same thing will not be asked again in this task",
         "cancel": "You stopped it"
       },
       "expired": "Expired without a user decision",

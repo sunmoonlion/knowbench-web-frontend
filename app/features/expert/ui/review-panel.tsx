@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { NativeRequest } from '@/components/workbench/native-request'
-import { nativeSubject } from '@/contracts/native-approval'
+import { isNativeDecision, nativeSubject } from '@/contracts/native-approval'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -49,15 +49,15 @@ export function ReviewPanel({
   const format = useFormatter()
   const parsed = nativeSubject.safeParse(review.subject)
   const native = parsed.success ? parsed.data : null
-  const missing = review.subject?.approval_kind === 'codex' && (!native || !review.subject.digest)
   const pending = {
     ...review.pending,
-    options:
-      missing || held
-        ? []
-        : review.pending.options.filter(
-            (o) => o.id !== 'accept_task' && o.id !== 'acceptForSession',
-          ),
+    options: held
+      ? []
+      : review.kind !== 'tool_approval'
+        ? review.pending.options
+        : native && review.subject?.digest
+          ? review.pending.options.filter((option) => isNativeDecision(option.id))
+          : [],
   }
   const [note, setNote] = useState('')
   const [amount, setAmount] = useState('')

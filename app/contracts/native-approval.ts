@@ -1,5 +1,11 @@
 import { z } from 'zod'
 
+const nativeDecision = z.enum(['accept', 'decline', 'cancel'])
+
+export function isNativeDecision(value: unknown): value is z.infer<typeof nativeDecision> {
+  return nativeDecision.safeParse(value).success
+}
+
 const file = z.object({
   path: z.string().min(1),
   type: z.enum(['add', 'update', 'delete']),

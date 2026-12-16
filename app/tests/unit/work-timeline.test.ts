@@ -113,10 +113,23 @@ describe('工作页的时间线', () => {
           kind: 'tool_approval',
           interaction_id: 'pending',
           subject: {
+            approval_kind: 'business',
             capability_call_id: callId,
             ...(transfer ? { data_transfer: { destination: 'https://example.test' } } : {}),
           },
         },
+      }
+      for (const change of [
+        { approval_kind: undefined },
+        { approval_kind: 'codex' },
+        { request_id: 'other' },
+        { native_binding: 'other' },
+      ]) {
+        const invalid = {
+          ...opened,
+          payload: { ...opened.payload, subject: { ...opened.payload.subject, ...change } },
+        }
+        expect(timeline([invalid]).entries[0]).not.toHaveProperty('approval.connectorCall')
       }
       expect(timeline([opened]).entries[0]).toMatchObject({
         kind: 'approval',

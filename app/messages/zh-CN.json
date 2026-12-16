@@ -999,10 +999,8 @@
       "reason": "它的理由",
       "answered": {
         "accept": "你允许了这一次",
-        "acceptForSession": "你允许了，这段对话里同样的事不再问",
         "decline": "你拒绝了这一条",
         "other": "你答复了",
-        "accept_task": "你允许了，这个任务里同样的事不再问",
         "cancel": "你让它停下了"
       },
       "expired": "请求已过期，没有收到本人决定",

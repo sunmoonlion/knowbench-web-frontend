@@ -112,6 +112,33 @@ it('keeps full command text and separates inspection, one-time reply and explici
   })
 })
 
+it('offers only current native actions in the original channel', () => {
+  const answer = vi.fn()
+  const extra = ['accept_task', 'acceptForSession', 'accept_read_scope', 'invented'].map((id) => ({
+    id,
+    label: id,
+    consequence: id,
+  }))
+  const prompt = { ...view.pending, options: [...options, ...extra] }
+  const card = (review: typeof view) =>
+    root(
+      <ReviewPanel
+        review={review}
+        token="original"
+        answering={false}
+        failed={false}
+        onAnswer={answer}
+      />,
+    )
+  const page = render(card({ ...view, pending: prompt }))
+  for (const { id } of extra) expect(screen.queryByRole('button', { name: id })).toBeNull()
+  expect(screen.getByRole('button', { name: '允许本次' })).toBeVisible()
+  page.rerender(card({ ...view, subject: {}, pending: prompt }))
+  expect(screen.queryByRole('button', { name: '允许本次' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '停止本轮' })).toBeNull()
+  expect(answer).not.toHaveBeenCalled()
+})
+
 function event(type: string, payload: Record<string, unknown>, cursor = 1) {
   return {
     type,

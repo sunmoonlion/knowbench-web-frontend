@@ -9,7 +9,7 @@ import { routes } from '@/lib/workbench/routes'
 import { useState } from 'react'
 
 import { NativeRequest } from '@/components/workbench/native-request'
-import { nativeSubject } from '@/contracts/native-approval'
+import { isNativeDecision, nativeSubject } from '@/contracts/native-approval'
 import { Markdown } from '@/components/common/markdown'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -84,9 +84,7 @@ function ApprovalCard({
   const [noteFor, setNoteFor] = useState<string | null>(null)
   const [note, setNote] = useState('')
   if (approval.state !== 'pending') {
-    const known = ['accept', 'accept_task', 'acceptForSession', 'decline', 'cancel'].includes(
-      approval.decision ?? '',
-    )
+    const known = isNativeDecision(approval.decision)
     return (
       <Marker>
         <MarkerContent>
@@ -113,9 +111,10 @@ function ApprovalCard({
     (!native || !approval.native.digest || approval.native.digest !== waiting?.subject_digest)
   )
     return <p role="status">{tn('mismatch')}</p>
-  const options = (waiting?.prompt.options ?? []).filter(
-    (o) => o.id !== 'accept_task' && o.id !== 'acceptForSession',
-  )
+  const options =
+    approval.native && native
+      ? (waiting?.prompt.options ?? []).filter((option) => isNativeDecision(option.id))
+      : []
   const send = (id: string) =>
     onAnswer(
       approval,

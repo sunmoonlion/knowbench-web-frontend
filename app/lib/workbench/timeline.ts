@@ -457,8 +457,9 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
                 }
               : {}),
             ...(typeof subject.capability_call_id === 'string' &&
-            (!subject.approval_kind || subject.approval_kind === 'business') &&
-            !subject.request_id
+            subject.approval_kind === 'business' &&
+            subject.request_id == null &&
+            subject.native_binding == null
               ? {
                   connectorCall: {
                     sessionId: event.session_id,
