@@ -1,4 +1,6 @@
 'use client'
+
+import { ApprovalTimeline } from './approval-timeline'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -434,6 +436,16 @@ function NewReport({
               : 'Include this summary for the assigned issue handler'}
           </label>
           <Summary value={view.data.execution} zh={zh} />
+          {view.data.execution.approvals && (
+            <>
+              <p className="text-sm">
+                {zh
+                  ? '附送后，经办人可以核对下列请求的状态及后续回执。其他请求不在分享范围内。'
+                  : 'Sharing lets the assigned handler check the status and later receipts of only the requests below.'}
+              </p>
+              <ApprovalTimeline items={view.data.execution.approvals} zh={zh} />
+            </>
+          )}
           <p className="text-muted-foreground">
             {zh
               ? '不含模型名、工具名、金额或正文。'

@@ -6,7 +6,32 @@ const piece = z.enum(['status', 'receipt'])
 const item = z
   .object({ issue_id: z.uuid(), category, claimed: z.boolean(), received_at: z.string() })
   .strict()
+const approvalTime = z.string().datetime({ offset: true })
+const approvalStatus = z.strictObject({
+  kind: z.enum(['business', 'codex', 'unverified']),
+  requested_at: approvalTime,
+  decision: z.enum(['pending', 'approved', 'declined', 'expired', 'cancelled', 'unverified']),
+  decided_at: approvalTime.nullable(),
+  started_at: approvalTime.nullable(),
+  sent_at: approvalTime.nullable(),
+  result: z.enum([
+    'unverified',
+    'waiting',
+    'unsent',
+    'in_flight',
+    'completed',
+    'failed',
+    'declined',
+    'unknown',
+  ]),
+  received_at: approvalTime.nullable(),
+  access: z.enum(['unverified', 'recorded', 'expired', 'changed', 'withdrawn', 'ended', 'paused']),
+  withdrawn_at: approvalTime.nullable(),
+})
+export type ApprovalStatus = z.infer<typeof approvalStatus>
+
 const executionSummary = z.strictObject({
+  approvals: z.array(approvalStatus).min(1).optional(),
   file: z
     .strictObject({
       target: z.enum(['sandbox', 'attempt']),

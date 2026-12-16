@@ -142,6 +142,20 @@ it('补证断线后仅在原请求和原答复均吻合时清草稿，重开不�
 it.each([true, false])('执行摘要默认不附送，确认时按选择提交 %s', async (include) => {
   vi.mocked(service.submitReport).mockRejectedValue(new Error())
   await open({
+    approvals: [
+      {
+        kind: 'codex',
+        requested_at: item.received_at,
+        decision: 'declined',
+        decided_at: item.received_at,
+        started_at: null,
+        sent_at: null,
+        result: 'unknown',
+        received_at: null,
+        access: 'unverified',
+        withdrawn_at: null,
+      },
+    ],
     duty: 'interactor',
     phase: null,
     definition_version: '1',
@@ -153,8 +167,11 @@ it.each([true, false])('执行摘要默认不附送，确认时按选择提交 %
   })
   const box = await screen.findByRole('checkbox', { name: /执行摘要/ })
   expect(box).not.toBeChecked()
+  expect(screen.getByText(/其他请求不在分享范围/)).toBeVisible()
+  expect(screen.getByText(/Codex 执行许可/)).toBeVisible()
   if (include) fireEvent.click(box)
   await click('预览报告')
+  expect(!!screen.queryByText('结果待核')).toBe(include)
   expect(service.submitReport).not.toHaveBeenCalled()
   if (include) {
     expect(screen.getByText('与预选不同')).toBeVisible()
