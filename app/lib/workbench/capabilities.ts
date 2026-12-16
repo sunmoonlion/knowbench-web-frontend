@@ -428,6 +428,8 @@ const formalModelCallDetail = callDetail
   .strict()
 export const capabilityCallStatusSchema = z.enum([
   'awaiting_approval',
+  'pending_dispatch',
+  'not_dispatched',
   'dispatching',
   'succeeded',
   'failed',

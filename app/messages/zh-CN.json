@@ -490,6 +490,8 @@
       "back": "返回会话",
       "done": "该事项已办结",
       "closed": "该事项已过期或撤销",
+      "expired": "该事项已过期",
+      "cancelled": "该事项已取消",
       "minutes": "还剩 {minutes} 分钟"
     },
     "conversation": {
@@ -730,6 +732,8 @@
       "operation": "工具调用回执",
       "status": {
         "awaiting_approval": "等待批准",
+        "pending_dispatch": "已批准，等待派发",
+        "not_dispatched": "已批准，未执行",
         "dispatching": "派发中，结果待核",
         "succeeded": "调用成功",
         "failed": "调用失败",
@@ -2145,12 +2149,15 @@
       "applied": "本轮已交付",
       "completed": "本轮已结束",
       "awaiting_approval": "待批准",
+      "pending_dispatch": "已批准，等待派发",
+      "not_dispatched": "已批准，未执行",
       "dispatching": "正在派发",
       "succeeded": "执行成功",
       "failed": "服务报告失败",
       "unknown": "结果未知",
       "declined": "已拒绝",
       "expired": "审批已过期",
+      "cancelled": "审批已取消",
       "method_managed": "由方法契约管理"
     },
     "issue": {
@@ -2232,6 +2239,8 @@
     "operation": "底层操作与逐次审批",
     "status": {
       "awaiting_approval": "方法等待批准",
+      "pending_dispatch": "已批准，等待派发",
+      "not_dispatched": "已批准，未执行",
       "dispatching": "方法执行中",
       "succeeded": "方法执行成功",
       "failed": "方法执行失败",

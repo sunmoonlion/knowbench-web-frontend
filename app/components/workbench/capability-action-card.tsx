@@ -107,7 +107,9 @@ export function CapabilityActionCard({
   const now = useNow({ updateInterval: 30_000 })
   const approval = call.detail.approval
   const receipt = call.business_decision
-  const pending = call.status === 'awaiting_approval'
+  const state =
+    call.status === 'expired' && receipt?.status === 'cancelled' ? 'cancelled' : call.status
+  const pending = state === 'awaiting_approval'
   const options =
     pending &&
     call.interaction_id &&
@@ -133,7 +135,7 @@ export function CapabilityActionCard({
         {call.detail.execution_kind === 'formal_method_model'
           ? `${call.detail.method_title} · v${call.detail.reference.version}`
           : call.detail.tool.name}{' '}
-        · {t.has(`state.${call.status}`) ? t(`state.${call.status}`) : call.status}
+        · {t.has(`state.${state}`) ? t(`state.${state}`) : state}
       </h4>
       {[
         'formal_mcp',

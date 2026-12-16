@@ -97,7 +97,8 @@ it('按服务端总数显示项目角标，续页去重，同一任务的两项�
 })
 
 it.each([
-  ['expired', '该事项已过期或撤销'],
+  ['expired', '该事项已过期'],
+  ['cancelled', '该事项已取消'],
   ['consumed', '该事项已办结'],
 ])('按原请求回读 %s，不展开原表单', async (status, text) => {
   const get = vi

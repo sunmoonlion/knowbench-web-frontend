@@ -84,7 +84,9 @@ export function PendingLocation({ conversation, project, request }: Place) {
               ? business('businessTitle')
               : receipt?.kind === 'codex'
                 ? native('receipt')
-                : t(item.decision.decided ? 'done' : 'closed')}
+                : item.status === 'cancelled' || item.status === 'expired'
+                  ? t(item.status)
+                  : t(item.decision.decided ? 'done' : 'closed')}
           </h2>
           {receipt?.kind === 'business' && (
             <>

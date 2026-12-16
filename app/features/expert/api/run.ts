@@ -52,7 +52,11 @@ export function useReview(pending: string | null) {
       const item = query.state.data
       if (item?.status === 'pending') return 15000
       const receipt = item?.decision.receipt
-      if (receipt?.kind === 'business' && receipt.status === 'dispatching') return 5000
+      if (
+        receipt?.kind === 'business' &&
+        (receipt.status === 'pending_dispatch' || receipt.status === 'dispatching')
+      )
+        return 5000
       if (receipt?.kind === 'codex' && !receipt.outcome && query.state.dataUpdateCount < 12)
         return 5000
       return false

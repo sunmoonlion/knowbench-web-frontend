@@ -47,6 +47,8 @@ const summaryTerms = {
   separate: ['本单另行指派的参与者', 'Separately assigned participant'],
   unverified: ['待核实', 'Unverified'],
   awaiting_approval: ['待审批', 'Awaiting approval'],
+  pending_dispatch: ['已批准，等待派发', 'Approved, awaiting dispatch'],
+  not_dispatched: ['已批准，未执行', 'Approved, not dispatched'],
   dispatching: ['派发中', 'Dispatching'],
   succeeded: ['调用成功', 'Succeeded'],
   failed: ['调用失败', 'Failed'],

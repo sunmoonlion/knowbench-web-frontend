@@ -1210,17 +1210,22 @@ it('does not reuse an action card linked to a different question', async () => {
   expect(await screen.findByText(zh.capabilities.missingApproval)).toBeVisible()
   expect(writes).toHaveLength(0)
 })
-it('presents the original approval independently from an uncertain result', () => {
-  const call = calls.calls[0]
-  call.status = 'unknown'
-  call.business_decision = {
-    ...call.business_decision!,
-    status: 'consumed',
-    choice: 'accept',
-    options: [],
-  }
-  page(<CapabilityActionCard call={call} />)
-  expect(screen.getByText(zh.capabilities.decisionReceipt.accept)).toBeVisible()
-  expect(screen.queryByRole('button', { name: zh.capabilities.allowOnce })).toBeNull()
-  expect(writes).toHaveLength(0)
-})
+it.each(['unknown', 'pending_dispatch', 'not_dispatched'] as const)(
+  'keeps a consumed approval separate from %s',
+  (state) => {
+    const call = calls.calls[0]
+    call.status = state
+    call.business_decision = {
+      ...call.business_decision!,
+      status: 'consumed',
+      choice: 'accept',
+      options: [],
+    }
+    page(<CapabilityActionCard call={call} />)
+    expect(screen.getByRole('heading')).toHaveTextContent(zh.capabilities.state[state])
+    if (state !== 'unknown') expect(screen.queryByText(zh.capabilities.unknownOutcome)).toBeNull()
+    expect(screen.getByText(zh.capabilities.decisionReceipt.accept)).toBeVisible()
+    expect(screen.queryByRole('button', { name: zh.capabilities.allowOnce })).toBeNull()
+    expect(writes).toHaveLength(0)
+  },
+)

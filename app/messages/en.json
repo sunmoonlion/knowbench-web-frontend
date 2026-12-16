@@ -490,6 +490,8 @@
       "back": "Back to conversation",
       "done": "Decision recorded",
       "closed": "This request expired or was cancelled",
+      "expired": "This request expired",
+      "cancelled": "This request was cancelled",
       "minutes": "{minutes} min left"
     },
     "conversation": {
@@ -730,6 +732,8 @@
       "operation": "Tool receipt",
       "status": {
         "awaiting_approval": "Awaiting approval",
+        "pending_dispatch": "Approved, awaiting dispatch",
+        "not_dispatched": "Approved, not dispatched",
         "dispatching": "Dispatching, outcome pending",
         "succeeded": "Call succeeded",
         "failed": "Call failed",
@@ -2145,12 +2149,15 @@
       "applied": "Delivered for this turn",
       "completed": "Turn completed",
       "awaiting_approval": "Awaiting approval",
+      "pending_dispatch": "Approved, awaiting dispatch",
+      "not_dispatched": "Approved, not dispatched",
       "dispatching": "Dispatching",
       "succeeded": "Succeeded",
       "failed": "Provider reported failure",
       "unknown": "Outcome unknown",
       "declined": "Declined",
       "expired": "Approval expired",
+      "cancelled": "Approval request cancelled",
       "method_managed": "Managed by method contract"
     },
     "issue": {
@@ -2232,6 +2239,8 @@
     "operation": "Underlying operation and approval",
     "status": {
       "awaiting_approval": "Method awaiting approval",
+      "pending_dispatch": "Approved, awaiting dispatch",
+      "not_dispatched": "Approved, not dispatched",
       "dispatching": "Method running",
       "succeeded": "Method succeeded",
       "failed": "Method failed",

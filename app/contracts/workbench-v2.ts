@@ -248,6 +248,8 @@ export const executionEvidenceSchema = z.strictObject({
   operation_status: z
     .enum([
       'awaiting_approval',
+      'pending_dispatch',
+      'not_dispatched',
       'dispatching',
       'succeeded',
       'failed',
@@ -652,6 +654,8 @@ export const reviewSchema = z
                     status: z.enum([
                       'awaiting_approval',
                       'declined',
+                      'pending_dispatch',
+                      'not_dispatched',
                       'dispatching',
                       'succeeded',
                       'failed',
