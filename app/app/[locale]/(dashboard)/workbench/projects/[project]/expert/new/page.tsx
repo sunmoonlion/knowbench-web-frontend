@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const one = (value: string | string[] | undefined) =>
   (Array.isArray(value) ? value[0] : value) || null
 
-// 请专家。两个入口：专家首页（带着选了哪一位），对话里（带着是哪段对话）。
+// 指定正式方法或引用原对话，提交时再核验来源和项目。
 export default async function AskExpertPage({
   params,
   searchParams,
@@ -21,7 +21,7 @@ export default async function AskExpertPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const [{ project }, query] = await Promise.all([params, searchParams])
-  if ('match' in query || 'expert' in query) notFound()
+  if ('match' in query || 'expert' in query || 'knowbot' in query) notFound()
   const from = one(query.from)
   return <AskExpertScreen key={project + ':' + from} project={project} from={from} />
 }

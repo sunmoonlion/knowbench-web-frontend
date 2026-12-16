@@ -11,7 +11,6 @@ import {
   eventsPageSchema,
   machinesSchema,
   overviewSchema,
-  packsSchema,
   projectDetailSchema,
   pendingListSchema,
   projectsSchema,
@@ -38,7 +37,6 @@ const contracts: [RegExp, z.ZodType][] = [
   [new RegExp(`^/api/workbench/tasks/${ID}/steps/\\d+$`), runStepDetailSchema],
   [new RegExp(`^/api/workbench/interactions/${ID}$`), reviewSchema],
   [/^\/api\/workbench\/expert\/overview$/, overviewSchema],
-  [/^\/api\/workbench\/packs$/, packsSchema],
   [new RegExp(`^/api/workbench/projects/${ID}$`), projectDetailSchema],
 ]
 

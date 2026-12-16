@@ -11,7 +11,6 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { RequestFailure } from '@/components/common/request-failure'
-import { KnowbotArrival } from '@/components/workbench/knowbot-arrival'
 import { PendingPages } from '@/components/workbench/pending-pages'
 import { NewProjectDialog } from '@/components/workbench/new-project-dialog'
 import { ProjectPicker } from '@/components/workbench/project-picker'
@@ -207,7 +206,6 @@ function HomeComposer() {
             )}
           </div>
         ))}
-        <KnowbotArrival />
         <h1 className="text-center text-2xl font-semibold tracking-tight">{t('title')}</h1>
 
         <section aria-label={t('title')}>

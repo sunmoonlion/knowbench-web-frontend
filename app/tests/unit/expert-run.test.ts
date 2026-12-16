@@ -145,18 +145,16 @@ describe('交回了什么：按形状摆', () => {
 
 describe('请专家：现在能不能交出去', () => {
   it('一条一条拦', async () => {
-    const { askBlocker, findBlocker, busyConversation, sees } =
-      await import('@/features/expert/model/ask')
-    const { packsSchema, projectDetailSchema, projectsSchema, machinesSchema } =
+    const { findBlocker } = await import('@/features/expert/model/ask')
+    const { projectDetailSchema, projectsSchema, machinesSchema } =
       await import('@/contracts/workbench-v2')
-    const packs = packsSchema.parse(read('/api/workbench/packs')).packs
     const title = (start: string) =>
       manifest.pages.find((p) => p.title.startsWith(start))!.path.split('/')
     const free = projectDetailSchema.parse(read(`/api/workbench/projects/${title('项目页')[4]}`))
     const busy = projectDetailSchema.parse(
       read(`/api/workbench/projects/${title('专家处理中')[4]}`),
     )
-    const ok = { pack: packs[0], question: '问', project: free, sandboxes: 1 }
+    const ok = { question: '问', project: free, sandboxes: 1 }
     const { blockerOf } = await import('@/features/home/model/start')
     const { environments } = machinesSchema.parse(read('/api/workbench/environments'))
     const selected = { ...environments[0], device_id: null }
@@ -168,23 +166,14 @@ describe('请专家：现在能不能交出去', () => {
     expect(blockerOf({ ...draft, mode: 'work' })).toBe('machineOffline')
     expect(blockerOf({ ...draft, mode: 'expert' })).toBe('machineOffline')
     expect(blockerOf({ ...draft, mode: 'chat' })).toBeNull()
-    expect(askBlocker({ ...ok, machines: [selected] })).toBe('offline')
     expect(findBlocker({ ...ok, machines: [selected] })).toBe('offline')
     expect(blockerOf({ ...draft, machines: environments, mode: 'work' })).toBeNull()
-    expect(askBlocker(ok)).toBeNull()
-    expect(askBlocker({ ...ok, pack: undefined })).toBe('noExpert')
-    expect(askBlocker({ ...ok, question: ' ' })).toBe('noQuestion')
-    expect(askBlocker({ ...ok, sandboxes: 0 })).toBe('noSandbox')
-    expect(askBlocker({ ...ok, project: busy })).toBeNull()
+    expect(findBlocker(ok)).toBeNull()
+    expect(findBlocker({ ...ok, question: ' ' })).toBe('noQuestion')
+    expect(findBlocker({ ...ok, sandboxes: 0 })).toBe('noSandbox')
     expect(findBlocker({ ...ok, project: busy })).toBeNull()
     expect(
-      askBlocker({ ...ok, project: { ...free, project: { ...free.project, online: false } } }),
+      findBlocker({ ...ok, project: { ...free, project: { ...free.project, online: false } } }),
     ).toBe('offline')
-    // 专家在哪段对话里做：给一条过去的路
-    expect(busyConversation(busy)).toBe(title('专家处理中')[6])
-    expect(busyConversation(free)).toBeNull()
-    // 专家看得到：项目里别的几段对话、几份底稿。只数数
-    expect(sees(free, null)).toEqual({ conversations: 3, dossiers: 1 })
-    expect(sees(free, free.conversations[0].id)).toEqual({ conversations: 2, dossiers: 1 })
   })
 })

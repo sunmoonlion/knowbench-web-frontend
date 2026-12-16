@@ -220,46 +220,6 @@
   },
   {
    "method": "POST",
-   "path": "/api/workbench/projects/d1d13ed0-4e39-5486-b0c6-c7b80742eb0e/delegations",
-   "query": "",
-   "status": 201,
-   "content_type": "application/json",
-   "file": "0016-d9e9e498d774e4708ac31ed31e70cb748f3c7dfbd9792ee9a7d56a3c863d0401.json"
-  },
-  {
-   "method": "POST",
-   "path": "/api/workbench/projects/868e3e7e-acfc-5d8c-9340-fba470994d10/delegations",
-   "query": "",
-   "status": 201,
-   "content_type": "application/json",
-   "file": "0017-37d8b33b1c3b5b8e01ffdd5046648c7a0ff5472f038fb3e2a1ecdf15ec063e24.json"
-  },
-  {
-   "method": "POST",
-   "path": "/api/workbench/projects/b76b252a-dd57-5c80-90af-4a9823df06b0/delegations",
-   "query": "",
-   "status": 201,
-   "content_type": "application/json",
-   "file": "0018-f235d2cf9b3b28dd76c805daf85f48c2385c395d38f5888e37472d68c508c5cb.json"
-  },
-  {
-   "method": "POST",
-   "path": "/api/workbench/projects/d35d6a3c-0149-5775-a1c7-860389fb558a/delegations",
-   "query": "",
-   "status": 201,
-   "content_type": "application/json",
-   "file": "0019-1c5d59b2a1a9878aba11694dab0aafaecf366cd66eb92a7a60cf67ee09df0068.json"
-  },
-  {
-   "method": "POST",
-   "path": "/api/workbench/projects/f0410883-287b-578b-81dc-15f24e5b2d8f/delegations",
-   "query": "",
-   "status": 201,
-   "content_type": "application/json",
-   "file": "0020-c75be983bf3ffd2499326a951f14bfdfcb9dc49c4078db01f1aa681872760c5a.json"
-  },
-  {
-   "method": "POST",
    "path": "/api/workbench/tasks/2a01542e-376c-535f-ba1a-aa5d28c46cca/control",
    "query": "",
    "status": 202,
@@ -268,27 +228,11 @@
   },
   {
    "method": "POST",
-   "path": "/api/workbench/projects/06944124-075a-504f-b4f3-275ef032eb9c/delegations",
-   "query": "",
-   "status": 201,
-   "content_type": "application/json",
-   "file": "0022-c51f182d336a10e8a1bedac6ced80ca32df1ac92e4e95f4ca12bf09c190632bf.json"
-  },
-  {
-   "method": "POST",
    "path": "/api/workbench/interactions/6f6344cd-9eb1-5bb5-ac3e-2f10f7be7032/respond",
    "query": "",
    "status": 200,
    "content_type": "application/json",
    "file": "0023-642da0d4a513e6d201f894875c41177e910f6931992ab73ba953a36a81b2a2d7.json"
-  },
-  {
-   "method": "POST",
-   "path": "/api/workbench/projects/5acd21f7-5aec-5da2-a689-3ed150887faa/delegations",
-   "query": "",
-   "status": 201,
-   "content_type": "application/json",
-   "file": "0024-6be2e73509ce6c2c2e2a20b5cd4e5527dda07777d0513f2e37d9ba07f7565607.json"
   },
   {
    "method": "POST",
@@ -329,14 +273,6 @@
    "status": 202,
    "content_type": "application/json",
    "file": "0029-dbdcda9969a5c992dc10a919b838b7e691c3f02b6d61e3dc39641e51c4dab43c.json"
-  },
-  {
-   "method": "POST",
-   "path": "/api/workbench/sessions/ed482230-2f0f-51b2-ab02-68462b409785/handover",
-   "query": "",
-   "status": 201,
-   "content_type": "application/json",
-   "file": "0030-92b7cc3fba92ed4b0112869b69586e3e27f62fde6e027130d3e0f4206b715883.json"
   },
   {
    "method": "GET",
@@ -404,14 +340,6 @@
   },
   {
    "method": "GET",
-   "path": "/api/workbench/packs",
-   "query": "",
-   "status": 200,
-   "content_type": "application/json",
-   "file": "0039-3644fd1151d892d0e3471a860f19d9b165dc24f5dbd857ae57830528c063afca.json"
-  },
-  {
-   "method": "GET",
    "path": "/api/workbench/prefs",
    "query": "",
    "status": 200,
@@ -457,30 +385,6 @@
    "status": 200,
    "content_type": "application/json",
    "file": "0045-e24197915712c22f3c5e98245af702f99cf3dfb35db12ebde9f70defa2537db3.json"
-  },
-  {
-   "method": "GET",
-   "path": "/api/workbench/packs/DATA_QUERY",
-   "query": "",
-   "status": 200,
-   "content_type": "application/json",
-   "file": "0046-a7208c48e6c1b8e52b55ae489fa2e94e03079b33ab8fbf4f4dc0190904c76d6e.json"
-  },
-  {
-   "method": "GET",
-   "path": "/api/workbench/packs/FIN_REVIEW",
-   "query": "",
-   "status": 200,
-   "content_type": "application/json",
-   "file": "0047-2784ed37b4705c662c1d309b21c5197a0e39b7d5267650c11c9f86308b77b15d.json"
-  },
-  {
-   "method": "GET",
-   "path": "/api/workbench/packs/FIN_FORECAST",
-   "query": "",
-   "status": 200,
-   "content_type": "application/json",
-   "file": "0048-dd322f8bf79742483d5531413b8ada9b78ba34011ef24d6bc15a54523da05e66.json"
   },
   {
    "method": "GET",

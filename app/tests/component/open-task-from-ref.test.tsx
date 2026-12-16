@@ -134,7 +134,7 @@ describe('workbench 页认 ?ref=<委托编号>（knowbase 直达上传传完回�
 
   it('拒绝重复或空引用，不运行其他回跳动作', async () => {
     for (const value of ['ref=&', 'ref=' + TASK + '&ref=' + OTHER + '&']) {
-      const page = show(value + 'knowbot=' + OTHER + '@2')
+      const page = show(value + 'mode=expert')
       expect(await screen.findByRole('alert')).toBeVisible()
       expect(fetch).not.toHaveBeenCalled()
       expect(replace).not.toHaveBeenCalled()
@@ -142,9 +142,9 @@ describe('workbench 页认 ?ref=<委托编号>（knowbase 直达上传传完回�
     }
   })
 
-  it('定位失败可重试，只按任务查位置，不消费混入的安装和项目参数', async () => {
+  it('定位失败可重试，只按任务查位置，不消费混入的模式和项目参数', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({ code: 'unavailable' }, { status: 503 }))
-    show('ref=' + TASK + '&mode=expert&project=' + OTHER + '&knowbot=' + OTHER + '@2')
+    show('ref=' + TASK + '&mode=expert&project=' + OTHER)
     await screen.findByRole('alert')
     expect(replace).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: messages.requestFailure.retry }))

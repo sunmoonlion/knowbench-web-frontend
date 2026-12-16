@@ -782,37 +782,6 @@ export const tasksSchema = z
   .loose()
 
 // ---------------- 专家首页与请专家 ----------------
-export const packSchema = z
-  .object({
-    id: z.string(),
-    name: z.string(),
-    tagline: z.string(),
-    solves: z.string(),
-    does_not_solve: z.string(),
-    input: z.string(),
-    output: z.string(),
-    uses_our_data: z.boolean(),
-    // 筹备中的专家：看得见、请不了（所有者 2026-10-13 定先占位）
-    status: z.enum(['ready', 'preparing']).optional(),
-    // 内置专家，或用户从 knowmart 请来的自己的分身（SDD 0027 P4）
-    source: z.enum(['builtin', 'knowbot']).optional(),
-    preparing_note: z.string().optional(),
-    steps: z.array(
-      z
-        .object({
-          index: z.number().int(),
-          title: z.string(),
-          summary: z.string(),
-          after_rejection: z.object({ text: z.string() }).loose(),
-        })
-        .loose(),
-    ),
-  })
-  .loose()
-export type Pack = z.infer<typeof packSchema>
-export const packsSchema = z.object({ packs: z.array(packSchema) }).loose()
-export const pinnedKnowbotSchema = z.object({ pack: packSchema }).loose()
-
 export const commissionSchema = z.object({
   id: uuid,
   project_id: uuid,
@@ -947,23 +916,10 @@ export const projectDetailSchema = z
   .loose()
 export type ProjectDetail = z.infer<typeof projectDetailSchema>
 
-export const delegatedSchema = z.object({ task_id: uuid, session_id: uuid.optional() }).loose()
-
 export const createdProjectSchema = z
   .object({ id: uuid, title: z.string(), archived: z.boolean() })
   .loose()
 
-// ---------------- 清单 v2 的专家（SDD 0043 第三节，decisions ⑭）----------------
-// 清单 = 逻辑 + 作者挑选的数据：请专家页上不用选数据，只说专家自带几份；委托开跑先走
-// 第 0 步，模型按专家逻辑和问题提出要哪些数据，用户在委托页（或项目看板的卡片上）确认。
-// 内置专家不用数据：contract 是 null、bound 是 0
-export const listedNeedsSchema = z
-  .object({
-    contract: z.enum(['knowbot-manifest/v2', 'knowbot-manifest/v3']).nullable(),
-    bound: z.number().int(),
-    scope_check_required: z.boolean().optional(),
-  })
-  .loose()
 // 一样数据（第 0 步或运行中提的，用户可以改）：主体为空就是不限主体
 export const dataRequestSchema = z
   .object({

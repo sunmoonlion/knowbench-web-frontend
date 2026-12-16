@@ -15,6 +15,6 @@ export default async function WorkbenchHomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const query = await searchParams
-  if ('match' in query || 'expert' in query || ('knowbot' in query && 'task' in query)) notFound()
+  if ('match' in query || 'expert' in query || 'knowbot' in query) notFound()
   return <HomeScreen />
 }

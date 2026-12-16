@@ -80,14 +80,6 @@
   },
   {
    "method": "POST",
-   "path": "/api/workbench/projects/68a4a7ff-cdfe-53f4-a0c8-38dce439d35b/delegations",
-   "query": "",
-   "status": 409,
-   "content_type": "application/problem+json",
-   "file": "0006-cf459c20c762a749bb482f3289c76e9fe640c42ed3ac9e48e1456a4fb746ac83.json"
-  },
-  {
-   "method": "POST",
    "path": "/api/workbench/sessions",
    "query": "",
    "status": 201,
@@ -168,14 +160,6 @@
   },
   {
    "method": "GET",
-   "path": "/api/workbench/packs",
-   "query": "",
-   "status": 200,
-   "content_type": "application/json",
-   "file": "0017-3644fd1151d892d0e3471a860f19d9b165dc24f5dbd857ae57830528c063afca.json"
-  },
-  {
-   "method": "GET",
    "path": "/api/workbench/prefs",
    "query": "",
    "status": 200,
@@ -221,30 +205,6 @@
    "status": 200,
    "content_type": "application/json",
    "file": "0023-c740edc9872a75b63ab615cc6fd5ccb8101975be3d682c737b57afb4edfadfe2.json"
-  },
-  {
-   "method": "GET",
-   "path": "/api/workbench/packs/DATA_QUERY",
-   "query": "",
-   "status": 200,
-   "content_type": "application/json",
-   "file": "0024-a7208c48e6c1b8e52b55ae489fa2e94e03079b33ab8fbf4f4dc0190904c76d6e.json"
-  },
-  {
-   "method": "GET",
-   "path": "/api/workbench/packs/FIN_REVIEW",
-   "query": "",
-   "status": 200,
-   "content_type": "application/json",
-   "file": "0025-2784ed37b4705c662c1d309b21c5197a0e39b7d5267650c11c9f86308b77b15d.json"
-  },
-  {
-   "method": "GET",
-   "path": "/api/workbench/packs/FIN_FORECAST",
-   "query": "",
-   "status": 200,
-   "content_type": "application/json",
-   "file": "0026-dd322f8bf79742483d5531413b8ada9b78ba34011ef24d6bc15a54523da05e66.json"
   },
   {
    "method": "GET",
