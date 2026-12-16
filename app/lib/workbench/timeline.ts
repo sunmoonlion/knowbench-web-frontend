@@ -42,7 +42,7 @@ const permissions = z
   })
   .strict()
 
-function permissionLines(value: unknown) {
+export function permissionLines(value: unknown) {
   const parsed = permissions.safeParse(value)
   if (!parsed.success)
     return [{ label: 'permissionProfile' as const, value: JSON.stringify(value) }]
@@ -58,6 +58,10 @@ function permissionLines(value: unknown) {
 }
 
 export type Approval = {
+  native?: { thread: string; turn: string; item: string; digest: string }
+  sent?: boolean
+  resolved?: boolean
+  outcome?: 'completed' | 'declined' | 'failed'
   permissionProfile?: ReturnType<typeof permissionLines>
   connectorCall?: { sessionId: string; callId: string }
   id: string
@@ -441,6 +445,16 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
           key: `approval:${text(payload.interaction_id)}`,
           approval: {
             id: text(payload.interaction_id),
+            ...(subject.approval_kind === 'codex'
+              ? {
+                  native: {
+                    thread: text(subject.threadId),
+                    turn: text(subject.turnId),
+                    item: text(subject.itemId),
+                    digest: text(payload.subject_digest),
+                  },
+                }
+              : {}),
             ...(typeof subject.capability_call_id === 'string' && subject.data_transfer
               ? {
                   connectorCall: {
@@ -487,6 +501,22 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         } else if (found?.kind === 'question') {
           found.question.state = state
           if (live === 'approval') live = 'thinking'
+        }
+        break
+      }
+      case 'approval/sent':
+      case 'approval/resolved': {
+        const found = entries.find(
+          (e) => e.kind === 'approval' && e.approval.id === payload.interaction_id,
+        )
+        if (
+          found?.kind === 'approval' &&
+          found.approval.native &&
+          found.approval.native.thread === payload.threadId &&
+          found.approval.native.turn === payload.turnId
+        ) {
+          if (event.type === 'approval/sent') found.approval.sent = true
+          else found.approval.resolved = true
         }
         break
       }
@@ -555,6 +585,24 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
       case 'item/completed': {
         const item = (payload.item ?? {}) as Item
         const running = event.type === 'item/started'
+        if (!running) {
+          const nativeItem = (payload.item ?? {}) as Item
+          const outcome = nativeItem.status
+          if (outcome === 'completed' || outcome === 'declined' || outcome === 'failed') {
+            for (const e of entries) {
+              if (e.kind !== 'approval' || !e.approval.native || e.approval.state !== 'answered')
+                continue
+              const { thread, turn, item } = e.approval.native
+              if (
+                thread === payload.threadId &&
+                turn === payload.turnId &&
+                item === nativeItem.id &&
+                !e.approval.outcome
+              )
+                e.approval.outcome = outcome
+            }
+          }
+        }
         const busy =
           live !== null &&
           live !== 'approval' &&

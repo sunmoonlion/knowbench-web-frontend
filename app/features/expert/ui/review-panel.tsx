@@ -3,12 +3,19 @@
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
+import { NativeRequest } from '@/components/workbench/native-request'
+import { nativeSubject } from '@/contracts/native-approval'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import type { Review } from '@/contracts/workbench-v2'
 
-export type ReviewAnswer = { decision: string; answer?: Record<string, unknown>; amount?: string }
+export type ReviewAnswer = {
+  decision: string
+  task_permission_digest?: string
+  answer?: Record<string, unknown>
+  amount?: string
+}
 // 这几种选项可以附一句话：拒绝附话 = 告诉它怎么改；停下 / 重做附话 = 这一步重做时的要求
 const WITH_NOTE = new Set([
   'decline',
@@ -38,7 +45,15 @@ export function ReviewPanel({
   const t = useTranslations('expert')
   const pendingText = useTranslations('shell.pending')
   const format = useFormatter()
-  const pending = review.pending
+  const parsed = nativeSubject.safeParse(review.subject)
+  const native = parsed.success ? parsed.data : null
+  const missing = review.subject?.approval_kind === 'codex' && (!native || !review.subject.digest)
+  const pending = {
+    ...review.pending,
+    options: missing
+      ? []
+      : review.pending.options.filter((o) => o.id !== 'accept_task' && o.id !== 'acceptForSession'),
+  }
   const [note, setNote] = useState('')
   const [amount, setAmount] = useState('')
   const validAmount = /^\d{1,12}(?:\.\d{1,6})?$/.test(amount) && Number(amount) > 0
@@ -62,9 +77,25 @@ export function ReviewPanel({
     >
       <header>
         <h3 className="text-sm font-semibold">{pending.title}</h3>
-        {review.why ? <p className="mt-1 text-[13px]">{review.why}</p> : null}
+        {!native && review.why ? <p className="mt-1 text-[13px]">{review.why}</p> : null}
       </header>
 
+      {native && (
+        <NativeRequest
+          key={review.interaction_id}
+          subject={native}
+          disabled={answering || !token}
+          confirm={
+            review.status === 'pending' &&
+            !review.decision.decided &&
+            pending.options.some((o) => o.id === 'accept') &&
+            native.task_permission?.task_id === review.where.task?.id &&
+            native.task_permission?.session_id === review.where.conversation.id
+              ? (digest) => onAnswer({ decision: 'accept', task_permission_digest: digest })
+              : undefined
+          }
+        />
+      )}
       {review.failed.length > 0 ? (
         <div>
           <p className="text-muted-foreground text-xs font-medium">{t('review.failed')}</p>

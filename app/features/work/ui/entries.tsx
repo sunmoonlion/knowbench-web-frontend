@@ -8,6 +8,8 @@ import Link from 'next/link'
 import { routes } from '@/lib/workbench/routes'
 import { useState } from 'react'
 
+import { NativeRequest } from '@/components/workbench/native-request'
+import { nativeSubject } from '@/contracts/native-approval'
 import { Markdown } from '@/components/common/markdown'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -65,9 +67,6 @@ function Phase({ entry }: { entry: Extract<Entry, { kind: 'phase' }> }) {
   )
 }
 
-// 等你批准：命令、在哪个目录、它的理由，都摆出来；能选什么由后端给（四个按钮：允许一次 /
-// 这个任务里都允许 / 拒绝这一步 / 停下，approval.md「问人怎么问」）。拒绝和停下可以附一句话：
-// 拒绝附话 = 拒绝并告诉它怎么改；停下附话 = 这一步重做时的要求。
 function ApprovalCard({
   approval,
   waiting,
@@ -81,6 +80,7 @@ function ApprovalCard({
 }) {
   const t = useTranslations('work')
   const pendingText = useTranslations('shell.pending')
+  const tn = useTranslations('nativeApproval')
   const [noteFor, setNoteFor] = useState<string | null>(null)
   const [note, setNote] = useState('')
   if (approval.state !== 'pending') {
@@ -93,12 +93,29 @@ function ApprovalCard({
           {approval.state === 'expired'
             ? t('approval.expired')
             : t(`approval.answered.${known ? approval.decision : 'other'}`)}
-          <span className="ml-2 font-mono text-xs">{approval.command}</span>
+          {approval.native && approval.state === 'answered' && (
+            <span className="ml-2 text-xs">
+              {tn(approval.resolved ? 'resolved' : approval.sent ? 'sent' : 'submitted')}
+              {approval.outcome && <> · {tn(approval.outcome)}</>}
+            </span>
+          )}
+          <span className="ml-2 font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">
+            {approval.command}
+          </span>
         </MarkerContent>
       </Marker>
     )
   }
-  const options = waiting?.prompt.options ?? []
+  const subject = nativeSubject.safeParse(waiting?.prompt.subject)
+  const native = subject.success ? subject.data : null
+  if (
+    approval.native &&
+    (!native || !approval.native.digest || approval.native.digest !== waiting?.subject_digest)
+  )
+    return <p role="status">{tn('mismatch')}</p>
+  const options = (waiting?.prompt.options ?? []).filter(
+    (o) => o.id !== 'accept_task' && o.id !== 'acceptForSession',
+  )
   const send = (id: string) =>
     onAnswer(
       approval,
@@ -118,31 +135,36 @@ function ApprovalCard({
           {t('approval.afterDecline')}
         </p>
       ) : null}
-      <dl className="mt-2 grid grid-cols-[5.5rem_1fr] gap-x-3 gap-y-1 text-[13px]">
-        <dt className="text-muted-foreground">
-          {t(approval.permissionProfile ? 'approval.permissionProfile' : 'approval.command')}
-        </dt>
-        <dd className="font-mono break-all whitespace-pre-wrap">
-          {approval.permissionProfile
-            ? approval.permissionProfile.map((scope, index) => (
-                <span key={index} className="block">
-                  {t('approval.' + scope.label)} {scope.value}
-                </span>
-              ))
-            : approval.command}
-        </dd>
-        {approval.cwd ? (
+      {native && <NativeRequest subject={native} disabled={answering} />}
+      <dl className="mt-2 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-[13px]">
+        {!native && (
           <>
-            <dt className="text-muted-foreground">{t('approval.where')}</dt>
-            <dd className="font-mono break-all">{approval.cwd}</dd>
+            <dt className="text-muted-foreground">
+              {t(approval.permissionProfile ? 'approval.permissionProfile' : 'approval.command')}
+            </dt>
+            <dd className="font-mono break-all whitespace-pre-wrap">
+              {approval.permissionProfile
+                ? approval.permissionProfile.map((scope, index) => (
+                    <span key={index} className="block">
+                      {t('approval.' + scope.label)} {scope.value}
+                    </span>
+                  ))
+                : approval.command}
+            </dd>
+            {approval.cwd ? (
+              <>
+                <dt className="text-muted-foreground">{t('approval.where')}</dt>
+                <dd className="font-mono break-all">{approval.cwd}</dd>
+              </>
+            ) : null}
+            {approval.reason ? (
+              <>
+                <dt className="text-muted-foreground">{t('approval.reason')}</dt>
+                <dd>{approval.reason}</dd>
+              </>
+            ) : null}
           </>
-        ) : null}
-        {approval.reason ? (
-          <>
-            <dt className="text-muted-foreground">{t('approval.reason')}</dt>
-            <dd>{approval.reason}</dd>
-          </>
-        ) : null}
+        )}
         {approval.step ? (
           <>
             <dt className="text-muted-foreground">{t('approval.step')}</dt>

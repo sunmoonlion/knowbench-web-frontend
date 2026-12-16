@@ -4,6 +4,7 @@ import {
   BookOpenIcon,
   FilesIcon,
   GitCompareIcon,
+  ShieldCheckIcon,
   PanelRightCloseIcon,
   PanelRightOpenIcon,
 } from 'lucide-react'
@@ -16,13 +17,14 @@ import { cn } from '@/lib/utils'
 import { clampWidth, PANE_LIMITS, usePaneWidths } from '@/lib/pane-widths'
 
 import type { FileChanges } from '@/lib/workbench/timeline'
+import { TaskPermissions, type useTaskPermissions } from './task-permissions'
 import { ChangesPanel } from './changes-panel'
 import { DossierPanel } from './dossier-panel'
 import { FileTree, ServiceProblem } from './file-tree'
 import { FileView } from './file-view'
 import { useLinkHandle } from '@/lib/workbench/queries'
 
-export type SideTab = 'dossier' | 'files' | 'changes'
+export type SideTab = 'dossier' | 'files' | 'changes' | 'permissions'
 
 // 工作页与专家页同一个右边栏（0017 §五、0015 §3.2）：工作底稿 / 文件 / 改动，一次只开一个。
 // 「改动」= 这段对话用补丁改的文件；本次打开页面后第一次出现改动时自动弹开一次，之后不抢焦点。
@@ -42,6 +44,7 @@ export function WorkSidePanel({
   fileNotice,
   returnToChange = false,
   attemptTrigger,
+  permissions,
 }: {
   files: FileChanges[]
   directory: string | null
@@ -57,8 +60,13 @@ export function WorkSidePanel({
   fileNotice?: React.ReactNode
   returnToChange?: boolean
   attemptTrigger?: string
+  permissions?: ReturnType<typeof useTaskPermissions>
 }) {
   const t = useTranslations('work')
+  const tn = useTranslations('nativeApproval')
+  const label = permissions?.page
+    ? tn('active', { count: permissions.page.count })
+    : t('panel.permissions')
   const tr = useTranslations('results')
   const [tab, setTab] = useState<SideTab | null>(null)
   // 收起前开的是哪一栏：点收起栏顶上的展开钮就回到它（所有者 2026-10-18：原来那里只是个箭头图标，点了没反应）
@@ -113,6 +121,9 @@ export function WorkSidePanel({
       ? [{ key: 'dossier' as const, icon: <BookOpenIcon className="size-4" /> }]
       : []),
     { key: 'files' as const, icon: <FilesIcon className="size-4" /> },
+    ...(permissions
+      ? [{ key: 'permissions' as const, icon: <ShieldCheckIcon className="size-4" /> }]
+      : []),
     { key: 'changes' as const, icon: <GitCompareIcon className="size-4" /> },
   ].filter((each) => only === null || only.includes(each.key))
   // 右栏宽度可拖（所有者 2026-10-17）；没拖过是 384px
@@ -142,16 +153,23 @@ export function WorkSidePanel({
           <button
             key={each.key}
             type="button"
-            aria-label={t(`panel.${each.key}`)}
+            aria-label={each.key === 'permissions' ? label : t(`panel.${each.key}`)}
             title={
-              each.key === 'changes' && files.length
-                ? t('changes.files', { count: files.length })
-                : t(`panel.${each.key}`)
+              each.key === 'permissions'
+                ? label
+                : each.key === 'changes' && files.length
+                  ? t('changes.files', { count: files.length })
+                  : t(`panel.${each.key}`)
             }
             onClick={() => setTab(each.key)}
             className="hover:bg-muted text-muted-foreground hover:text-foreground relative rounded-md p-2"
           >
             {each.icon}
+            {each.key === 'permissions' && permissions?.page && (
+              <span className="bg-foreground text-background absolute -top-0.5 -right-0.5 rounded-full px-1 text-[10px] leading-4">
+                {permissions.page.count}
+              </span>
+            )}
             {each.key === 'changes' && files.length ? (
               <span className="bg-foreground text-background absolute -top-0.5 -right-0.5 rounded-full px-1 text-[10px] leading-4">
                 {files.length}
@@ -204,7 +222,7 @@ export function WorkSidePanel({
             )}
           >
             {each.icon}
-            {t(`panel.${each.key}`)}
+            {each.key === 'permissions' ? label : t(`panel.${each.key}`)}
             {each.key === 'changes' && files.length ? (
               <span className="text-muted-foreground text-xs">{files.length}</span>
             ) : null}
@@ -224,7 +242,9 @@ export function WorkSidePanel({
         </Button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-4 text-[13px]">
-        {tab === 'changes' ? (
+        {tab === 'permissions' && permissions ? (
+          <TaskPermissions model={permissions} />
+        ) : tab === 'changes' ? (
           <ChangesPanel
             files={files}
             directory={directory}

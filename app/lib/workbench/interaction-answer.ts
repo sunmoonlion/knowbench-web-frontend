@@ -17,6 +17,7 @@ export function useInteractionAnswer(task: string | null) {
       target_state_version?: number | null
       subject_digest?: string
       decision: string
+      task_permission_digest?: string
       amount?: string
       answer?: Record<string, unknown>
     }) =>
@@ -27,6 +28,9 @@ export function useInteractionAnswer(task: string | null) {
           target_state_version: input.target_state_version ?? undefined,
           ...(input.subject_digest ? { subject_digest: input.subject_digest } : {}),
           decision: input.decision,
+          ...(input.task_permission_digest
+            ? { task_permission_digest: input.task_permission_digest }
+            : {}),
           ...(input.amount === undefined ? {} : { amount: input.amount }),
           ...(input.answer ? { answer: input.answer } : {}),
         },

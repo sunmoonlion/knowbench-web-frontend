@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useTaskPermissions } from '@/components/workbench/task-permissions'
 import { WorkSidePanel } from '@/components/workbench/side-panel'
 import { TaskDataPanel } from '@/components/workbench/task-data-panel'
 import { taskAssignments } from '@/lib/workbench/agent-dispatch'
@@ -47,7 +48,9 @@ export function ExpertRunScreen({
   const dispatch = taskAssignments(events, task)
   const ta = useTranslations('agentDispatch')
   const work = useTranslations('work')
-  const [changesRequest, showChanges] = useState(0)
+  const [sideRequest, showSide] = useState<{ tab: 'changes' | 'permissions'; at: number } | null>(
+    null,
+  )
   const trigger = 'expert-files-' + task
   const clock = useClock()
   // 每来一条事件就重取一次：步骤的状态、花了多少、现在在干什么都跟着变
@@ -62,6 +65,20 @@ export function ExpertRunScreen({
   const detail = useRunStep(task, shown, beat)
   const pending = focus?.id ?? run.data?.task.active_interaction_id ?? null
   const review = useReview(pending)
+  const permissions = useTaskPermissions(
+    task,
+    events
+      .filter(
+        (e) =>
+          e.task_id === task &&
+          (e.type.startsWith('approval/') ||
+            e.type === 'interaction/consumed' ||
+            e.type === 'turn/completed' ||
+            e.type === 'task/transition'),
+      )
+      .at(-1)?.cursor ?? 0,
+  )
+  const nativeText = useTranslations('nativeApproval')
 
   if (!run.data) {
     if (run.isError) return <RequestFailure error={run.error} retry={() => void run.refetch()} />
@@ -129,6 +146,16 @@ export function ExpertRunScreen({
           {t('band.spent', { amount: amountText(sheet.budget.spent, sheet.budget.currency) })}
           <span className="text-muted-foreground ml-1 text-xs">{t('band.estimated')}</span>
         </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="sm:hidden"
+          onClick={() => showSide({ tab: 'permissions', at: Date.now() })}
+        >
+          {permissions.page
+            ? nativeText('active', { count: permissions.page.count })
+            : nativeText('receipt')}
+        </Button>
         {changes.length > 0 && (
           <Button
             id={trigger}
@@ -136,7 +163,7 @@ export function ExpertRunScreen({
             variant="link"
             size="xs"
             className="sm:hidden"
-            onClick={() => showChanges((n) => n + 1)}
+            onClick={() => showSide({ tab: 'changes', at: Date.now() })}
           >
             {work('changes.open')}
           </Button>
@@ -209,6 +236,7 @@ export function ExpertRunScreen({
             />
           ) : reviewHere && review.data ? (
             <ReviewPanel
+              key={review.data.interaction_id}
               review={review.data}
               token={pending ? tokenOf(events, pending) : null}
               answering={act.answer.isPending}
@@ -229,7 +257,9 @@ export function ExpertRunScreen({
         </div>
         <WorkSidePanel
           attemptTrigger={trigger}
-          request={changesRequest ? { tab: 'changes', at: changesRequest } : null}
+          key={task}
+          permissions={permissions}
+          request={sideRequest}
           files={byFile(changes)}
           directory={null}
           live={state === 'live'}
