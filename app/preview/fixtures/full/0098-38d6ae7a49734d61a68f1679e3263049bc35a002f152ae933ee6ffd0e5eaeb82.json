@@ -1,0 +1,85 @@
+{
+ "contract_version": 2,
+ "currency": "CNY",
+ "price": {
+  "model": "kimi-k3",
+  "priced": true,
+  "currency": "CNY",
+  "as_of": "2026-10-04",
+  "per_million": {
+   "input": "20",
+   "cached_input": "2",
+   "cache_write": "20",
+   "output": "100"
+  },
+  "source": "https://platform.kimi.com/docs/pricing/chat-k3",
+  "estimated": true
+ },
+ "cost": "1.200000",
+ "tokens": {
+  "input": 48000,
+  "cached_input": 0,
+  "cache_write": 0,
+  "output": 2400,
+  "total": 50400
+ },
+ "calls": 4,
+ "turns": [
+  {
+   "turn_id": "turn-d8f7e7537f41",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.300000",
+   "tokens": {
+    "input": 12000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 600,
+    "total": 12600
+   },
+   "at": "2026-12-16T07:08:17.684702+00:00"
+  },
+  {
+   "turn_id": "turn-27a8c7d886d3",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.300000",
+   "tokens": {
+    "input": 12000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 600,
+    "total": 12600
+   },
+   "at": "2026-12-16T07:08:17.970561+00:00"
+  },
+  {
+   "turn_id": "turn-d81deb6f5756",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.300000",
+   "tokens": {
+    "input": 12000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 600,
+    "total": 12600
+   },
+   "at": "2026-12-16T07:08:18.266179+00:00"
+  },
+  {
+   "turn_id": "turn-a39cfc3fd355",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.300000",
+   "tokens": {
+    "input": 12000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 600,
+    "total": 12600
+   },
+   "at": "2026-12-16T07:08:18.401782+00:00"
+  }
+ ]
+}

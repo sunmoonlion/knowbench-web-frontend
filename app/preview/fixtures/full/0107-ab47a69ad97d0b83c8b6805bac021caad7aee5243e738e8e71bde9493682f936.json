@@ -1,0 +1,75 @@
+{
+ "contract_version": 2,
+ "tasks": [
+  {
+   "id": "e360da80-c794-5489-9aef-1545babb5931",
+   "session_id": "70e43539-fc2b-5bde-a0c6-9e9ceea16ac1",
+   "owner_actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+   "tenant": "default",
+   "idempotency_key": "preview-running-0001",
+   "request_digest": "cf1f340143e9759dbaabe6446c7e513d531f48f39a4af45c1bd07dc06eec5c87",
+   "profile_id": "DATA_QUERY",
+   "profile_version": "1",
+   "expert_pack_version": "1",
+   "original_input": {
+    "input": {
+     "text": "五粮液近五年的毛利率分别是多少？"
+    },
+    "attachments": [],
+    "client_context": {
+     "entry": "expert"
+    }
+   },
+   "normalized_goal": null,
+   "thread_id": "thread-d6c3ffca4e02",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "project_root": "/home/demo/research/五粮液",
+   "state": "RUNNING",
+   "state_version": 16,
+   "workflow_version": "1",
+   "current_step": 2,
+   "acceptance_contract": {
+    "steps": [
+     "rewrite",
+     "sql_generate",
+     "sql_execute",
+     "normalize",
+     "final"
+    ],
+    "pack_id": "DATA_QUERY"
+   },
+   "execution_policy": {},
+   "budget": {
+    "used": "0.100000",
+    "limit": null,
+    "currency": "CNY",
+    "reserved": "0.05"
+   },
+   "active_attempt_id": "4816f691-3c61-5bff-a6ba-e4c76bd94692",
+   "terminal_result_ref": null,
+   "waiting_reason": null,
+   "active_interaction_id": null,
+   "rejection": null,
+   "cancel_requested_at": null,
+   "cancel_requested_by": null,
+   "created_at": "2026-12-16T07:08:16.339600+00:00",
+   "updated_at": "2026-12-16T07:08:16.710547+00:00",
+   "project_id": "b76b252a-dd57-5c80-90af-4a9823df06b0",
+   "pack_source": "builtin",
+   "pack_digest": null,
+   "pack_snapshot": null,
+   "accepted_plan_version": null,
+   "dossier_version": 2,
+   "control_revision": 0,
+   "paused_at": null,
+   "dossier": {
+    "folder": "底稿/对话-b19895c5/2026-12-16-150816-问数/任务-e360da80-c794-5489-9aef-1545babb5931",
+    "expert": "问数",
+    "files": [
+     "底稿/对话-b19895c5/2026-12-16-150816-问数/任务-e360da80-c794-5489-9aef-1545babb5931/底稿/数据查询-成稿.md",
+     "底稿/对话-b19895c5/2026-12-16-150816-问数/任务-e360da80-c794-5489-9aef-1545babb5931/交回.md"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,231 @@
+{
+ "contract_version": 2,
+ "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+ "step": {
+  "index": 6,
+  "step_id": "crosscheck",
+  "title": "对照官方",
+  "summary": "拿取到的数和公司年报里自己披露的数逐项对照",
+  "why": "我们的数是采集来的。和公司年报里自己披露的数对一遍，对不上的要让你知道。",
+  "uses": [
+   {
+    "artifact": "scope",
+    "step": 1,
+    "title": "定范围"
+   },
+   {
+    "artifact": "profile",
+    "step": 2,
+    "title": "数据摸底"
+   },
+   {
+    "artifact": "facts",
+    "step": 4,
+    "title": "取数"
+   }
+  ],
+  "tools": [
+   "run_sql"
+  ],
+  "returns": "crosscheck",
+  "checks": [
+   {
+    "label": "交回的格式对"
+   },
+   {
+    "label": "有一致项、不一致项、覆盖说明"
+   },
+   {
+    "label": "说明了对照覆盖了哪些期"
+   },
+   {
+    "label": "和公司披露的数都对得上"
+   }
+  ],
+  "after_rejection": {
+   "reworks": 0,
+   "then": "human",
+   "back_to": null,
+   "backs": 0,
+   "text": "停下来问你"
+  },
+  "reserve": "0.05",
+  "status": "failed",
+  "attempts": [
+   {
+    "attempt_id": "8d3a2399-ffb5-5df1-8fec-b17559c6c8a8",
+    "n": 1,
+    "outcome": "rejected",
+    "failure": "acceptance",
+    "spent": "0.05",
+    "started_at": "2026-12-16T07:08:19.897751Z",
+    "ended_at": "2026-12-16T07:08:19.946118Z",
+    "checks": [
+     {
+      "label": "交回的格式对",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "有一致项、不一致项、覆盖说明",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "说明了对照覆盖了哪些期",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "和公司披露的数都对得上",
+      "pass": false,
+      "message": "有数字与公司披露的原文对不上，不往下写"
+     }
+    ],
+    "tools": {
+     "run_sql": 1
+    },
+    "returned": {
+     "artifact": "crosscheck",
+     "version": null,
+     "content": {
+      "matched": [
+       {
+        "item": "operate_income",
+        "page": 6,
+        "basis": "原始披露",
+        "value": 602300000000.0,
+        "fiscal_year": 2023,
+        "source_report": "比亚迪2023年年度报告"
+       },
+       {
+        "item": "net_profit",
+        "page": 6,
+        "basis": "原始披露",
+        "value": 31319600000.0,
+        "fiscal_year": 2023,
+        "source_report": "比亚迪2023年年度报告"
+       },
+       {
+        "item": "total_assets",
+        "page": 6,
+        "basis": "原始披露",
+        "value": 1144370000000.0,
+        "fiscal_year": 2023,
+        "source_report": "比亚迪2023年年度报告"
+       },
+       {
+        "item": "total_equity",
+        "page": 6,
+        "basis": "原始披露",
+        "value": 286092500000.0,
+        "fiscal_year": 2023,
+        "source_report": "比亚迪2023年年度报告"
+       },
+       {
+        "item": "operate_income",
+        "page": 6,
+        "basis": "追溯调整后",
+        "value": 776967000000.0,
+        "fiscal_year": 2024,
+        "source_report": "比亚迪2024年年度报告"
+       },
+       {
+        "item": "net_profit",
+        "page": 6,
+        "basis": "追溯调整后",
+        "value": 41956218000.0,
+        "fiscal_year": 2024,
+        "source_report": "比亚迪2024年年度报告"
+       },
+       {
+        "item": "total_assets",
+        "page": 6,
+        "basis": "追溯调整后",
+        "value": 1476237300000.0,
+        "fiscal_year": 2024,
+        "source_report": "比亚迪2024年年度报告"
+       },
+       {
+        "item": "total_equity",
+        "page": 6,
+        "basis": "追溯调整后",
+        "value": 369059325000.0,
+        "fiscal_year": 2024,
+        "source_report": "比亚迪2024年年度报告"
+       },
+       {
+        "item": "operate_income",
+        "page": 6,
+        "basis": "原始披露",
+        "value": 903612621000.0,
+        "fiscal_year": 2025,
+        "source_report": "比亚迪2025年年度报告"
+       },
+       {
+        "item": "net_profit",
+        "page": 6,
+        "basis": "原始披露",
+        "value": 51505919397.0,
+        "fiscal_year": 2025,
+        "source_report": "比亚迪2025年年度报告"
+       },
+       {
+        "item": "total_assets",
+        "page": 6,
+        "basis": "原始披露",
+        "value": 1716863979900.0,
+        "fiscal_year": 2025,
+        "source_report": "比亚迪2025年年度报告"
+       }
+      ],
+      "coverage": "范围内 3 期年报全部对照；现金流量表的项目年报的「主要会计数据」表里没有，没有对照",
+      "mismatched": [
+       {
+        "item": "total_equity",
+        "page": 6,
+        "basis": "原始披露",
+        "dataset": 429215994975.0,
+        "official": 429216114975.0,
+        "fiscal_year": 2025,
+        "source_report": "比亚迪2025年年度报告"
+       }
+      ],
+      "not_covered": [],
+      "data_version": "sz002594-financials-sample002594"
+     },
+     "raw": null,
+     "labels": {
+      "matched": "一致的",
+      "item": "科目",
+      "page": "页码",
+      "basis": "口径",
+      "value": "数值",
+      "fiscal_year": "年度",
+      "source_report": "出自",
+      "coverage": "覆盖说明",
+      "mismatched": "对不上的",
+      "dataset": "数据集",
+      "official": "公司披露的",
+      "not_covered": "没有对照到的",
+      "data_version": "数据版本"
+     }
+    },
+    "process": [
+     {
+      "at": "2026-12-16T07:08:19.912335Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sz002594-financials",
+      "brief": "SELECT fiscal_year, item, basis, value, source_report, page FROM official_key_figures WHERE fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     }
+    ]
+   }
+  ],
+  "times": 1,
+  "rejected": 1,
+  "spent": "0.05",
+  "data": null
+ }
+}

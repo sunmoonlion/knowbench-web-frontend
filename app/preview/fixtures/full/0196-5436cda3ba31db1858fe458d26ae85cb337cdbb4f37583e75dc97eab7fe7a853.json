@@ -1,0 +1,88 @@
+{
+ "contract_version": 2,
+ "interaction": {
+  "interaction_id": "0a7e2507-2114-5a62-8025-04c93019a61b",
+  "attempt_id": null,
+  "target_state_version": null,
+  "kind": "tool_approval",
+  "status": "pending",
+  "where": {
+   "project": {
+    "id": "d1d13ed0-4e39-5486-b0c6-c7b80742eb0e",
+    "title": "恒瑞医药"
+   },
+   "conversation": {
+    "id": "f9bf9962-ad05-5a2d-8cd9-6c46baa661f7",
+    "title": "把毛利率、净利率、自由现金流三个指标的含义整理成 notes…",
+    "kind": "work"
+   },
+   "task": null,
+   "step": null,
+   "origin": null,
+   "about": "Codex 执行许可｜执行命令"
+  },
+  "why": "需要在项目上一级目录 /home/demo/research 创建 outside.txt，是否允许？",
+  "failed": [],
+  "expires_at": "2026-12-16T08:08:23.128092Z",
+  "created_at": "2026-12-16T07:08:23.127622Z",
+  "pending": {
+   "title": "Codex 执行许可｜执行命令",
+   "question": "需要在项目上一级目录 /home/demo/research 创建 outside.txt，是否允许？",
+   "options": [
+    {
+     "id": "accept",
+     "label": "允许本次",
+     "consequence": "只允许这一次。你机器上的白名单仍然有效，白名单之外的写入照样会被拒",
+     "needs_amount": false
+    },
+    {
+     "id": "cancel",
+     "label": "停止本轮",
+     "consequence": "整轮停下。专家停在这一步等你决定：带着你的要求重做，还是停止",
+     "needs_amount": false
+    }
+   ],
+   "unknowns": [],
+   "evidence": []
+  },
+  "subject": {
+   "digest": "347592909c711b14e59c8c0b08937e97089e9191611a3204cef51a42950999be",
+   "target_state_version": null,
+   "command": "/usr/bin/zsh -lc \"printf 'test' > /home/demo/research/outside.txt\"",
+   "approval_kind": "codex",
+   "registry_action": "command",
+   "itemId": "exec_command_3_e67b4901",
+   "turnId": "turn-fd6fb1303b50",
+   "threadId": "thread-5dea9adf720b",
+   "request_id": "81108b8f-3022-5de7-860c-36662e2db6fb:srv-162d1fa3",
+   "environment_name": "办公室的电脑",
+   "environmentId": "user-pc",
+   "reason": "需要在项目上一级目录 /home/demo/research 创建 outside.txt，是否允许？",
+   "grantRoot": null,
+   "cwd": "/home/demo/research/恒瑞医药",
+   "returned": null,
+   "budget": null,
+   "after_decline": false,
+   "dependents": [],
+   "questions": [],
+   "note": null
+  },
+  "validity": {
+   "expires_at": "2026-12-16T08:08:23.128092Z",
+   "seconds_left": 3597,
+   "after_expiry": "过期不等于同意，也不等于拒绝：委托停在等待，要重新请专家或重新发起"
+  },
+  "decision": {
+   "decided": false,
+   "at": null,
+   "by": null,
+   "chosen": null,
+   "amount": null,
+   "cancelled_because": null
+  },
+  "opened_event": {
+   "session_id": "f9bf9962-ad05-5a2d-8cd9-6c46baa661f7",
+   "cursor": 62
+  }
+ }
+}

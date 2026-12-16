@@ -1,0 +1,18 @@
+{
+ "contract_version": 2,
+ "sandboxes": [
+  {
+   "id": "12512834-06a3-53da-8e9e-51a716855f27",
+   "owner_actor_id": "e824e960-e14f-5f42-8843-61bc18a78346",
+   "app_server_url": "ws://127.0.0.1:44825",
+   "codex_version": "0.170.0",
+   "status": "registered",
+   "created_at": "2026-12-16T07:08:42.731446+00:00",
+   "updated_at": "2026-12-16T07:08:42.731446+00:00",
+   "relay_user": null,
+   "provisioned": false,
+   "provision_revision": "f3325c32-ee09-530a-9a3e-464cda8c8b02",
+   "model_credential_id": null
+  }
+ ]
+}

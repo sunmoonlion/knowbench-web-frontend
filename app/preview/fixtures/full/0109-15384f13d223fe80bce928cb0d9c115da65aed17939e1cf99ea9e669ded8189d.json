@@ -1,0 +1,24 @@
+{
+ "session": {
+  "id": "db9ab979-c91b-5a0c-8e2b-019d695ce103",
+  "owner_actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+  "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+  "sandbox_id": "81108b8f-3022-5de7-860c-36662e2db6fb",
+  "project_root": "/home/demo/research/贵州茅台",
+  "thread_id": "thread-31eda254a4ac",
+  "wheel": "user",
+  "state_version": 2,
+  "active_task_id": null,
+  "created_at": "2026-12-16T07:08:14.661600+00:00",
+  "last_active_at": "2026-12-16T07:08:16.191901+00:00",
+  "kind": "expert",
+  "project_id": "868e3e7e-acfc-5d8c-9340-fba470994d10",
+  "title": "贵州茅台 2023 到 2025 年的盈利能力怎么样？",
+  "archived_at": null,
+  "knowbase_session_id": null,
+  "knowbase_session_expires_at": null,
+  "origin": null,
+  "agent_target": "knowbench.default"
+ },
+ "pending_interactions": []
+}

@@ -1,0 +1,75 @@
+{
+ "contract_version": 2,
+ "selected": {
+  "id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+  "project_id": "06944124-075a-504f-b4f3-275ef032eb9c",
+  "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+  "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+  "match_id": null,
+  "question": "比亚迪 2023 到 2025 年的盈利能力怎么样？",
+  "expert": "财报体检",
+  "phase": "ended",
+  "state": "FAILED",
+  "state_word": "失败",
+  "pending_ids": [],
+  "delivered_at": null,
+  "partial_count": 0,
+  "costs": [
+   {
+    "currency": "CNY",
+    "spent": "0.30"
+   }
+  ],
+  "cost_verified": true,
+  "created_at": "2026-12-16T07:08:18.852537Z",
+  "last_active_at": "2026-12-16T07:08:20.027384Z",
+  "ended_at": "2026-12-16T07:08:20.027384Z",
+  "delivery": null,
+  "history": [
+   {
+    "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+    "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+    "role": "standalone",
+    "state": "FAILED",
+    "question": "比亚迪 2023 到 2025 年的盈利能力怎么样？",
+    "at": "2026-12-16T07:08:18.852537Z",
+    "spent": "0.30",
+    "currency": "CNY"
+   }
+  ]
+ },
+ "commissions": [
+  {
+   "id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "project_id": "06944124-075a-504f-b4f3-275ef032eb9c",
+   "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "match_id": null,
+   "question": "比亚迪 2023 到 2025 年的盈利能力怎么样？",
+   "expert": "财报体检",
+   "phase": "ended",
+   "state": "FAILED",
+   "state_word": "失败",
+   "pending_ids": [],
+   "delivered_at": null,
+   "partial_count": 0,
+   "costs": [
+    {
+     "currency": "CNY",
+     "spent": "0.30"
+    }
+   ],
+   "cost_verified": true,
+   "created_at": "2026-12-16T07:08:18.852537Z",
+   "last_active_at": "2026-12-16T07:08:20.027384Z",
+   "ended_at": "2026-12-16T07:08:20.027384Z"
+  }
+ ],
+ "actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+ "filters": {
+  "project_id": "06944124-075a-504f-b4f3-275ef032eb9c",
+  "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728"
+ },
+ "cursor": null,
+ "next_cursor": null
+}

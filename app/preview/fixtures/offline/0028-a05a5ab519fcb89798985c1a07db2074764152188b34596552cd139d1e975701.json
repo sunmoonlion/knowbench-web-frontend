@@ -1,0 +1,47 @@
+{
+ "contract_version": 2,
+ "sessions": [
+  {
+   "id": "75fb7092-625a-5c48-b9e0-b1f5fad22e94",
+   "owner_actor_id": "e824e960-e14f-5f42-8843-61bc18a78346",
+   "environment_id": null,
+   "sandbox_id": "12512834-06a3-53da-8e9e-51a716855f27",
+   "project_root": null,
+   "thread_id": "thread-4d2daecc0c04",
+   "wheel": "user",
+   "state_version": 0,
+   "active_task_id": null,
+   "created_at": "2026-12-16T07:08:45.332010+00:00",
+   "last_active_at": "2026-12-16T07:08:47.197679+00:00",
+   "kind": "chat",
+   "project_id": "68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
+   "title": "这个项目里有哪些文件？",
+   "archived_at": null,
+   "knowbase_session_id": null,
+   "knowbase_session_expires_at": null,
+   "origin": null,
+   "agent_target": "knowbench.default"
+  },
+  {
+   "id": "e6f3eb7c-18e1-57d5-9ac0-20aa86b86a0e",
+   "owner_actor_id": "e824e960-e14f-5f42-8843-61bc18a78346",
+   "environment_id": "00736fe0-2700-5cd5-977e-e0e594884060",
+   "sandbox_id": "12512834-06a3-53da-8e9e-51a716855f27",
+   "project_root": "/home/demo/research/恒瑞医药",
+   "thread_id": "thread-ef1005dd0522",
+   "wheel": "user",
+   "state_version": 2,
+   "active_task_id": null,
+   "created_at": "2026-12-16T07:08:42.790208+00:00",
+   "last_active_at": "2026-12-16T07:08:45.166762+00:00",
+   "kind": "expert",
+   "project_id": "68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
+   "title": "恒瑞医药 2023 到 2025 年的盈利能力怎么样？",
+   "archived_at": null,
+   "knowbase_session_id": null,
+   "knowbase_session_expires_at": null,
+   "origin": null,
+   "agent_target": "knowbench.default"
+  }
+ ]
+}

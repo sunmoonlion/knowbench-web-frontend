@@ -1,0 +1,193 @@
+{
+ "contract_version": 2,
+ "artifacts": [
+  {
+   "id": "300969c8-2172-5108-9d16-ce531fefff87",
+   "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+   "attempt_id": "1f0e64d5-4889-5f97-98e0-961800591e72",
+   "name": "profile",
+   "version": 1,
+   "kind": "step",
+   "content": {
+    "as_of": "2025-12-31",
+    "notes": [
+     "样例数据：数字是为了预览编的，不是这家公司的真实数据",
+     "2024 年年报的数是追溯调整后的口径：公司当年变更了收入确认的会计政策"
+    ],
+    "dataset": "sh600009-financials",
+    "periods": [
+     {
+      "basis": "原始披露",
+      "verified": true,
+      "fiscal_year": 2023,
+      "report_date": "2023-12-31",
+      "report_type": "年报",
+      "official_disclosed_date": "2024-03-28"
+     },
+     {
+      "basis": "追溯调整后",
+      "verified": true,
+      "fiscal_year": 2024,
+      "report_date": "2024-12-31",
+      "report_type": "年报",
+      "official_disclosed_date": "2025-03-28"
+     },
+     {
+      "basis": "原始披露",
+      "verified": true,
+      "fiscal_year": 2025,
+      "report_date": "2025-12-31",
+      "report_type": "年报",
+      "official_disclosed_date": "2026-03-28"
+     }
+    ],
+    "basis_breaks": [
+     {
+      "basis": [
+       "原始披露",
+       "追溯调整后"
+      ],
+      "between": [
+       "2023",
+       "2024"
+      ]
+     },
+     {
+      "basis": [
+       "追溯调整后",
+       "原始披露"
+      ],
+      "between": [
+       "2024",
+       "2025"
+      ]
+     }
+    ],
+    "data_version": "sh600009-financials-sample600009",
+    "not_ingested": false,
+    "security_code": "600009"
+   },
+   "digest": "9433b6d4359acfa5a12e0f3300553ca24d834156fbe1f3a0f6c69d5a97650d4e",
+   "workspace_path": null,
+   "workspace_sha256": null,
+   "created_at": "2026-12-16T07:08:17.985395+00:00"
+  },
+  {
+   "id": "ce400cc2-d108-56d4-b769-df8699e94482",
+   "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+   "attempt_id": "39671229-8309-5428-b27a-8879a23c47d4",
+   "name": "reconcile",
+   "version": 1,
+   "kind": "step",
+   "content": {
+    "checks": [
+     {
+      "rule": "资产 = 负债 + 所有者权益",
+      "rule_id": "R01",
+      "unbalanced": 0,
+      "periods_checked": 3,
+      "unbalanced_periods": []
+     },
+     {
+      "rule": "流动资产 + 非流动资产 = 资产总计",
+      "rule_id": "R02",
+      "unbalanced": 0,
+      "periods_checked": 3,
+      "unbalanced_periods": []
+     },
+     {
+      "rule": "流动负债 + 非流动负债 = 负债合计",
+      "rule_id": "R03",
+      "unbalanced": 0,
+      "periods_checked": 3,
+      "unbalanced_periods": []
+     },
+     {
+      "rule": "营业收入 − 营业成本 − 各项费用 = 营业利润（允许其他收益）",
+      "rule_id": "R04",
+      "unbalanced": 0,
+      "periods_checked": 3,
+      "unbalanced_periods": []
+     },
+     {
+      "rule": "利润总额 − 所得税 = 净利润",
+      "rule_id": "R05",
+      "unbalanced": 0,
+      "periods_checked": 3,
+      "unbalanced_periods": []
+     },
+     {
+      "rule": "归母净利润 + 少数股东损益 = 净利润",
+      "rule_id": "R06",
+      "unbalanced": 0,
+      "periods_checked": 3,
+      "unbalanced_periods": []
+     },
+     {
+      "rule": "经营 + 投资 + 筹资现金流 + 汇率影响 = 现金净增加额",
+      "rule_id": "R07",
+      "unbalanced": 0,
+      "periods_checked": 3,
+      "unbalanced_periods": []
+     },
+     {
+      "rule": "期初现金 + 现金净增加额 = 期末现金",
+      "rule_id": "R08",
+      "unbalanced": 0,
+      "periods_checked": 3,
+      "unbalanced_periods": []
+     },
+     {
+      "rule": "利润表净利润 = 现金流量表补充资料里的净利润",
+      "rule_id": "R09",
+      "unbalanced": 0,
+      "periods_checked": 3,
+      "unbalanced_periods": []
+     }
+    ],
+    "continuity": [
+     {
+      "diff": 1204.0,
+      "note": "2024 年年报的数是追溯调整后的口径：公司当年变更了收入确认的会计政策",
+      "fiscal_year": 2024
+     }
+    ],
+    "data_version": "sh600009-financials-sample600009",
+    "unexplained_breaks": []
+   },
+   "digest": "658700bbfe14785116fd089b366fb7bac5d7a547c7ad0221e5f9929ca2611b60",
+   "workspace_path": null,
+   "workspace_sha256": null,
+   "created_at": "2026-12-16T07:08:18.281249+00:00"
+  },
+  {
+   "id": "8e646cb6-59ec-5d19-aff5-ebc8d1d36bad",
+   "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+   "attempt_id": "d7283405-4231-5fb8-983d-d20328f31cc4",
+   "name": "scope",
+   "version": 1,
+   "kind": "step",
+   "content": {
+    "aspects": [
+     "盈利能力"
+    ],
+    "company": "上海机场",
+    "periods": [
+     "2023",
+     "2024",
+     "2025"
+    ],
+    "question": "上海机场 2023 到 2025 年的盈利能力怎么样？",
+    "assumptions": [],
+    "report_types": [
+     "年报"
+    ],
+    "security_code": "600009"
+   },
+   "digest": "3ea5ab25a4b7e3b5e4c67ce809567794bf3d7bcf43fa546a8aeaa69e07a52620",
+   "workspace_path": null,
+   "workspace_sha256": null,
+   "created_at": "2026-12-16T07:08:17.704543+00:00"
+  }
+ ]
+}

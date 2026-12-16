@@ -1,0 +1,127 @@
+{
+ "contract_version": 2,
+ "currency": "CNY",
+ "price": {
+  "model": "kimi-k3",
+  "priced": true,
+  "currency": "CNY",
+  "as_of": "2026-10-04",
+  "per_million": {
+   "input": "20",
+   "cached_input": "2",
+   "cache_write": "20",
+   "output": "100"
+  },
+  "source": "https://platform.kimi.com/docs/pricing/chat-k3",
+  "estimated": true
+ },
+ "cost": "0.350000",
+ "tokens": {
+  "input": 14000,
+  "cached_input": 0,
+  "cache_write": 0,
+  "output": 700,
+  "total": 14700
+ },
+ "calls": 7,
+ "turns": [
+  {
+   "turn_id": "turn-cadc0448d451",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:14.934888+00:00"
+  },
+  {
+   "turn_id": "turn-a6ac093d4bb8",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:15.152025+00:00"
+  },
+  {
+   "turn_id": "turn-3f28c1c1ddde",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:15.298013+00:00"
+  },
+  {
+   "turn_id": "turn-3aea6c21e57b",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:15.484805+00:00"
+  },
+  {
+   "turn_id": "turn-231092d7bfe7",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:15.675859+00:00"
+  },
+  {
+   "turn_id": "turn-162696d8aa26",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:15.790528+00:00"
+  },
+  {
+   "turn_id": "turn-0a23e207b997",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:16.149822+00:00"
+  }
+ ]
+}

@@ -1,0 +1,119 @@
+{
+ "contract_version": 2,
+ "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+ "step": {
+  "index": 4,
+  "step_id": "extract",
+  "title": "取数",
+  "summary": "把问题要用到的报表科目按期取出来，每个数带口径",
+  "why": "只取问题用得到的科目，每个数记下出自哪一期、什么口径。后面的指标只用这里取出来的数。",
+  "uses": [
+   {
+    "artifact": "scope",
+    "step": 1,
+    "title": "定范围"
+   },
+   {
+    "artifact": "profile",
+    "step": 2,
+    "title": "数据摸底"
+   }
+  ],
+  "tools": [
+   "describe_schema",
+   "run_sql"
+  ],
+  "returns": "facts",
+  "checks": [
+   {
+    "label": "交回的格式对"
+   },
+   {
+    "label": "有取数表和数据版本"
+   },
+   {
+    "label": "取数表不是空的"
+   },
+   {
+    "label": "有数据版本"
+   }
+  ],
+  "after_rejection": {
+   "reworks": 1,
+   "then": "back",
+   "back_to": 2,
+   "backs": 1,
+   "text": "重做，最多 1 次；仍不过，退回第 2 步，最多 1 次；仍不过，停下来问你"
+  },
+  "reserve": "0.05",
+  "status": "cancelled",
+  "attempts": [
+   {
+    "attempt_id": "87991342-530c-5110-9578-6eb62dbbdbb7",
+    "n": 1,
+    "outcome": "cancelled",
+    "failure": "cancelled",
+    "spent": "0.30",
+    "started_at": "2026-12-16T07:08:18.371779Z",
+    "ended_at": "2026-12-16T07:08:18.642341Z",
+    "checks": [
+     {
+      "label": "交回的格式对",
+      "pass": null,
+      "message": ""
+     },
+     {
+      "label": "有取数表和数据版本",
+      "pass": null,
+      "message": ""
+     },
+     {
+      "label": "取数表不是空的",
+      "pass": null,
+      "message": ""
+     },
+     {
+      "label": "有数据版本",
+      "pass": null,
+      "message": ""
+     }
+    ],
+    "tools": {
+     "describe_schema": 1,
+     "run_sql": 2
+    },
+    "returned": null,
+    "process": [
+     {
+      "at": "2026-12-16T07:08:18.384721Z",
+      "kind": "tool",
+      "name": "describe_schema",
+      "dataset": "sh600009-financials",
+      "brief": "income_statement",
+      "ok": true
+     },
+     {
+      "at": "2026-12-16T07:08:18.392063Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600009-financials",
+      "brief": "SELECT report_date, basis, operate_income, operate_cost, net_profit FROM income_statement WHERE report_type = '年报' AND fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     },
+     {
+      "at": "2026-12-16T07:08:18.397521Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600009-financials",
+      "brief": "SELECT report_date, basis, total_assets, total_liabilities, total_equity FROM balance_sheet WHERE report_type = '年报' AND fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     }
+    ]
+   }
+  ],
+  "times": 1,
+  "rejected": 0,
+  "spent": "0.30",
+  "data": null
+ }
+}

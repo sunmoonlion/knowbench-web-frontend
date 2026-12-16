@@ -1,0 +1,10 @@
+{
+ "contract_version": 2,
+ "status": "absent",
+ "ready": false,
+ "sandbox_id": null,
+ "provision_revision": null,
+ "relay_user": "fixture-e824e960-e14f-5f42-8843-61bc18a78346",
+ "agent_token_expires_at": null,
+ "identity_revision": "18d0e1ce49de4a61360edcf786a2ecfe6bd183f95e6b5fd0b38f122b03f78917"
+}

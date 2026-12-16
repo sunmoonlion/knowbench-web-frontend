@@ -1,0 +1,113 @@
+{
+ "contract_version": 2,
+ "currency": "CNY",
+ "price": {
+  "model": "kimi-k3",
+  "priced": true,
+  "currency": "CNY",
+  "as_of": "2026-10-04",
+  "per_million": {
+   "input": "20",
+   "cached_input": "2",
+   "cache_write": "20",
+   "output": "100"
+  },
+  "source": "https://platform.kimi.com/docs/pricing/chat-k3",
+  "estimated": true
+ },
+ "cost": "0.300000",
+ "tokens": {
+  "input": 12000,
+  "cached_input": 0,
+  "cache_write": 0,
+  "output": 600,
+  "total": 12600
+ },
+ "calls": 6,
+ "turns": [
+  {
+   "turn_id": "turn-15b460c2dac3",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:19.141663+00:00"
+  },
+  {
+   "turn_id": "turn-f49ab1c4310b",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:19.275808+00:00"
+  },
+  {
+   "turn_id": "turn-b07787fbc790",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:19.441063+00:00"
+  },
+  {
+   "turn_id": "turn-a38c2fdda9e5",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:19.597747+00:00"
+  },
+  {
+   "turn_id": "turn-df517cf724d9",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:19.781764+00:00"
+  },
+  {
+   "turn_id": "turn-e8315b9981ee",
+   "currency": "CNY",
+   "calls": 1,
+   "cost": "0.050000",
+   "tokens": {
+    "input": 2000,
+    "cached_input": 0,
+    "cache_write": 0,
+    "output": 100,
+    "total": 2100
+   },
+   "at": "2026-12-16T07:08:19.925751+00:00"
+  }
+ ]
+}

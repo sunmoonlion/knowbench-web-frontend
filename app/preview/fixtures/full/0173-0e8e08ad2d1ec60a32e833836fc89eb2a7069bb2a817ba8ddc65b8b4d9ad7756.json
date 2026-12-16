@@ -1,0 +1,69 @@
+{
+ "contract_version": 2,
+ "task_id": "e360da80-c794-5489-9aef-1545babb5931",
+ "step": {
+  "index": 3,
+  "step_id": "sql_execute",
+  "title": "执行 SQL",
+  "summary": "执行查询，原样带回结果和数据版本",
+  "why": "查询的结果原样带回，不改数；同时记下数据版本，以后能复查。",
+  "uses": [
+   {
+    "artifact": "sql",
+    "step": 2,
+    "title": "生成 SQL"
+   }
+  ],
+  "tools": [
+   "run_sql"
+  ],
+  "returns": "rows",
+  "checks": [
+   {
+    "label": "交回的格式对"
+   },
+   {
+    "label": "有结果和数据版本"
+   }
+  ],
+  "after_rejection": {
+   "reworks": 1,
+   "then": "back",
+   "back_to": 2,
+   "backs": 1,
+   "text": "重做，最多 1 次；仍不过，退回第 2 步，最多 1 次；仍不过，停下来问你"
+  },
+  "reserve": "0.05",
+  "status": "running",
+  "attempts": [
+   {
+    "attempt_id": "4816f691-3c61-5bff-a6ba-e4c76bd94692",
+    "n": 1,
+    "outcome": "running",
+    "failure": null,
+    "spent": "0.00",
+    "started_at": "2026-12-16T07:08:16.714349Z",
+    "ended_at": null,
+    "checks": [
+     {
+      "label": "交回的格式对",
+      "pass": null,
+      "message": ""
+     },
+     {
+      "label": "有结果和数据版本",
+      "pass": null,
+      "message": ""
+     }
+    ],
+    "tools": {},
+    "returned": null,
+    "process": []
+   }
+  ],
+  "times": 1,
+  "rejected": 0,
+  "spent": "0.00",
+  "data": null
+ }
+}
