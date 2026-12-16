@@ -77,9 +77,7 @@ export function CapabilityActionCard({
     'stop_requested' in result &&
     result.stop_requested === true
   const renderResult =
-    showResult &&
-    !running &&
-    !['formal_method', 'formal_method_model'].includes(call.detail.execution_kind ?? '')
+    showResult && !running && call.detail.execution_kind !== 'formal_method_model'
   const scriptResult = isScript ? api.scriptResultSchema.safeParse(call.detail.result) : null
   const t = useTranslations('capabilities'),
     { csrfToken, locale } = useWorkbench(),
@@ -178,7 +176,6 @@ export function CapabilityActionCard({
       {[
         'formal_mcp',
         'formal_a2a',
-        'formal_method',
         'formal_script',
         'formal_function',
         'formal_instruction',

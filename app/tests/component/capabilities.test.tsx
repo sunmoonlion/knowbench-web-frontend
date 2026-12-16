@@ -144,7 +144,7 @@ beforeEach(() => {
           impact: { succeeded: 2, unknown: 1, failed: 0, in_flight: 0, pending: 0, independent: 1 },
         })
       }
-      if (path.endsWith('/formal-methods?caller=model')) return Response.json({ items: modelItems })
+      if (path.endsWith('/formal-methods')) return Response.json({ items: modelItems })
       if (path.endsWith('/formal-methods')) return Response.json({ items: [] })
       if (path.endsWith('/formal-method-calls')) return Response.json({ calls: [] })
       if (path.includes('/capability-calls?call_id=')) {
@@ -642,14 +642,14 @@ it('asks for confirmation before uninstalling and removes further use without de
 it('never projects raw formal method results through a generic operation card', async () => {
   calls.calls = [
     callSchema.parse({
-      ...fixtures.FormalCall,
+      ...fixtures.FormalModelCall,
       status: 'succeeded',
-      detail: { ...fixtures.FormalCall.detail, result: { unvalidated: 'RAW-METHOD-RESULT' } },
+      detail: { ...fixtures.FormalModelCall.detail, result: { unvalidated: 'RAW-METHOD-RESULT' } },
     }),
   ]
   page(<CapabilityPanel sessionId={selection.session_id} />)
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
-  await screen.findByText(zh.capabilities.formalMethodCall)
+  await screen.findByText(zh.capabilities.formalModelMethodCall)
   expect(screen.queryByText(/RAW-METHOD-RESULT/)).not.toBeInTheDocument()
 })
 

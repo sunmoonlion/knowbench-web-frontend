@@ -6,9 +6,8 @@ import { CapabilityPanel } from '@/components/workbench/capability-panel'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import {
   formalMethodInvocationSchema,
-  formalMethodInvocation,
+  formalMethodInvocations,
 } from '@/lib/workbench/formal-methods'
-import { callSchema } from '@/lib/workbench/capabilities'
 import zh from '@/messages/zh-CN.json'
 import samples from '@/tests/fixtures/capabilities-v1.samples.json'
 
@@ -58,14 +57,8 @@ beforeEach(() => {
       }
       throw new Error('Unexpected mutation ' + url)
     }
-    if (url.endsWith('/formal-methods?caller=model')) return Response.json({ items: [] })
+    if (url.endsWith('/formal-methods')) return Response.json({ items: [] })
     if (url.endsWith('/formal-method-calls')) return Response.json({ calls })
-    if (url.includes('/formal-method-calls/')) {
-      const found = calls.find((c) => url.endsWith(c.request_id))
-      return found
-        ? Response.json(found)
-        : Response.json({ code: 'not_found', message: 'Not found' }, { status: 404 })
-    }
     if (url.endsWith('/capabilities')) return Response.json(samples.Selection)
     if (url.endsWith('/capability-calls')) return Response.json({ calls: calls.map((c) => c.call) })
     throw new Error('Unexpected request ' + url)
@@ -83,12 +76,13 @@ it('opens the model scope without loading a manual method catalog or offering a 
   await screen.findByText(zh.formalMethodSelection.title)
   expect(screen.queryByText('手动调用本人方法')).not.toBeInTheDocument()
   expect(screen.queryByText('使用我的方法')).not.toBeInTheDocument()
-  expect(fetcher.mock.calls.some(([url]) => url.endsWith('/formal-methods'))).toBe(false)
+  expect(fetcher.mock.calls.some(([url]) => url.endsWith('/formal-methods'))).toBe(true)
+  expect(fetcher.mock.calls.some(([url]) => url.includes('caller='))).toBe(false)
   expect(posts).toHaveLength(0)
 })
 
 it.each(['accept', 'decline'] as const)(
-  'settles a pre-existing manual approval: %s',
+  'settles an observed model call with %s',
   async (decision) => {
     calls = [formalMethodInvocationSchema.parse(samples.FormalMethodInvocation)]
     page()
@@ -155,33 +149,22 @@ it('does not enable the new entry on an ordinary expert capability panel', async
   expect(screen.queryByText(t.history)).not.toBeInTheDocument()
   expect(fetcher.mock.calls.some(([url]) => url.includes('/formal-method'))).toBe(false)
 })
-it('rejects another session or reference and rejects model authority fields on formal calls', async () => {
-  const command = samples.FormalMethodCallRequest
-  fetcher.mockImplementation(async () =>
-    Response.json({
-      ...samples.FormalMethodInvocation,
-      reference: { ...command.reference, version: 2 },
-    }),
-  )
-  await expect(formalMethodInvocation(SESSION, command)).rejects.toThrow()
-  fetcher.mockImplementation(async () =>
-    Response.json({
-      ...samples.FormalMethodInvocation,
-      call: { ...samples.FormalCall, session_id: samples.FormalCall.owner_actor_id },
-    }),
-  )
-  await expect(formalMethodInvocation(SESSION, command)).rejects.toThrow()
-  for (const extra of [
-    { runtime: 'invented' },
-    { selection_revision: 1 },
-    { formal_method: { trusted: true } },
+it('rejects foreign sessions, changed references and fabricated host calls', async () => {
+  const record = samples.FormalMethodInvocation
+  for (const bad of [
+    { ...record, reference: { ...record.reference, version: 2 } },
+    { ...record, call: { ...record.call, session_id: record.call.owner_actor_id } },
+    {
+      ...record,
+      call: { ...record.call, detail: { ...record.call.detail, execution_kind: 'formal_method' } },
+    },
+    {
+      ...record,
+      call: { ...record.call, detail: { ...record.call.detail, formal_method: { trusted: true } } },
+    },
   ]) {
-    expect(() =>
-      callSchema.parse({
-        ...samples.FormalCall,
-        detail: { ...samples.FormalCall.detail, ...extra },
-      }),
-    ).toThrow()
+    fetcher.mockImplementation(async () => Response.json({ calls: [bad] }))
+    await expect(formalMethodInvocations(SESSION)).rejects.toThrow()
   }
 })
 

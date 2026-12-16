@@ -104,10 +104,7 @@ export function CapabilityPanel({
           calls.data?.calls
             .filter(
               (call) =>
-                !enableFormalInvocations ||
-                !['formal_method', 'formal_method_model'].includes(
-                  call.detail.execution_kind ?? '',
-                ),
+                !enableFormalInvocations || call.detail.execution_kind !== 'formal_method_model',
             )
             .map((call) => (
               <CapabilityActionCard

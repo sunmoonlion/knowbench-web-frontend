@@ -16,8 +16,6 @@ import {
   formalMethodCatalogSchema,
   formalMethodInvocationSchema,
   formalMethodInvocationsSchema,
-  formalMethodInvokeSchema,
-  formalMethodValuesSchema,
 } from '@/lib/workbench/formal-methods'
 import samples from '@/tests/fixtures/capabilities-v1.samples.json'
 import lock from '@/contracts/provider-locks/capabilities-v1.lock.json'
@@ -41,20 +39,17 @@ describe('provider-owned capability v1', () => {
     expect(() => assetSchema.parse({ ...samples.Asset, secret: 'should-never-return' })).toThrow()
     expect(() => selectionSchema.parse({ ...samples.Selection, approved: true })).toThrow()
   })
-  it('parses owned method provider catalog, command and invocation examples', () => {
+  it('parses method catalog and observed invocation examples', () => {
     expect(formalMethodCatalogSchema.parse(samples.FormalMethodCatalogResponse).items).toHaveLength(
       2,
     )
-    expect(formalMethodInvokeSchema.parse(samples.FormalMethodCallRequest).reference.version).toBe(
-      1,
-    )
     expect(
       formalMethodInvocationSchema.parse(samples.FormalMethodInvocation).call.detail.execution_kind,
-    ).toBe('formal_method')
+    ).toBe('formal_method_model')
     expect(formalMethodInvocationsSchema.parse(samples.FormalMethodInvocations).calls).toHaveLength(
-      2,
+      1,
     )
-    expect(samples.Calls.calls.map((call) => callSchema.parse(call))).toHaveLength(5)
+    expect(samples.Calls.calls.map((call) => callSchema.parse(call))).toHaveLength(4)
     expect(() =>
       formalMethodInvocationSchema.parse({
         ...samples.FormalMethodInvocation,
@@ -98,11 +93,6 @@ it('rejects root/operation identity or state mismatches while allowing failed ou
       call: { ...sample.call, status: 'succeeded' },
     }).outputs,
   ).toBeNull()
-  const values = Object.fromEntries(
-    Array.from({ length: 100 }, (_, index) => [`key${index}`, true]),
-  )
-  expect(formalMethodValuesSchema.safeParse(values).success).toBe(true)
-  expect(formalMethodValuesSchema.safeParse({ ...values, extra: true }).success).toBe(false)
 })
 
 it('identifies a function probe by its registered source and actual model turn', () => {
@@ -214,7 +204,7 @@ it('parses provider-owned model selection, submission and history with strict ca
   expect(callSchema.parse(samples.FormalModelCall).detail.execution_kind).toBe(
     'formal_method_model',
   )
-  expect(formalMethodInvocationSchema.parse(samples.FormalModelInvocation).title).toBe(
+  expect(formalMethodInvocationSchema.parse(samples.FormalMethodInvocation).title).toBe(
     samples.FormalModelCall.detail.method_title,
   )
   expect(

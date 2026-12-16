@@ -59,12 +59,10 @@ export const formalMethodInvocationSchema = z
   .strict()
   .refine(
     (value) =>
-      (value.call.detail.execution_kind === 'formal_method' ||
-        value.call.detail.execution_kind === 'formal_method_model') &&
+      value.call.detail.execution_kind === 'formal_method_model' &&
       value.method_call_id !== value.call.id &&
-      (value.call.detail.execution_kind !== 'formal_method_model' ||
-        (formalReferenceKey(value.call.detail.reference) === formalReferenceKey(value.reference) &&
-          value.call.detail.method_title === value.title)) &&
+      formalReferenceKey(value.call.detail.reference) === formalReferenceKey(value.reference) &&
+      value.call.detail.method_title === value.title &&
       (value.status === value.call.status ||
         (value.status === 'failed' && value.call.status === 'succeeded')) &&
       (value.status === 'succeeded'
@@ -77,52 +75,14 @@ export const formalMethodCatalogSchema = z
 export const formalMethodInvocationsSchema = z
   .object({ calls: z.array(formalMethodInvocationSchema).max(50) })
   .strict()
-export const formalMethodValuesSchema = jsonObject.refine((value) => {
-  const bounded = (item: unknown, depth: number): boolean =>
-    depth <= 32 &&
-    (item === null ||
-      typeof item !== 'object' ||
-      Object.values(item).every((child) => bounded(child, depth + 1)))
-  return (
-    Object.keys(value).length <= 100 &&
-    bounded(value, 0) &&
-    new TextEncoder().encode(JSON.stringify(value)).length <= 64000
-  )
-})
-export const formalMethodInvokeSchema = z
-  .object({
-    request_id: z.uuid(),
-    reference: formalMethodReferenceSchema,
-    values: formalMethodValuesSchema,
-  })
-  .strict()
 export type FormalMethodCatalogItem = z.infer<typeof formalMethodCatalogItemSchema>
 export type FormalMethodInvocation = z.infer<typeof formalMethodInvocationSchema>
-export type FormalMethodInvoke = z.infer<typeof formalMethodInvokeSchema>
 const base = (session: string) => `/api/workbench/sessions/${seg(session)}`
 const path = (session: string) => `${base(session)}/formal-method-calls`
 export const formalReferenceKey = (reference: FormalMethodCatalogItem['reference']) =>
   `${reference.method_id}:${reference.version}:${reference.digest}`
-function checked(
-  value: FormalMethodInvocation,
-  session: string,
-  request?: Pick<FormalMethodInvoke, 'request_id'> & Partial<Pick<FormalMethodInvoke, 'reference'>>,
-) {
-  if (
-    value.call.session_id !== session ||
-    (request &&
-      (value.request_id !== request.request_id ||
-        (request.reference &&
-          formalReferenceKey(value.reference) !== formalReferenceKey(request.reference))))
-  )
-    throw new WorkbenchError('contract_invalid')
-  return value
-}
-export async function formalMethodCatalog(session: string, caller: 'host' | 'model' = 'host') {
-  const value = await getJson(
-    formalMethodCatalogSchema,
-    `${base(session)}/formal-methods${caller === 'model' ? '?caller=model' : ''}`,
-  )
+export async function formalMethodCatalog(session: string) {
+  const value = await getJson(formalMethodCatalogSchema, `${base(session)}/formal-methods`)
   if (
     new Set(value.items.map((item) => formalReferenceKey(item.reference))).size !==
     value.items.length
@@ -134,15 +94,7 @@ export async function formalMethodInvocations(session: string) {
   const value = await getJson(formalMethodInvocationsSchema, path(session))
   if (new Set(value.calls.map((call) => call.request_id)).size !== value.calls.length)
     throw new WorkbenchError('contract_invalid')
-  return value.calls.map((call) => checked(call, session))
-}
-export async function formalMethodInvocation(
-  session: string,
-  request: Pick<FormalMethodInvoke, 'request_id'> & Partial<Pick<FormalMethodInvoke, 'reference'>>,
-) {
-  return checked(
-    await getJson(formalMethodInvocationSchema, `${path(session)}/${seg(request.request_id)}`),
-    session,
-    request,
-  )
+  if (value.calls.some((c) => c.call.session_id !== session))
+    throw new WorkbenchError('contract_invalid')
+  return value.calls
 }

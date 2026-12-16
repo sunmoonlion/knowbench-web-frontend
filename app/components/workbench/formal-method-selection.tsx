@@ -29,7 +29,7 @@ export function FormalMethodSelection({
   const t = useTranslations('formalMethodSelection')
   const catalog = useQuery({
     queryKey: ['formal-method-catalog', sessionId, 'model'],
-    queryFn: () => formalMethodCatalog(sessionId, 'model'),
+    queryFn: () => formalMethodCatalog(sessionId),
     enabled: visible,
     retry: false,
     refetchOnWindowFocus: true,
