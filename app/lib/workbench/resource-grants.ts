@@ -38,7 +38,7 @@ const path = z.strictObject({
   delegated: z.boolean(),
   verified_zero: z.boolean(),
 })
-const grant = z.strictObject({
+export const grant = z.strictObject({
   grant_id: id,
   basis,
   revision: z.string(),

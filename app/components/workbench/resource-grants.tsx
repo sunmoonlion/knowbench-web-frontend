@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
-import { ResourcePermissions } from '@/components/workbench/resource-permissions'
+import { ResourceLink } from './resource-link'
 import { ReadApprovalControl } from '@/components/workbench/read-approval-control'
 import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
@@ -64,20 +64,15 @@ function usage(item: Grant): UsageFilters | null {
   }
 }
 
-function OriginalTask({ task }: { task: string }) {
-  const t = useTranslations('resourceGrants')
-  const [shown, toggle] = useState(false)
-  return (
-    <div>
-      <button type="button" className={action} aria-expanded={shown} onClick={() => toggle(!shown)}>
-        {t('task')}
-      </button>
-      {shown && <ResourcePermissions task={task} />}
-    </div>
-  )
-}
-
-function Evidence({ item, records, owner }: { item: Grant; records: Records; owner: string }) {
+export function GrantEvidence({
+  item,
+  records,
+  owner,
+}: {
+  item: Grant
+  records?: Records
+  owner: string
+}) {
   const { locale } = useWorkbench()
   const t = useTranslations('resourceGrants')
   const [expanded, toggle] = useState(false)
@@ -185,7 +180,7 @@ function Evidence({ item, records, owner }: { item: Grant; records: Records; own
               )}
             </div>
           ))}
-          {item.basis === 'read' && item.session_id && (
+          {records && item.basis === 'read' && item.session_id && (
             <ReadApprovalControl
               approvalId={item.grant_id}
               sessionId={item.session_id}
@@ -193,9 +188,22 @@ function Evidence({ item, records, owner }: { item: Grant; records: Records; own
               revoked={first.state === 'withdrawn'}
             />
           )}
-          {item.task_id && (item.basis === 'decision' || item.basis === 'formal') && (
-            <OriginalTask task={item.task_id} />
-          )}
+          {records &&
+            item.task_id &&
+            item.session_id &&
+            (item.basis === 'decision' || item.basis === 'formal' || item.basis === 'read') && (
+              <ResourceLink
+                label={t('task')}
+                owner={owner}
+                target={{
+                  basis: item.basis,
+                  target_id: item.grant_id,
+                  task_id: item.task_id,
+                  session_id: item.session_id,
+                  attempt_id: null,
+                }}
+              />
+            )}
           {item.basis === 'installation' && (
             <Link
               className={action}
@@ -208,7 +216,7 @@ function Evidence({ item, records, owner }: { item: Grant; records: Records; own
               {t('settings')}
             </Link>
           )}
-          {target && (
+          {records && target && (
             <div>
               <Button variant="outline" onClick={() => records(target)}>
                 {t('history')}
@@ -284,7 +292,14 @@ function Results({
           {data.gaps.map((gap, i) => (
             <div key={gap.name + i}>
               {gap.name} · {t('state.' + gap.state)}
-              {gap.task_id && <OriginalTask task={gap.task_id} />}
+              {gap.task_id && (
+                <Link
+                  className={action}
+                  href={routes.home(locale) + '?ref=' + encodeURIComponent(gap.task_id)}
+                >
+                  {t('task')}
+                </Link>
+              )}
             </div>
           ))}
         </div>
@@ -295,7 +310,12 @@ function Results({
       </p>
       {!data.items.length && <p>{t('empty')}</p>}
       {data.items.map((item) => (
-        <Evidence key={item.basis + item.grant_id} owner={owner} item={item} records={records} />
+        <GrantEvidence
+          key={item.basis + item.grant_id}
+          owner={owner}
+          item={item}
+          records={records}
+        />
       ))}
       <Pager pages={pages} set={set} next={data.cursor} />
     </div>
@@ -408,6 +428,7 @@ export function GrantImpact({ owner, asset }: { owner: string; asset: string }) 
   return (
     <div className="space-y-1 [overflow-wrap:anywhere]">
       <p>{t('impact', { count: query.data.matched })}</p>
+      {!!query.data.unverified && <p role="alert">{t('incomplete')}</p>}
       {query.data.items.map((item) => (
         <p key={item.basis + item.grant_id}>
           {item.task_id ?? item.session_id} ·{' '}
@@ -415,6 +436,21 @@ export function GrantImpact({ owner, asset }: { owner: string; asset: string }) 
             .filter((p) => p.asset_id === asset)
             .map((p) => (p.step ?? p.entry) + ' · ' + t('state.' + p.state))
             .join(' / ')}
+          {item.task_id &&
+            item.session_id &&
+            (item.basis === 'formal' || item.basis === 'decision' || item.basis === 'read') && (
+              <ResourceLink
+                owner={owner}
+                label={t('task')}
+                target={{
+                  basis: item.basis,
+                  target_id: item.grant_id,
+                  session_id: item.session_id,
+                  task_id: item.task_id,
+                  attempt_id: null,
+                }}
+              />
+            )}
         </p>
       ))}
       <Pager pages={pages} set={set} next={query.data.cursor} />

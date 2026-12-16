@@ -12,6 +12,7 @@ import type { CommissionDetail } from '@/contracts/workbench-v2'
 import { useWorkbench } from '@/lib/workbench/context'
 import { commissionRoute, routes } from '@/lib/workbench/routes'
 
+import { ResourceReturn } from '@/components/workbench/resource-return'
 import { useCommissionMenu } from '../api/commissions'
 import { ExpertRunScreen } from './expert-run-screen'
 
@@ -91,13 +92,26 @@ function Delivered({ item, children }: { item: CommissionDetail; children: React
   )
 }
 
-export function CommissionView({
-  project,
-  conversation,
-}: {
-  project: string
-  conversation: string
-}) {
+export function CommissionView(props: { project: string; conversation: string }) {
+  const params = useSearchParams()
+  const { user } = useWorkbench()
+  const owner = user?.actorId ?? ''
+  const refs = params.getAll('resource')
+  const selected = params.getAll('commission')
+  if (refs.length) {
+    const scope = {
+      actor_id: owner,
+      project_id: props.project,
+      session_id: props.conversation,
+      reference: refs.length === 1 ? refs[0] : '',
+      commission_id: selected.length === 1 ? selected[0] : '',
+    }
+    return <ResourceReturn key={JSON.stringify(scope)} scope={scope} />
+  }
+  return <Commission key={owner} {...props} />
+}
+
+function Commission({ project, conversation }: { project: string; conversation: string }) {
   const { locale } = useWorkbench()
   const t = useTranslations('commission')
   const params = useSearchParams()

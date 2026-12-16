@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { NextIntlClientProvider } from 'next-intl'
 import messages from '@/messages/zh-CN.json'
+import { CommissionView } from '@/features/expert/ui/commission-view'
 import { HomeScreen } from '@/features/home'
 import { taskIdOf, useOpenTaskFromRef } from '@/features/home/api/open-task'
 import { WorkbenchProvider } from '@/lib/workbench/context'
@@ -176,4 +177,131 @@ describe('workbench 页认 ?ref=<委托编号>（knowbase 直达上传传完回�
     expect(vi.mocked(fetch).mock.calls[0][1]?.signal?.aborted).toBe(true)
     expect(screen.getByRole('alert')).toBeVisible()
   })
+})
+
+const ref = crypto.randomUUID()
+const receipt = {
+  actor_id: ACTOR,
+  session_id: SESSION,
+  project_id: PROJECT,
+  commission_id: COMMISSION,
+  task_id: TASK,
+  attempt_id: null,
+  reference: ref,
+  basis: 'decision',
+  target_id: crypto.randomUUID(),
+  checked_at: '2026-12-15T12:00:00Z',
+  expires_at: '2026-12-15T12:10:00Z',
+  closed: true,
+  state: 'SUCCEEDED',
+  deliveries: ['Report.pdf'],
+  usage: null,
+}
+const proof = {
+  ...receipt,
+  grant: {
+    grant_id: receipt.target_id,
+    task_id: TASK,
+    session_id: SESSION,
+    basis: 'decision',
+    revision: '2',
+    reference: null,
+    decided_at: receipt.checked_at,
+    expires_at: null,
+    paths: [
+      {
+        asset_id: crypto.randomUUID(),
+        state: 'withdrawn',
+        name: 'Research material',
+        account: null,
+        version: '3',
+        entry: 'lookup',
+        effect: 'read',
+        step: 'report',
+        purpose: null,
+        destination: null,
+        fields: [],
+        dependencies: [],
+        changed_at: null,
+        delegated: false,
+        verified_zero: false,
+        expires_at: null,
+        context: null,
+      },
+    ],
+  },
+}
+function pin(actorId = ACTOR, client = new QueryClient()) {
+  return (
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
+        <WorkbenchProvider
+          user={{ actorId, name: 'Test', email: null }}
+          csrfToken="csrf"
+          locale="zh-CN"
+        >
+          <CommissionView project={PROJECT} conversation={SESSION} />
+        </WorkbenchProvider>
+      </NextIntlClientProvider>
+    </QueryClientProvider>
+  )
+}
+it('opens only the selected receipt of the executed plan, then clears it on account change', async () => {
+  params = 'commission=' + COMMISSION + '&resource=' + ref
+  const client = new QueryClient()
+  vi.mocked(fetch)
+    .mockResolvedValueOnce(Response.json(proof))
+    .mockResolvedValueOnce(Response.json(proof))
+  const view = render(pin(ACTOR, client))
+  expect(await screen.findByText('Research material')).toBeVisible()
+  expect(screen.getByText(messages.resourceReturn.closed)).toBeVisible()
+  expect(screen.getByText(/Report.pdf/)).toBeVisible()
+  expect(screen.getByRole('link', { name: messages.resourceReturn.open })).toHaveAttribute(
+    'href',
+    destination,
+  )
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/workbench/method-skill-center/returns/' +
+      ref +
+      '?project_id=' +
+      PROJECT +
+      '&session_id=' +
+      SESSION +
+      '&commission_id=' +
+      COMMISSION,
+    expect.objectContaining({ method: 'GET' }),
+  )
+  view.rerender(pin(OTHER, client))
+  expect(screen.queryByText('Research material')).toBeNull()
+  expect(await screen.findByRole('alert')).toHaveTextContent(messages.resourceReturn.unavailable)
+})
+it('does not choose another commission or run for the same resource', async () => {
+  params = 'commission=' + COMMISSION + '&resource=' + ref
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ ...proof, grant: { ...proof.grant, task_id: OTHER } }),
+  )
+  render(pin())
+  expect(await screen.findByRole('alert')).toBeVisible()
+  expect(screen.queryByText('Research material')).toBeNull()
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+it('does not fall back to a recent commission for ambiguous references', async () => {
+  params = 'commission=' + COMMISSION + '&resource=' + ref + '&resource=' + ref
+  render(pin())
+  expect(await screen.findByRole('alert')).toBeVisible()
+  expect(fetch).not.toHaveBeenCalled()
+})
+it('clears an open record on server expiry', async () => {
+  params = 'commission=' + COMMISSION + '&resource=' + ref
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({ ...proof, expires_at: '2026-12-15T12:00:00.550Z' }),
+  )
+  render(pin())
+  expect(await screen.findByText('Research material')).toBeVisible()
+  expect(await screen.findByRole('alert', {}, { timeout: 1800 })).toHaveTextContent(
+    messages.resourceReturn.unavailable,
+  )
+  expect(screen.queryByText('Research material')).toBeNull()
+  expect(fetch).toHaveBeenCalledTimes(1)
 })

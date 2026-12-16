@@ -10,7 +10,7 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { getJson, seg } from '@/lib/workbench/http'
 import { commissionRoute, conversationRoute } from '@/lib/workbench/routes'
 
-// 旧上传回跳只提供定位线索。按原任务查当前可见位置，不读取附件、办理结果或申请授权。
+// 从 KnowBase 上传返回的任务号只提供定位线索。按原任务查当前可见位置，不读取附件、办理结果或申请授权。
 const location = z
   .object({
     actor_id: z.uuid(),

@@ -64,6 +64,16 @@ beforeEach(() => {
       const path = String(input)
       if (init.method && init.method !== 'GET') {
         const body = JSON.parse(String(init.body))
+        if (path.endsWith('/grants/search')) {
+          return Response.json({
+            checked_at: '2026-12-16T04:00:00Z',
+            matched: 0,
+            unverified: 0,
+            gaps: [],
+            items: [],
+            cursor: null,
+          })
+        }
         writes.push({ path, body, headers: init.headers })
         if (path.endsWith('/oauth/start'))
           return Response.json({ authorization_url: 'http://accounts.example.test/approve' })
@@ -458,6 +468,7 @@ it('lists connection tools, confirms local disconnection, and keeps a return pat
   )
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.disconnect }))
   expect(writes).toHaveLength(0)
+  expect(await screen.findByText(zh.resourceGrants.impact.replace('{count}', '0'))).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.confirmDisconnect }))
   await waitFor(() => expect(writes[0]?.body).toEqual({ revision: 1, action: 'disconnect' }))
 })

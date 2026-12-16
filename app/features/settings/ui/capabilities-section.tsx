@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
+import { GrantImpact } from '@/components/workbench/resource-grants'
 import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
 import * as api from '@/lib/workbench/capabilities'
@@ -45,7 +46,7 @@ function InstructionText({ id }: { id: string }) {
 export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
   const t = useTranslations('capabilities')
   const history = useTranslations('externalHistory')
-  const { csrfToken, locale } = useWorkbench()
+  const { csrfToken, locale, user } = useWorkbench()
   const params = useSearchParams()
   const target = params.get('returnTo') ?? ''
   const returnTo =
@@ -59,7 +60,12 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
   const [creating, setCreating] = useState(false)
   const [installSource, setInstallSource] = useState<'repository' | 'file'>('repository')
   const [renewing, setRenewing] = useState<string | null>(null)
-  const [disconnecting, setDisconnecting] = useState<api.Asset | null>(null)
+  const [change, setChange] = useState<{
+    asset: api.Asset
+    action: 'disable' | 'disconnect' | 'remove'
+    owner: string | undefined
+  } | null>(null)
+  const disconnecting = change?.owner === user?.actorId ? change?.asset : null
   const authorize = useMutation({
     mutationFn: (asset: api.Asset) =>
       api.authorizeConnection(
@@ -75,8 +81,11 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
     mutationFn: ({ asset, action }: { asset: api.Asset; action: string }) =>
       api.assetAction(asset.id, asset.revision, action, csrfToken),
     onSuccess: async () => {
-      setDisconnecting(null)
+      setChange(null)
       await Promise.all([
+        ...['resource-grants', 'resource-history', 'resource-permissions', 'resource-return'].map(
+          (name) => client.invalidateQueries({ queryKey: ['workbench', name, user?.actorId] }),
+        ),
         client.invalidateQueries({ queryKey }),
         client.invalidateQueries({ queryKey: methodSkillCenterKey }),
       ])
@@ -279,7 +288,9 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
               variant="outline"
               disabled={action.isPending || !['active', 'disabled'].includes(asset.status)}
               onClick={() =>
-                action.mutate({ asset, action: asset.status === 'active' ? 'disable' : 'enable' })
+                asset.status === 'active'
+                  ? setChange({ asset, action: 'disable', owner: user?.actorId })
+                  : action.mutate({ asset, action: 'enable' })
               }
             >
               {t(asset.status === 'active' ? 'disable' : 'enable')}
@@ -304,7 +315,13 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
                 size="sm"
                 variant="outline"
                 disabled={action.isPending || asset.status === 'disconnected'}
-                onClick={() => setDisconnecting(asset)}
+                onClick={() =>
+                  setChange({
+                    asset,
+                    action: 'remove',
+                    owner: user?.actorId,
+                  })
+                }
               >
                 {t('uninstall')}
               </Button>
@@ -323,7 +340,13 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
                   size="sm"
                   variant="outline"
                   disabled={action.isPending || asset.status === 'disconnected'}
-                  onClick={() => setDisconnecting(asset)}
+                  onClick={() =>
+                    setChange({
+                      asset,
+                      action: 'disconnect',
+                      owner: user?.actorId,
+                    })
+                  }
                 >
                   {t('disconnect')}
                 </Button>
@@ -350,23 +373,32 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
           {renewing === asset.id ? (
             <RenewForm asset={asset} done={() => setRenewing(null)} />
           ) : null}
-          {disconnecting?.id === asset.id && disconnecting.revision === asset.revision ? (
+          {change && disconnecting?.id === asset.id && disconnecting.revision === asset.revision ? (
             <div role="alert" className="rounded-lg border p-3">
               <p className="mb-3 text-sm">
-                {t(kind === 'skill' ? 'uninstallWarning' : 'disconnectWarning')}
+                {change.action === 'disable'
+                  ? asset.name
+                  : t(kind === 'skill' ? 'uninstallWarning' : 'disconnectWarning')}
               </p>
+              {user?.actorId && <GrantImpact owner={user.actorId} asset={asset.id} />}
               <Button
                 disabled={action.isPending}
                 onClick={() =>
                   action.mutate({
                     asset: disconnecting,
-                    action: kind === 'skill' ? 'remove' : 'disconnect',
+                    action: change.action,
                   })
                 }
               >
-                {t(kind === 'skill' ? 'confirmUninstall' : 'confirmDisconnect')}
+                {t(
+                  change.action === 'disable'
+                    ? 'disable'
+                    : kind === 'skill'
+                      ? 'confirmUninstall'
+                      : 'confirmDisconnect',
+                )}
               </Button>{' '}
-              <Button variant="outline" onClick={() => setDisconnecting(null)}>
+              <Button variant="outline" onClick={() => setChange(null)}>
                 {t('cancel')}
               </Button>
             </div>

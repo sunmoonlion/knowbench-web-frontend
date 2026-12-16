@@ -3066,5 +3066,29 @@
       "outputs": "Result entries",
       "meters": "Metering receipts"
     }
+  },
+  "resourceReturn": {
+    "title": "Execution scope · original record",
+    "commission": "Commission",
+    "checking": "Checking the commission and access…",
+    "unavailable": "This record is unavailable. Try opening it again from the resource list.",
+    "delivery": "Related deliverables",
+    "unverified": "No verified deliverables",
+    "checked": "Last checked at {time}. Viewing this record grants no access and starts no work.",
+    "refresh": "Check again",
+    "open": "View commission",
+    "history": "View usage for this run",
+    "closed": "This run is read-only.",
+    "state": {
+      "RECEIVED": "Received",
+      "VALIDATING": "Validating",
+      "QUEUED": "Queued",
+      "RUNNING": "Running",
+      "WAITING": "Waiting",
+      "SUCCEEDED": "Completed",
+      "REJECTED": "Rejected",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled"
+    }
   }
 }

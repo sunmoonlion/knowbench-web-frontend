@@ -3066,5 +3066,29 @@
       "outputs": "返回项数",
       "meters": "计量凭证"
     }
+  },
+  "resourceReturn": {
+    "title": "本次执行范围 · 原记录",
+    "commission": "原委托",
+    "checking": "正在核对原委托和查看权限…",
+    "unavailable": "无法查看这条记录。请从资源清单重新打开。",
+    "delivery": "关联交付",
+    "unverified": "暂无可核实的关联交付",
+    "checked": "上次核对时间为 {time}。打开记录不会继续执行或授予权限。",
+    "refresh": "重新核对",
+    "open": "查看原委托",
+    "history": "查看本次执行的使用记录",
+    "closed": "本次执行仅供查阅。",
+    "state": {
+      "RECEIVED": "已受理",
+      "VALIDATING": "核验中",
+      "QUEUED": "排队中",
+      "RUNNING": "执行中",
+      "WAITING": "等待处理",
+      "SUCCEEDED": "已完成",
+      "REJECTED": "已拒绝",
+      "FAILED": "失败",
+      "CANCELLED": "已取消"
+    }
   }
 }

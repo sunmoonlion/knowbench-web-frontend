@@ -3,13 +3,15 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, expect, it, vi } from 'vitest'
 import { WorkbenchProvider } from '@/lib/workbench/context'
-import { ResourceHistory } from '@/features/methods/ui/resource-history'
+import { ResourceHistory } from '@/components/workbench/resource-history'
 import { MethodSkillCenterSection } from '@/features/methods'
 import * as access from '@/lib/workbench/resource-grants'
 import * as registry from '@/lib/workbench/method-skill-center'
 import * as api from '@/lib/workbench/resource-history'
 import zh from '@/messages/zh-CN.json'
 
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 const owner = crypto.randomUUID(),
   task = crypto.randomUUID(),
   record = crypto.randomUUID()
@@ -96,7 +98,10 @@ function fixture() {
   }
   return renderForOwner
 }
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 async function click(name: string) {
   fireEvent.click(await screen.findByRole('button', { name }))
 }
@@ -128,9 +133,35 @@ it('keeps filters across views, expands the pinned task and distinguishes unknow
   fireEvent.click(screen.getByText(t.basis))
   expect(screen.getByText(t.current.withdrawn)).toBeVisible()
   expect(screen.getByText(t.decision.answered)).toBeVisible()
-  expect(screen.getByRole('link', { name: t.origin })).toHaveAttribute(
-    'href',
-    expect.stringContaining('commission=' + task),
+  const commission = crypto.randomUUID()
+  const reference = crypto.randomUUID()
+  const body = {
+    basis: 'usage',
+    target_id: record,
+    task_id: task,
+    session_id: item.session_id,
+    attempt_id: item.attempt_id,
+  }
+  const post = vi.fn(async () =>
+    Response.json({
+      ...body,
+      reference,
+      actor_id: owner,
+      commission_id: commission,
+      project_id: detail.project_id,
+      expires_at: item.at,
+    }),
+  )
+  vi.stubGlobal('fetch', post)
+  await click(t.origin)
+  await waitFor(() =>
+    expect(push).toHaveBeenCalledWith(
+      expect.stringContaining('commission=' + commission + '&resource=' + reference),
+    ),
+  )
+  expect(post).toHaveBeenCalledWith(
+    '/api/workbench/method-skill-center/returns',
+    expect.objectContaining({ method: 'POST', body: JSON.stringify(body) }),
   )
   expect(screen.queryByText(t.status.succeeded, { selector: 'article span' })).toBeNull()
   expect(screen.getAllByText(t.status.unknown, { selector: 'article span' })).toHaveLength(2)

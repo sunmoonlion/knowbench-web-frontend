@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { ResourceGrants, GrantImpact } from './resource-grants'
+import { ResourceGrants, GrantImpact } from '@/components/workbench/resource-grants'
 import { grantKey, type GrantFilters, type GrantLink } from '@/lib/workbench/resource-grants'
-import { ResourceHistory } from './resource-history'
+import { ResourceHistory } from '@/components/workbench/resource-history'
 import { type UsageFilters, usageKey } from '@/lib/workbench/resource-history'
 import { PlanningMethods } from '@/components/workbench/planning-methods'
 import { MethodSkillCenterSources } from './method-skill-center-sources'

@@ -80,7 +80,7 @@ const page = z.strictObject({
   matched: count,
   visible: count,
 })
-const detail = item.extend({
+export const detail = item.extend({
   project_id: id.nullable(),
   environment_id: id.nullable(),
   control: str,

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { PendingConnectorAction } from '@/components/workbench/capability-action-card'
+import { RunUsage } from '@/components/workbench/resource-history'
 import { ResourcePermissions } from '@/components/workbench/resource-permissions'
 import { CapabilityPanel } from '@/components/workbench/capability-panel'
 
@@ -319,7 +320,12 @@ export function ExpertRunScreen({
         {steps.length > 0 && <StepRail steps={steps} shown={shown} onPick={setPicked} />}
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           {sheet.task_id === task && !run.isPlaceholderData && !run.isError && (
-            <ResourcePermissions task={task} shown={shown} />
+            <>
+              <ResourcePermissions task={task} shown={shown} />
+              {user?.actorId && (
+                <RunUsage key={user.actorId + task} owner={user.actorId} task={task} />
+              )}
+            </>
           )}
           {receipt && <CancellationReceipt receipt={receipt} steps={steps} />}
           {sheet.expert.id === 'formal-expert' &&

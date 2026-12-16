@@ -10,7 +10,8 @@ import { ConnectorTerms } from '@/components/workbench/connector-terms'
 import { ReadApprovalControl } from '@/components/workbench/read-approval-control'
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
-import { commissionRoute, routes } from '@/lib/workbench/routes'
+import { ResourceLink } from './resource-link'
+import { routes } from '@/lib/workbench/routes'
 import {
   resources,
   scenes,
@@ -41,7 +42,7 @@ const textFields = {
 }
 const uuidPattern = '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}'
 
-type Scope = { owner: string; filters: UsageFilters; grants?: GrantLink }
+type Scope = { pinned?: boolean; owner: string; filters: UsageFilters; grants?: GrantLink }
 export function ResourceHistory({
   owner,
   initial = {},
@@ -227,7 +228,20 @@ export function ResourceHistory({
   )
 }
 
-function Results({ owner, filters, grants, inside = false }: Scope & { inside?: boolean }) {
+export function RunUsage({ task, owner }: { task: string; owner: string }) {
+  const t = useTranslations('resourceReturn')
+  const [open, set] = useState(false)
+  return (
+    <section className="space-y-2 px-4 text-sm">
+      <button type="button" className={action} aria-expanded={open} onClick={() => set(!open)}>
+        {t('history')}
+      </button>
+      {open && <Results pinned owner={owner} filters={{ task_id: task, visibility: 'all' }} />}
+    </section>
+  )
+}
+
+function Results({ owner, filters, grants, pinned, inside = false }: Scope & { inside?: boolean }) {
   const t = useTranslations('resourceHistory')
   const { csrfToken, locale } = useWorkbench()
   const [back, move] = useState<string[]>([])
@@ -275,6 +289,7 @@ function Results({ owner, filters, grants, inside = false }: Scope & { inside?: 
               <h3 className="mt-4 mb-2 font-semibold">{day(item.at)}</h3>
             )}
             <RecordRow
+              pinned={pinned}
               grants={grants}
               item={item}
               owner={owner}
@@ -305,6 +320,7 @@ function Results({ owner, filters, grants, inside = false }: Scope & { inside?: 
 }
 
 function RecordRow({
+  pinned,
   owner,
   filters,
   grants,
@@ -367,19 +383,21 @@ function RecordRow({
             filters={{ ...filters, as_of: asOf, group: 'time', task_id: task }}
           />
         ) : (
-          <RecordDetail grants={grants} owner={owner} item={item} />
+          <RecordDetail pinned={pinned} grants={grants} owner={owner} item={item} />
         ))}
     </article>
   )
 }
 
 function RecordDetail({
+  pinned,
   owner,
   item,
   grants,
 }: {
   owner: string
   item: UsageRecord
+  pinned?: boolean
   grants?: GrantLink
 }) {
   const t = useTranslations('resourceHistory')
@@ -410,20 +428,72 @@ function RecordDetail({
     return <RequestFailure error={query.error} retry={() => void query.refetch()} />
   const row = query.data
   if (!row) return <p role="status">{t('loading')}</p>
+  if (pinned) return <UsageEvidence row={row} />
   const href = row.project_id
-    ? row.task_id && row.scene === 'expert'
-      ? commissionRoute(locale, {
-          id: row.task_id,
-          session_id: row.session_id,
-          project_id: row.project_id,
-        })
-      : routes.projectConversation(locale, row.project_id, row.session_id)
+    ? routes.projectConversation(locale, row.project_id, row.session_id)
     : routes.chat(locale, row.session_id)
   const stale = mutation.error instanceof WorkbenchError && mutation.error.status === 409
   const uncertain =
     mutation.isError && !stale && mutation.variables && row.revision === mutation.variables.revision
   return (
     <div className="space-y-2 border-t pt-3">
+      <UsageEvidence row={row} owner={owner} grants={grants} />
+      <div className="flex flex-wrap items-center gap-x-4">
+        {row.scene === 'expert' ? (
+          row.task_id && (
+            <ResourceLink
+              owner={owner}
+              label={t('origin')}
+              target={{
+                basis: 'usage',
+                target_id: row.record_id,
+                task_id: row.task_id,
+                session_id: row.session_id,
+                attempt_id: row.attempt_id,
+              }}
+            />
+          )
+        ) : (
+          <Link className={action + ' inline-flex items-center'} href={href}>
+            {t('origin')}
+          </Link>
+        )}
+        <button
+          className={action}
+          disabled={mutation.isPending || query.isFetching}
+          onClick={() => {
+            if (uncertain && mutation.variables) mutation.mutate(mutation.variables)
+            else
+              mutation.mutate({
+                operation_id: crypto.randomUUID(),
+                revision: row.revision,
+                hidden: !row.hidden,
+              })
+          }}
+        >
+          {t(uncertain ? 'retry' : row.hidden ? 'restore' : 'hide')}
+        </button>
+      </div>
+      {stale && <p role="alert">{t('conflict')}</p>}
+      {uncertain && <p role="alert">{t('uncertain')}</p>}
+      <p className="text-muted-foreground text-xs">{t('private')}</p>
+    </div>
+  )
+}
+
+export function UsageEvidence({
+  row,
+  owner,
+  grants,
+}: {
+  row: UsageDetail
+  owner?: string
+  grants?: GrantLink
+}) {
+  const t = useTranslations('resourceHistory')
+  return (
+    <>
+      {' '}
       {row.approval && row.version && (
         <ConnectorTerms approval={row.approval} revision={row.version} />
       )}
@@ -466,7 +536,7 @@ function RecordDetail({
             {t('grants')}
           </button>
         )}
-        {row.approval_id && (
+        {owner && row.approval_id && (
           <ReadApprovalControl
             owner={owner}
             sessionId={row.session_id}
@@ -476,30 +546,7 @@ function RecordDetail({
         )}
       </details>
       <Execution row={row} />
-      <div className="flex flex-wrap items-center gap-x-4">
-        <Link className={action + ' inline-flex items-center'} href={href}>
-          {t('origin')}
-        </Link>
-        <button
-          className={action}
-          disabled={mutation.isPending || query.isFetching}
-          onClick={() => {
-            if (uncertain && mutation.variables) mutation.mutate(mutation.variables)
-            else
-              mutation.mutate({
-                operation_id: crypto.randomUUID(),
-                revision: row.revision,
-                hidden: !row.hidden,
-              })
-          }}
-        >
-          {t(uncertain ? 'retry' : row.hidden ? 'restore' : 'hide')}
-        </button>
-      </div>
-      {stale && <p role="alert">{t('conflict')}</p>}
-      {uncertain && <p role="alert">{t('uncertain')}</p>}
-      <p className="text-muted-foreground text-xs">{t('private')}</p>
-    </div>
+    </>
   )
 }
 

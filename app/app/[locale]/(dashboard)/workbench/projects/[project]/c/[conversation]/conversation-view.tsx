@@ -28,6 +28,12 @@ export function ConversationView({
   conversation: string
   project: string
 }) {
+  if (useSearchParams().has('resource'))
+    return <CommissionView project={project} conversation={conversation} />
+  return <Conversation project={project} conversation={conversation} />
+}
+
+function Conversation({ project, conversation }: { project: string; conversation: string }) {
   const t = useTranslations('chat')
   const tc = useTranslations('commission')
   const { locale, user } = useWorkbench()
