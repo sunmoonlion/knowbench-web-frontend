@@ -588,14 +588,14 @@
     "blocker": {
       "noSandbox": "No sandbox available yet: register a model key and start the sandbox first.",
       "needProject": "Choose a project first.",
-      "machineOffline": "The connection to the selected computer is unconfirmed. Open Link on the original computer and check its connection before submitting.",
+      "machineOffline": "Check the Link connection and project folder access on the original computer before submitting.",
       "notBuilt": "This page is still being built; it will work here once it is done.",
       "missingProject": "This project is unavailable. Check your account and project.",
       "needDirectory": "The project has no working folder. You can draft your question now and submit it after setup."
     },
     "toSettings": "Go to settings",
     "problem": {
-      "environment_offline": "The connection to the selected computer is unconfirmed. Open Link on the original computer and check its connection before submitting.",
+      "environment_offline": "Check the Link connection and project folder access on the original computer before submitting.",
       "project_archived": "The project was archived. Check your projects.",
       "project_directory_missing": "Set up the working directory in the project first.",
       "root_outside_whitelist": "Check permission for the original workspace on the selected computer.",
@@ -1100,7 +1100,8 @@
       "stopping": "Stopping: interrupting the step it is on; files already written stay in the project",
       "waiting": "The expert stopped and is waiting for you",
       "supplying": "Data request confirmed; waiting for the data service",
-      "offline": "Your machine is offline; the expert is waiting for it",
+      "offline": "Waiting for the original computer and folder",
+      "connectionHelp": "Your place is saved. Check the Link connection and folder access on the original computer. You can also stop this task.",
       "position": "Step {step} of {of}: {title}",
       "spent": "Spent {amount}",
       "estimated": "est.",
@@ -1402,7 +1403,7 @@
       "noExpert": "Choose an expert first.",
       "noQuestion": "Write what should be solved first.",
       "noSandbox": "No sandbox available yet: register a model key and start the sandbox first.",
-      "offline": "The connection to the selected computer is unconfirmed. Open Link on the original computer and check its connection before submitting.",
+      "offline": "Check the Link connection and project folder access on the original computer before submitting.",
       "busy": "A task is still running in this project.",
       "noMachine": "No computer registered. Connect one before starting Work or Expert."
     },
@@ -1410,7 +1411,7 @@
     "toSettings": "Go to settings",
     "problem": {
       "project_busy": "A task is still running in this project.",
-      "environment_offline": "The connection to the selected computer is unconfirmed. Open Link on the original computer and check its connection before submitting.",
+      "environment_offline": "Check the Link connection and project folder access on the original computer before submitting.",
       "project_required": "This conversation is not in a project yet.",
       "preview_no_sample": "The preview is read-only.",
       "other": "Not handed over. Please try again.",
@@ -1636,7 +1637,7 @@
       "newChat": "New chat",
       "newWork": "New work",
       "askExpert": "Ask an expert",
-      "offlineNote": "You can still view this project and chat. Check Link on the original computer before starting work or asking an expert.",
+      "offlineNote": "You can still view this project and chat. Check the Link connection and folder access on the original computer before starting work or asking an expert.",
       "conversations": "Conversations",
       "empty": "Nothing in this project yet. Start with the three buttons above.",
       "noConversations": "No conversations yet.",

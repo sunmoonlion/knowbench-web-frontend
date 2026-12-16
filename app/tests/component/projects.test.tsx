@@ -23,6 +23,7 @@ vi.mock('next/navigation', () => ({
 const fixtures = join(process.cwd(), 'preview/fixtures')
 let scenario = 'full'
 let unidentified = false
+let withdrawn = false
 function manifestOf(name: string) {
   return JSON.parse(readFileSync(join(fixtures, name, 'manifest.json'), 'utf8')) as {
     pages: { title: string; path: string }[]
@@ -43,6 +44,7 @@ beforeEach(() => {
   calls = []
   scenario = 'full'
   unidentified = false
+  withdrawn = false
   push.mockReset()
   replace.mockReset()
   projectParams = ''
@@ -93,6 +95,10 @@ beforeEach(() => {
         )
       }
       const body = sample(path, query)
+      if (withdrawn && path === '/api/workbench/environments') {
+        const { environments } = body as { environments: { roots: string[] }[] }
+        environments[0].roots = environments[0].roots.map((root) => root + '-other')
+      }
       if (unidentified && path === '/api/workbench/environments') {
         const { environments } = body as { environments: { device_id: string | null }[] }
         environments[0].device_id = null
@@ -219,6 +225,21 @@ describe('项目页', () => {
       'href',
       '/zh-CN/workbench/settings/computer',
     )
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([])
+  })
+
+  it('电脑在线但原目录已撤回，保留聊天并引导检查目录，不再开工作或专家', async () => {
+    withdrawn = true
+    const id = idOf('full', '项目页')
+    page(<ProjectScreen project={id} />)
+    expect(await screen.findByRole('button', { name: '新工作' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '请专家' })).toBeDisabled()
+    expect(screen.getByRole('link', { name: '新聊天' })).toHaveAttribute(
+      'href',
+      '/zh-CN/workbench?mode=chat&project=' + id,
+    )
+    expect(screen.getByText(/目录授权/)).toBeVisible()
+    expect(screen.getByRole('link', { name: '接入电脑' })).toBeVisible()
     expect(calls.filter((c) => c.method !== 'GET')).toEqual([])
   })
 

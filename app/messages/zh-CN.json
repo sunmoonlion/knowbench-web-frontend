@@ -588,14 +588,14 @@
     "blocker": {
       "noSandbox": "还没有可用的沙箱：先登记模型的 key、拉起沙箱。",
       "needProject": "先选一个项目。",
-      "machineOffline": "无法确认项目所选电脑的连接。请在原电脑上打开 Link，检查连接后再提交。",
+      "machineOffline": "请在原电脑上检查 Link 连接和项目目录授权，再提交。",
       "notBuilt": "这一页还在做，做好之后这里就能用。",
       "missingProject": "无法打开此项目，请核对当前账号和项目。",
       "needDirectory": "该项目还没有工作目录。可以先写下问题，准备好目录再提交。"
     },
     "toSettings": "去设置",
     "problem": {
-      "environment_offline": "无法确认项目所选电脑的连接。请在原电脑上打开 Link，检查连接后再提交。",
+      "environment_offline": "请在原电脑上检查 Link 连接和项目目录授权，再提交。",
       "project_archived": "项目已归档，请返回项目列表核对。",
       "project_directory_missing": "请先在项目中准备工作目录。",
       "root_outside_whitelist": "原工作目录已不在允许范围内。请核对原电脑的目录授权。",
@@ -1100,7 +1100,8 @@
       "stopping": "正在停下：打断它正在做的这一步，已经写出的文件留在项目里",
       "waiting": "专家停下来了，等你决定",
       "supplying": "采单已确认，等待数据服务完成",
-      "offline": "你的机器断开了，专家在等它回来",
+      "offline": "等待原电脑和目录恢复可用",
+      "connectionHelp": "原步骤已保留。请检查原电脑的 Link 连接和目录授权。你也可以停止本次委托。",
       "position": "第 {step} 步，共 {of} 步：{title}",
       "spent": "已花 {amount}",
       "estimated": "估算",
@@ -1402,7 +1403,7 @@
       "noExpert": "先选一位专家。",
       "noQuestion": "先写清楚要解决什么问题。",
       "noSandbox": "还没有可用的沙箱：先登记模型的 key、拉起沙箱。",
-      "offline": "无法确认项目所选电脑的连接。请在原电脑上打开 Link，检查连接后再提交。",
+      "offline": "请在原电脑上检查 Link 连接和项目目录授权，再提交。",
       "busy": "这个项目有任务在运行。",
       "noMachine": "还没有登记电脑。先接入电脑，再开始工作或请专家。"
     },
@@ -1410,7 +1411,7 @@
     "toSettings": "去设置",
     "problem": {
       "project_busy": "这个项目有任务在运行。",
-      "environment_offline": "无法确认项目所选电脑的连接。请在原电脑上打开 Link，检查连接后再提交。",
+      "environment_offline": "请在原电脑上检查 Link 连接和项目目录授权，再提交。",
       "project_required": "这段对话还没有放进项目。",
       "preview_no_sample": "预览里只能看，不能交出。",
       "other": "没有交出去，请再试一次。",
@@ -1636,7 +1637,7 @@
       "newChat": "新聊天",
       "newWork": "新工作",
       "askExpert": "请专家",
-      "offlineNote": "可以继续查看项目和聊天。新建工作或请专家前，请先在原电脑上检查 Link 连接。",
+      "offlineNote": "可以继续查看项目和聊天。新建工作或请专家前，请先在原电脑上检查 Link 连接和目录授权。",
       "conversations": "对话",
       "empty": "这个项目里还什么都没有。用上面三个按钮开始。",
       "noConversations": "还没有对话。",

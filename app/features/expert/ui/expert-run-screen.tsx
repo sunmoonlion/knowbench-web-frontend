@@ -28,6 +28,7 @@ import { useReview, useRun, useRunActions, useRunStep } from '../api/run'
 import { shownStep, tokenOf } from '../model/run'
 import { amountText, AttemptHistory, NowStrip, StepDetail, StepRail, TaskPlan } from './parts'
 import { ReviewPanel } from './review-panel'
+import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 
 // 专家处理中。三栏：步骤、这一步的细节、委托单。
@@ -87,7 +88,7 @@ export function ExpertRunScreen({
   const waiting = sheet.state === 'WAITING'
   // 操作权看任务状态。机器断开、实时快照暂缺时仍须能取消。
   const live = ['RECEIVED', 'VALIDATING', 'QUEUED', 'RUNNING', 'WAITING'].includes(sheet.state)
-  const offline = now?.doing.code === 'offline'
+  const offline = waiting && sheet.waiting_reason === 'ENVIRONMENT'
   const supplying = now?.doing.code === 'supplying'
   // 点了停止、那一轮还没收住：顶上马上说「正在停下」，按钮不再能点，免得以为没点上
   const stopping = live && (sheet.cancel_requested === true || act.stop.isSuccess)
@@ -153,6 +154,11 @@ export function ExpertRunScreen({
           </Button>
         ) : null}
       </header>
+      {offline && !stopping && (
+        <p role="status" className="shrink-0 border-b px-4 py-2 text-sm">
+          {t('band.connectionHelp')} <ConnectComputerLink className="ml-2" />
+        </p>
+      )}
 
       {live && dispatch.paused ? (
         <p role="status" className="border-b px-4 py-2 text-sm">

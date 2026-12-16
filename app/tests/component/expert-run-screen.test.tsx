@@ -137,7 +137,17 @@ beforeEach(() => {
         }
       }
       if (withoutNow && method === 'GET' && path.endsWith('/steps') && body) {
-        body = { ...body, now: null }
+        const run = body as Run
+        body = {
+          ...run,
+          task: {
+            ...run.task,
+            state: 'WAITING',
+            waiting_reason: 'ENVIRONMENT',
+            active_interaction_id: null,
+          },
+          now: null,
+        }
       }
       return new Response(JSON.stringify(body ?? { code: 'not_found' }), {
         status: body ? 200 : 404,
@@ -306,6 +316,18 @@ describe('专家处理中', () => {
     fireEvent.click(await screen.findByRole('button', { name: '停下' }))
     await waitFor(() => expect(calls.some((call) => call.path.endsWith('/cancel'))).toBe(true))
     expect(calls.find((call) => call.path.endsWith('/cancel'))?.csrf).toBe('csrf-for-test')
+  })
+
+  it('原步骤等环境时可查原电脑和目录，不会自行提交或取消', async () => {
+    withoutNow = true
+    page(conversationOf('专家停下来了：勾稽不平'))
+    expect(await screen.findByText(/检查原电脑的 Link 连接和目录授权/)).toBeVisible()
+    expect(screen.getByRole('link', { name: '接入电脑' })).toHaveAttribute(
+      'href',
+      '/zh-CN/workbench/settings/computer',
+    )
+    expect(screen.getByRole('button', { name: '停止' })).toBeEnabled()
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([])
   })
 
   it('数据准备暂停没有正式步骤编号，仍能看见待决项', async () => {
