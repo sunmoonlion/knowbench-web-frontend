@@ -221,6 +221,26 @@ const modelLabel = z
   .min(1)
   .max(128)
   .regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/)
+const blobId = z
+  .string()
+  .regex(/^[a-f0-9]{40}$/)
+  .refine((id) => !/^0+$/.test(id))
+export const fileVersionsSchema = z.strictObject({
+  session_id: uuid,
+  source_id: uuid,
+  thread_id: z.string().min(1).nullable(),
+  turn_id: z.string().min(1).nullable(),
+  versions: z.array(
+    z
+      .strictObject({
+        index: z.number().int().nonnegative(),
+        before: blobId.nullable(),
+        after: blobId.nullable(),
+      })
+      .refine((row) => row.before !== row.after),
+  ),
+})
+
 export const executionEvidenceSchema = z.strictObject({
   source_id: uuid,
   session_id: uuid,

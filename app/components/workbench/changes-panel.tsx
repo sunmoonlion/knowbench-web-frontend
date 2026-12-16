@@ -1,5 +1,9 @@
 'use client'
 
+import { useQuery } from '@tanstack/react-query'
+import { fileVersionsSchema } from '@/contracts/workbench-v2'
+import { getJson, seg } from '@/lib/workbench/http'
+import { useWorkbench } from '@/lib/workbench/context'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
@@ -8,6 +12,49 @@ import { DiffBlock } from '@/components/workbench/step-line'
 import { relativeTo, type FileOrigin } from '@/lib/workbench/items'
 
 import type { FileChanges } from '@/lib/workbench/timeline'
+
+function VersionPair({ origin }: { origin: FileOrigin }) {
+  const t = useTranslations('work.changes')
+  const actor = useWorkbench().user?.actorId
+  const { session, eventId, turn, thread, index } = origin
+  const query = useQuery({
+    queryKey: ['workbench', 'file-versions', actor, session, eventId, thread, turn],
+    queryFn: ({ signal }) =>
+      getJson(
+        fileVersionsSchema,
+        `/api/workbench/sessions/${seg(session)}/events/${seg(eventId)}/file-versions`,
+        (url, init) => fetch(url, { ...init, signal }),
+      ),
+    retry: false,
+    gcTime: 0,
+    enabled: !!actor,
+  })
+  if (query.isFetching)
+    return <p className="text-muted-foreground text-xs">{t('checkingVersions')}</p>
+  const result = query.isSuccess && actor ? query.data : null
+  const versions =
+    result &&
+    result.session_id === session &&
+    result.source_id === eventId &&
+    result.turn_id === turn &&
+    result.thread_id === thread
+      ? result.versions.filter((row) => row.index === index)
+      : []
+  if (versions.length !== 1) return <p className="text-muted-foreground text-xs">{t('readonly')}</p>
+  const [version] = versions
+  return (
+    <div className="space-y-1 text-xs">
+      <p className="font-medium">{t('contentVersions')}</p>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-1">
+        <dt>{t('before')}</dt>
+        <dd className="font-mono break-all">{version.before ?? t('absent')}</dd>
+        <dt>{t('after')}</dt>
+        <dd className="font-mono break-all">{version.after ?? t('absent')}</dd>
+      </dl>
+      <p className="text-muted-foreground">{t('versionScope')}</p>
+    </div>
+  )
+}
 
 // 结果边栏里的「改动」：这段对话改了哪些文件、改了什么。
 export function ChangesPanel({
@@ -92,7 +139,13 @@ export function ChangesPanel({
                         </div>
                       ) : null}
                       <DiffBlock diff={diff} />
-                      <p className="text-muted-foreground text-xs">{t('changes.readonly')}</p>
+                      {origin?.turn &&
+                      origin.thread &&
+                      ((origin.finished && origin.request) || origin.opening) ? (
+                        <VersionPair origin={origin} />
+                      ) : (
+                        <p className="text-muted-foreground text-xs">{t('changes.readonly')}</p>
+                      )}
                       <div className="flex flex-wrap items-center gap-3">
                         {onReturn && origin ? (
                           <button

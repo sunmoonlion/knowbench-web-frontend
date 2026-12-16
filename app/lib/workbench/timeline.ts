@@ -216,6 +216,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
   let asked = 0
   let currentRequest = ''
   const keyOf = displayTurnKeys(events)
+  const finished = new Set(events.filter((e) => e.type === 'turn/completed').map(keyOf))
   const accepted = new Map(
     events
       .filter((e) => e.type === 'turn/accepted')
@@ -588,10 +589,14 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
             receipts.get(JSON.stringify([event.session_id, source])) === 1
               ? source
               : undefined
-          step.files = step.files.map((file) => ({
+          step.files = step.files.map((file, index) => ({
             ...file,
             origin: {
               eventId: event.id,
+              session: event.session_id,
+              thread: turnThread(payload) ?? null,
+              index,
+              finished: !!turn && finished.has(turn),
               cursor: event.cursor,
               at: event.created_at,
               turn: turnIdOf(payload),

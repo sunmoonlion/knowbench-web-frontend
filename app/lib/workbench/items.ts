@@ -28,6 +28,10 @@ export type CommandStep = {
 }
 
 export type FileOrigin = {
+  session: string
+  thread: string | null
+  index: number
+  finished: boolean
   opening?: string
   eventId: string
   cursor: number
