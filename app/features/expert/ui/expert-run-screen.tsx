@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { PendingConnectorAction } from '@/components/workbench/capability-action-card'
+import { ResourcePermissions } from '@/components/workbench/resource-permissions'
 import { CapabilityPanel } from '@/components/workbench/capability-panel'
 
 import { Button } from '@/components/ui/button'
@@ -152,8 +153,12 @@ export function ExpertRunScreen({
       shown === (review.data.where.step?.index ?? position?.step ?? null))
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <CapabilityPanel sessionId={sheet.session_id} held={run.data.control?.held_interactions} />
+    <div className="@container/run flex h-full min-h-0 min-w-0 flex-col overflow-y-auto">
+      <CapabilityPanel
+        task={task}
+        sessionId={sheet.session_id}
+        held={run.data.control?.held_interactions}
+      />
       <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-sm">
         <span className="w-full min-w-0 truncate font-medium sm:w-auto sm:flex-1">
           {stopping
@@ -310,9 +315,12 @@ export function ExpertRunScreen({
         </p>
       ) : null}
 
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-64 flex-1 flex-col @min-[40rem]/run:min-h-48 @min-[40rem]/run:flex-row">
         {steps.length > 0 && <StepRail steps={steps} shown={shown} onPick={setPicked} />}
-        <div className="min-w-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+          {sheet.task_id === task && !run.isPlaceholderData && !run.isError && (
+            <ResourcePermissions task={task} shown={shown} />
+          )}
           {receipt && <CancellationReceipt receipt={receipt} steps={steps} />}
           {sheet.expert.id === 'formal-expert' &&
             sheet.task_id === task &&
@@ -357,7 +365,7 @@ export function ExpertRunScreen({
               interactionId={review.data.interaction_id}
               digest={review.data.subject.digest ?? undefined}
             />
-          ) : reviewHere && review.data ? (
+          ) : reviewHere && review.data && review.data.kind !== 'resource_permission' ? (
             <ReviewPanel
               held={held}
               key={review.data.interaction_id}

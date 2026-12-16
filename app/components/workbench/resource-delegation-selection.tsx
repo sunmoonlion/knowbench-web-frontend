@@ -2,11 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import type {
-  DelegationOption,
-  ResourceAuthorityRef,
-  Selection,
-} from '@/lib/workbench/capabilities'
+import type { DelegationOption, ResourceAuthorityRef } from '@/lib/workbench/capabilities'
 
 type References = Record<string, ResourceAuthorityRef>
 export const authorityReferenceKey = (ref: ResourceAuthorityRef) =>
@@ -40,7 +36,7 @@ export function ResourceDelegationSelection({
   options: DelegationOption[]
   selected: References
   tools: string[]
-  availableTools: Selection['available_tools']
+  availableTools: { key: string; connection_name: string; name: string }[]
   disabled: boolean
   onChange: (next: References) => void
 }) {

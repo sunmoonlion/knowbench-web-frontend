@@ -689,6 +689,7 @@ export const reviewSchema = z
         decision: z
           .object({
             decided: z.boolean(),
+            resource_operation: uuid.optional(),
             receipt: z
               .discriminatedUnion('kind', [
                 z

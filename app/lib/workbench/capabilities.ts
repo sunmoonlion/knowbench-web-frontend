@@ -47,8 +47,9 @@ export const accessRequirementSchema = z
         purpose: z.string(),
       })
       .strict(),
-    required_when: z.literal('always'),
-    on_unavailable: z.literal('pause'),
+    required_when: z.enum(['always', 'when_selected']),
+    on_unavailable: z.enum(['pause', 'fail', 'skip_optional']),
+    origin_steps: z.array(z.string()).optional(),
   })
   .strict()
 
@@ -202,21 +203,12 @@ export const selectionPutSchema = z
     tools: z.array(z.string()).max(50).default([]),
     skills: z.array(z.string()).max(10).default([]),
     formal_methods: formalMethodSelectionsSchema.default([]),
-    delegations,
     purpose: z.string().max(1000).default(''),
     skill_mode: z.enum(['auto', 'explicit']).default('explicit'),
-    method_context: z
-      .string()
-      .regex(/^[a-f0-9]{64}$/)
-      .nullable()
-      .default(null),
   })
   .strict()
   .refine(
     (v) =>
-      Object.keys(v.delegations).length <= 50 &&
-      Object.keys(v.delegations).every((key) => v.tools.includes(key)) &&
-      (!Object.keys(v.delegations).length || v.method_context !== null) &&
       new Set(v.tools).size === v.tools.length &&
       new Set(v.skills).size === v.skills.length &&
       (v.skill_mode !== 'auto' || v.skills.length === 0),
@@ -605,19 +597,6 @@ export const saveSelection = (
     method: 'PUT',
     body: selectionPutSchema.parse(body),
   })
-export const revokeMethodPermissions = (
-  id: string,
-  body: { revision: number; method_context: string },
-  csrfToken: string,
-) =>
-  sendJson(
-    selectionSchema,
-    `${base}/sessions/${encodeURIComponent(id)}/capabilities/revoke-method`,
-    {
-      csrfToken,
-      body,
-    },
-  )
 export const calls = (id: string, callId?: string) =>
   getJson(
     z.object({ calls: z.array(callSchema) }).strict(),

@@ -113,9 +113,31 @@ export function StepRail({
 }) {
   const t = useTranslations('expert')
   return (
-    <nav aria-label={t('rail.title')} className="w-56 shrink-0 overflow-y-auto border-r p-3">
-      <h2 className="text-muted-foreground px-2 pb-1 text-xs font-medium">{t('rail.title')}</h2>
-      <ol>
+    <nav
+      aria-label={t('rail.title')}
+      className="min-w-0 shrink-0 border-b px-3 py-2 @min-[40rem]/run:w-56 @min-[40rem]/run:overflow-y-auto @min-[40rem]/run:border-r @min-[40rem]/run:border-b-0 @min-[40rem]/run:py-3"
+    >
+      <select
+        aria-label={t('rail.title')}
+        className="bg-background block min-h-11 w-full min-w-0 rounded-md border px-2 text-sm @min-[40rem]/run:hidden"
+        value={shown ?? ''}
+        onChange={(event) => onPick(Number(event.currentTarget.value))}
+      >
+        {shown === null ? (
+          <option value="" disabled>
+            {t('rail.title')}
+          </option>
+        ) : null}
+        {steps.map((step) => (
+          <option key={step.index} value={step.index}>
+            {step.index} {step.title} · {t(`status.${step.status}`)}
+          </option>
+        ))}
+      </select>
+      <h2 className="text-muted-foreground hidden px-2 pb-1 text-xs font-medium @min-[40rem]/run:block">
+        {t('rail.title')}
+      </h2>
+      <ol className="hidden @min-[40rem]/run:block">
         {steps.map((step) => (
           <li key={step.index}>
             <button

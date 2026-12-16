@@ -57,15 +57,6 @@ beforeEach(() => {
         writes.push({ path, body, headers: init.headers })
         if (path.endsWith('/oauth/start'))
           return Response.json({ authorization_url: 'http://accounts.example.test/approve' })
-        if (path.endsWith('/revoke-method')) {
-          selection = {
-            ...selection,
-            revision: selection.revision + 1,
-            method: { ...selection.method!, permission_status: 'revoked' },
-            issues: [{ ref: 'method', code: 'method_permission_revoked' }],
-          }
-          return Response.json(selection)
-        }
         if (path.endsWith('/revoke-read')) {
           calls.calls[0].detail.approval!.revoked = true
           return Response.json(calls.calls[0])
@@ -114,7 +105,6 @@ beforeEach(() => {
           return Response.json(catalog.assets[1], { status: 201 })
         if (path.endsWith('/capabilities')) {
           const fields = { ...body }
-          delete fields.method_context
           selection = { ...selection, ...fields, revision: selection.revision + 1 }
           return Response.json(selection)
         }
@@ -539,9 +529,7 @@ it('lets the user remove disabled selections and save a revision-bound empty sco
       skills: [],
       purpose: 'Notify reader',
       skill_mode: 'explicit',
-      method_context: null,
       formal_methods: [],
-      delegations: {},
     }),
   )
 })
@@ -581,90 +569,6 @@ it('uploads a package instead of silently discarding its resources', async () =>
   expect(writes[0].path).toMatch(/\/skill-packages$/)
   expect(writes[0].body.archive_base64).toBe(btoa('PK-synthetic'))
   expect(writes[0].body).not.toHaveProperty('content')
-})
-
-it('binds installed account assets to the frozen step without changing its requirements', async () => {
-  selection.method = {
-    task_id: '33333333-3333-4333-8333-333333333333',
-    profile_id: 'notice-expert',
-    step_id: 'deliver',
-    declared_tools: [],
-    managed_bindings_supported: true,
-    permission_status: 'active',
-    delegation_options: [],
-    context: 'a'.repeat(64),
-    access_requirements: [
-      {
-        requirement_id: 'deliver-notice',
-        capability_ref: 'synthetic-mail',
-        version: '1',
-        operations: ['send'],
-        resources: [
-          { resource_kind: 'connector', resource_role: 'recipient', values: ['test@example.test'] },
-        ],
-        data_transfer: {
-          destination: 'https://tools.example.test/mcp',
-          argument_fields: ['to'],
-          purpose: 'Deliver the confirmed notice',
-        },
-        required_when: 'always',
-        on_unavailable: 'pause',
-      },
-    ],
-    requirements: {
-      tools: [
-        { url: 'https://tools.example.test/mcp', name: 'send', requirement_id: 'deliver-notice' },
-      ],
-      skills: [{ name: 'notice', version: '1', digest: 'b'.repeat(64) }],
-    },
-  }
-  page(<CapabilityPanel sessionId={fixtures.Selection.session_id} />)
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
-  expect(await screen.findByText(zh.capabilities.methodBindingHint)).toBeInTheDocument()
-  expect(screen.getByText(/test@example.test/)).toBeInTheDocument()
-  expect(screen.getByText(/Deliver the confirmed notice/)).toBeInTheDocument()
-  expect(screen.getByText(zh.capabilities.methodPermissionConfirmHint)).toBeInTheDocument()
-  expect(screen.getByRole('combobox', { name: zh.capabilities.skillScope })).toBeDisabled()
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.confirmMethodPermissions }))
-  await waitFor(() =>
-    expect(writes[0]?.body).toMatchObject({
-      method_context: 'a'.repeat(64),
-      tools: fixtures.Selection.tools,
-      skills: fixtures.Selection.skills,
-    }),
-  )
-  await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
-})
-
-it('can revoke method permissions while the step is running without clearing selected assets', async () => {
-  selection.editable = false
-  selection.method = {
-    task_id: '33333333-3333-4333-8333-333333333333',
-    profile_id: 'notice-expert',
-    step_id: 'deliver',
-    declared_tools: [],
-    managed_bindings_supported: true,
-    permission_status: 'active',
-    delegation_options: [],
-    context: 'a'.repeat(64),
-    access_requirements: [],
-  }
-  const selectedTools = [...selection.tools]
-  page(<CapabilityPanel sessionId={selection.session_id} />)
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
-  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.methodRevoke }))
-  await waitFor(() => expect(writes[0]?.path).toMatch(/\/capabilities\/revoke-method$/))
-  expect(writes[0].body).toEqual({
-    revision: fixtures.Selection.revision,
-    method_context: 'a'.repeat(64),
-  })
-  expect(
-    await screen.findByText(zh.capabilities.issue.method_permission_revoked),
-  ).toBeInTheDocument()
-  expect(
-    screen.queryByRole('button', { name: zh.capabilities.methodRevoke }),
-  ).not.toBeInTheDocument()
-  expect(selection.tools).toEqual(selectedTools)
 })
 
 it('installs from a reviewed repository preview and pins the selected content automatically', async () => {
@@ -788,142 +692,12 @@ it('does not show model method selection in an expert-only capability panel', as
   expect(screen.queryByText(zh.formalMethodSelection.title)).not.toBeInTheDocument()
 })
 
-const delegationAuthority = {
-  record_id: 'reviewed-mail-owner',
-  revision: 1,
-  digest: 'sha256:' + 'c'.repeat(64),
-}
-function delegationStep() {
-  const option = {
-    tool_key: selection.tools[0],
-    authority: { ...delegationAuthority },
-    issuer: 'Mail resource owner',
-    expires_at: '2099-01-01T00:00:00Z',
-    binding: {
-      kind: 'accepted_plan' as const,
-      parent_method_id: 'accepted-parent-plan',
-      parent_snapshot_digest: 'sha256:' + 'd'.repeat(64),
-      child_method_id: 'send-confirmed-notice',
-      child_method_version: 'reviewed-v1',
-    },
-  }
-  selection.method = {
-    task_id: '33333333-3333-4333-8333-333333333333',
-    profile_id: 'notice-expert',
-    step_id: 'deliver',
-    declared_tools: [],
-    managed_bindings_supported: true,
-    permission_status: 'unconfirmed',
-    context: 'a'.repeat(64),
-    access_requirements: [],
-    delegation_options: [option],
-  }
-  return option
-}
-it('keeps resource delegation unselected by default and preserves exact direct grants', async () => {
-  delegationStep()
-  page(<CapabilityPanel sessionId={selection.session_id} />)
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
-  await screen.findByText(zh.resourceDelegation.title)
-  expect(screen.getByText(zh.resourceDelegation.hint)).toBeInTheDocument()
-  const choice = screen.getByRole('combobox', { name: /为 Office mail · send 选择依据/ })
-  expect(choice).toHaveValue('')
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.saveSelection }))
-  await waitFor(() => expect(writes[0]?.body.delegations).toEqual({}))
-})
-it('saves only the exact resource authority reference after an explicit basis choice', async () => {
-  const option = delegationStep()
-  page(<CapabilityPanel sessionId={selection.session_id} />)
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
-  const choice = await screen.findByRole('combobox', { name: /为 Office mail · send 选择依据/ })
-  const selectOption = screen.getByRole<HTMLOptionElement>('option', {
-    name: /Mail resource owner/,
-  })
-  fireEvent.change(choice, { target: { value: selectOption.value } })
-  expect(writes).toHaveLength(0)
-  expect(screen.getByText(/accepted-parent-plan → send-confirmed-notice/)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.saveSelection }))
-  await waitFor(() => expect(writes).toHaveLength(1))
-  expect(writes[0].body.delegations).toEqual({ [option.tool_key]: delegationAuthority })
-  expect(writes[0].body).not.toHaveProperty('delegable')
-  expect(writes[0].body).not.toHaveProperty('parent_call_id')
-  expect(JSON.stringify(writes[0].body.delegations)).not.toContain('binding')
-})
-it.each(['changed', 'removed', 'expired'] as const)(
-  'requires renewed choice when a delegation option is %s during polling',
-  async (change) => {
-    const option = delegationStep()
-    page(<CapabilityPanel sessionId={selection.session_id} />)
-    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
-    const choice = await screen.findByRole('combobox', { name: /为 Office mail · send 选择依据/ })
-    fireEvent.change(choice, {
-      target: {
-        value: screen.getByRole<HTMLOptionElement>('option', { name: /Mail resource owner/ }).value,
-      },
-    })
-    selection.method!.delegation_options =
-      change === 'removed'
-        ? []
-        : [
-            {
-              ...option,
-              ...(change === 'changed'
-                ? {
-                    authority: {
-                      ...option.authority,
-                      revision: 2,
-                      digest: 'sha256:' + 'e'.repeat(64),
-                    },
-                  }
-                : { expires_at: '2020-01-01T00:00:00Z' }),
-            },
-          ]
-    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.reload }))
-    await screen.findByText(zh.capabilities.delegationReviewRequired)
-    expect(screen.getByRole('button', { name: zh.capabilities.saveSelection })).toBeDisabled()
-    expect(writes).toHaveLength(0)
-    fireEvent.click(screen.getByRole('button', { name: zh.resourceDelegation.clear }))
-    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.saveSelection }))
-    await waitFor(() => expect(writes[0]?.body.delegations).toEqual({}))
-  },
-)
 it('does not expose delegation choices in an ordinary conversation', async () => {
   page(<CapabilityPanel sessionId={selection.session_id} enableFormalInvocations />)
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
   await screen.findByRole('button', { name: zh.capabilities.saveSelection })
   expect(screen.queryByText(zh.resourceDelegation.title)).not.toBeInTheDocument()
 })
-it('does not permit delegation changes during an executing method step', async () => {
-  delegationStep()
-  selection.editable = false
-  page(<CapabilityPanel sessionId={selection.session_id} />)
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
-  expect(
-    await screen.findByRole('combobox', { name: /为 Office mail · send 选择依据/ }),
-  ).toBeDisabled()
-  expect(writes).toHaveLength(0)
-})
-
-it('rechecks delegation expiry at submit even without a new server snapshot', async () => {
-  delegationStep()
-  page(<CapabilityPanel sessionId={selection.session_id} />)
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
-  const choice = await screen.findByRole('combobox', { name: /为 Office mail · send 选择依据/ })
-  fireEvent.change(choice, {
-    target: {
-      value: screen.getByRole<HTMLOptionElement>('option', { name: /Mail resource owner/ }).value,
-    },
-  })
-  const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2100-01-01T00:00:00Z'))
-  try {
-    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.saveSelection }))
-    await screen.findByText(zh.capabilities.delegationReviewRequired)
-    expect(writes).toHaveLength(0)
-  } finally {
-    now.mockRestore()
-  }
-})
-
 it('submits the exact account revision and rejects an insecure authorization redirect', async () => {
   const source = catalog.assets[0]
   Object.assign(source.detail, {

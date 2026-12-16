@@ -1,3 +1,4 @@
+import { resourceDecisionSchema } from '@/lib/workbench/resource-permissions'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -228,22 +229,24 @@ it('parses provider-owned model selection, submission and history with strict ca
 it('accepts only exact resource authority references in a selected method context', () => {
   const ref = { record_id: 'resource-owner.v1', revision: 1, digest: 'sha256:' + 'c'.repeat(64) }
   const tool = samples.Selection.tools[0]
-  const command = {
-    revision: 1,
-    tools: [tool],
-    method_context: 'a'.repeat(64),
-    delegations: { [tool]: ref },
-  }
-  expect(selectionPutSchema.parse(command).delegations).toEqual({ [tool]: ref })
-  expect(selectionPutSchema.parse({ revision: 1 }).delegations).toEqual({})
+  const choice = { tools: [tool], skills: [], delegations: { [tool]: ref } }
+  const command = { ...samples.ResourceDecision, choice }
+  expect(resourceDecisionSchema.parse(command).choice?.delegations).toEqual({ [tool]: ref })
+  expect(
+    selectionPutSchema.safeParse({ revision: 1, method_context: command.contexts[0] }).success,
+  ).toBe(false)
+  expect(
+    selectionPutSchema.safeParse({ revision: 1, delegations: choice.delegations }).success,
+  ).toBe(false)
   expect(selectionSchema.parse(samples.Selection).delegations).toEqual({})
   for (const changed of [
-    { tools: [] },
-    { method_context: null },
+    { choice: { ...choice, tools: [] } },
+    { previous: samples.Call.id },
+    { action: 'withdraw' },
     { delegable: true },
     { parent_call_id: samples.Call.id },
   ]) {
-    expect(selectionPutSchema.safeParse({ ...command, ...changed }).success).toBe(false)
+    expect(resourceDecisionSchema.safeParse({ ...command, ...changed }).success).toBe(false)
   }
   for (const changed of [
     { record_id: 'not/a/record' },
@@ -284,7 +287,7 @@ it('accepts only exact resource authority references in a selected method contex
 
 it('consumes provider-owned accepted-plan delegation options and exact selection references', () => {
   const selected = selectionSchema.parse(samples.ResourceDelegationSelection)
-  const command = selectionPutSchema.parse(samples.ResourceDelegationSelectionPut)
+  const command = resourceDecisionSchema.parse(samples.ResourceDecision).choice!
   expect(selected.method?.delegation_options).toHaveLength(1)
   const option = selected.method!.delegation_options[0]
   expect(delegationOptionSchema.parse(option).binding.kind).toBe('accepted_plan')

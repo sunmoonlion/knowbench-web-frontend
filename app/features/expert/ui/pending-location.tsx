@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { z } from 'zod'
 
+import { ResourceDecisionReceipt } from '@/components/workbench/resource-permissions'
 import { PendingConnectorAction } from '@/components/workbench/capability-action-card'
 import type { Review } from '@/contracts/workbench-v2'
 import { useWorkbench } from '@/lib/workbench/context'
@@ -114,6 +115,13 @@ export function PendingLocation({ conversation, project, request }: Place) {
               </time>
             )}
           </div>
+          {task && item.kind === 'resource_permission' && item.decision.resource_operation && (
+            <ResourceDecisionReceipt
+              task={task.id}
+              operation={item.decision.resource_operation}
+              href={back + '?commission=' + encodeURIComponent(task.id)}
+            />
+          )}
           {task?.state === 'CANCELLED' && (
             <ClosedTask
               key={task.id}
