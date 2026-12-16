@@ -2384,7 +2384,7 @@
     "tabs": {
       "formal": "Available experts and tools",
       "installed": "Local skills and connectors",
-      "activity": "Invocation and approval log"
+      "usage": "Usage history"
     },
     "connectorsAndSkillsHeading": "Connected services and skill packages",
     "browseMoreInMarket": "Browse more experts and tools in KnowMart",
@@ -2393,7 +2393,7 @@
     "askVersion": "Ask this version",
     "sources": "Scripts and instructions",
     "title": "Methods and skills",
-    "lead": "Inspect registered tool and expert methods, see where each runs, and manage your installations.",
+    "lead": "Manage installations and registered versions. Review usage, decisions and metering.",
     "declaredCallers": "Callers declared by this version: {callers}",
     "caller": {
       "host": "Step host (runner)",
@@ -2444,24 +2444,6 @@
       "web_search": "Search the web",
       "question": "Ask the user",
       "permissions": "Request turn permissions"
-    },
-    "activity": "Recent activity",
-    "emptyActivity": "No recent calls, approvals or native events.",
-    "trace": "Record identifiers",
-    "session": "Session",
-    "path": {
-      "registered_source": "Registered source",
-      "installed": "Installed entry",
-      "formal": "Formal method",
-      "native": "Native Codex action",
-      "platform": "Platform capability",
-      "runtime": "Runtime"
-    },
-    "event": {
-      "task": "Execution task",
-      "call": "Managed call",
-      "approval": "Approval decision",
-      "observation": "Observed event"
     },
     "lab": "Open KnowLab incubation",
     "shop": "Manage KnowMart listings and licenses",
@@ -2848,5 +2830,154 @@
       "reconsider": "Confirm renewed grant"
     },
     "back": "Back without submitting"
+  },
+  "resourceHistory": {
+    "search": "Search resources, actions, call or task IDs",
+    "apply": "Search",
+    "filter": "Filters",
+    "refresh": "Refresh history",
+    "all": "All",
+    "invalidTime": "Choose an end date on or after the start date.",
+    "time": "By time",
+    "task": "By task",
+    "clear": "Clear filters",
+    "coverage": "Only calls and reads you can currently view appear here. Check trials in KnowLab. Missing receipts can leave gaps.",
+    "loading": "Loading usage…",
+    "summary": "Showing {visible} of {matched} matches.",
+    "groups": "Groups {count}.",
+    "empty": "No usage records are currently available.",
+    "noMatch": "No matching records.",
+    "filtered": "No matches in this view. Check the visibility filter.",
+    "end": "No records remain visible on this page. Go back or refresh.",
+    "prev": "Previous",
+    "next": "Next",
+    "last": "Latest of {count} matching actions",
+    "close": "Close",
+    "expand": "Expand task",
+    "detail": "View",
+    "cancelPending": "Cancellation requested. The outcome is pending.",
+    "scope": "Only permitted summaries appear here. Opening an original requires another access check.",
+    "basis": "Authorization",
+    "execution": "Execution details",
+    "origin": "Open original",
+    "hide": "Hide from my list",
+    "restore": "Restore",
+    "retry": "Check original request",
+    "private": "Hiding changes only your list. The task, metering and totals stay intact.",
+    "conflict": "Visibility changed. The latest choice was requested.",
+    "uncertain": "The result is unconfirmed. Check with the original operation ID.",
+    "resource": {
+      "mcp": "MCP",
+      "skill": "Skill",
+      "program": "Program"
+    },
+    "scene": {
+      "work": "Work",
+      "chat": "Chat",
+      "expert": "Expert task"
+    },
+    "mode": {
+      "direct": "Direct",
+      "codex": "Via Codex"
+    },
+    "status": {
+      "pending": "Pending",
+      "running": "In progress",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "blocked": "Blocked",
+      "cancelled": "Cancelled",
+      "unknown": "Unconfirmed",
+      "read": "Read"
+    },
+    "visibility": {
+      "shown": "Visible",
+      "hidden": "Hidden",
+      "all": "Include hidden"
+    },
+    "labels": {
+      "skill_read": "Read Skill",
+      "method": "Method call"
+    },
+    "fee": {
+      "confirmed": "Metered",
+      "unconfirmed": "Cost unconfirmed",
+      "task": "See task bill"
+    },
+    "delivery": {
+      "queued": "Queued for dispatch.",
+      "waiting": "Awaiting approval.",
+      "stopped": "Stopped before dispatch."
+    },
+    "authority": {
+      "read": "Read approval",
+      "method": "Task scope",
+      "selection": "Session selection",
+      "version": "Pinned version",
+      "platform": "Platform",
+      "unknown": "Insufficient evidence"
+    },
+    "decision": {
+      "early": "Approved in advance for this action",
+      "reused": "Read approval reused",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "pending": "Awaiting decision",
+      "answered": "Answered",
+      "submission": "Confirmed at submission",
+      "unknown": "Unconfirmed",
+      "none": "No separate record"
+    },
+    "native": {
+      "not_applicable": "Not applicable to direct execution",
+      "unknown": "No separate permission receipt linked"
+    },
+    "current": {
+      "withdrawn": "Withdrawn or disabled",
+      "changed": "Terms changed",
+      "ended": "Scope ended",
+      "expired": "Expired",
+      "recorded": "On record. Rechecked at use.",
+      "unknown": "Check at source"
+    },
+    "field": {
+      "term": "Search term",
+      "resource": "Resource",
+      "scene": "Source",
+      "mode": "Invocation",
+      "status": "Outcome",
+      "visibility": "Visibility",
+      "account": "Account",
+      "version": "Resource version",
+      "purpose": "Purpose",
+      "method_id": "Method ID",
+      "step": "Step",
+      "task_id": "Task ID",
+      "approval_id": "Authorization or approval ID",
+      "since": "From",
+      "until": "Through",
+      "authority": "Original basis",
+      "authorization": "Authorization ID",
+      "revision": "Original revision",
+      "decision": "Business approval",
+      "native": "Codex permission",
+      "current": "Current status",
+      "record": "Call or record ID",
+      "session": "Session ID",
+      "attempt": "Attempt ID",
+      "asset_id": "Resource ID",
+      "environment": "Environment",
+      "methodVersion": "Method version",
+      "methodDigest": "Method digest",
+      "digest": "Source digest",
+      "model": "Model",
+      "turn": "Turn",
+      "role": "Role",
+      "duration": "Time to receipt (ms)",
+      "inputs": "Input fields",
+      "outputs": "Result entries",
+      "meters": "Metering receipts"
+    }
   }
 }

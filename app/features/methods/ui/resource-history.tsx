@@ -1,0 +1,494 @@
+'use client'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import Link from 'next/link'
+import { useState } from 'react'
+import { RequestFailure } from '@/components/common/request-failure'
+import { Button } from '@/components/ui/button'
+import { ReadApprovalControl } from '@/components/workbench/read-approval-control'
+import { useWorkbench } from '@/lib/workbench/context'
+import { WorkbenchError } from '@/lib/workbench/http'
+import { commissionRoute, routes } from '@/lib/workbench/routes'
+import {
+  resources,
+  scenes,
+  statuses,
+  modes,
+  visibility,
+  usagePage,
+  usageKey,
+  usageDetail,
+  changeVisibility,
+  type UsageFilters,
+  type UsageRecord,
+  type UsageDetail,
+} from '@/lib/workbench/resource-history'
+
+const input = 'block w-full min-w-0 rounded-md border bg-background px-3 py-2 text-base'
+const action = 'min-h-10 whitespace-normal text-sm underline underline-offset-4'
+const options = { scene: scenes, mode: modes, status: statuses, visibility }
+const textFields = {
+  account: 128,
+  version: 80,
+  purpose: 160,
+  method_id: 36,
+  step: 256,
+  task_id: 36,
+  approval_id: 36,
+}
+const uuidPattern = '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}'
+
+type Scope = { owner: string; filters: UsageFilters }
+export function ResourceHistory({
+  owner,
+  initial = {},
+}: {
+  owner: string
+  initial?: UsageFilters
+}) {
+  const t = useTranslations('resourceHistory')
+  const [filters, set] = useState<UsageFilters>(initial)
+  const [version, reset] = useState(0)
+  const [invalid, issue] = useState(false)
+  const [opened, show] = useState(false)
+  const apply = (next: UsageFilters) => {
+    set(next)
+    issue(false)
+    reset((v) => v + 1)
+  }
+  return (
+    <div className="min-w-0 space-y-4 text-sm">
+      <form
+        key={version}
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const entries = new FormData(event.currentTarget)
+          const values: Record<string, string> = {}
+          entries.forEach((value, name) => {
+            if (String(value).trim()) values[name] = String(value).trim()
+          })
+          if (values.since && values.until && values.since > values.until) {
+            issue(true)
+            return
+          }
+          for (const key of ['since', 'until'])
+            if (values[key]) {
+              const date = new Date(values[key] + 'T00:00:00')
+              if (key === 'until') date.setDate(date.getDate() + 1)
+              values[key] = date.toISOString()
+            }
+          apply({
+            resource: filters.resource,
+            asset_id: filters.asset_id,
+            group: filters.group,
+            ...values,
+          })
+          show(false)
+        }}
+      >
+        <div className="flex flex-wrap gap-2">
+          <input
+            name="term"
+            type="search"
+            defaultValue={filters.term}
+            maxLength={160}
+            placeholder={t('search')}
+            aria-label={t('search')}
+            className={input + ' flex-1 basis-52'}
+          />
+          <Button type="submit">{t('apply')}</Button>
+          <Button
+            type="button"
+            variant="outline"
+            aria-expanded={opened}
+            onClick={() => show(!opened)}
+          >
+            {t('filter')}
+          </Button>
+        </div>
+        <div hidden={!opened}>
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {Object.entries(options).map(([field, choices]) => (
+              <label key={field}>
+                {t('field.' + field)}
+                <select
+                  className={input}
+                  name={field}
+                  defaultValue={filters[field as keyof UsageFilters] ?? ''}
+                >
+                  {field !== 'visibility' && <option value="">{t('all')}</option>}
+                  {choices.map((value) => (
+                    <option key={value} value={value}>
+                      {t(field + '.' + value)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            {Object.entries(textFields).map(([key, len]) => (
+              <label key={key}>
+                {t('field.' + key)}
+                <input
+                  name={key}
+                  defaultValue={filters[key as keyof UsageFilters]}
+                  maxLength={len}
+                  pattern={key.endsWith('_id') ? uuidPattern : undefined}
+                  className={input}
+                />
+              </label>
+            ))}
+            {(['since', 'until'] as const).map((key) => {
+              const v = filters[key]
+              const day = v ? new Date(Date.parse(v) - (key === 'until' ? 1 : 0)) : null
+              return (
+                <label key={key}>
+                  {t('field.' + key)}
+                  <input
+                    className={input}
+                    type="date"
+                    name={key}
+                    defaultValue={
+                      day
+                        ? new Date(day.getTime() - day.getTimezoneOffset() * 60000)
+                            .toISOString()
+                            .slice(0, 10)
+                        : ''
+                    }
+                  />
+                </label>
+              )
+            })}
+          </div>
+          {invalid && <p role="alert">{t('invalidTime')}</p>}
+          <Button className="mt-3" type="submit">
+            {t('apply')}
+          </Button>
+        </div>
+      </form>
+      <div className="flex flex-wrap items-center gap-2">
+        {([undefined, ...resources] as const).map((k) => (
+          <Button
+            key={k ?? 'all'}
+            variant={filters.resource === k ? 'default' : 'outline'}
+            aria-pressed={filters.resource === k}
+            onClick={() => apply({ ...filters, resource: k })}
+          >
+            {k ? t('resource.' + k) : t('all')}
+          </Button>
+        ))}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {(['time', 'task'] as const).map((k) => (
+            <Button
+              key={k}
+              variant={(filters.group ?? 'time') === k ? 'secondary' : 'ghost'}
+              aria-pressed={(filters.group ?? 'time') === k}
+              onClick={() => apply({ ...filters, group: k })}
+            >
+              {t(k)}
+            </Button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3">
+        {Object.entries(filters)
+          .filter(
+            ([key, val]) =>
+              val &&
+              !['group', 'resource'].includes(key) &&
+              !(key === 'visibility' && val === 'shown'),
+          )
+          .map(([key, val]) => (
+            <span key={key} className="max-w-full break-all">
+              {t('field.' + key)} · {key in options ? t(key + '.' + val) : val}
+            </span>
+          ))}
+        <button
+          className={action}
+          onClick={() => {
+            show(false)
+            apply({})
+          }}
+        >
+          {t('clear')}
+        </button>
+        <button className={action} onClick={() => apply(filters)}>
+          {t('refresh')}
+        </button>
+      </div>
+      <Results key={'results-' + version} filters={filters} owner={owner} />
+      <p className="text-muted-foreground">{t('coverage')}</p>
+    </div>
+  )
+}
+
+function Results({ owner, filters, inside = false }: Scope & { inside?: boolean }) {
+  const t = useTranslations('resourceHistory')
+  const { csrfToken, locale } = useWorkbench()
+  const [back, move] = useState<string[]>([])
+  const cursor = back.at(-1)
+  const args = { ...filters, cursor }
+  const query = useQuery({
+    queryKey: [...usageKey(owner), 'list', args],
+    queryFn: () => usagePage(args, csrfToken),
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+  })
+  if (query.isError)
+    return (
+      <RequestFailure
+        error={query.error}
+        retry={() => (cursor ? move([]) : void query.refetch())}
+      />
+    )
+  const page = query.data
+  if (!page) return <p role="status">{t('loading')}</p>
+  const group = filters.group === 'task'
+  const day = (at: string) =>
+    new Date(at).toLocaleDateString(locale, {
+      weekday: 'short',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
+  return (
+    <section className="min-w-0 space-y-3" aria-busy={query.isFetching}>
+      <p className="text-muted-foreground" role="status">
+        {t('summary', { matched: page.matched, visible: page.visible })}{' '}
+        {group && t('groups', { count: page.groups })}
+      </p>
+      {!page.items.length && (
+        <p>
+          {t(!page.total ? 'empty' : !page.matched ? 'noMatch' : page.visible ? 'end' : 'filtered')}
+        </p>
+      )}
+      <ul className="space-y-2">
+        {page.items.map((item, i) => (
+          <li key={item.record_id}>
+            {!inside && !group && (!i || day(item.at) !== day(page.items[i - 1].at)) && (
+              <h3 className="mt-4 mb-2 font-semibold">{day(item.at)}</h3>
+            )}
+            <RecordRow item={item} owner={owner} filters={filters} asOf={page.as_of} />
+          </li>
+        ))}
+      </ul>
+      {(cursor || page.cursor) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button variant="outline" disabled={!cursor} onClick={() => move(back.slice(0, -1))}>
+            {t('prev')}
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!page.cursor}
+            onClick={() => {
+              if (page.cursor) move([...back, page.cursor])
+            }}
+          >
+            {t('next')}
+          </Button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function RecordRow({ owner, filters, item, asOf }: Scope & { item: UsageRecord; asOf: string }) {
+  const [open, toggle] = useState(false)
+  const t = useTranslations('resourceHistory')
+  const { locale } = useWorkbench()
+  const task = filters.group === 'task' ? item.task_id : null
+  const badge =
+    item.status === 'succeeded'
+      ? 'text-emerald-700 dark:text-emerald-300'
+      : ['unknown', 'pending', 'blocked'].includes(item.status)
+        ? 'text-amber-700 dark:text-amber-300'
+        : 'text-foreground'
+  return (
+    <article className="bg-card min-w-0 space-y-2 rounded-xl border p-3 [overflow-wrap:anywhere] sm:p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          {task && (
+            <p className="text-muted-foreground">
+              {t('last', { count: item.group_size })} · {task}
+            </p>
+          )}
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <strong>
+              {item.name ?? t('resource.' + item.resource)}
+              {item.version ? ' · ' + item.version : ''}
+            </strong>
+            <span>
+              {['skill_read', 'method'].includes(item.action)
+                ? t('labels.' + item.action)
+                : item.action}
+            </span>
+            <span className={'font-medium ' + badge}>{t('status.' + item.status)}</span>
+          </div>
+        </div>
+        <Button variant="outline" size="sm" aria-expanded={open} onClick={() => toggle(!open)}>
+          {t(open ? 'close' : task ? 'expand' : 'detail')}
+        </Button>
+      </div>
+      <p className="text-muted-foreground">
+        {[t('scene.' + item.scene), t('mode.' + item.mode), item.account, item.step]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+      <div className="flex flex-wrap justify-between gap-1 text-xs">
+        <time dateTime={item.at}>{new Date(item.at).toLocaleString(locale)}</time>
+        <span>
+          {item.amount !== null ? [item.amount, item.currency].join(' ') : t('fee.' + item.fee)}
+        </span>
+      </div>
+      {open &&
+        (task ? (
+          <Results
+            inside
+            owner={owner}
+            filters={{ ...filters, as_of: asOf, group: 'time', task_id: task }}
+          />
+        ) : (
+          <RecordDetail owner={owner} item={item} />
+        ))}
+    </article>
+  )
+}
+
+function RecordDetail({ owner, item }: { owner: string; item: UsageRecord }) {
+  const t = useTranslations('resourceHistory')
+  const client = useQueryClient()
+  const { csrfToken, locale } = useWorkbench()
+  const record = item.record_id
+  const query = useQuery({
+    queryKey: [...usageKey(owner), 'receipt', record],
+    queryFn: () => usageDetail(record),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  })
+  const mutation = useMutation({
+    mutationFn: ({
+      operation_id,
+      revision,
+      hidden,
+    }: {
+      operation_id: string
+      revision: number
+      hidden: boolean
+    }) => changeVisibility(record, { operation_id, revision, hidden }, csrfToken),
+    retry: false,
+    onSettled: () => client.invalidateQueries({ queryKey: usageKey(owner) }),
+  })
+  if (query.isError)
+    return <RequestFailure error={query.error} retry={() => void query.refetch()} />
+  const row = query.data
+  if (!row) return <p role="status">{t('loading')}</p>
+  const href = row.project_id
+    ? row.task_id && row.scene === 'expert'
+      ? commissionRoute(locale, {
+          id: row.task_id,
+          session_id: row.session_id,
+          project_id: row.project_id,
+        })
+      : routes.projectConversation(locale, row.project_id, row.session_id)
+    : routes.chat(locale, row.session_id)
+  const stale = mutation.error instanceof WorkbenchError && mutation.error.status === 409
+  const uncertain =
+    mutation.isError && !stale && mutation.variables && row.revision === mutation.variables.revision
+  return (
+    <div className="space-y-2 border-t pt-3">
+      {row.cancel_pending && <p role="status">{t('cancelPending')}</p>}
+      {row.delivery && <p>{t('delivery.' + row.delivery)}</p>}
+      {row.purpose && (
+        <p>
+          {t('field.purpose')} · {row.purpose}
+        </p>
+      )}
+      <p>{t('scope')}</p>
+      <details>
+        <summary className={action + ' cursor-pointer py-2'}>{t('basis')}</summary>
+        <dl className="space-y-1">
+          <Line label="authority" value={t('authority.' + row.authority)} />
+          <Line label="authorization" value={row.authorization_id ?? row.approval_id} />
+          <Line label="revision" value={row.authorization_revision} />
+          <Line label="decision" value={t('decision.' + row.decision)} />
+          <Line label="native" value={t('native.' + row.native)} />
+          <Line label="current" value={t('current.' + row.current)} />
+        </dl>
+        {row.approval_id && (
+          <ReadApprovalControl
+            owner={owner}
+            sessionId={row.session_id}
+            approvalId={row.approval_id}
+            revoked={row.current === 'withdrawn'}
+          />
+        )}
+      </details>
+      <Execution row={row} />
+      <div className="flex flex-wrap items-center gap-x-4">
+        <Link className={action + ' inline-flex items-center'} href={href}>
+          {t('origin')}
+        </Link>
+        <button
+          className={action}
+          disabled={mutation.isPending || query.isFetching}
+          onClick={() => {
+            if (uncertain && mutation.variables) mutation.mutate(mutation.variables)
+            else
+              mutation.mutate({
+                operation_id: crypto.randomUUID(),
+                revision: row.revision,
+                hidden: !row.hidden,
+              })
+          }}
+        >
+          {t(uncertain ? 'retry' : row.hidden ? 'restore' : 'hide')}
+        </button>
+      </div>
+      {stale && <p role="alert">{t('conflict')}</p>}
+      {uncertain && <p role="alert">{t('uncertain')}</p>}
+      <p className="text-muted-foreground text-xs">{t('private')}</p>
+    </div>
+  )
+}
+
+function Line({ label, value }: { label: string; value: string | number | null | undefined }) {
+  const t = useTranslations('resourceHistory')
+  if (value === null || value === undefined || value === '') return null
+  return (
+    <div className="flex flex-wrap gap-x-2">
+      <dt className="text-muted-foreground">{t('field.' + label)}</dt>
+      <dd className="min-w-0 break-all">{value}</dd>
+    </div>
+  )
+}
+
+function Execution({ row }: { row: UsageDetail }) {
+  const t = useTranslations('resourceHistory')
+  return (
+    <details>
+      <summary className={action + ' cursor-pointer py-2'}>{t('execution')}</summary>
+      <dl className="space-y-1">
+        <Line label="record" value={row.record_id} />
+        <Line label="session" value={row.session_id} />
+        <Line label="task_id" value={row.task_id} />
+        <Line label="step" value={row.step} />
+        <Line label="attempt" value={row.attempt_id} />
+        <Line label="asset_id" value={row.asset_id} />
+        <Line label="environment" value={row.environment_id} />
+        <Line label="method_id" value={row.method_id} />
+        <Line label="methodVersion" value={row.reference?.version} />
+        <Line label="methodDigest" value={row.reference?.digest} />
+        <Line label="digest" value={row.evidence} />
+        <Line label="model" value={row.model} />
+        <Line label="turn" value={row.turn_id} />
+        <Line label="role" value={row.role} />
+        <Line label="duration" value={row.duration_ms} />
+        <Line label="inputs" value={row.input_count} />
+        <Line label="outputs" value={row.output_count} />
+        <Line label="meters" value={row.cost_receipts.join(' · ')} />
+      </dl>
+    </details>
+  )
+}

@@ -68,25 +68,6 @@ export const methodSkillCenterInventory = () =>
 export const methodSkillCenterInstallation = (id: string) =>
   getJson(details, `/api/workbench/method-skill-center/installed/${encodeURIComponent(id)}`)
 
-const events = z.array(
-  z.object({
-    kind: z.enum(['call', 'approval', 'observation', 'task']),
-    session_id: z.uuid(),
-    record_id: z.string(),
-    path: z.enum(['installed', 'formal', 'native', 'platform', 'runtime', 'registered_source']),
-    source: z
-      .object({ source_id: z.uuid(), version: z.number().int(), digest: z.string() })
-      .nullish(),
-    asset_id: z.uuid().nullable(),
-    reference: formalMethodReferenceSchema.nullable(),
-    action: z.string(),
-    status: z.string(),
-    at: z.string(),
-  }),
-)
-export const methodSkillCenterActivity = () =>
-  getJson(events, '/api/workbench/method-skill-center/activity')
-
 const source = z.object({
   source_id: z.uuid(),
   version: z.number().int().positive(),

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { CrossAppLink } from '@/components/common/cross-app-link'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
+import { type UsageFilters } from '@/lib/workbench/resource-history'
 import {
   listSources,
   loadSource,
@@ -30,14 +31,14 @@ function SourceDetail({
   onEdit: (d: Edit) => void
 }) {
   const t = useTranslations('directRegistry')
-  const { csrfToken } = useWorkbench()
+  const { csrfToken, user } = useWorkbench()
   const client = useQueryClient()
   const withdraw = useMutation({
     mutationFn: () => withdrawSource(source, csrfToken),
     onSettled: () => client.invalidateQueries({ queryKey: methodSkillCenterKey }),
   })
   const query = useQuery({
-    queryKey: [...sourceKey, source.source_id, source.version, source.digest],
+    queryKey: [...sourceKey, user?.actorId, source.source_id, source.version, source.digest],
     queryFn: () => loadSource(source),
   })
   if (query.isError)
@@ -82,11 +83,12 @@ function SourceDetail({
   )
 }
 
-export function MethodSkillCenterSources() {
+export function MethodSkillCenterSources({ records }: { records?: (scope: UsageFilters) => void }) {
+  const tabs = useTranslations('methodSkillCenter.tabs')
   const t = useTranslations('directRegistry')
-  const { csrfToken } = useWorkbench()
+  const { csrfToken, user } = useWorkbench()
   const client = useQueryClient()
-  const query = useQuery({ queryKey: sourceKey, queryFn: listSources })
+  const query = useQuery({ queryKey: [...sourceKey, user?.actorId], queryFn: listSources })
   const [edit, setEdit] = useState<Edit | null>(null)
   const [selected, select] = useState('')
   const [fileError, setFileError] = useState(false)
@@ -248,6 +250,14 @@ export function MethodSkillCenterSources() {
                   {t('wrapInKnowLab')}
                 </CrossAppLink>
               </div>
+              {records && (
+                <Button
+                  variant="outline"
+                  onClick={() => records({ asset_id: row.source_id, version: String(row.version) })}
+                >
+                  {tabs('usage')}
+                </Button>
+              )}
               {key === selected && (
                 <SourceDetail
                   source={row}

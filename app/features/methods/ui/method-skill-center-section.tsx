@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { ResourceHistory } from './resource-history'
+import { type UsageFilters, usageKey } from '@/lib/workbench/resource-history'
 import { PlanningMethods } from '@/components/workbench/planning-methods'
 import { MethodSkillCenterSources } from './method-skill-center-sources'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -16,7 +18,6 @@ import { routes } from '@/lib/workbench/routes'
 import {
   methodSkillCenterInstallation,
   methodSkillCenterInventory,
-  methodSkillCenterActivity,
   methodSkillCenterKey,
   planningDeclaration,
   type RegisteredMethod,
@@ -26,10 +27,11 @@ import {
 const panel = 'space-y-3 rounded-xl border p-4'
 
 function EntryList({ asset }: { asset: MethodSkillCenterAsset }) {
+  const actor = useWorkbench().user?.actorId
   const t = useTranslations('methodSkillCenter')
   const client = useQueryClient()
   const query = useQuery({
-    queryKey: [...methodSkillCenterKey, asset.asset_id, asset.revision],
+    queryKey: [...methodSkillCenterKey, actor, asset.asset_id, asset.revision],
     queryFn: () => methodSkillCenterInstallation(asset.asset_id),
   })
   if (query.isError)
@@ -39,7 +41,11 @@ function EntryList({ asset }: { asset: MethodSkillCenterAsset }) {
     return (
       <div role="status">
         {t('installationChanged')}{' '}
-        <Button variant="outline" size="sm" onClick={() => void client.invalidateQueries({ queryKey: methodSkillCenterKey })}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => void client.invalidateQueries({ queryKey: methodSkillCenterKey })}
+        >
           {t('refresh')}
         </Button>
       </div>
@@ -57,16 +63,12 @@ function EntryList({ asset }: { asset: MethodSkillCenterAsset }) {
   )
 }
 
-function FiveElementDrawer({
-  reference,
-}: {
-  reference: RegisteredMethod['reference']
-}) {
+function FiveElementDrawer({ reference }: { reference: RegisteredMethod['reference'] }) {
   const t = useTranslations('methodSkillCenter')
-  const { csrfToken } = useWorkbench()
+  const { csrfToken, user } = useWorkbench()
   const [open, setOpen] = useState(false)
   const query = useQuery({
-    queryKey: [...methodSkillCenterKey, 'declaration', reference],
+    queryKey: [...methodSkillCenterKey, user?.actorId, 'declaration', reference],
     queryFn: () => planningDeclaration(reference, csrfToken),
     enabled: open,
     retry: false,
@@ -120,13 +122,15 @@ function FiveElementDrawer({
 function Installation({
   asset,
   methods,
+  records,
 }: {
+  records: (scope: UsageFilters) => void
   asset: MethodSkillCenterAsset
   methods: RegisteredMethod[]
 }) {
   const t = useTranslations('methodSkillCenter'),
     c = useTranslations('capabilities')
-  const { csrfToken, locale } = useWorkbench()
+  const { csrfToken, locale, user } = useWorkbench()
   const client = useQueryClient()
   const [expanded, setExpanded] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -141,9 +145,12 @@ function Installation({
     onSettled: async () => {
       setConfirm(false)
       await Promise.all(
-        [methodSkillCenterKey, ['capability-catalog'], ['capability-selection']].map((queryKey) =>
-          client.invalidateQueries({ queryKey }),
-        ),
+        [
+          methodSkillCenterKey,
+          usageKey(user?.actorId ?? ''),
+          ['capability-catalog'],
+          ['capability-selection'],
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
       )
     },
   })
@@ -175,7 +182,14 @@ function Installation({
       >
         {t('entries')}
       </button>
-      {expanded && <EntryList asset={asset} />}
+      {expanded && (
+        <>
+          <EntryList asset={asset} />
+          <Button variant="outline" onClick={() => records({ asset_id: asset.asset_id })}>
+            {t('tabs.usage')}
+          </Button>
+        </>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Link
           className="text-sm underline"
@@ -232,67 +246,28 @@ function Installation({
   )
 }
 
-function RecentActivity() {
-  const t = useTranslations('methodSkillCenter'),
-    { locale } = useWorkbench()
-  const query = useQuery({
-    queryKey: [...methodSkillCenterKey, 'activity'],
-    queryFn: methodSkillCenterActivity,
-  })
-  if (query.isError)
-    return <RequestFailure error={query.error} retry={() => void query.refetch()} />
-  if (!query.data) return <p>{t('loading')}</p>
-  if (!query.data.length) return <p>{t('emptyActivity')}</p>
-  return (
-    <ol className="divide-y rounded-xl border px-4">
-      {query.data.map((e) => (
-        <li key={[e.session_id, e.kind, e.record_id].join('/')} className="space-y-1 py-3 text-sm">
-          <div className="flex flex-wrap justify-between gap-2">
-            <strong>
-              {t('event.' + e.kind)} · {t('path.' + e.path)} · {e.action}
-            </strong>
-            <time dateTime={e.at}>{new Date(e.at).toLocaleString(locale)}</time>
-          </div>
-          <div>{e.status}</div>
-          <details>
-            <summary className="cursor-pointer">{t('trace')}</summary>
-            <p className="font-mono text-xs break-all">
-              {t('session')} · {e.session_id}
-              <br />
-              ID · {e.record_id}
-              {e.asset_id && (
-                <span className="block">
-                  {t('path.installed')} · {e.asset_id}
-                </span>
-              )}
-              {e.source && (
-                <span className="block">
-                  {e.source.source_id} · v{e.source.version} · {e.source.digest}
-                </span>
-              )}
-              {e.reference && (
-                <span className="block">
-                  {t('path.formal')} · {e.reference.method_id} · v{e.reference.version} ·{' '}
-                  {e.reference.digest}
-                </span>
-              )}
-            </p>
-          </details>
-        </li>
-      ))}
-    </ol>
-  )
+export function MethodSkillCenterSection() {
+  const { user } = useWorkbench()
+  return <Center key={user?.actorId} owner={user?.actorId} />
 }
 
-export function MethodSkillCenterSection() {
+function Center({ owner }: { owner?: string }) {
   const t = useTranslations('methodSkillCenter')
   const { locale } = useWorkbench()
-  // 面向用户的 3 个清晰页签：可用专家与工具(formal) · 本地技能与连接器(installed) · 调用与授权记录(activity)
-  const [tab, setTab] = useState<'formal' | 'installed' | 'activity'>('formal')
+  const [tab, setTab] = useState<'formal' | 'installed' | 'usage'>('formal')
+  const [scope, limit] = useState<UsageFilters>({})
+  function records(next: UsageFilters) {
+    limit(next)
+    setTab('usage')
+    setTerm('')
+  }
   const [term, setTerm] = useState('')
   const [showPlanningSearch, setShowPlanningSearch] = useState(false)
   const [selectedVariantByParent, setSelectedVariantByParent] = useState<Record<string, string>>({})
-  const query = useQuery({ queryKey: methodSkillCenterKey, queryFn: methodSkillCenterInventory })
+  const query = useQuery({
+    queryKey: [...methodSkillCenterKey, owner],
+    queryFn: methodSkillCenterInventory,
+  })
   const client = useQueryClient()
   const data = query.data
   const parentRefKeys = new Set(
@@ -352,13 +327,14 @@ export function MethodSkillCenterSection() {
         </Button>
       </header>
       <div className="flex flex-wrap gap-2">
-        {(['formal', 'installed', 'activity'] as const).map((k) => (
+        {(['formal', 'installed', 'usage'] as const).map((k) => (
           <Button
             key={k}
             size="sm"
             variant={tab === k ? 'default' : 'outline'}
             aria-pressed={tab === k}
             onClick={() => {
+              limit({})
               setTab(k)
               setTerm('')
             }}
@@ -377,7 +353,9 @@ export function MethodSkillCenterSection() {
           onChange={(e) => setTerm(e.target.value)}
         />
       )}
-      {tab === 'activity' && <RecentActivity />}
+      {tab === 'usage' && owner && (
+        <ResourceHistory key={JSON.stringify(scope)} owner={owner} initial={scope} />
+      )}
       {query.isError ? (
         <RequestFailure error={query.error} retry={() => void query.refetch()} />
       ) : !data ? (
@@ -400,6 +378,7 @@ export function MethodSkillCenterSection() {
                     <Installation
                       key={a.asset_id + ':' + a.revision}
                       asset={a}
+                      records={records}
                       methods={data.formal.filter((m) => m.source_asset_id === a.asset_id)}
                     />
                   ))}
@@ -410,7 +389,7 @@ export function MethodSkillCenterSection() {
 
               <div className="space-y-3 border-t pt-4">
                 <h2 className="text-base font-semibold">{t('sources')}</h2>
-                <MethodSkillCenterSources />
+                <MethodSkillCenterSources records={records} />
               </div>
             </div>
           )}
@@ -542,9 +521,7 @@ export function MethodSkillCenterSection() {
                             )
                           })}
                         </div>
-                        {activeVariant && (
-                          <FiveElementDrawer reference={activeVariant.reference} />
-                        )}
+                        {activeVariant && <FiveElementDrawer reference={activeVariant.reference} />}
                       </div>
                     )}
                     <p className="text-sm">
@@ -587,7 +564,7 @@ export function MethodSkillCenterSection() {
                       </div>
                     )}
                     <details>
-                      <summary className="cursor-pointer text-xs text-muted-foreground">
+                      <summary className="text-muted-foreground cursor-pointer text-xs">
                         {t('identity')}
                       </summary>
                       <dl className="mt-2 space-y-1 font-mono text-xs break-all">
@@ -610,7 +587,7 @@ export function MethodSkillCenterSection() {
             </>
           )}
 
-          {tab === 'activity' && (
+          {tab === 'installed' && (
             <div className="space-y-6">
               <details className="rounded-xl border p-4">
                 <summary className="cursor-pointer text-sm font-medium">

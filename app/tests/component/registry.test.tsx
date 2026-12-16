@@ -8,6 +8,7 @@ import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
 import * as registry from '@/lib/workbench/method-skill-center'
 import * as api from '@/lib/workbench/capabilities'
+import * as records from '@/lib/workbench/resource-history'
 
 const asset_id = '088208b5-a2b2-4f7b-a2b8-b5abdedff75d'
 const asset: registry.MethodSkillCenterAsset = {
@@ -43,7 +44,11 @@ function renderPage(view = <MethodSkillCenterSection />) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={zh} timeZone="Asia/Shanghai">
       <QueryClientProvider client={client}>
-        <WorkbenchProvider csrfToken="csrf" locale="zh-CN">
+        <WorkbenchProvider
+          user={{ actorId: asset_id, name: 'Me', email: null }}
+          csrfToken="csrf"
+          locale="zh-CN"
+        >
           {view}
         </WorkbenchProvider>
       </QueryClientProvider>
@@ -52,7 +57,7 @@ function renderPage(view = <MethodSkillCenterSection />) {
 }
 afterEach(() => vi.restoreAllMocks())
 
-it('presents 3 clean user views, confirms connector disable impact, and folds native diagnostics under activity', async () => {
+it('keeps native protocol diagnostics with the inventory and separates use from management', async () => {
   let status = asset.status
   vi.spyOn(registry, 'methodSkillCenterInventory').mockImplementation(async () => ({
     installed: [{ ...asset, status }],
@@ -72,19 +77,15 @@ it('presents 3 clean user views, confirms connector disable impact, and folds na
     ...asset,
     entries: [{ kind: 'mcp', entry: 'send', tool_key: 'opaque' }],
   })
-  vi.spyOn(registry, 'methodSkillCenterActivity').mockResolvedValue([
-    {
-      kind: 'call',
-      path: 'formal',
-      record_id: 'approved-call',
-      session_id: asset_id,
-      asset_id,
-      reference: methods[0].reference,
-      action: 'send',
-      status: 'completed',
-      at: '2026-11-21T03:00:00Z',
-    },
-  ])
+  const usage = vi.spyOn(records, 'usagePage').mockResolvedValue({
+    items: [],
+    total: 0,
+    matched: 0,
+    visible: 0,
+    groups: 0,
+    cursor: null,
+    as_of: '2026-12-15T12:00:00Z',
+  })
   const change = vi.spyOn(api, 'assetAction').mockImplementation(async () => {
     status = 'disabled'
     return {
@@ -117,10 +118,10 @@ it('presents 3 clean user views, confirms connector disable impact, and folds na
   expect(screen.queryByRole('heading', { name: /对账通知/ })).toBeNull()
   expect(await screen.findByText(/当前安装已停用/)).toBeVisible()
 
-  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.activity }))
-  expect(await screen.findByText(/正式方法 · send/)).toBeVisible()
-  fireEvent.click(screen.getByText(zh.methodSkillCenter.trace))
-  expect(screen.getByText(new RegExp(methods[0].reference.digest))).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.usage }))
+  expect(await screen.findByText(zh.resourceHistory.empty)).toBeVisible()
+  expect(usage).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.installed }))
   fireEvent.click(screen.getByText(zh.methodSkillCenter.protocolDiagnostics))
   expect(screen.getByText('item/permissions/requestApproval')).toBeVisible()
 })
@@ -287,10 +288,15 @@ it('uses the current question and hands its exact version to the planning draft 
 
 it('安装修订不一致时要求刷新，隐藏新版入口', async () => {
   vi.spyOn(registry, 'methodSkillCenterInventory').mockResolvedValue({
-    installed: [asset], formal: methods, native: [],
+    installed: [asset],
+    formal: methods,
+    native: [],
   })
   vi.spyOn(registry, 'methodSkillCenterInstallation').mockResolvedValue({
-    path: 'installed', asset_id, revision: 4, status: 'active',
+    path: 'installed',
+    asset_id,
+    revision: 4,
+    status: 'active',
     entries: [{ kind: 'mcp', entry: 'revision-four-only', tool_key: null }],
   })
   renderPage()
@@ -300,23 +306,42 @@ it('安装修订不一致时要求刷新，隐藏新版入口', async () => {
   expect(screen.queryByText('revision-four-only')).toBeNull()
 })
 
-it('清单请求失败时仍可读取最近活动', async () => {
+it('清单请求失败时仍能单独查询使用记录', async () => {
   vi.spyOn(registry, 'methodSkillCenterInventory').mockRejectedValue(new Error('inventory offline'))
-  const activity = vi.spyOn(registry, 'methodSkillCenterActivity').mockResolvedValue([])
+  const usage = vi.spyOn(records, 'usagePage').mockResolvedValue({
+    items: [],
+    total: 0,
+    groups: 0,
+    visible: 0,
+    matched: 0,
+    as_of: '2026-12-16T11:00:00Z',
+    cursor: null,
+  })
   renderPage()
-  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.activity }))
+  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.usage }))
   await screen.findByRole('alert')
-  expect(activity).toHaveBeenCalled()
+  expect(await screen.findByText(zh.resourceHistory.empty)).toBeVisible()
+  expect(usage).toHaveBeenCalledOnce()
 })
 
 it('按问题找到专家后将冻结的检索问题随版本带到首页', async () => {
   const { reference, title } = methods[0]
   const question = '核对当前季度与去年同期的收入'
   vi.spyOn(registry, 'methodSkillCenterPlanningMethods').mockImplementation(async (_, basis) => ({
-    items: basis.stage === 'directory' ? [] : [{
-      method_id: reference.method_id, latest_version: reference.version,
-      digest: reference.digest, method_kind: 'expert', title, summary: '核对季度数据',
-    }], next: null,
+    items:
+      basis.stage === 'directory'
+        ? []
+        : [
+            {
+              method_id: reference.method_id,
+              latest_version: reference.version,
+              digest: reference.digest,
+              method_kind: 'expert',
+              title,
+              summary: '核对季度数据',
+            },
+          ],
+    next: null,
   }))
   renderPage(<PlanningMethods />)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: question } })
@@ -324,5 +349,9 @@ it('按问题找到专家后将冻结的检索问题随版本带到首页', asyn
   const link = await screen.findByRole('link', { name: zh.methodSkillCenter.askVersion })
   const params = new URL(link.getAttribute('href')!, 'https://example.test').searchParams
   expect(JSON.parse(params.get('formalReference')!)).toEqual(reference)
-  expect(new URLSearchParams(new URL(link.getAttribute('href')!, 'https://example.test').hash.slice(1)).get('question')).toBe(question)
+  expect(
+    new URLSearchParams(
+      new URL(link.getAttribute('href')!, 'https://example.test').hash.slice(1),
+    ).get('question'),
+  ).toBe(question)
 })
