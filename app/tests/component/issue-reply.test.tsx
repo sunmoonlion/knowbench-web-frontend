@@ -217,3 +217,35 @@ it('原步骤以所选开启事件预览、附送，关闭后草稿不会带到�
   expect(body.include_execution).toBe(true)
   expect(body).not.toHaveProperty('selected')
 })
+
+it.each([true, false])('所选变更按本人选择附送。未取设备回执时保持待核 %s', async (include) => {
+  const file = { event: crypto.randomUUID(), index: 0 }
+  vi.mocked(service.submitReport).mockRejectedValue(new Error())
+  await open(
+    {
+      duty: 'interactor',
+      phase: null,
+      definition_version: '1',
+      role_version: '1',
+      model: 'matched',
+      family: 'unknown',
+      operations: 'reported',
+      debit: 'unknown',
+      file: { target: 'sandbox', outcome: 'declined', versions: 'unverified' },
+    },
+    { request, file },
+  )
+  const box = await screen.findByRole('checkbox', { name: /执行摘要/ })
+  expect(box).not.toBeChecked()
+  expect(screen.getByText('原沙箱回合')).toBeVisible()
+  expect(screen.getByText('改动请求被拒绝')).toBeVisible()
+  expect(screen.getByText(/设备落盘回执待核/)).toBeVisible()
+  if (include) fireEvent.click(box)
+  await click('预览报告')
+  expect(!!screen.queryByText('改动请求被拒绝')).toBe(include)
+  await click('确认提交')
+  const [, source, body] = vi.mocked(service.submitReport).mock.calls[0]
+  expect(source).toEqual({ request, file })
+  expect(body.include_execution).toBe(include ? true : undefined)
+  expect(body).not.toHaveProperty('file')
+})

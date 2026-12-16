@@ -119,7 +119,7 @@ export function ChangesPanel({
                 <div className="mt-1 space-y-1.5">
                   {file.diffs.map(({ diff, origin }, index) => (
                     <article
-                      key={origin?.eventId ?? index}
+                      key={origin ? origin.eventId + ':' + origin.index : index}
                       onFocusCapture={() => select(origin)}
                       className="min-w-0 space-y-2 border-l pl-2"
                     >
@@ -163,9 +163,20 @@ export function ChangesPanel({
                           </button>
                         ) : null}
                         {origin?.task && origin.opening ? (
-                          <ReportRuntimeIssue task={origin.task} event={origin.opening} />
+                          <ReportRuntimeIssue
+                            task={origin.task}
+                            event={origin.opening}
+                            file={{ event: origin.eventId, index: origin.index }}
+                          />
                         ) : origin?.request ? (
-                          <ReportRuntimeIssue request={origin.request} />
+                          <ReportRuntimeIssue
+                            request={origin.request}
+                            file={
+                              origin.thread && origin.turn && origin.finished
+                                ? { event: origin.eventId, index: origin.index }
+                                : undefined
+                            }
+                          />
                         ) : null}
                       </div>
                     </article>

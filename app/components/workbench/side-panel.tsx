@@ -51,7 +51,7 @@ export function WorkSidePanel({
   // 这段对话的编号：「工作底稿」栏按它列各次委托
   conversation?: string | null
   // 页面要求切到某一栏（at 每次不同，同一栏也能再切一次）
-  request?: { tab: SideTab; at: number } | null
+  request?: { tab: SideTab; at: number; returnTo?: string } | null
   // 只摆这几栏（聊天、项目页：文件）；不给就按页面摆全
   only?: readonly SideTab[] | null
   fileNotice?: React.ReactNode
@@ -86,10 +86,13 @@ export function WorkSidePanel({
     setServed(request.at)
     setTab(request.tab)
     setAnchor(
-      request.tab === 'changes' && returnToChange
-        ? 'change-' + (files.at(-1)?.diffs.at(-1)?.origin?.eventId ?? '')
-        : null,
+      request.tab === 'files'
+        ? (request.returnTo ?? null)
+        : request.tab === 'changes' && returnToChange
+          ? 'change-' + (files.at(-1)?.diffs.at(-1)?.origin?.eventId ?? '')
+          : null,
     )
+    if (request.tab === 'files') setOpened(null)
     if (request.tab === 'dossier') setPaper(null)
   }
   const count = files.reduce((total, file) => total + Math.max(1, file.diffs.length), 0)

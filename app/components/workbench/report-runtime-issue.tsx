@@ -65,6 +65,46 @@ function Summary({ value, zh }: { value: ExecutionSummary; zh: boolean }) {
   }
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm wrap-anywhere">
+      {value.file && (
+        <>
+          <dt>{zh ? '文件改动来源' : 'File change source'}</dt>
+          <dd>
+            {value.file.target === 'sandbox'
+              ? zh
+                ? '原沙箱回合'
+                : 'Original sandbox turn'
+              : zh
+                ? '所选执行尝试'
+                : 'Selected attempt'}
+          </dd>
+          <dt>{zh ? '执行器回报' : 'Executor report'}</dt>
+          <dd>
+            {
+              {
+                completed: zh ? '改动已完成' : 'Change completed',
+                declined: zh ? '改动请求被拒绝' : 'Change declined',
+                failed: zh ? '改动失败' : 'Change failed',
+              }[value.file.outcome]
+            }
+          </dd>
+          <dt>{zh ? '内容版本' : 'Content versions'}</dt>
+          <dd>
+            {
+              {
+                created: zh ? '新增，已核新版本' : 'New version verified',
+                changed: zh ? '已核修改前后版本' : 'Before and after versions verified',
+                deleted: zh ? '删除，已核原版本' : 'Deletion with original version verified',
+                unverified: zh ? '前后版本待核' : 'Versions unverified',
+              }[value.file.versions]
+            }
+          </dd>
+          <dd className="text-muted-foreground col-span-2">
+            {zh
+              ? '设备落盘回执待核。请在原设备确认文件，结果未明时不要重复写入。'
+              : 'Device write receipt unverified. Check the original device before considering another write.'}
+          </dd>
+        </>
+      )}
       {selected && (
         <>
           <dt>{zh ? '所选尝试' : 'Selected attempt'}</dt>
@@ -726,7 +766,8 @@ function Reports({ source, zh }: { source: Source; zh: boolean }) {
       user.actorId +
       ':issue:' +
       (source.task ?? source.request ?? 'mine') +
-      (source.event ? ':event:' + source.event : '')
+      (source.event ? ':event:' + source.event : '') +
+      (source.file ? ':file:' + source.file.event + ':' + String(source.file.index) : '')
     : ''
   const [id, show] = useState('')
   return (
@@ -756,6 +797,14 @@ export function ReportRuntimeIssue(source: Source) {
   const [open, set] = useState(false)
   if (source.request !== undefined && !z.uuid().safeParse(source.request).success) return null
   if (source.event && (!source.task || source.request || !z.uuid().safeParse(source.event).success))
+    return null
+  if (
+    source.file &&
+    (!z.uuid().safeParse(source.file.event).success ||
+      !Number.isSafeInteger(source.file.index) ||
+      source.file.index < 0 ||
+      (!source.request && !source.event))
+  )
     return null
   const title = source.event
     ? zh

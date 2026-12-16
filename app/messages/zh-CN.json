@@ -970,6 +970,8 @@
       "turn": "原回合 · {id}",
       "attempt": "原尝试 · {id}",
       "readonly": "缺少写入前后版本，仅供查看。",
+      "review": "写入结果待核。若有版本冲突，请先保留当前文件，对照原提议后再决定是否继续。",
+      "reviewFiles": "核对当前文件",
       "checkingVersions": "正在核对原回合的文件版本…",
       "contentVersions": "原回合的文件内容版本",
       "before": "修改前",
@@ -1023,7 +1025,7 @@
       "secret": "只给这一次用，不留档"
     },
     "policy": {
-      "fileRetryBlocked": "已阻止放宽限制后重新写入。请先核对原回合的文件变更和当前版本，结果未明时不要重复提交。",
+      "fileRetryBlocked": "已阻止放宽限制后重新写入。请核对版本冲突或权限变化，结果未明时不要重复提交。",
       "allowed": "按规则放行：{command}",
       "denied": "任务请求执行 {command}，专家包规则已拒绝"
     },

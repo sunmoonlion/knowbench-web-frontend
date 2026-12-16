@@ -101,3 +101,14 @@ it.each([
   expect(await screen.findByText(/缺少写入前后版本/)).toBeVisible()
   expect(screen.queryByText(before)).toBeNull()
 })
+
+it('opens a report on exactly this change without sending its path', async () => {
+  const { read } = panel()
+  expect(await screen.findByText(before)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: '报告问题' }))
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
+  expect(read).toHaveBeenLastCalledWith(
+    '/api/workbench/issues?request_id=' + request + '&file_event_id=' + eventId + '&file_index=1',
+    expect.objectContaining({ cache: 'no-store' }),
+  )
+})

@@ -970,6 +970,8 @@
       "turn": "Turn · {id}",
       "attempt": "Attempt · {id}",
       "readonly": "The original file revisions are unavailable. Read only.",
+      "review": "Write outcome unverified. If the versions conflict, keep the current file and compare it with the proposed change before proceeding.",
+      "reviewFiles": "Check current files",
       "checkingVersions": "Checking the original file versions…",
       "contentVersions": "File content in the original turn",
       "before": "Before",
@@ -1023,7 +1025,7 @@
       "secret": "Used once, not kept"
     },
     "policy": {
-      "fileRetryBlocked": "A file retry with fewer restrictions was blocked. Check the changes in this turn and the current file version. Keep the request on hold until you know the original outcome.",
+      "fileRetryBlocked": "A file retry with fewer restrictions was blocked. Check for version conflicts or permission changes. Keep the request on hold until you know the original outcome.",
       "allowed": "Allowed by rule: {command}",
       "denied": "The expert pack’s rules blocked the requested command: {command}"
     },

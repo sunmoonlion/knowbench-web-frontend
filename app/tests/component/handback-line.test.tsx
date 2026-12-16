@@ -77,6 +77,38 @@ it('在原会话说明受限重写已拦截，不留下可再授权的按钮', (
     source: 'policy',
     fileRetryBlocked: true,
   })
+  expect(screen.getByText(/版本冲突/)).toBeVisible()
   expect(screen.getByText(/已阻止放宽限制后重新写入/)).toHaveTextContent('结果未明时不要重复提交')
   expect(screen.queryByRole('button')).toBeNull()
+})
+
+it('写入失败后从原行打开文件树，仅核对当前版本', () => {
+  const onReviewFiles = vi.fn()
+  const entry: Entry = {
+    kind: 'change',
+    key: 'one',
+    step: {
+      kind: 'change',
+      id: 'edit',
+      failed: true,
+      running: false,
+      files: [{ path: '/project/notes.txt', how: 'update', diff: '-a\n+b', added: 1, removed: 1 }],
+    },
+  }
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      <TimelineEntry
+        entry={entry}
+        directory="/project"
+        waiting={[]}
+        answering={false}
+        onAnswer={vi.fn()}
+        onReviewFiles={onReviewFiles}
+      />
+    </NextIntlClientProvider>,
+  )
+  expect(screen.getByText(/写入结果待核/)).toBeVisible()
+  screen.getByRole('button', { name: '核对当前文件' }).click()
+  expect(onReviewFiles).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('button', { name: /覆盖|重新写入/ })).toBeNull()
 })

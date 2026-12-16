@@ -338,6 +338,7 @@ export function TimelineEntry({
   onAnswer,
   onQuestion,
   onOpenDossier,
+  onReviewFiles,
 }: {
   entry: Entry
   directory: string | null
@@ -347,6 +348,7 @@ export function TimelineEntry({
   onQuestion?: (answer: Answer & { id: string; token: string }) => void
   // 专家交回那一行的「打开工作底稿」：页面把右边栏切到那一栏
   onOpenDossier?: () => void
+  onReviewFiles?: (anchor: string | undefined) => void
 }) {
   const t = useTranslations('work')
   const tc = useTranslations('conversation')
@@ -406,15 +408,40 @@ export function TimelineEntry({
           }
           className="rounded-lg border px-1.5 py-1"
         >
-          {entry.step.files.map((file) => (
-            <ChangeLine
-              key={file.path}
-              file={file}
-              path={relativeTo(directory, file.path)}
-              running={entry.step.running}
-              failed={entry.step.failed}
-            />
+          {entry.step.files.map((file, index) => (
+            <div key={index}>
+              <ChangeLine
+                file={file}
+                path={relativeTo(directory, file.path)}
+                running={entry.step.running}
+                failed={entry.step.failed}
+              />
+              {entry.step.failed &&
+              file.origin?.request &&
+              file.origin.turn &&
+              file.origin.thread ? (
+                <ReportRuntimeIssue
+                  request={file.origin.request}
+                  file={{ event: file.origin.eventId, index: file.origin.index }}
+                />
+              ) : null}
+            </div>
           ))}
+          {entry.step.failed && (
+            <div className="px-2 py-1 text-sm">
+              <p>{t('changes.review')}</p>
+              {onReviewFiles && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0"
+                  onClick={() => onReviewFiles(entry.step.files[0]?.origin?.eventId)}
+                >
+                  {t('changes.reviewFiles')}
+                </Button>
+              )}
+            </div>
+          )}
         </div>
       )
     case 'approval':

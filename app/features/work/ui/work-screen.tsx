@@ -69,7 +69,7 @@ export function WorkScreen({
     waitingTurn?.status === 'verification_required' ||
     (stoppedRequest && act.stop.data?.status === 'verification_required')
   // 专家交回那一行点「打开工作底稿」：右边栏切到那一栏
-  const [side, setSide] = useState<{ tab: SideTab; at: number } | null>(null)
+  const [side, setSide] = useState<{ tab: SideTab; at: number; returnTo?: string } | null>(null)
 
   const basis = (request: string) => {
     const row = waiting.data?.find((each) => each.id === request)
@@ -225,6 +225,16 @@ export function WorkScreen({
                             decision: answer.decision,
                             answer: answer.answer,
                           })
+                        }
+                        onReviewFiles={
+                          session?.environment_id
+                            ? (id) =>
+                                setSide({
+                                  tab: 'files',
+                                  at: Date.now(),
+                                  returnTo: id ? 'change-' + id : undefined,
+                                })
+                            : undefined
                         }
                         onOpenDossier={() => setSide({ tab: 'dossier', at: Date.now() })}
                         onQuestion={(answer) =>
