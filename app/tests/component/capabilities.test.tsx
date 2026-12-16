@@ -10,6 +10,7 @@ import {
   PendingConnectorAction,
 } from '@/components/workbench/capability-action-card'
 import { CapabilityPanel } from '@/components/workbench/capability-panel'
+import { ReadApprovalControl } from '@/components/workbench/read-approval-control'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
 import fixtures from '@/tests/fixtures/capabilities-v1.samples.json'
@@ -27,6 +28,8 @@ let modelItems = structuredClone(fixtures.FormalMethodCatalogResponse.items)
 let catalog: typeof fixtures.Catalog, selection: Selection, calls: { calls: CapabilityCall[] }
 const writes: { path: string; body: Record<string, unknown>; headers: unknown }[] = []
 const clients: QueryClient[] = []
+let withdrawn: Record<string, unknown> | null = null
+let loseWithdrawal = false
 function page(child: React.ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -35,7 +38,11 @@ function page(child: React.ReactNode) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={zh} timeZone="Asia/Shanghai">
       <QueryClientProvider client={client}>
-        <WorkbenchProvider csrfToken="csrf-fixture" locale="zh-CN">
+        <WorkbenchProvider
+          csrfToken="csrf-fixture"
+          locale="zh-CN"
+          user={{ actorId: fixtures.Call.owner_actor_id, name: 'Fixture', email: null }}
+        >
           {child}
         </WorkbenchProvider>
       </QueryClientProvider>
@@ -48,6 +55,9 @@ beforeEach(() => {
   selection = selectionSchema.parse(structuredClone(fixtures.Selection))
   calls = { calls: [callSchema.parse(structuredClone(fixtures.Call))] }
   writes.length = 0
+  withdrawn = null
+  loseWithdrawal = false
+  sessionStorage.clear()
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: string, init: RequestInit = {}) => {
@@ -57,9 +67,12 @@ beforeEach(() => {
         writes.push({ path, body, headers: init.headers })
         if (path.endsWith('/oauth/start'))
           return Response.json({ authorization_url: 'http://accounts.example.test/approve' })
-        if (path.endsWith('/revoke-read')) {
-          calls.calls[0].detail.approval!.revoked = true
-          return Response.json(calls.calls[0])
+        if (path.endsWith('/withdrawals')) {
+          const item = calls.calls[0]
+          item.detail.approval!.revoked = true
+          withdrawn = { ...body, approval_id: item.id, withdrawn_at: '2026-12-16T04:00:00Z' }
+          if (loseWithdrawal) throw new Error('lost response')
+          return Response.json(withdrawn)
         }
         if (path.endsWith('/decision')) {
           if (body.remember_read) calls.calls[0].detail.approval!.granted = true
@@ -110,6 +123,27 @@ beforeEach(() => {
         }
       }
       if (path.endsWith('/instructions')) return Response.json('Stored instruction text')
+      if (path.startsWith('/api/workbench/read-approvals/')) {
+        const item = calls.calls[0]
+        if (path.includes('/withdrawals/')) {
+          expect(path).toBe(
+            '/api/workbench/read-approvals/' + item.id + '/withdrawals/' + withdrawn?.operation_id,
+          )
+          return Response.json(withdrawn)
+        }
+        return Response.json({
+          approval_id: item.id,
+          session_id: item.session_id,
+          task_id: null,
+          revision: 'b'.repeat(64),
+          expires_at: item.detail.approval!.read_until,
+          operation: 'read_record',
+          resources: item.detail.approval!.resources,
+          state: withdrawn ? 'withdrawn' : 'approved',
+          receipt: withdrawn,
+          impact: { succeeded: 2, unknown: 1, failed: 0, in_flight: 0, pending: 0, independent: 1 },
+        })
+      }
       if (path.endsWith('/formal-methods?caller=model')) return Response.json({ items: modelItems })
       if (path.endsWith('/formal-methods')) return Response.json({ items: [] })
       if (path.endsWith('/formal-method-calls')) return Response.json({ calls: [] })
@@ -751,39 +785,67 @@ it('shows required, conditional and unresolved method connections before selecti
   expect(screen.getByText(zh.capabilities.unresolvedConnections)).toBeInTheDocument()
 })
 
-it('shows a bounded read choice, records explicit consent and can revoke it', async () => {
-  const call = calls.calls[0]
-  call.business_decision!.options.push('accept_read_scope')
-  call.detail.approval = {
-    effect: 'read',
-    operation: 'read_record',
-    destination: 'https://records.example.test',
-    resources: [{ resource_kind: 'connector', resource_role: 'record', values: ['a', 'b'] }],
-    attachments: [],
-    arguments_digest: 'a'.repeat(64),
-    read_until: '2099-01-01T00:00:00Z',
-    granted: false,
-    revoked: false,
-    origin: null,
-    verified_zero_cost: false,
-  }
-  page(<CapabilityPanel sessionId={selection.session_id} />)
-  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
-  expect(await screen.findByText('record · a, b')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.allowReadScope }))
-  await waitFor(() =>
-    expect(writes.find((w) => w.path.endsWith('/decision'))?.body).toEqual({
-      token: call.detail.approval_token,
-      subject_digest: call.digest,
-      decision: 'accept',
-      answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
-      interaction_id: call.interaction_id,
-      remember_read: true,
-    }),
-  )
-  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.revokeRead }))
-  expect(await screen.findByText(zh.capabilities.readRevoked)).toBeInTheDocument()
-})
+it.each([false, true])(
+  'withdraws only after review, recovering a lost receipt %s',
+  async (lost) => {
+    loseWithdrawal = lost
+    const call = calls.calls[0]
+    call.business_decision!.options.push('accept_read_scope')
+    call.detail.approval = {
+      effect: 'read',
+      operation: 'read_record',
+      destination: 'https://records.example.test',
+      resources: [{ resource_kind: 'connector', resource_role: 'record', values: ['a', 'b'] }],
+      attachments: [],
+      arguments_digest: 'a'.repeat(64),
+      read_until: '2099-01-01T00:00:00Z',
+      granted: false,
+      revoked: false,
+      origin: null,
+      verified_zero_cost: false,
+    }
+    page(<CapabilityPanel sessionId={selection.session_id} />)
+    fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
+    expect(await screen.findByText('record · a, b')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.allowReadScope }))
+    await waitFor(() =>
+      expect(writes.find((w) => w.path.endsWith('/decision'))?.body).toEqual({
+        token: call.detail.approval_token,
+        subject_digest: call.digest,
+        decision: 'accept',
+        answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        interaction_id: call.interaction_id,
+        remember_read: true,
+      }),
+    )
+    fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.revokeRead }))
+    expect(await screen.findByText(/另有 1 份/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.closeRead }))
+    expect(writes.filter((w) => w.path.endsWith('/withdrawals'))).toHaveLength(0)
+    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.revokeRead }))
+    const confirm = await screen.findByRole('button', { name: zh.capabilities.stopOneRead })
+    await waitFor(() => expect(confirm).toBeEnabled())
+    fireEvent.click(confirm)
+    expect(await screen.findByText(zh.capabilities.readRevoked)).toBeInTheDocument()
+    expect(await screen.findByText(/停止后续使用/)).toBeInTheDocument()
+    const [write] = writes.filter((w) => w.path.endsWith('/withdrawals'))
+    expect(write.path).toBe('/api/workbench/read-approvals/' + call.id + '/withdrawals')
+    expect(write.body).toEqual({
+      revision: 'b'.repeat(64),
+      operation_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    })
+    expect(writes.filter((w) => w.path.endsWith('/withdrawals'))).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.closeRead }))
+    expect(
+      vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('/withdrawals/')),
+    ).toHaveLength(lost ? 1 : 0)
+    expect(
+      sessionStorage.getItem(
+        ['workbench', 'read-approval', call.owner_actor_id, call.id].join('/'),
+      ),
+    ).toBeNull()
+  },
+)
 
 it('shows the immutable attachment and recipient for a once-only outbound action', async () => {
   calls.calls[0].detail.approval = {
@@ -1090,3 +1152,17 @@ it.each(['unknown', 'pending_dispatch', 'not_dispatched'] as const)(
     expect(writes).toHaveLength(0)
   },
 )
+
+it('hides the previous owner’s withdrawal after changing users', () => {
+  const old = crypto.randomUUID()
+  page(
+    <ReadApprovalControl
+      approvalId={old}
+      owner={crypto.randomUUID()}
+      revoked={false}
+      sessionId={selection.session_id}
+    />,
+  )
+  expect(screen.queryByText(zh.capabilities.revokeRead)).not.toBeInTheDocument()
+  expect(fetch).not.toHaveBeenCalled()
+})

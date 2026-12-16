@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
+import { recall, remember } from '@/lib/workbench/operation-number'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { workbenchKeys } from '@/lib/workbench/queries'
 import {
@@ -22,24 +23,6 @@ export function ResourcePermissions(props: Props) {
   const { user } = useWorkbench()
   if (!user?.actorId) return null
   return <OwnerPermissions key={props.task + '-' + user.actorId} {...props} actor={user.actorId} />
-}
-
-// A disconnected decision must be looked up by its original identifier. Never store its terms.
-function remember(key: string, id: string | null) {
-  try {
-    if (id) sessionStorage.setItem(key, id)
-    else sessionStorage.removeItem(key)
-  } catch {
-    /* The task still carries the receipt when browser storage is unavailable. */
-  }
-}
-function recall(key: string) {
-  try {
-    const id = sessionStorage.getItem(key)
-    return id && /^[a-f0-9-]{36}$/.test(id) ? id : null
-  } catch {
-    return null
-  }
 }
 
 function OwnerPermissions({ task, shown, actor }: Props & { actor: string }) {

@@ -1,3 +1,4 @@
+import { readWithdrawal } from '@/lib/workbench/read-approvals'
 import { resourceDecisionSchema } from '@/lib/workbench/resource-permissions'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -29,6 +30,10 @@ describe('provider-owned capability v1', () => {
     expect(hash('tests/fixtures/capabilities-v1.samples.json')).toBe(lock.samples_sha256)
   })
   it('parses provider examples and rejects leaked credentials or invented approvals', () => {
+    expect(readWithdrawal.parse(samples.ReadWithdrawal)).toEqual(samples.ReadWithdrawal)
+    expect(readWithdrawal.safeParse({ ...samples.ReadWithdrawal, resources: [] }).success).toBe(
+      false,
+    )
     expect(assetSchema.parse(samples.Asset).detail.account_label).toBe('office@example.test')
     expect(catalogSchema.parse(samples.Catalog).assets).toHaveLength(2)
     expect(selectionSchema.parse(samples.Selection).preparation).toBe('not_prepared')

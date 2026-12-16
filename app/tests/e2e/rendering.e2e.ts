@@ -223,8 +223,14 @@ test('chat approves a named resource scope and revokes the same receipt', async 
       sameSite: 'Lax',
     },
   ])
+  const me = await (await context.request.get('/api/auth/web/me')).json()
   const call = {
     ...samples.Call,
+    owner_actor_id: me.user.actor_id,
+    business_decision: {
+      ...samples.Call.business_decision,
+      options: ['accept', 'decline', 'accept_read_scope'],
+    },
     detail: {
       ...samples.Call.detail,
       tool: { ...samples.Call.detail.tool, name: 'read_status' },
@@ -253,24 +259,47 @@ test('chat approves a named resource scope and revokes the same receipt', async 
       decision: 'accept',
       token: call.detail.approval_token,
       subject_digest: call.digest,
+      interaction_id: call.interaction_id,
+      answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       remember_read: true,
     })
     call.status = 'succeeded'
     call.detail.approval.granted = true
     return route.fulfill({ json: call })
   })
-  await page.route('**/api/workbench/capability-calls/*/revoke-read', (route) => {
-    expect(new URL(route.request().url()).pathname).toBe(
-      `/api/workbench/capability-calls/${call.id}/revoke-read`,
-    )
+  const url = '/api/workbench/read-approvals/' + call.id
+  const revision = 'a'.repeat(64)
+  let receipt: Record<string, string> | null = null
+  await page.route('**' + url, (route) =>
+    route.fulfill({
+      json: {
+        approval_id: call.id,
+        session_id: call.session_id,
+        task_id: null,
+        revision,
+        operation: 'status',
+        resources: call.detail.approval.resources,
+        expires_at: call.detail.approval.read_until,
+        state: receipt ? 'withdrawn' : 'approved',
+        impact: null,
+        receipt,
+      },
+    }),
+  )
+  await page.route('**' + url + '/withdrawals', (route) => {
+    const body = route.request().postDataJSON()
+    expect(body).toEqual({ operation_id: expect.stringMatching(/^[0-9a-f-]{36}$/), revision })
     call.detail.approval.revoked = true
-    return route.fulfill({ json: call })
+    receipt = { ...body, approval_id: call.id, withdrawn_at: new Date().toISOString() }
+    return route.fulfill({ json: receipt })
   })
   await page.goto(`/en/workbench/chat/${call.session_id}`)
   await page.getByRole('button', { name: /Capabilities for this conversation/ }).click()
   await expect(page.getByText('task · task-7')).toBeVisible()
   await page.getByRole('button', { name: 'Allow reads within this scope' }).click()
   await page.getByRole('button', { name: 'Revoke read approval' }).click()
+  await expect(page.getByText(/Counts are unavailable/)).toBeVisible()
+  await page.getByRole('button', { name: 'Confirm revocation' }).click()
   await expect(page.getByText('Read approval revoked.')).toBeVisible()
 })
 

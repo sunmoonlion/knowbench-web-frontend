@@ -255,21 +255,22 @@ export const selectionSchema = z
   })
   .strict()
 export type Selection = z.infer<typeof selectionSchema>
+export const approvalResources = z.array(
+  z
+    .object({
+      resource_kind: z.string(),
+      resource_role: z.string(),
+      values: z.array(z.string()),
+    })
+    .strict(),
+)
 const connectorApproval = z
   .object({
     effect: z.enum(['read', 'write', 'send']),
     verified_zero_cost: z.boolean(),
     operation: z.string(),
     destination: z.string(),
-    resources: z.array(
-      z
-        .object({
-          resource_kind: z.string(),
-          resource_role: z.string(),
-          values: z.array(z.string()),
-        })
-        .strict(),
-    ),
+    resources: approvalResources,
     arguments_digest: z.string(),
     attachments: z.array(
       z.object({ name: z.string(), size: z.number().int(), sha256: z.string() }).strict(),
@@ -733,12 +734,6 @@ export async function withdrawMaterialRead(
     throw new Error('Withdrawal receipt changed')
   return result
 }
-
-export const revokeReadApproval = (id: string, csrfToken: string) =>
-  sendJson(callSchema, `${base}/capability-calls/${encodeURIComponent(id)}/revoke-read`, {
-    csrfToken,
-    body: {},
-  })
 
 export const renewConnection = (id: string, revision: number, token: string, csrfToken: string) =>
   sendJson(assetSchema, `${base}/capabilities/${encodeURIComponent(id)}/renew`, {

@@ -9,6 +9,7 @@ import { routes } from '@/lib/workbench/routes'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
+import { ReadApprovalControl } from './read-approval-control'
 import * as api from '@/lib/workbench/capabilities'
 
 /** Work and expert approval surfaces share the same receipt as the session panel. */
@@ -85,9 +86,7 @@ export function CapabilityActionCard({
   const materialHash =
     call.detail.execution_kind === 'formal_function' ? call.detail.material_sha256 : undefined
   const decision = useMutation({
-    mutationFn: async (answer: 'accept' | 'decline' | 'read_scope' | 'revoke_read') => {
-      if (answer === 'revoke_read')
-        return api.revokeReadApproval(call.detail.approval?.origin ?? call.id, csrfToken)
+    mutationFn: async (answer: 'accept' | 'decline' | 'read_scope') => {
       return api.decide(
         call,
         answer === 'read_scope' ? 'accept' : answer,
@@ -162,7 +161,7 @@ export function CapabilityActionCard({
     },
   })
   return (
-    <section className="space-y-3 rounded-lg border p-3">
+    <section className="min-w-0 space-y-3 rounded-lg border p-2 [overflow-wrap:anywhere] sm:p-3">
       {call.interaction_id && <p className="font-medium">{t('businessTitle')}</p>}
       {basis && (
         <p>{t('approvalStep', { step: basis.path.join(' / '), version: basis.version })}</p>
@@ -260,18 +259,15 @@ export function CapabilityActionCard({
             <p>{t('readTerms', { date: new Date(approval.read_until).toLocaleString(locale) })}</p>
           )}
           {approval.origin && <p>{t('readOrigin', { id: approval.origin })}</p>}
-          {approval.revoked && <p role="status">{t('readRevoked')}</p>}
           {(approval.granted || approval.origin) &&
-            !approval.revoked &&
-            approval.read_until &&
-            Date.parse(approval.read_until) > now.getTime() && (
-              <Button
-                variant="outline"
-                disabled={decision.isPending}
-                onClick={() => decision.mutate('revoke_read')}
-              >
-                {t('revokeRead')}
-              </Button>
+            (approval.revoked ||
+              (approval.read_until && Date.parse(approval.read_until) > now.getTime())) && (
+              <ReadApprovalControl
+                approvalId={approval.origin ?? call.id}
+                sessionId={call.session_id}
+                owner={call.owner_actor_id}
+                revoked={approval.revoked}
+              />
             )}
         </div>
       ) : null}

@@ -44,7 +44,7 @@ export function CapabilityPanel({
     refetchIntervalInBackground: false,
   })
   return (
-    <section className="border-t px-4 py-2 text-sm">
+    <section className="min-w-0 border-t px-2 py-2 text-sm sm:px-4">
       <Button size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
         {t('thisRun')}{' '}
         {calls.data?.calls.some(
@@ -55,7 +55,7 @@ export function CapabilityPanel({
       </Button>
       <div
         hidden={!open}
-        className="mx-auto mt-3 max-h-[60vh] max-w-3xl space-y-4 overflow-auto rounded-xl border p-4"
+        className="mx-auto mt-3 max-h-[60vh] max-w-3xl space-y-4 overflow-auto rounded-xl border p-2 sm:p-4"
       >
         <div className="flex flex-wrap gap-4">
           <Link
