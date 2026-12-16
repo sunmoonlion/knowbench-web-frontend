@@ -112,7 +112,6 @@ function BindingEditor({
     view.material_slots !== undefined
       ? scope.inputs.filter((slot) => view.material_slots!.includes(slot.name))
       : scope.inputs
-  const hasEnvelope = (view.approval_summary?.envelope.length ?? 0) > 0
   return (
     <fieldset
       className="space-y-3 rounded-lg border p-3"
@@ -286,23 +285,12 @@ function BindingEditor({
       {view.revision > 0 && (
         <p role="status">{t('savedPreparation', { revision: view.revision })}</p>
       )}
-      {view.approval_summary &&
-        (view.approval_summary.envelope.length > 0 ||
-          view.approval_summary.per_action.length > 0) && (
-          <p className="text-muted-foreground text-xs">
-            {t('approvalSummary', {
-              envelope: view.approval_summary.envelope.length,
-              perAction: view.approval_summary.per_action.length,
-            })}
-          </p>
-        )}
       {!edited && view.revision > 0 && (
         <ExecutionPreview
           onConfirmed={onConfirmed}
-          key={view.revision}
+          key={task + '-' + view.revision}
           task={task}
           revision={view.revision}
-          hasEnvelope={hasEnvelope}
         />
       )}
       {save.isError && (

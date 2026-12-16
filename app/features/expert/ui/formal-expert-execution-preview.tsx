@@ -3,50 +3,86 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
-import { readExecutionPreview, submitExecution } from '../api/formal-expert-preparation'
+import {
+  type ExecutionStep,
+  readExecutionPreview,
+  submitExecution,
+} from '../api/formal-expert-preparation'
 
 export function ExecutionPreview({
   task,
   revision,
-  hasEnvelope = false,
   onConfirmed,
 }: {
   task: string
   revision: number
-  hasEnvelope?: boolean
   onConfirmed: () => void
 }) {
   const t = useTranslations('formalIntake')
-  const [acceptEnvelope, setAcceptEnvelope] = useState(true)
+  const { csrfToken, user } = useWorkbench()
+  const key = user?.actorId ? JSON.stringify(['approval-draft', user.actorId, task]) : null
+  const [choices, setChoices] = useState<string[]>([])
+  const [changed, setChanged] = useState(false)
+  function save(next: string[]) {
+    setChoices(next)
+    if (key) {
+      try {
+        sessionStorage.setItem(key, JSON.stringify(next))
+      } catch {
+        /* Storage may be disabled. Keep this review in memory. */
+      }
+    }
+  }
   const read = useMutation({
     mutationFn: async () => {
       const data = await readExecutionPreview(task, revision)
       if (data.task_id !== task || data.revision !== revision)
         throw new Error('Unexpected revision')
-      return data
+      return { ...data, reviewer: key }
+    },
+    onSuccess: (data) => {
+      if (data.reviewer !== key) return
+      let previous: string[] = []
+      if (key) {
+        try {
+          const stored: unknown = JSON.parse(sessionStorage.getItem(key) ?? '[]')
+          if (Array.isArray(stored)) previous = stored.filter((v) => typeof v === 'string')
+        } catch {
+          /* Start unchecked if the draft cannot be verified. */
+        }
+      }
+      const restored = eligibleActions(data.steps)
+        .map((a) => a.scope_id)
+        .filter((id) => previous.includes(id))
+      setChanged(restored.length !== previous.length)
+      save(restored)
     },
     retry: false,
   })
-  const { csrfToken } = useWorkbench()
   const submit = useMutation({
-    mutationFn: (fingerprint: string) =>
-      submitExecution(
-        task,
-        revision,
-        fingerprint,
-        csrfToken,
-        hasEnvelope && acceptEnvelope ? true : undefined,
-      ),
-    onSuccess: onConfirmed,
+    mutationFn: ({ fingerprint, ids }: { fingerprint: string; ids: string[] }) =>
+      submitExecution(task, revision, fingerprint, csrfToken, ids),
+    onSuccess: () => {
+      if (key) {
+        try {
+          sessionStorage.removeItem(key)
+        } catch {
+          /* Local draft only. */
+        }
+      }
+      onConfirmed()
+    },
     retry: false,
   })
-  const result = read.data
+  const result = read.data?.reviewer === key ? read.data : undefined
+  const locked = submit.isPending || submit.isSuccess
+  const available = eligibleActions(result?.steps ?? [])
   return (
     <section className="space-y-2">
       <Button
         type="button"
         variant="outline"
-        disabled={read.isPending}
+        disabled={read.isPending || locked}
         onClick={() => read.mutate()}
       >
         {t('checkExecution')}
@@ -156,6 +192,93 @@ export function ExecutionPreview({
               </li>
             ))}
           </ol>
+          {!result.dispatch_gap && !result.issues.length && result.steps.length > 0 && (
+            <fieldset disabled={locked} className="space-y-2 rounded-md border p-3 text-sm">
+              <legend className="px-1 font-medium">{t('businessReview')}</legend>
+              {changed && <p role="status">{t('selectionChanged')}</p>}
+              {available.length > 0 && (
+                <>
+                  <p>{t('canApprove')}</p>
+                  {result.business_approval_hours && (
+                    <p>{t('approvalHours', { hours: result.business_approval_hours })}</p>
+                  )}
+                  <p className="text-muted-foreground">{t('optionalApproval')}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => save(available.map((a) => a.scope_id))}
+                    >
+                      {t('selectAvailable')}
+                    </Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => save([])}>
+                      {t('clearAvailable')}
+                    </Button>
+                  </div>
+                  {result.steps.map((step) => {
+                    const a = step.business_approval
+                    if (a?.reason !== 'eligible') return null
+                    return (
+                      <label
+                        key={a.action_id}
+                        className="bg-muted/50 flex items-start gap-2 rounded-md p-2"
+                      >
+                        <input
+                          type="checkbox"
+                          className="mt-1"
+                          checked={choices.includes(a.scope_id)}
+                          onChange={(e) =>
+                            save(
+                              e.target.checked
+                                ? [...choices, a.scope_id]
+                                : choices.filter((id) => id !== a.scope_id),
+                            )
+                          }
+                        />
+                        <span className="min-w-0 break-words">
+                          <strong>{step.title}</strong> · {step.path.join(' / ')} · {a.operation}
+                          {step.account && ' · ' + step.account}
+                          {step.quote && ' · ' + t('priceCeiling', { amount: step.quote.maximum })}
+                          {step.material && (
+                            <span className="block break-all">
+                              {step.material.material_id} · v{step.material.version_no}
+                            </span>
+                          )}
+                          {step.permissions.map((permission, i) => (
+                            <span key={i} className="block break-all">
+                              {permission.purpose} · {permission.destination}
+                            </span>
+                          ))}
+                          {step.approval_arguments && (
+                            <code dir="auto" className="block break-all whitespace-pre-wrap">
+                              {JSON.stringify(step.approval_arguments, null, 2)}
+                            </code>
+                          )}
+                        </span>
+                      </label>
+                    )
+                  })}
+                </>
+              )}
+              {available.length < result.steps.length && (
+                <>
+                  <p className="font-medium">{t('laterApproval')}</p>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {result.steps
+                      .filter((s) => s.business_approval?.reason !== 'eligible')
+                      .map((step) => (
+                        <li key={step.path.join('/')}>
+                          {step.title} · {step.path.join(' / ')} ·{' '}
+                          {step.business_approval?.operation} ·{' '}
+                          {t(`approvalReason.${step.business_approval?.reason ?? 'unresolved'}`)}
+                        </li>
+                      ))}
+                  </ul>
+                </>
+              )}
+            </fieldset>
+          )}
           <p>
             {result.estimated_maximum === null
               ? t('unknownPrice')
@@ -174,20 +297,17 @@ export function ExecutionPreview({
           )}
           {!result.dispatch_gap && !result.issues.length && (
             <div className="space-y-2">
-              {hasEnvelope ? (
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={acceptEnvelope}
-                    onChange={(e) => setAcceptEnvelope(e.target.checked)}
-                  />
-                  {t('acceptEnvelopeConsent')}
-                </label>
-              ) : null}
               <Button
                 type="button"
                 disabled={submit.isPending || submit.isSuccess}
-                onClick={() => submit.mutate(result.preview_digest)}
+                onClick={() =>
+                  submit.mutate({
+                    fingerprint: result.preview_digest,
+                    ids: available
+                      .filter((a) => choices.includes(a.scope_id))
+                      .map((a) => a.action_id),
+                  })
+                }
               >
                 {t('confirmExecution')}
               </Button>
@@ -209,5 +329,11 @@ export function ExecutionPreview({
         </>
       )}
     </section>
+  )
+}
+
+function eligibleActions(steps: ExecutionStep[]) {
+  return steps.flatMap((s) =>
+    s.business_approval?.reason === 'eligible' ? [s.business_approval] : [],
   )
 }

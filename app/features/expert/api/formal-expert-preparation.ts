@@ -14,12 +14,6 @@ const account = z.object({
 const view = z.object({
   input_types: z.record(z.string(), z.string()),
   material_slots: z.array(z.string()).optional(),
-  approval_summary: z
-    .object({
-      envelope: z.array(z.string()),
-      per_action: z.array(z.string()),
-    })
-    .optional(),
   revision: z.number().int(),
   bindings: z.object({
     values: z.record(z.string(), z.json()),
@@ -55,6 +49,7 @@ export const savePreparation = (
 
 const methodRef = z.object({ method_id: z.uuid(), version: z.number().int(), digest: z.string() })
 const preview = z.object({
+  business_approval_hours: z.number().int().positive().optional(),
   scope_hours: z.number().int().positive().optional(),
   review_budget: z
     .object({ max_reworks: z.number().int(), maximum_with_reworks: z.string().nullable() })
@@ -96,6 +91,16 @@ const preview = z.object({
       kind: z.string(),
       title: z.string(),
       account: z.string().nullable(),
+      business_approval: z
+        .object({
+          action_id: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+          scope_id: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+          reason: z.enum(['eligible', 'unresolved', 'per_action', 'platform']),
+          operation: z.string(),
+          effect: z.string(),
+        })
+        .optional(),
+      approval_arguments: z.record(z.string(), z.unknown()).optional(),
       permissions: z.array(
         z.object({
           operations: z.array(z.string()),
@@ -131,6 +136,7 @@ const preview = z.object({
     }),
   ),
 })
+export type ExecutionStep = z.infer<typeof preview>['steps'][number]
 export const readExecutionPreview = (task: string, revision: number) =>
   getJson(preview, `/api/workbench/find-expert/${seg(task)}/execution-preview?revision=${revision}`)
 
@@ -139,7 +145,7 @@ export const submitExecution = (
   revision: number,
   preview_digest: string,
   csrfToken: string,
-  accept_envelope?: boolean,
+  approved_actions: string[],
 ) =>
   sendJson(z.object({ task_id: z.uuid() }), `/api/workbench/find-expert/${seg(task)}/execution`, {
     method: 'PUT',
@@ -147,6 +153,6 @@ export const submitExecution = (
     body: {
       revision,
       preview_digest,
-      ...(accept_envelope ? { accept_envelope: true } : {}),
+      ...(approved_actions.length ? { approved_actions } : {}),
     },
   })

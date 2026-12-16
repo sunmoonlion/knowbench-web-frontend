@@ -440,6 +440,28 @@ export const capabilityCallStatusSchema = z.enum([
 const businessChoice = z.enum(['accept', 'accept_read_scope', 'decline'])
 const businessDecision = z
   .object({
+    method_basis: z
+      .object({
+        path: z.array(z.string()),
+        method_scope: z.enum(['envelope', 'per_action']),
+        revision: z.number().int().positive(),
+        version: z.number().int().positive(),
+        approved: z.boolean().nullable(),
+        decline_impact: z.literal('end_execution'),
+      })
+      .strict()
+      .nullish(),
+    reason: z
+      .enum([
+        'per_action',
+        'deferred',
+        'platform',
+        'unresolved',
+        'out_of_scope',
+        'revoked',
+        'unverified',
+      ])
+      .nullish(),
     status: z.enum(['pending', 'consumed', 'expired', 'cancelled']),
     answer_id: z.uuid().nullable(),
     target_state_version: z.number().int().nonnegative().nullable(),

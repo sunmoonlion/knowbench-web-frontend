@@ -21,6 +21,7 @@ import { TaskDataPanel } from '@/components/workbench/task-data-panel'
 import { taskAssignments } from '@/lib/workbench/agent-dispatch'
 import { useConversationEvents } from '@/lib/workbench/conversation-events'
 import { useTaskData } from '@/lib/workbench/task-data'
+import { useWorkbench } from '@/lib/workbench/context'
 import { byFile, taskFileChanges } from '@/lib/workbench/timeline'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useClock } from '@/lib/workbench/use-clock'
@@ -29,6 +30,7 @@ import { useReview, useRun, useRunActions, useRunStep } from '../api/run'
 import { shownStep, tokenOf } from '../model/run'
 import { amountText, AttemptHistory, NowStrip, StepDetail, StepRail, TaskPlan } from './parts'
 import { ReviewPanel } from './review-panel'
+import { BusinessApprovals } from './business-approvals'
 import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 
@@ -55,6 +57,7 @@ export function ExpertRunScreen({
   const clock = useClock()
   // 每来一条事件就重取一次：步骤的状态、花了多少、现在在干什么都跟着变
   const beat = events.length
+  const { user } = useWorkbench()
   const run = useRun(task, beat)
   const data = useTaskData(task, beat)
   const act = useRunActions(task)
@@ -211,6 +214,17 @@ export function ExpertRunScreen({
       <div className="flex min-h-0 flex-1">
         {steps.length > 0 && <StepRail steps={steps} shown={shown} onPick={setPicked} />}
         <div className="min-w-0 flex-1 overflow-y-auto">
+          {sheet.expert.id === 'formal-expert' &&
+            sheet.task_id === task &&
+            !run.isPlaceholderData &&
+            !run.isError && (
+              <BusinessApprovals
+                key={task + '-' + user?.actorId}
+                task={task}
+                session={sheet.session_id}
+                live={live}
+              />
+            )}
           {data.isError ? (
             <RequestFailure error={data.error} retry={() => void data.refetch()} />
           ) : data.data ? (

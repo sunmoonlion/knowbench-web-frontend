@@ -52,6 +52,7 @@ export function CapabilityActionCard({
   showResult?: boolean
 }) {
   const history = useTranslations('externalHistory')
+  const reasonText = useTranslations('formalIntake.approvalReason')
   const external =
     call.detail.execution_kind === 'formal_a2a' ||
     ['a2a_get_task', 'a2a_submit_task', 'a2a_cancel_task', 'a2a_reconcile_task'].includes(
@@ -107,6 +108,7 @@ export function CapabilityActionCard({
   const now = useNow({ updateInterval: 30_000 })
   const approval = call.detail.approval
   const receipt = call.business_decision
+  const basis = receipt?.method_basis
   const state =
     call.status === 'expired' && receipt?.status === 'cancelled' ? 'cancelled' : call.status
   const pending = state === 'awaiting_approval'
@@ -131,6 +133,11 @@ export function CapabilityActionCard({
   return (
     <section className="space-y-3 rounded-lg border p-3">
       {call.interaction_id && <p className="font-medium">{t('businessTitle')}</p>}
+      {basis && (
+        <p>{t('approvalStep', { step: basis.path.join(' / '), version: basis.version })}</p>
+      )}
+      {receipt?.reason && <p>{reasonText(receipt.reason)}</p>}
+      {pending && basis?.decline_impact === 'end_execution' && <p>{t('endsExecution')}</p>}
       <h4 className="font-medium">
         {call.detail.execution_kind === 'formal_method_model'
           ? `${call.detail.method_title} · v${call.detail.reference.version}`
@@ -253,7 +260,7 @@ export function CapabilityActionCard({
           </Link>
         </p>
       ) : null}
-      {pending && !external && <p>{t('actionHint')}</p>}
+      {pending && !external && !basis && <p>{t('actionHint')}</p>}
       {pending && !options.length && <p role="status">{t('noDecision')}</p>}
       {receipt?.choice && <p role="status">{t(`decisionReceipt.${receipt.choice}`)}</p>}
       {pending && !approval && !isScript && call.detail.execution_kind !== 'formal_instruction' && (
@@ -263,6 +270,21 @@ export function CapabilityActionCard({
         <details className="text-sm break-all">
           <summary className="cursor-pointer">{t('basis')}</summary>
           <p>{t('exactAction', { revision: call.detail.revision })}</p>
+          {basis && (
+            <>
+              <p>{t(basis.method_scope === 'envelope' ? 'allowsEarly' : 'requiresEach')}</p>
+              <p>
+                {t(
+                  basis.approved === null
+                    ? 'earlierUnverified'
+                    : basis.approved
+                      ? 'wasApproved'
+                      : 'notApproved',
+                  { revision: basis.revision },
+                )}
+              </p>
+            </>
+          )}
           {receipt?.expires_at && (
             <p>
               {t('decisionExpiry', { date: new Date(receipt.expires_at).toLocaleString(locale) })}
