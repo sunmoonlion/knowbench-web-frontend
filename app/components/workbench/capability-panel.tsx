@@ -21,7 +21,9 @@ import { FormalMethodPanel } from './formal-method-panel'
 export function CapabilityPanel({
   sessionId,
   enableFormalInvocations = false,
+  held = [],
 }: {
+  held?: string[]
   sessionId: string
   enableFormalInvocations?: boolean
 }) {
@@ -46,7 +48,9 @@ export function CapabilityPanel({
     <section className="border-t px-4 py-2 text-sm">
       <Button size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
         {t('thisRun')}{' '}
-        {calls.data?.calls.some((c) => c.status === 'awaiting_approval')
+        {calls.data?.calls.some(
+          (c) => c.status === 'awaiting_approval' && !held.includes(c.interaction_id ?? ''),
+        )
           ? `· ${t('pendingApproval')}`
           : ''}
       </Button>
@@ -104,7 +108,13 @@ export function CapabilityPanel({
                   call.detail.execution_kind ?? '',
                 ),
             )
-            .map((call) => <CapabilityActionCard key={call.id} call={call} />)
+            .map((call) => (
+              <CapabilityActionCard
+                key={call.id}
+                call={call}
+                held={held.includes(call.interaction_id ?? '')}
+              />
+            ))
         )}
       </div>
     </section>

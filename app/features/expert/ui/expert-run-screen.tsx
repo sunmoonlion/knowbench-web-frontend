@@ -26,9 +26,11 @@ import { byFile, taskFileChanges } from '@/lib/workbench/timeline'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useClock } from '@/lib/workbench/use-clock'
 
-import { type StopRequest, useReview, useRun, useRunActions, useRunStep } from '../api/run'
+import type { StopRequest } from '@/lib/workbench/commission-control'
+import { useReview, useRun, useRunActions, useRunStep } from '../api/run'
 import { shownStep, tokenOf } from '../model/run'
 import { amountText, AttemptHistory, NowStrip, StepDetail, StepRail, TaskPlan } from './parts'
+import { CancellationReceipt } from './cancellation-receipt'
 import { ReviewPanel } from './review-panel'
 import { BusinessApprovals } from './business-approvals'
 import { ConnectComputerLink } from '@/components/workbench/connect-computer'
@@ -109,6 +111,21 @@ export function ExpertRunScreen({
   const control =
     sheet.task_id === task && !run.isError && !run.isPlaceholderData ? run.data.control : undefined
   const receipt = sheet.state === 'CANCELLED' ? control?.cancellation : undefined
+  const paused = sheet.task_id === task && !!run.data.control?.paused
+  const busy = act.schedule.isPending
+  const holding = paused || busy
+  const scheduleAction = paused ? 'resume' : 'pause'
+  const failed =
+    act.schedule.isError &&
+    act.schedule.variables?.snapshot === control?.snapshot &&
+    act.schedule.variables?.revision === control?.revision
+  const held =
+    holding &&
+    (run.data.control?.held_interactions?.includes(pending ?? '') ||
+      !(
+        review.data?.kind === 'question' ||
+        (review.data?.kind === 'input' && !review.data.pending.options.length)
+      ))
   const waiting = sheet.state === 'WAITING'
   // 操作权看任务状态。机器断开、实时快照暂缺时仍须能取消。
   const live = ['RECEIVED', 'VALIDATING', 'QUEUED', 'RUNNING', 'WAITING'].includes(sheet.state)
@@ -136,22 +153,30 @@ export function ExpertRunScreen({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <CapabilityPanel sessionId={sheet.session_id} />
+      <CapabilityPanel sessionId={sheet.session_id} held={run.data.control?.held_interactions} />
       <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-sm">
         <span className="w-full min-w-0 truncate font-medium sm:w-auto sm:flex-1">
           {stopping
             ? t('band.stopping')
-            : offline
-              ? t('band.offline')
-              : supplying
-                ? t('band.supplying')
-                : waiting
-                  ? t('band.waiting')
-                  : sheet.state === 'RECEIVED'
-                    ? t('band.queued')
-                    : live
-                      ? t('band.running', { name: sheet.expert.name })
-                      : (sheet.state_word ?? sheet.expert.name)}
+            : busy
+              ? t(
+                  act.schedule.variables?.action === 'pause'
+                    ? 'schedule.pausing'
+                    : 'schedule.resuming',
+                )
+              : paused
+                ? t('schedule.paused')
+                : offline
+                  ? t('band.offline')
+                  : supplying
+                    ? t('band.supplying')
+                    : waiting
+                      ? t('band.waiting')
+                      : sheet.state === 'RECEIVED'
+                        ? t('band.queued')
+                        : live
+                          ? t('band.running', { name: sheet.expert.name })
+                          : (sheet.state_word ?? sheet.expert.name)}
         </span>
         {position ? (
           <span className="text-muted-foreground order-last w-full truncate sm:order-none sm:w-auto sm:max-w-64">
@@ -185,12 +210,34 @@ export function ExpertRunScreen({
           </Button>
         )}
         <ReportRuntimeIssue key={task} task={task} />
+        {live && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!control || busy || stopping || !!confirming}
+            onClick={() => {
+              if (!control) return
+              const body =
+                failed && act.schedule.variables && act.schedule.variables.action === scheduleAction
+                  ? act.schedule.variables
+                  : {
+                      action: scheduleAction as 'pause' | 'resume',
+                      snapshot: control.snapshot,
+                      revision: control.revision,
+                      operation_id: crypto.randomUUID(),
+                    }
+              act.schedule.mutate(body)
+            }}
+          >
+            {t(paused ? 'schedule.resume' : 'schedule.pause')}
+          </Button>
+        )}
         {live ? (
           <Button
             className="shrink-0"
             variant="destructive"
             size="sm"
-            disabled={stopping || !control}
+            disabled={stopping || !control || busy}
             onClick={() => {
               if (control) {
                 act.stop.reset()
@@ -208,6 +255,34 @@ export function ExpertRunScreen({
           </Button>
         ) : null}
       </header>
+      {failed && live && (
+        <p role="alert" className="border-b px-4 py-2 text-sm">
+          {t('schedule.failed')}
+        </p>
+      )}
+      {live && paused && (
+        <div className="border-b px-4 py-2 text-sm" role="status">
+          <p>
+            {act.answer.isSuccess &&
+            act.answer.data?.paused &&
+            act.answer.data.control_revision === control?.revision
+              ? t('schedule.saved')
+              : t('schedule.help')}
+          </p>
+          {control?.native_turn && <p>{t(`schedule.turn.${control.native_turn}`)}</p>}
+          {control?.fees_pending && <p>{t('stop.feesPending')}</p>}
+          {control?.active_calls?.map((c) => (
+            <p key={c.id}>
+              {t('stop.call', { id: c.id.slice(0, 8) })} · {callStatus(c.status)}
+            </p>
+          ))}
+        </div>
+      )}
+      {live && !!control?.invalid_answers?.length && (
+        <p role="status" className="border-b px-4 py-2 text-sm">
+          {t('schedule.invalid', { count: control.invalid_answers.length })}
+        </p>
+      )}
       {offline && !stopping && (
         <p role="status" className="shrink-0 border-b px-4 py-2 text-sm">
           {t('band.connectionHelp')} <ConnectComputerLink className="ml-2" />
@@ -218,7 +293,7 @@ export function ExpertRunScreen({
         <p role="status" className="border-b px-4 py-2 text-sm">
           {ta('paused')}
         </p>
-      ) : now ? (
+      ) : now && !paused ? (
         <NowStrip now={now} clock={clock} />
       ) : null}
       <TaskPlan plan={sheet.plan} live={live} />
@@ -238,35 +313,7 @@ export function ExpertRunScreen({
       <div className="flex min-h-0 flex-1">
         {steps.length > 0 && <StepRail steps={steps} shown={shown} onPick={setPicked} />}
         <div className="min-w-0 flex-1 overflow-y-auto">
-          {receipt && (
-            <section
-              className="space-y-1 border-b px-4 py-3 text-sm"
-              aria-label={t('stop.receipt')}
-            >
-              <h2 className="font-medium">{t('stop.receipt')}</h2>
-              <p role="status">
-                {t(`stop.turn.${receipt.turn}`)}{' '}
-                {t(receipt.fees_pending ? 'stop.feesPending' : 'stop.fees')}
-              </p>
-              {receipt.calls.length ? (
-                <ul>
-                  {receipt.calls.map((c) => {
-                    const step = steps.find((s) =>
-                      s.attempts.some((a) => a.attempt_id === c.attempt_id),
-                    )
-                    return (
-                      <li key={c.id} className="break-words">
-                        {step?.title} {t('stop.call', { id: c.id.slice(0, 8) })} ·{' '}
-                        {callStatus(c.status)}
-                      </li>
-                    )
-                  })}
-                </ul>
-              ) : (
-                <p>{t('stop.noCalls')}</p>
-              )}
-            </section>
-          )}
+          {receipt && <CancellationReceipt receipt={receipt} steps={steps} />}
           {sheet.expert.id === 'formal-expert' &&
             sheet.task_id === task &&
             !run.isPlaceholderData &&
@@ -281,7 +328,13 @@ export function ExpertRunScreen({
           {data.isError ? (
             <RequestFailure error={data.error} retry={() => void data.refetch()} />
           ) : data.data ? (
-            <TaskDataPanel task={task} data={data.data} />
+            <TaskDataPanel
+              key={task}
+              revision={run.data.control?.revision}
+              task={task}
+              data={data.data}
+              paused={paused}
+            />
           ) : null}
           {steps.length === 0 && !run.isError && sheet.task_id === task ? (
             <AttemptHistory
@@ -298,6 +351,7 @@ export function ExpertRunScreen({
           )}
           {reviewHere && review.data?.subject?.connector_call_id ? (
             <PendingConnectorAction
+              held={held}
               sessionId={sheet.session_id}
               callId={review.data.subject.connector_call_id}
               interactionId={review.data.interaction_id}
@@ -305,6 +359,7 @@ export function ExpertRunScreen({
             />
           ) : reviewHere && review.data ? (
             <ReviewPanel
+              held={held}
               key={review.data.interaction_id}
               review={review.data}
               token={pending ? tokenOf(events, pending) : null}

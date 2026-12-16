@@ -1,0 +1,80 @@
+{
+ "contract_version": 2,
+ "task_id": "e360da80-c794-5489-9aef-1545babb5931",
+ "step": {
+  "index": 1,
+  "step_id": "rewrite",
+  "title": "改写问题",
+  "summary": "把问题改写成没有歧义的：查什么、哪个期间、什么口径",
+  "why": "口语的问题常有歧义：哪一年、合并报表还是母公司。先说清楚查什么，免得查出来的不是你要的。",
+  "uses": [],
+  "tools": [],
+  "returns": "rewritten",
+  "checks": [
+   {
+    "label": "交回的格式对"
+   },
+   {
+    "label": "有改写后的问题和指标"
+   }
+  ],
+  "after_rejection": {
+   "reworks": 1,
+   "then": "human",
+   "back_to": null,
+   "backs": 0,
+   "text": "重做，最多 1 次；仍不过，停下来问你"
+  },
+  "reserve": "0.05",
+  "status": "accepted",
+  "attempts": [
+   {
+    "attempt_id": "bca0c0f7-80cb-54d8-a8f2-8f3cc35732e6",
+    "n": 1,
+    "outcome": "accepted",
+    "failure": null,
+    "spent": "0.05",
+    "started_at": "2026-12-16T06:38:49.286370Z",
+    "ended_at": "2026-12-16T06:38:49.326329Z",
+    "checks": [
+     {
+      "label": "交回的格式对",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "有改写后的问题和指标",
+      "pass": true,
+      "message": ""
+     }
+    ],
+    "tools": {},
+    "returned": {
+     "artifact": "rewritten",
+     "version": 1,
+     "content": {
+      "period": "2021 至 2025 年，年报",
+      "metrics": [
+       "毛利率"
+      ],
+      "entities": [
+       "五粮液（000858）"
+      ],
+      "question": "五粮液 2021 至 2025 年年报的毛利率，按年列出"
+     },
+     "labels": {
+      "period": "期间",
+      "metrics": "指标",
+      "entities": "对象",
+      "question": "问题"
+     }
+    },
+    "process": []
+   }
+  ],
+  "times": 1,
+  "rejected": 0,
+  "spent": "0.05",
+  "data": null
+ }
+}

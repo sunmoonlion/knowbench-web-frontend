@@ -9,6 +9,7 @@ import { TimelineEntry } from '@/features/work/ui/entries'
 import { pendingPointers } from '@/features/shell/model/nav'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import { usePending } from '@/lib/workbench/queries'
+import backendFixture from '@/tests/fixtures/knowbase-run.json'
 import messages from '@/messages/zh-CN.json'
 
 const id = () => crypto.randomUUID()
@@ -175,4 +176,48 @@ it.each([
   expect(screen.queryByText('保密')).not.toBeInTheDocument()
   expect(screen.queryByRole('button')).toBeNull()
   expect(get).toHaveBeenCalledTimes(1)
+})
+
+it.each([true, false])('取消后从原待办核实整单中断及费用，核对会话匹配 %s', async (same) => {
+  const original = request(first, 'cancelled')
+  const interaction = {
+    ...original,
+    where: { ...original.where, task: { ...original.where.task, state: 'CANCELLED' } },
+  }
+  const sheet = {
+    ...backendFixture.steps.task,
+    state: 'CANCELLED',
+    task_id: task,
+    session_id: same ? conversation : second,
+    project_id: project,
+  }
+  const result = {
+    ...backendFixture.steps,
+    task: sheet,
+    control: {
+      revision: 4,
+      snapshot: 'sha256:' + 'a'.repeat(64),
+      cancellation: { turn: 'queued', fees_pending: true, calls: [] },
+    },
+  }
+  const get = vi.fn(async (path: string) =>
+    Response.json(path.endsWith('/steps') ? result : { interaction }),
+  )
+  vi.stubGlobal('fetch', get)
+  page(<PendingLocation request={first} conversation={conversation} project={project} />)
+  expect(await screen.findByText('该事项已取消')).toBeVisible()
+  await waitFor(() =>
+    expect(get.mock.calls.map((c) => c[0])).toEqual([
+      '/api/workbench/interactions/' + first,
+      '/api/workbench/tasks/' + task + '/steps',
+    ]),
+  )
+  if (same) {
+    const section = await screen.findByRole('region', { name: '委托已取消' })
+    expect(section).toHaveTextContent('已排队请求中断原回合。')
+    expect(section).toHaveTextContent('费用待核实。')
+  } else {
+    expect(screen.queryByRole('region', { name: '委托已取消' })).not.toBeInTheDocument()
+  }
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })

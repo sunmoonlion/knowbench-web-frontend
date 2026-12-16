@@ -1,0 +1,155 @@
+{
+ "contract_version": 2,
+ "interactions": [
+  {
+   "interaction_id": "0a7e2507-2114-5a62-8025-04c93019a61b",
+   "attempt_id": null,
+   "target_state_version": null,
+   "kind": "tool_approval",
+   "status": "pending",
+   "where": {
+    "project": {
+     "id": "d1d13ed0-4e39-5486-b0c6-c7b80742eb0e",
+     "title": "恒瑞医药"
+    },
+    "conversation": {
+     "id": "f9bf9962-ad05-5a2d-8cd9-6c46baa661f7",
+     "title": "把毛利率、净利率、自由现金流三个指标的含义整理成 notes…",
+     "kind": "work"
+    },
+    "task": null,
+    "step": null,
+    "origin": null,
+    "about": "Codex 执行许可｜执行命令"
+   },
+   "why": "需要在项目上一级目录 /home/demo/research 创建 outside.txt，是否允许？",
+   "failed": [],
+   "expires_at": "2026-12-16T07:39:00.865781Z",
+   "created_at": "2026-12-16T06:39:00.865251Z"
+  },
+  {
+   "interaction_id": "58bf41ed-2812-51fe-87d9-3a7ad7438f7a",
+   "attempt_id": "ef42f5d1-ae50-5a46-9428-444e1297b1b7",
+   "target_state_version": 18,
+   "kind": "input",
+   "status": "pending",
+   "where": {
+    "project": {
+     "id": "d35d6a3c-0149-5775-a1c7-860389fb558a",
+     "title": "宁德时代"
+    },
+    "conversation": {
+     "id": "990f81f4-f185-51e0-b9b0-527b7d3b9294",
+     "title": "宁德时代 2023 到 2025 年的盈利能力怎么样？",
+     "kind": "expert"
+    },
+    "task": {
+     "id": "9f4186ca-406e-57ec-bafb-f6fab531ad14",
+     "state": "WAITING",
+     "question": "宁德时代 2023 到 2025 年的盈利能力怎么样？",
+     "expert": "财报体检"
+    },
+    "step": {
+     "index": 3,
+     "title": "勾稽"
+    },
+    "origin": {
+     "step_id": "reconcile",
+     "step_version": "1"
+    },
+    "about": "验收没有通过"
+   },
+   "why": "这一步没有通过验收。这一步不通过时专家不重做，直接问你",
+   "failed": [
+    {
+     "label": "每条勾稽规则都平",
+     "message": "有勾稽规则不平，不往下算"
+    }
+   ],
+   "expires_at": "2026-12-19T06:38:50.440280Z",
+   "created_at": "2026-12-16T06:38:50.429900Z"
+  },
+  {
+   "interaction_id": "6f6344cd-9eb1-5bb5-ac3e-2f10f7be7032",
+   "attempt_id": "8d3a2399-ffb5-5df1-8fec-b17559c6c8a8",
+   "target_state_version": 33,
+   "kind": "input",
+   "status": "consumed",
+   "where": {
+    "project": {
+     "id": "06944124-075a-504f-b4f3-275ef032eb9c",
+     "title": "比亚迪"
+    },
+    "conversation": {
+     "id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+     "title": "比亚迪 2023 到 2025 年的盈利能力怎么样？",
+     "kind": "expert"
+    },
+    "task": {
+     "id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+     "state": "FAILED",
+     "question": "比亚迪 2023 到 2025 年的盈利能力怎么样？",
+     "expert": "财报体检"
+    },
+    "step": {
+     "index": 6,
+     "title": "对照官方"
+    },
+    "origin": {
+     "step_id": "crosscheck",
+     "step_version": "1"
+    },
+    "about": "验收没有通过"
+   },
+   "why": null,
+   "failed": [],
+   "expires_at": "2026-12-19T06:38:54.385318Z",
+   "created_at": "2026-12-16T06:38:54.370610Z"
+  },
+  {
+   "interaction_id": "a8a3354a-fb27-5478-b029-dc46f75b3766",
+   "attempt_id": "5afb2686-6260-585d-9caa-a47b1ab0ee57",
+   "target_state_version": 18,
+   "kind": "input",
+   "status": "cancelled",
+   "where": {
+    "project": {
+     "id": "5acd21f7-5aec-5da2-a689-3ed150887faa",
+     "title": "招商银行"
+    },
+    "conversation": {
+     "id": "607c2718-4eae-57a0-bb04-8aa28b096733",
+     "title": "招商银行 2023 到 2025 年的盈利能力怎么样？",
+     "kind": "expert"
+    },
+    "task": {
+     "id": "dd790e56-724e-5e57-9294-bae977583372",
+     "state": "CANCELLED",
+     "question": "招商银行 2023 到 2025 年的盈利能力怎么样？",
+     "expert": "财报体检"
+    },
+    "step": {
+     "index": 3,
+     "title": "勾稽"
+    },
+    "origin": {
+     "step_id": "reconcile",
+     "step_version": "1"
+    },
+    "about": "验收没有通过"
+   },
+   "why": null,
+   "failed": [],
+   "expires_at": "2026-12-19T06:38:55.542380Z",
+   "created_at": "2026-12-16T06:38:55.528399Z"
+  }
+ ],
+ "total": 4,
+ "project_counts": {
+  "5acd21f7-5aec-5da2-a689-3ed150887faa": 1,
+  "d35d6a3c-0149-5775-a1c7-860389fb558a": 1,
+  "06944124-075a-504f-b4f3-275ef032eb9c": 1,
+  "d1d13ed0-4e39-5486-b0c6-c7b80742eb0e": 1
+ },
+ "next": null
+}

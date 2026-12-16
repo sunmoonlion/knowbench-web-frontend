@@ -1,0 +1,687 @@
+{
+ "contract_version": 2,
+ "file_origins": [],
+ "control": {
+  "snapshot": "sha256:535800a696dc313ffffce52cc812b6c0b188259fd7fb0e5878c023d80f945882",
+  "revision": 0,
+  "paused": false,
+  "queued_behind": null,
+  "held_interactions": [],
+  "active_calls": [],
+  "native_turn": null,
+  "fees_pending": false,
+  "invalid_answers": []
+ },
+ "task": {
+  "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+  "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+  "project_id": "06944124-075a-504f-b4f3-275ef032eb9c",
+  "expert": {
+   "id": "FIN_REVIEW",
+   "name": "财报体检",
+   "version": "1"
+  },
+  "question": "比亚迪 2023 到 2025 年的盈利能力怎么样？",
+  "state": "FAILED",
+  "state_word": "失败",
+  "waiting_reason": null,
+  "cancel_requested": false,
+  "reason": {
+   "by": "user stopped",
+   "interaction": "6f6344cd-9eb1-5bb5-ac3e-2f10f7be7032"
+  },
+  "reason_text": "专家停下来问你，你选择了停止",
+  "budget": {
+   "currency": "CNY",
+   "limit": null,
+   "used": "0.30",
+   "reserved": "0.00",
+   "left": null,
+   "running": "0.00",
+   "spent": "0.30",
+   "estimated": true
+  },
+  "data": {
+   "dataset": "sz002594-financials",
+   "data_version": "sz002594-financials-sample002594",
+   "as_of": "2025-12-31",
+   "security_code": "002594",
+   "versions_seen": [
+    "sz002594-financials-sample002594"
+   ]
+  },
+  "chosen_data": [],
+  "started_at": "2026-12-16T06:38:52.297091Z",
+  "ended_at": "2026-12-16T06:38:54.629002Z",
+  "seconds": 2,
+  "active_interaction_id": null
+ },
+ "now": null,
+ "position": {
+  "step": 6,
+  "of": 7,
+  "title": "对照官方",
+  "left": 2
+ },
+ "steps": [
+  {
+   "index": 1,
+   "step_id": "scope",
+   "title": "定范围",
+   "summary": "认出公司、期间、报告类型",
+   "why": "先把问的是哪家公司、哪几年、哪种报告认准。认错了，后面每一步都白做。",
+   "uses": [],
+   "tools": [],
+   "returns": "scope",
+   "checks": [
+    {
+     "label": "交回的格式对"
+    },
+    {
+     "label": "有证券代码、期间、报告类型"
+    },
+    {
+     "label": "认得出是哪家公司"
+    },
+    {
+     "label": "期间不是空的"
+    }
+   ],
+   "after_rejection": {
+    "reworks": 1,
+    "then": "human",
+    "back_to": null,
+    "backs": 0,
+    "text": "重做，最多 1 次；仍不过，停下来问你"
+   },
+   "reserve": "0.05",
+   "status": "accepted",
+   "attempts": [
+    {
+     "attempt_id": "56b1d8a8-c743-5835-8e6b-cea5bb849924",
+     "n": 1,
+     "outcome": "accepted",
+     "failure": null,
+     "spent": "0.05",
+     "started_at": "2026-12-16T06:38:52.731026Z",
+     "ended_at": "2026-12-16T06:38:52.766601Z",
+     "checks": [
+      {
+       "label": "交回的格式对",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "有证券代码、期间、报告类型",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "认得出是哪家公司",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "期间不是空的",
+       "pass": true,
+       "message": ""
+      }
+     ],
+     "tools": {}
+    }
+   ],
+   "times": 1,
+   "rejected": 0,
+   "spent": "0.05",
+   "data": null
+  },
+  {
+   "index": 2,
+   "step_id": "profile",
+   "title": "数据摸底",
+   "summary": "确认有这家公司的数据、数据到哪一天、各期是什么口径",
+   "why": "先看我们有没有这家公司的数据、数据到哪一天。没有数据就停下，不拿别处的数来凑。",
+   "uses": [
+    {
+     "artifact": "scope",
+     "step": 1,
+     "title": "定范围"
+    }
+   ],
+   "tools": [
+    "list_datasets",
+    "describe_schema",
+    "metric_definitions",
+    "run_sql"
+   ],
+   "returns": "profile",
+   "checks": [
+    {
+     "label": "交回的格式对"
+    },
+    {
+     "label": "有数据集、数据版本、期间、口径断点"
+    },
+    {
+     "label": "有对应的数据集"
+    },
+    {
+     "label": "有数据版本"
+    },
+    {
+     "label": "范围内至少有一期数据"
+    }
+   ],
+   "after_rejection": {
+    "reworks": 1,
+    "then": "human",
+    "back_to": null,
+    "backs": 0,
+    "text": "重做，最多 1 次；仍不过，停下来问你"
+   },
+   "reserve": "0.05",
+   "status": "accepted",
+   "attempts": [
+    {
+     "attempt_id": "5c2c435f-cf78-5fa2-a9d3-db4d7946eb9b",
+     "n": 1,
+     "outcome": "accepted",
+     "failure": null,
+     "spent": "0.05",
+     "started_at": "2026-12-16T06:38:52.992556Z",
+     "ended_at": "2026-12-16T06:38:53.045240Z",
+     "checks": [
+      {
+       "label": "交回的格式对",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "有数据集、数据版本、期间、口径断点",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "有对应的数据集",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "有数据版本",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "范围内至少有一期数据",
+       "pass": true,
+       "message": ""
+      }
+     ],
+     "tools": {
+      "list_datasets": 1,
+      "describe_schema": 1,
+      "run_sql": 3
+     }
+    }
+   ],
+   "times": 1,
+   "rejected": 0,
+   "spent": "0.05",
+   "data": {
+    "dataset": "sz002594-financials",
+    "data_version": "sz002594-financials-sample002594",
+    "as_of": "2025-12-31",
+    "security_code": "002594"
+   }
+  },
+  {
+   "index": 3,
+   "step_id": "reconcile",
+   "title": "勾稽",
+   "summary": "三张表之间、前后两年之间对不对得上",
+   "why": "三张表对不上，说明数据本身有问题；带着问题往下算，指标都不可信。所以对不上就停下来问你，不自己把数改平。",
+   "uses": [
+    {
+     "artifact": "scope",
+     "step": 1,
+     "title": "定范围"
+    },
+    {
+     "artifact": "profile",
+     "step": 2,
+     "title": "数据摸底"
+    }
+   ],
+   "tools": [
+    "run_sql"
+   ],
+   "returns": "reconcile",
+   "checks": [
+    {
+     "label": "交回的格式对"
+    },
+    {
+     "label": "有勾稽结果、跨期连续性、未解释的断点"
+    },
+    {
+     "label": "做了勾稽"
+    },
+    {
+     "label": "每条勾稽规则都平"
+    },
+    {
+     "label": "跨期的断点都有解释"
+    }
+   ],
+   "after_rejection": {
+    "reworks": 0,
+    "then": "human",
+    "back_to": null,
+    "backs": 0,
+    "text": "停下来问你"
+   },
+   "reserve": "0.05",
+   "status": "accepted",
+   "attempts": [
+    {
+     "attempt_id": "03f4a0cb-94bf-5f94-bc6a-2e97de47225b",
+     "n": 1,
+     "outcome": "accepted",
+     "failure": null,
+     "spent": "0.05",
+     "started_at": "2026-12-16T06:38:53.218497Z",
+     "ended_at": "2026-12-16T06:38:53.465549Z",
+     "checks": [
+      {
+       "label": "交回的格式对",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "有勾稽结果、跨期连续性、未解释的断点",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "做了勾稽",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "每条勾稽规则都平",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "跨期的断点都有解释",
+       "pass": true,
+       "message": ""
+      }
+     ],
+     "tools": {
+      "run_sql": 10
+     }
+    }
+   ],
+   "times": 1,
+   "rejected": 0,
+   "spent": "0.05",
+   "data": {
+    "data_version": "sz002594-financials-sample002594"
+   }
+  },
+  {
+   "index": 4,
+   "step_id": "extract",
+   "title": "取数",
+   "summary": "把问题要用到的报表科目按期取出来，每个数带口径",
+   "why": "只取问题用得到的科目，每个数记下出自哪一期、什么口径。后面的指标只用这里取出来的数。",
+   "uses": [
+    {
+     "artifact": "scope",
+     "step": 1,
+     "title": "定范围"
+    },
+    {
+     "artifact": "profile",
+     "step": 2,
+     "title": "数据摸底"
+    }
+   ],
+   "tools": [
+    "describe_schema",
+    "run_sql"
+   ],
+   "returns": "facts",
+   "checks": [
+    {
+     "label": "交回的格式对"
+    },
+    {
+     "label": "有取数表和数据版本"
+    },
+    {
+     "label": "取数表不是空的"
+    },
+    {
+     "label": "有数据版本"
+    }
+   ],
+   "after_rejection": {
+    "reworks": 1,
+    "then": "back",
+    "back_to": 2,
+    "backs": 1,
+    "text": "重做，最多 1 次；仍不过，退回第 2 步，最多 1 次；仍不过，停下来问你"
+   },
+   "reserve": "0.05",
+   "status": "accepted",
+   "attempts": [
+    {
+     "attempt_id": "e7aa25d9-011f-52d6-b5c9-2eac3c9b8e46",
+     "n": 1,
+     "outcome": "accepted",
+     "failure": null,
+     "spent": "0.05",
+     "started_at": "2026-12-16T06:38:53.686978Z",
+     "ended_at": "2026-12-16T06:38:53.733202Z",
+     "checks": [
+      {
+       "label": "交回的格式对",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "有取数表和数据版本",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "取数表不是空的",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "有数据版本",
+       "pass": true,
+       "message": ""
+      }
+     ],
+     "tools": {
+      "describe_schema": 1,
+      "run_sql": 2
+     }
+    }
+   ],
+   "times": 1,
+   "rejected": 0,
+   "spent": "0.05",
+   "data": {
+    "data_version": "sz002594-financials-sample002594"
+   }
+  },
+  {
+   "index": 5,
+   "step_id": "metrics",
+   "title": "算指标",
+   "summary": "按数据集里登记的口径算指标；分母不成立或口径不同的，标为不适用",
+   "why": "指标按数据集里登记的口径算，不临时发明算法。分母不成立的标「不适用」，不硬算。",
+   "uses": [
+    {
+     "artifact": "scope",
+     "step": 1,
+     "title": "定范围"
+    },
+    {
+     "artifact": "profile",
+     "step": 2,
+     "title": "数据摸底"
+    },
+    {
+     "artifact": "facts",
+     "step": 4,
+     "title": "取数"
+    }
+   ],
+   "tools": [
+    "metric_definitions",
+    "query_metric",
+    "run_sql"
+   ],
+   "returns": "metrics",
+   "checks": [
+    {
+     "label": "交回的格式对"
+    },
+    {
+     "label": "有指标表和数据版本"
+    },
+    {
+     "label": "指标表不是空的"
+    }
+   ],
+   "after_rejection": {
+    "reworks": 2,
+    "then": "human",
+    "back_to": null,
+    "backs": 0,
+    "text": "重做，最多 2 次；仍不过，停下来问你"
+   },
+   "reserve": "0.05",
+   "status": "accepted",
+   "attempts": [
+    {
+     "attempt_id": "cd30a0dc-37be-52cb-93f9-253bd161cdc2",
+     "n": 1,
+     "outcome": "accepted",
+     "failure": null,
+     "spent": "0.05",
+     "started_at": "2026-12-16T06:38:54.041041Z",
+     "ended_at": "2026-12-16T06:38:54.095243Z",
+     "checks": [
+      {
+       "label": "交回的格式对",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "有指标表和数据版本",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "指标表不是空的",
+       "pass": true,
+       "message": ""
+      }
+     ],
+     "tools": {
+      "metric_definitions": 1,
+      "query_metric": 1
+     }
+    }
+   ],
+   "times": 1,
+   "rejected": 0,
+   "spent": "0.05",
+   "data": {
+    "data_version": "sz002594-financials-sample002594"
+   }
+  },
+  {
+   "index": 6,
+   "step_id": "crosscheck",
+   "title": "对照官方",
+   "summary": "拿取到的数和公司年报里自己披露的数逐项对照",
+   "why": "我们的数是采集来的。和公司年报里自己披露的数对一遍，对不上的要让你知道。",
+   "uses": [
+    {
+     "artifact": "scope",
+     "step": 1,
+     "title": "定范围"
+    },
+    {
+     "artifact": "profile",
+     "step": 2,
+     "title": "数据摸底"
+    },
+    {
+     "artifact": "facts",
+     "step": 4,
+     "title": "取数"
+    }
+   ],
+   "tools": [
+    "run_sql"
+   ],
+   "returns": "crosscheck",
+   "checks": [
+    {
+     "label": "交回的格式对"
+    },
+    {
+     "label": "有一致项、不一致项、覆盖说明"
+    },
+    {
+     "label": "说明了对照覆盖了哪些期"
+    },
+    {
+     "label": "和公司披露的数都对得上"
+    }
+   ],
+   "after_rejection": {
+    "reworks": 0,
+    "then": "human",
+    "back_to": null,
+    "backs": 0,
+    "text": "停下来问你"
+   },
+   "reserve": "0.05",
+   "status": "failed",
+   "attempts": [
+    {
+     "attempt_id": "8d3a2399-ffb5-5df1-8fec-b17559c6c8a8",
+     "n": 1,
+     "outcome": "rejected",
+     "failure": "acceptance",
+     "spent": "0.05",
+     "started_at": "2026-12-16T06:38:54.321613Z",
+     "ended_at": "2026-12-16T06:38:54.375904Z",
+     "checks": [
+      {
+       "label": "交回的格式对",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "有一致项、不一致项、覆盖说明",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "说明了对照覆盖了哪些期",
+       "pass": true,
+       "message": ""
+      },
+      {
+       "label": "和公司披露的数都对得上",
+       "pass": false,
+       "message": "有数字与公司披露的原文对不上，不往下写"
+      }
+     ],
+     "tools": {
+      "run_sql": 1
+     }
+    }
+   ],
+   "times": 1,
+   "rejected": 1,
+   "spent": "0.05",
+   "data": null
+  },
+  {
+   "index": 7,
+   "step_id": "note",
+   "title": "成稿",
+   "summary": "只用前面各步的结果写底稿：列事实和提醒，结论栏留空",
+   "why": "底稿只写前面各步验过的事实和提醒。结论栏留空：下结论是你的事。",
+   "uses": [
+    {
+     "artifact": "scope",
+     "step": 1,
+     "title": "定范围"
+    },
+    {
+     "artifact": "profile",
+     "step": 2,
+     "title": "数据摸底"
+    },
+    {
+     "artifact": "reconcile",
+     "step": 3,
+     "title": "勾稽"
+    },
+    {
+     "artifact": "facts",
+     "step": 4,
+     "title": "取数"
+    },
+    {
+     "artifact": "metrics",
+     "step": 5,
+     "title": "算指标"
+    },
+    {
+     "artifact": "crosscheck",
+     "step": 6,
+     "title": "对照官方"
+    }
+   ],
+   "tools": [],
+   "returns": "note",
+   "checks": [
+    {
+     "label": "交回的格式对"
+    },
+    {
+     "label": "有回答、提醒、出处、数据版本"
+    },
+    {
+     "label": "回答不是空的"
+    },
+    {
+     "label": "有提醒"
+    },
+    {
+     "label": "有出处"
+    },
+    {
+     "label": "有数据版本"
+    },
+    {
+     "label": "结论栏是空的"
+    },
+    {
+     "label": "没有评级、目标价、买卖建议"
+    },
+    {
+     "label": "底稿没有超长"
+    }
+   ],
+   "after_rejection": {
+    "reworks": 1,
+    "then": "human",
+    "back_to": null,
+    "backs": 0,
+    "text": "重做，最多 1 次；仍不过，停下来问你"
+   },
+   "reserve": "0.05",
+   "status": "not_reached",
+   "attempts": [],
+   "times": 0,
+   "rejected": 0,
+   "spent": "0.00",
+   "data": null
+  }
+ ]
+}

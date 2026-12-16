@@ -1,0 +1,12 @@
+{
+ "request_id": "813f98ed-b657-51f2-b839-114584a68d86",
+ "entry": "followup",
+ "session_id": "f9bf9962-ad05-5a2d-8cd9-6c46baa661f7",
+ "session_revision": 0,
+ "kind": "work",
+ "project_id": "d1d13ed0-4e39-5486-b0c6-c7b80742eb0e",
+ "command_id": "3d3b3fb6-b19e-5292-b36c-2643d99977bb",
+ "cursor": 49,
+ "status": "accepted",
+ "turn_id": null
+}

@@ -12,6 +12,13 @@ describe('provider-recorded nonempty knowbase contract', () => {
     expect(run.task.chosen_data?.[0].source).toBe('knowbase')
     expect(taskDataSchema.parse(fixture.data).requests).toHaveLength(1)
   })
+  it('拒绝缺失委托控制快照的响应', () => {
+    expect(runSchema.safeParse({ ...fixture.steps, control: undefined }).success).toBe(false)
+    expect(
+      runSchema.safeParse({ ...fixture.steps, control: { ...fixture.steps.control, snapshot: '' } })
+        .success,
+    ).toBe(false)
+  })
   it('accepts ten pins but rejects retired or unknown sources', () => {
     const sample = structuredClone(fixture.steps)
     sample.task.chosen_data = Array.from({ length: 10 }, () => ({ ...sample.task.chosen_data[0] }))

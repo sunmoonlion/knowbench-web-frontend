@@ -13,9 +13,10 @@ import {
 } from '@/lib/workbench/conversation-events'
 import { routes } from '@/lib/workbench/routes'
 import { useInteractionAnswer } from '@/lib/workbench/interaction-answer'
-import { useReview } from '../api/run'
+import { useReview, useRun } from '../api/run'
 import { tokenOf } from '../model/run'
 import { ExpertRunScreen } from './expert-run-screen'
+import { CancellationReceipt } from './cancellation-receipt'
 import { ReviewPanel } from './review-panel'
 
 type Place = { conversation: string; project: string | null; request: string }
@@ -78,38 +79,48 @@ export function PendingLocation({ conversation, project, request }: Place) {
         </span>
       </header>
       {item.status !== 'pending' ? (
-        <div role="status" className="space-y-2 p-5">
-          <h2>
-            {receipt?.kind === 'business'
-              ? business('businessTitle')
-              : receipt?.kind === 'codex'
-                ? native('receipt')
-                : item.status === 'cancelled' || item.status === 'expired'
-                  ? t(item.status)
-                  : t(item.decision.decided ? 'done' : 'closed')}
-          </h2>
-          {receipt?.kind === 'business' && (
-            <>
-              <p>{business(`state.${receipt.status}`)}</p>
-              <p className="text-xs break-all">
-                {business('operationId', { id: receipt.call_id })}
+        <div className="overflow-y-auto">
+          <div role="status" className="space-y-2 p-5">
+            <h2>
+              {receipt?.kind === 'business'
+                ? business('businessTitle')
+                : receipt?.kind === 'codex'
+                  ? native('receipt')
+                  : item.status === 'cancelled' || item.status === 'expired'
+                    ? t(item.status)
+                    : t(item.decision.decided ? 'done' : 'closed')}
+            </h2>
+            {receipt?.kind === 'business' && (
+              <>
+                <p>{business(`state.${receipt.status}`)}</p>
+                <p className="text-xs break-all">
+                  {business('operationId', { id: receipt.call_id })}
+                </p>
+              </>
+            )}
+            {receipt?.kind === 'codex' && (
+              <p>
+                {native(receipt.delivery)}
+                {receipt.outcome && <> · {native(receipt.outcome)}</>}
               </p>
-            </>
-          )}
-          {receipt?.kind === 'codex' && (
-            <p>
-              {native(receipt.delivery)}
-              {receipt.outcome && <> · {native(receipt.outcome)}</>}
-            </p>
-          )}
-          {item.decision.decided && <p>{item.decision.label ?? item.decision.chosen}</p>}
-          {item.decision.at && (
-            <time dateTime={item.decision.at}>
-              {format.dateTime(new Date(item.decision.at), {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
-            </time>
+            )}
+            {item.decision.decided && <p>{item.decision.label ?? item.decision.chosen}</p>}
+            {item.decision.at && (
+              <time dateTime={item.decision.at}>
+                {format.dateTime(new Date(item.decision.at), {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </time>
+            )}
+          </div>
+          {task?.state === 'CANCELLED' && (
+            <ClosedTask
+              key={task.id}
+              task={task.id}
+              project={project}
+              conversation={conversation}
+            />
           )}
         </div>
       ) : (
@@ -126,6 +137,22 @@ export function PendingLocation({ conversation, project, request }: Place) {
       )}
     </section>
   )
+}
+
+function ClosedTask({ task, project, conversation }: Omit<Place, 'request'> & { task: string }) {
+  const run = useRun(task, 0)
+  const sheet = run.data?.task
+  if (
+    run.isError ||
+    run.isPlaceholderData ||
+    sheet?.task_id !== task ||
+    sheet.session_id !== conversation ||
+    sheet.project_id !== project ||
+    sheet.state !== 'CANCELLED' ||
+    !run.data?.control?.cancellation
+  )
+    return null
+  return <CancellationReceipt receipt={run.data.control.cancellation} steps={run.data.steps} />
 }
 
 function TurnRequest({ review }: { review: Review }) {

@@ -1,7 +1,0 @@
-{
- "task_id": "6f6344cd-9eb1-5bb5-ac3e-2f10f7be7032",
- "state": "CANCELLED",
- "state_version": 20,
- "cancel_requested": true,
- "interrupt": true
-}

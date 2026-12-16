@@ -1,0 +1,67 @@
+{
+ "contract_version": 2,
+ "actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+ "filters": {
+  "title": "",
+  "kind": null
+ },
+ "project": {
+  "id": "d35d6a3c-0149-5775-a1c7-860389fb558a",
+  "owner_actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+  "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+  "workspace_root": "/home/demo/research",
+  "path": "宁德时代",
+  "title": "宁德时代",
+  "created_at": "2026-12-16T06:38:44.169369Z",
+  "updated_at": "2026-12-16T06:38:44.177111Z",
+  "archived_at": null,
+  "purpose": "user",
+  "directory_verified_at": "2026-12-16T06:38:44.183503Z",
+  "archived": false,
+  "directory": "/home/demo/research/宁德时代",
+  "directory_status": "verified",
+  "environment_name": "办公室的电脑",
+  "online": true
+ },
+ "active_task_id": "9f4186ca-406e-57ec-bafb-f6fab531ad14",
+ "active_commission_id": "9f4186ca-406e-57ec-bafb-f6fab531ad14",
+ "conversations": [
+  {
+   "id": "990f81f4-f185-51e0-b9b0-527b7d3b9294",
+   "kind": "expert",
+   "title": "宁德时代 2023 到 2025 年的盈利能力怎么样？",
+   "wheel": "runtime",
+   "active_task_id": "9f4186ca-406e-57ec-bafb-f6fab531ad14",
+   "last_active_at": "2026-12-16T06:38:50.429900Z"
+  }
+ ],
+ "commissions": [
+  {
+   "id": "9f4186ca-406e-57ec-bafb-f6fab531ad14",
+   "project_id": "d35d6a3c-0149-5775-a1c7-860389fb558a",
+   "session_id": "990f81f4-f185-51e0-b9b0-527b7d3b9294",
+   "task_id": "9f4186ca-406e-57ec-bafb-f6fab531ad14",
+   "match_id": null,
+   "question": "宁德时代 2023 到 2025 年的盈利能力怎么样？",
+   "expert": "财报体检",
+   "phase": "execution",
+   "state": "WAITING",
+   "state_word": null,
+   "pending_ids": [
+    "58bf41ed-2812-51fe-87d9-3a7ad7438f7a"
+   ],
+   "delivered_at": null,
+   "partial_count": 0,
+   "costs": [
+    {
+     "currency": "CNY",
+     "spent": "0.15"
+    }
+   ],
+   "cost_verified": true,
+   "created_at": "2026-12-16T06:38:49.752520Z",
+   "last_active_at": "2026-12-16T06:38:50.429900Z",
+   "ended_at": null
+  }
+ ]
+}

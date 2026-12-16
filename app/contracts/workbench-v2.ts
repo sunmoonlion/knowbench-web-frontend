@@ -585,6 +585,15 @@ export type Now = z.infer<typeof nowSchema>
 const fileOrigin = z.strictObject({ change_id: uuid, opening_id: uuid, attempt_id: uuid })
 export type TaskFileOrigin = z.infer<typeof fileOrigin>
 const runControlSchema = z.object({
+  queued_behind: uuid.nullable().optional(),
+  paused: z.boolean().optional(),
+  invalid_answers: z.array(uuid).optional(),
+  native_turn: z.enum(['awaiting', 'check']).nullish(),
+  fees_pending: z.boolean().optional(),
+  held_interactions: z.array(uuid).optional(),
+  active_calls: z
+    .array(z.object({ id: uuid, status: z.enum(['dispatching', 'unknown', 'pending_dispatch']) }))
+    .optional(),
   revision: z.number().int().nonnegative(),
   snapshot: z.string().regex(/^sha256:[a-f0-9]{64}$/),
   cancellation: z
@@ -616,7 +625,7 @@ export type RunControl = z.infer<typeof runControlSchema>
 export const runSchema = z
   .object({
     task: runSheetSchema,
-    control: runControlSchema.optional(),
+    control: runControlSchema,
     file_origins: z.array(fileOrigin).optional(),
     now: nowSchema.nullable(),
     position: z
@@ -645,7 +654,12 @@ export const reviewSchema = z
             project: namedSchema.nullable(),
             conversation: namedSchema.extend({ kind: conversationKindSchema }).loose(),
             task: z
-              .object({ id: uuid, question: z.string(), expert: z.string() })
+              .object({
+                id: uuid,
+                question: z.string(),
+                expert: z.string(),
+                state: z.string().nullish(),
+              })
               .loose()
               .nullable(),
             step: z.object({ index: z.number().int(), title: z.string() }).loose().nullable(),

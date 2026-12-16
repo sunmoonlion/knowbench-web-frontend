@@ -470,6 +470,7 @@ describe('同项目专家排队', () => {
   it('还没有模型轮次的排队任务也有明确状态', () => {
     expect(timeline([queued]).entries).toHaveLength(0)
     expect(queuedTaskOf([queued])).toEqual({ task, behind })
+    expect(queuedTaskOf([queued, event('task/dequeued', {})])).toBeNull()
   })
 
   it('前面任务的取消不等于本任务已经启动', () => {

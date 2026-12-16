@@ -2,15 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { reviewSchema, runSchema, runStepDetailSchema } from '@/contracts/workbench-v2'
 import {
-  acceptedSchema,
-  type RunControl,
-  reviewSchema,
-  runSchema,
-  runStepDetailSchema,
-} from '@/contracts/workbench-v2'
+  controlCommission,
+  type StopRequest,
+  type ScheduleRequest,
+} from '@/lib/workbench/commission-control'
 import { useWorkbench } from '@/lib/workbench/context'
-import { getJson, seg, sendJson } from '@/lib/workbench/http'
+import { getJson, seg } from '@/lib/workbench/http'
 import { useInteractionAnswer } from '@/lib/workbench/interaction-answer'
 import { workbenchKeys } from '@/lib/workbench/queries'
 
@@ -24,6 +23,7 @@ export function useRun(task: string, beat: number) {
     placeholderData: (previous) => previous,
     // 数据服务可能只更新采单，没有新模型事件；同步等待原因，避免一直显示采集中。
     refetchInterval: (query) => {
+      if (query.state.data?.control?.paused) return 10000
       const receipt = query.state.data?.control?.cancellation
       if (
         receipt &&
@@ -77,10 +77,6 @@ export function useReview(pending: string | null) {
   })
 }
 
-export type StopRequest = Pick<RunControl, 'revision' | 'snapshot'> & {
-  operation_id: string
-  action: 'cancel'
-}
 export function useRunActions(task: string) {
   const { csrfToken } = useWorkbench()
   const client = useQueryClient()
@@ -92,22 +88,18 @@ export function useRunActions(task: string) {
       client.invalidateQueries({ queryKey: workbenchKeys.conversations }),
       client.invalidateQueries({ queryKey: workbenchKeys.projects }),
       client.invalidateQueries({ queryKey: workbenchKeys.pending }),
+      client.invalidateQueries({ queryKey: ['workbench', 'review'] }),
+      client.invalidateQueries({ queryKey: ['workbench', 'expert', 'overview'] }),
     ])
   return {
+    schedule: useMutation({
+      retry: false,
+      mutationFn: (body: ScheduleRequest) => controlCommission(task, body, csrfToken),
+      onSettled: changed,
+    }),
     stop: useMutation({
       retry: false,
-      mutationFn: (body: StopRequest) =>
-        sendJson(
-          acceptedSchema.refine(
-            (receipt) =>
-              receipt.task_id === task &&
-              receipt.state === 'CANCELLED' &&
-              receipt.operation_id === body.operation_id &&
-              receipt.control_revision === body.revision + 1,
-          ),
-          `/api/workbench/tasks/${seg(task)}/cancel`,
-          { csrfToken, body },
-        ),
+      mutationFn: (body: StopRequest) => controlCommission(task, body, csrfToken),
       onSettled: changed,
     }),
     answer: useInteractionAnswer(task),

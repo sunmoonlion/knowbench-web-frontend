@@ -50,6 +50,8 @@ class FakeEventSource extends EventTarget {
 
 type Call = { method: string; path: string; body: unknown; csrf: string | null }
 let calls: Call[] = []
+let revision = 7,
+  paused = false
 let withoutNow = false
 let supplyingData = false
 let withKnowbase = false
@@ -59,6 +61,8 @@ let dataPreparation = false
 
 beforeEach(() => {
   calls = []
+  revision = 7
+  paused = false
   withoutNow = false
   supplyingData = false
   withKnowbase = false
@@ -150,14 +154,32 @@ beforeEach(() => {
         }
       }
       if (method === 'GET' && path.endsWith('/steps') && body) {
-        body = { control: { snapshot: 'sha256:' + 'f'.repeat(64), revision: 7 }, ...(body as Run) }
+        const run = body as Run
+        if (!run.control.cancellation) {
+          body = {
+            ...run,
+            control: {
+              ...run.control,
+              snapshot: 'sha256:' + 'f'.repeat(64),
+              revision,
+              paused,
+              native_turn: paused ? 'check' : null,
+              fees_pending: paused,
+            },
+          }
+        }
       }
-      if (method === 'POST' && path.endsWith('/cancel')) {
+      if (method === 'POST' && path.endsWith('/control')) {
+        const proposal = JSON.parse(String(init.body))
+        paused = proposal.action === 'pause'
+        revision++
         body = {
           task_id: path.split('/').at(-2),
-          state: 'CANCELLED',
-          operation_id: JSON.parse(String(init.body)).operation_id,
-          control_revision: 8,
+          ...(proposal.action === 'cancel'
+            ? { state: 'CANCELLED' }
+            : { action: proposal.action, paused }),
+          operation_id: proposal.operation_id,
+          control_revision: revision,
         }
       }
       return new Response(JSON.stringify(body ?? { code: 'not_found' }), {
@@ -300,18 +322,44 @@ describe('专家处理中', () => {
     expect(screen.getByText('查询语句不是空的')).toBeInTheDocument()
   })
 
+  it('暂停和继续分别使用当前控制修订，不代答、不取消', async () => {
+    page(conversationOf('专家停下来了：勾稽不平'))
+    await screen.findByRole('button', { name: '再试一次' })
+    fireEvent.click(screen.getByRole('button', { name: '暂停委托' }))
+    await screen.findByText('已暂停')
+    expect(screen.getByText('已登记派发，原回合是否开始仍待核实。')).toBeVisible()
+    expect(screen.getByText('费用待核实。')).toBeVisible()
+    expect(await screen.findByText('继续后再核对')).toBeVisible()
+    expect(screen.queryByRole('button', { name: '再试一次' })).toBeNull()
+    expect(screen.getByRole('button', { name: '取消委托' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: '继续执行' }))
+    await screen.findByRole('button', { name: '再试一次' })
+    expect(screen.queryByText('费用待核实。')).toBeNull()
+    const posts = calls.filter((c) => c.method === 'POST')
+    expect(posts).toHaveLength(2)
+    for (const [index, action] of ['pause', 'resume'].entries()) {
+      expect(posts[index].path.endsWith('/control')).toBe(true)
+      expect(posts[index].body).toMatchObject({
+        action,
+        revision: index + 7,
+        operation_id: expect.any(String),
+        snapshot: 'sha256:' + 'f'.repeat(64),
+      })
+    }
+  })
+
   it('停止：先问一句，写明已花的不退；确认才停', async () => {
     const conversation = conversationOf('专家处理中')
     page(conversation)
     fireEvent.click(await screen.findByRole('button', { name: '取消委托' }))
     expect(await screen.findByText('取消这笔委托？')).toBeInTheDocument()
     expect(screen.getByText(/已发生的费用仍会计入/)).toBeInTheDocument()
-    expect(calls.some((call) => call.path.endsWith('/cancel'))).toBe(false)
+    expect(calls.some((call) => call.path.endsWith('/control'))).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: '确认取消' }))
-    await waitFor(() => expect(calls.some((call) => call.path.endsWith('/cancel'))).toBe(true))
-    expect(calls.find((call) => call.path.endsWith('/cancel'))).toMatchObject({
+    await waitFor(() => expect(calls.some((call) => call.path.endsWith('/control'))).toBe(true))
+    expect(calls.find((call) => call.path.endsWith('/control'))).toMatchObject({
       method: 'POST',
-      path: `/api/workbench/tasks/${taskOf(conversation)}/cancel`,
+      path: `/api/workbench/tasks/${taskOf(conversation)}/control`,
       body: {
         operation_id: expect.any(String),
         action: 'cancel',
@@ -371,8 +419,8 @@ describe('专家处理中', () => {
     page(conversation)
     fireEvent.click(await screen.findByRole('button', { name: '取消委托' }))
     fireEvent.click(await screen.findByRole('button', { name: '确认取消' }))
-    await waitFor(() => expect(calls.some((call) => call.path.endsWith('/cancel'))).toBe(true))
-    expect(calls.find((call) => call.path.endsWith('/cancel'))?.csrf).toBe('csrf-for-test')
+    await waitFor(() => expect(calls.some((call) => call.path.endsWith('/control'))).toBe(true))
+    expect(calls.find((call) => call.path.endsWith('/control'))?.csrf).toBe('csrf-for-test')
   })
 
   it('原步骤等环境时可查原电脑和目录，不会自行提交或取消', async () => {

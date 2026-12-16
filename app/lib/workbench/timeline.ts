@@ -183,12 +183,13 @@ export type Timeline = {
 export function queuedTaskOf(events: readonly ConversationEvent[]) {
   let queued: { task: string; behind: string } | null = null
   for (const event of events) {
-    const task = event.task_id || text(event.payload.task_id)
-    if (event.type === 'task/queued' || event.type === 'task/received') {
-      const behind = text(event.payload.behind) || text(event.payload.queued_behind)
+    const task = event.task_id
+    if (event.type === 'task/queued') {
+      const behind = text(event.payload.behind)
       if (task && behind) queued = { task, behind }
     } else if (queued?.task === task) {
       if (
+        event.type === 'task/dequeued' ||
         event.type === 'wheel/handover' ||
         (event.type === 'task/state' &&
           [

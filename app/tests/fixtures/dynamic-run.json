@@ -1,4 +1,15 @@
 {
+  "control": {
+    "snapshot": "sha256:1c578096e6c477774693b7457790ca41aefe7352fdbeadc25ac5bea0c00a5b35",
+    "revision": 0,
+    "paused": false,
+    "queued_behind": null,
+    "held_interactions": [],
+    "active_calls": [],
+    "native_turn": null,
+    "fees_pending": false,
+    "invalid_answers": []
+  },
   "task": {
     "task_id": "67d91501-47e0-453c-af1e-23e845e8f123",
     "session_id": "c62592be-53ca-429e-9c1e-9d454f0f5683",

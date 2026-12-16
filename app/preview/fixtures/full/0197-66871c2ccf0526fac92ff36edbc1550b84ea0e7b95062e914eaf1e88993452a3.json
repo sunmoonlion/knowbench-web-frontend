@@ -1,0 +1,96 @@
+{
+ "contract_version": 2,
+ "interaction": {
+  "interaction_id": "58bf41ed-2812-51fe-87d9-3a7ad7438f7a",
+  "attempt_id": "ef42f5d1-ae50-5a46-9428-444e1297b1b7",
+  "target_state_version": 18,
+  "kind": "input",
+  "status": "pending",
+  "where": {
+   "project": {
+    "id": "d35d6a3c-0149-5775-a1c7-860389fb558a",
+    "title": "宁德时代"
+   },
+   "conversation": {
+    "id": "990f81f4-f185-51e0-b9b0-527b7d3b9294",
+    "title": "宁德时代 2023 到 2025 年的盈利能力怎么样？",
+    "kind": "expert"
+   },
+   "task": {
+    "id": "9f4186ca-406e-57ec-bafb-f6fab531ad14",
+    "state": "WAITING",
+    "question": "宁德时代 2023 到 2025 年的盈利能力怎么样？",
+    "expert": "财报体检"
+   },
+   "step": {
+    "index": 3,
+    "title": "勾稽"
+   },
+   "origin": {
+    "step_id": "reconcile",
+    "step_version": "1"
+   },
+   "about": "验收没有通过"
+  },
+  "why": "这一步没有通过验收。这一步不通过时专家不重做，直接问你",
+  "failed": [
+   {
+    "label": "每条勾稽规则都平",
+    "message": "有勾稽规则不平，不往下算"
+   }
+  ],
+  "expires_at": "2026-12-19T06:38:50.440280Z",
+  "created_at": "2026-12-16T06:38:50.429900Z",
+  "pending": {
+   "title": "第「勾稽」步没有通过验收",
+   "question": "要再试一次，还是停止？",
+   "options": [
+    {
+     "id": "rework",
+     "label": "再试一次",
+     "consequence": "专家重做这一步。重做要再花钱，花了多少顶部实时显示",
+     "needs_amount": false
+    },
+    {
+     "id": "stop",
+     "label": "停止",
+     "consequence": "专家停下，把做完的 2 步交回给你。已花的不退",
+     "needs_amount": false
+    }
+   ],
+   "unknowns": [
+    "all_equal(checks): 有勾稽规则不平，不往下算"
+   ],
+   "evidence": []
+  },
+  "subject": {
+   "digest": null,
+   "target_state_version": 18,
+   "command": null,
+   "cwd": null,
+   "returned": "{\"checks\": [{\"rule_id\": \"R01\", \"rule\": \"资产 = 负债 + 所有者权益\", \"periods_checked\": 3, \"unbalanced\": 1, \"unbalanced_periods\": [\"2024-12-31\"]}, {\"rule_id\": \"R02\", \"rule\": \"流动资产 + 非流动资产 = 资产总计\", \"periods_checked\": 3, \"unbalanced\": 0, \"unbalanced_periods\": []}, {\"rule_id\": \"R03\", \"rule\": \"流动负债 + 非流动负债 = 负债合计\", \"periods_checked\": 3, \"unbalanced\": 0, \"unbalanced_periods\": []}, {\"rule_id\": \"R04\", \"rule\": \"营业收入 − 营业成本 − 各项费用 = 营业利润（允许其他收益）\", \"periods_checked\": 3, \"unbalanced\": 0, \"unbalanced_periods\": []}, {\"rule_id\": \"R05\", \"rule\": \"利润总额 − 所得税 = 净利润\", \"periods_checked\": 3, \"unbalanced\": 0, \"unbalanced_periods\": []}, {\"rule_id\": \"R06\", \"rule\": \"归母净利润 + 少数股东损益 = 净利润\", \"periods_checked\": 3, \"unbalanced\": 0, \"unbalanced_periods\": []}, {\"rule_id\": \"R07\", \"rule\": \"经营 + 投资 + 筹资现金流 + 汇率影响 = 现金净增加额\", \"periods_checked\": 3, \"unbalanced\": 0, \"unbalanced_periods\": []}, {\"rule_id\": \"R08\", \"rule\": \"期初现金 + 现金净增加额 = 期末现金\", \"periods_checked\": 3, \"unbalanced\": 0, \"unbalanced_periods\": []}, {\"rule_id\": \"R09\", \"rule\": \"利润表净利润 = 现金流量表补充资料里的净利润\", \"periods_checked\": 3, \"unbalanced\": 0, \"unbalanced_periods\": []}], \"continuity\": [{\"fiscal_year\": 2024, \"diff\": 1204.0, \"note\": \"2024 年年报的数是追溯调整后的口径：公司当年变更了收入确认的会计政策\"}], \"unexplained_breaks\": [], \"data_version\": \"sz300750-financials-sample300750\"}",
+   "budget": null,
+   "after_decline": false,
+   "dependents": [],
+   "questions": [],
+   "note": null
+  },
+  "validity": {
+   "expires_at": "2026-12-19T06:38:50.440280Z",
+   "seconds_left": 259187,
+   "after_expiry": "过期不等于同意，也不等于拒绝：委托停在等待，要重新请专家或重新发起"
+  },
+  "decision": {
+   "decided": false,
+   "at": null,
+   "by": null,
+   "chosen": null,
+   "amount": null,
+   "cancelled_because": null
+  },
+  "opened_event": {
+   "session_id": "990f81f4-f185-51e0-b9b0-527b7d3b9294",
+   "cursor": 56
+  }
+ }
+}

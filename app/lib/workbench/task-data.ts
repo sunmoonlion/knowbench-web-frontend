@@ -38,13 +38,14 @@ export type ConfirmBody = {
 
 const answered = z.object({ status: z.string() }).loose()
 
-export function useTaskDataActions(task: string) {
+export function useTaskDataActions(task: string, revision?: number) {
   const { csrfToken } = useWorkbench()
   const client = useQueryClient()
   // 确认以后委托的状态、看板、待办都会变：工作台的都重取
   const changed = () => client.invalidateQueries({ queryKey: ['workbench'] })
   return {
     confirm: useMutation({
+      onMutate: () => ({ revision }),
       mutationFn: (body: ConfirmBody) =>
         sendJson(answered, `/api/workbench/tasks/${seg(task)}/data-requests/confirm`, {
           csrfToken,

@@ -1172,6 +1172,19 @@
       "dataItem": "{name}（{source, select, cloud {云端} knowbase {资料库} other {本地}}）",
       "queued": "专家已选好，委托等待执行"
     },
+    "schedule": {
+      "turn": { "awaiting":"原执行回合尚未结束，正在等回执。","check":"已登记派发，原回合是否开始仍待核实。"},
+      "pause": "暂停委托",
+      "resume": "继续执行",
+      "paused": "已暂停",
+      "pausing": "正在暂停",
+      "resuming": "正在核对继续条件",
+      "held": "继续后再核对",
+      "saved": "已保存，委托仍暂停。",
+      "help": "后续步骤已暂停。已发出的操作仍可能完成，费用按实际回执更新。",
+      "failed": "未能确认最新状态。请刷新核对，或按原操作号重试。",
+      "invalid": "有 {count} 个原请求已失效或无法核实，保存的回答未回送。"
+    },
     "stop": {
       "stopping": "取消中…",
       "button": "取消委托",

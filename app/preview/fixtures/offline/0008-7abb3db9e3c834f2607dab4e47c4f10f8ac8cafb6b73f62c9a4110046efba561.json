@@ -1,0 +1,12 @@
+{
+ "request_id": "d93f313f-1bac-582b-b6a2-568e3f60b393",
+ "entry": "followup",
+ "session_id": "75fb7092-625a-5c48-b9e0-b1f5fad22e94",
+ "session_revision": 0,
+ "kind": "chat",
+ "project_id": "68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
+ "command_id": "6c47a995-6f12-5cb9-af31-81dd05d3254a",
+ "cursor": 46,
+ "status": "accepted",
+ "turn_id": null
+}

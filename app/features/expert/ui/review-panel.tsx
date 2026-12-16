@@ -35,7 +35,9 @@ export function ReviewPanel({
   answering,
   failed,
   onAnswer,
+  held = false,
 }: {
+  held?: boolean
   review: Review
   token: string | null
   answering: boolean
@@ -50,9 +52,12 @@ export function ReviewPanel({
   const missing = review.subject?.approval_kind === 'codex' && (!native || !review.subject.digest)
   const pending = {
     ...review.pending,
-    options: missing
-      ? []
-      : review.pending.options.filter((o) => o.id !== 'accept_task' && o.id !== 'acceptForSession'),
+    options:
+      missing || held
+        ? []
+        : review.pending.options.filter(
+            (o) => o.id !== 'accept_task' && o.id !== 'acceptForSession',
+          ),
   }
   const [note, setNote] = useState('')
   const [amount, setAmount] = useState('')
@@ -125,6 +130,8 @@ export function ReviewPanel({
         <p className="text-[13px] font-medium">
           {isQuestion ? t('review.answered') : t('review.decided', { choice: chosen ?? '' })}
         </p>
+      ) : held ? (
+        <p role="status">{t('schedule.held')}</p>
       ) : !isQuestion && !pending.options.length ? (
         <div className="text-[13px]">
           <p>{pending.question}</p>

@@ -1172,6 +1172,19 @@
       "dataItem": "{name} ({source, select, knowbase {knowbase} cloud {cloud} other {local}})",
       "queued": "Expert selected; task waiting to start"
     },
+    "schedule": {
+      "turn": { "awaiting":"Waiting for the original turn to finish.","check":"Dispatch recorded. The original turn has yet to be verified."},
+      "pause": "Pause task",
+      "resume": "Resume",
+      "paused": "Paused",
+      "pausing": "Pausing",
+      "resuming": "Checking whether work can resume",
+      "held": "Review after resuming",
+      "saved": "Saved. The task is still paused.",
+      "help": "New steps are paused. Actions already sent may complete. Costs update as receipts arrive.",
+      "failed": "Could not verify the latest status. Refresh or retry with the same operation ID.",
+      "invalid": "Saved replies were withheld for {count} expired or unverified requests."
+    },
     "stop": {
       "stopping": "Cancelling…",
       "button": "Cancel task",

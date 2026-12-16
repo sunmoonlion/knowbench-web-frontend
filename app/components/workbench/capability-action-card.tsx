@@ -16,7 +16,9 @@ export function PendingConnectorAction({
   callId,
   interactionId,
   digest,
+  held = false,
 }: {
+  held?: boolean
   sessionId: string
   callId: string
   interactionId?: string
@@ -38,7 +40,7 @@ export function PendingConnectorAction({
       (!digest || entry.digest === digest),
   )
   return call ? (
-    <CapabilityActionCard call={call} />
+    <CapabilityActionCard call={call} held={held} />
   ) : (
     <p role="status">{t(calls.isPending ? 'loadingApproval' : 'missingApproval')}</p>
   )
@@ -47,7 +49,9 @@ export function PendingConnectorAction({
 export function CapabilityActionCard({
   call,
   showResult = true,
+  held = false,
 }: {
+  held?: boolean
   call: api.CapabilityCall
   showResult?: boolean
 }) {
@@ -112,7 +116,9 @@ export function CapabilityActionCard({
   const state =
     call.status === 'expired' && receipt?.status === 'cancelled' ? 'cancelled' : call.status
   const pending = state === 'awaiting_approval'
+  const pauseText = useTranslations('expert.schedule')
   const options =
+    !held &&
     pending &&
     call.interaction_id &&
     call.detail.approval_token &&
@@ -261,7 +267,9 @@ export function CapabilityActionCard({
         </p>
       ) : null}
       {pending && !external && !basis && <p>{t('actionHint')}</p>}
-      {pending && !options.length && <p role="status">{t('noDecision')}</p>}
+      {pending && !options.length && (
+        <p role="status">{held ? pauseText('held') : t('noDecision')}</p>
+      )}
       {receipt?.choice && <p role="status">{t(`decisionReceipt.${receipt.choice}`)}</p>}
       {pending && !approval && !isScript && call.detail.execution_kind !== 'formal_instruction' && (
         <p>{t('unknownActionCost')}</p>

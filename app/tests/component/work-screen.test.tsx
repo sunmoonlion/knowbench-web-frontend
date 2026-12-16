@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WorkScreen } from '@/features/work'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import { ConversationEventsProvider } from '@/lib/workbench/conversation-events'
+import fixture from '@/tests/fixtures/knowbase-run.json'
 import messages from '@/messages/zh-CN.json'
 
 vi.mock('next/navigation', () => ({
@@ -62,7 +63,17 @@ beforeEach(() => {
         body: init.body ? JSON.parse(String(init.body)) : undefined,
         csrf: headers['X-CSRF-Token'] ?? null,
       })
-      const body = method === 'GET' ? sample(path) : { ok: true }
+      const body =
+        method === 'GET'
+          ? sample(path)
+          : path.endsWith('/control')
+            ? {
+                task_id: path.split('/').at(-2),
+                state: 'CANCELLED',
+                operation_id: JSON.parse(String(init.body)).operation_id,
+                control_revision: 4,
+              }
+            : { ok: true }
       return new Response(JSON.stringify(body ?? { code: 'not_found' }), {
         status: body ? 200 : 404,
         headers: { 'Content-Type': 'application/json' },
@@ -124,12 +135,11 @@ describe('工作页', () => {
     await waitFor(() => expect(document.activeElement?.id).toMatch(/^(turn|change)-/))
     // 活动行在时间线末尾：它在等我批准。顶栏没有状态带了
     expect(screen.getByRole('status')).toHaveTextContent('在等你批准')
-    // 旧样例没有停止所需的命令和线程，原审批凭据仍可单独核对。
-    expect(screen.getByRole('button', { name: '停止' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '停止' })).toBeEnabled()
     expect(document.body.textContent).not.toContain('你在操作')
   })
 
-  it('等批准的命令：把命令、目录、理由摆出来；点「拒绝这一步」，带着凭证答复', async () => {
+  it('等批准的命令：把命令、目录、理由摆出来；点「停止本轮」，带着凭证答复', async () => {
     const id = idOf('工作（')
     page(id)
     const card = await screen.findByRole('region', {
@@ -139,9 +149,10 @@ describe('工作页', () => {
     expect(card).toHaveTextContent('/home/demo/research/恒瑞医药')
     // 能选什么、怎么说，是后端给的
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: '允许一次' })).toBeInTheDocument(),
+      expect(screen.getByRole('button', { name: '允许本次' })).toBeInTheDocument(),
     )
-    fireEvent.click(screen.getByRole('button', { name: '拒绝这一步' }))
+    expect(within(card).queryByRole('button', { name: /拒绝|持续许可/ })).toBeNull()
+    fireEvent.click(within(card).getByRole('button', { name: '停止本轮' }))
     await waitFor(() => expect(calls.some((call) => call.path.endsWith('/respond'))).toBe(true))
     const view = sample(`/api/workbench/sessions/${id}`) as {
       pending_interactions: { id: string }[]
@@ -149,7 +160,7 @@ describe('工作页', () => {
     const sent = calls.find((call) => call.path.endsWith('/respond'))!
     expect(sent.path).toBe(`/api/workbench/interactions/${view.pending_interactions[0].id}/respond`)
     expect(sent).toMatchObject({ method: 'POST', csrf: 'csrf-for-test' })
-    expect(sent.body).toMatchObject({ decision: 'decline' })
+    expect(sent.body).toMatchObject({ decision: 'cancel' })
     expect((sent.body as { token: string }).token.length).toBeGreaterThan(16)
   })
 
@@ -157,6 +168,7 @@ describe('工作页', () => {
     const id = idOf('工作（')
     const current = fetch
     const path = '/api/workbench/sessions/' + id
+    const original = sample(path) as { pending_interactions: { subject_digest: string }[] }
     vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
       const response = await current(input, init)
       if (input !== path) return response
@@ -169,17 +181,17 @@ describe('工作页', () => {
           target_state_version: 5,
           subject_digest: 'a'.repeat(64),
         },
-        { ...row, target_state_version: 9, subject_digest: 'b'.repeat(64) },
+        { ...row, target_state_version: 9 },
       ]
       return Response.json(view)
     })
     page(id)
-    fireEvent.click(await screen.findByRole('button', { name: '拒绝这一步' }))
+    fireEvent.click(await screen.findByRole('button', { name: '停止本轮' }))
     await waitFor(() =>
       expect(calls.find((c) => c.path.endsWith('/respond'))?.body).toMatchObject({
-        decision: 'decline',
+        decision: 'cancel',
         target_state_version: 9,
-        subject_digest: 'b'.repeat(64),
+        subject_digest: original.pending_interactions[0].subject_digest,
       }),
     )
     expect(calls.filter((c) => c.path.endsWith('/respond'))).toHaveLength(1)
@@ -196,57 +208,92 @@ describe('工作页', () => {
   })
 })
 
-it('排队中的专家会话说明原因并链接项目任务，不显示空白未开始', async () => {
-  const conversation = idOf('工作（')
-  const originalFetch = globalThis.fetch
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (input: string, init: RequestInit = {}) => {
-      if (String(input).split('?')[0] === `/api/workbench/sessions/${conversation}/events`) {
-        return new Response(
-          JSON.stringify({
-            events: [
-              {
-                id: '00000000-0000-4000-8000-000000000201',
-                session_id: conversation,
-                cursor: 1,
-                kind: 'task',
-                type: 'task/queued',
-                task_id: '00000000-0000-4000-8000-000000000202',
-                attempt_id: null,
-                payload: { behind: '00000000-0000-4000-8000-000000000203' },
-                created_at: '2026-11-02T02:05:00+08:00',
-              },
-            ],
-            next_cursor: null,
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        )
-      }
-      return originalFetch(input, init)
-    }),
-  )
-  page(conversation)
-  expect(await screen.findByText('专家任务已排队')).toBeInTheDocument()
-  expect(screen.getByText(/同一项目一次处理一位专家/)).toBeInTheDocument()
-  expect(screen.queryByText('还没有开始。')).not.toBeInTheDocument()
-  const link = await screen.findByRole('link', { name: '查看项目任务，找到前面的专家' })
-  expect(link.getAttribute('href')).toMatch(/^\/zh-CN\/workbench\/projects\//)
-  fireEvent.click(screen.getByRole('button', { name: '取消这条排队任务' }))
-  await waitFor(() =>
-    expect(
-      calls.some(
-        (call) =>
-          call.method === 'POST' &&
-          call.path === '/api/workbench/tasks/00000000-0000-4000-8000-000000000202/cancel' &&
-          call.csrf === 'csrf-for-test',
-      ),
-    ).toBe(true),
-  )
-  expect(
-    calls.some((call) => call.path.includes('00000000-0000-4000-8000-000000000203/cancel')),
-  ).toBe(false)
-})
+it.each(['queued', 'dequeued', 'other', 'wrong-session', 'wrong-task'])(
+  '工作页只取消本会话仍在原位置排队的任务 %s',
+  async (mode) => {
+    const conversation = idOf('工作（')
+    const originalFetch = globalThis.fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init: RequestInit = {}) => {
+        if (String(input) === '/api/workbench/tasks/00000000-0000-4000-8000-000000000202/steps') {
+          return Response.json({
+            ...fixture.steps,
+            task: {
+              ...fixture.steps.task,
+              state: mode === 'dequeued' ? 'RUNNING' : 'RECEIVED',
+              session_id: mode === 'wrong-session' ? crypto.randomUUID() : conversation,
+              task_id:
+                mode === 'wrong-task'
+                  ? crypto.randomUUID()
+                  : '00000000-0000-4000-8000-000000000202',
+            },
+            control: {
+              ...fixture.steps.control,
+              revision: 3,
+              queued_behind:
+                mode === 'dequeued'
+                  ? null
+                  : mode === 'other'
+                    ? crypto.randomUUID()
+                    : '00000000-0000-4000-8000-000000000203',
+            },
+          })
+        }
+        if (String(input).split('?')[0] === `/api/workbench/sessions/${conversation}/events`) {
+          return new Response(
+            JSON.stringify({
+              events: [
+                {
+                  id: '00000000-0000-4000-8000-000000000201',
+                  session_id: conversation,
+                  cursor: 1,
+                  kind: 'task',
+                  type: 'task/queued',
+                  task_id: '00000000-0000-4000-8000-000000000202',
+                  attempt_id: null,
+                  payload: { behind: '00000000-0000-4000-8000-000000000203' },
+                  created_at: '2026-11-02T02:05:00+08:00',
+                },
+              ],
+              next_cursor: null,
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          )
+        }
+        return originalFetch(input, init)
+      }),
+    )
+    page(conversation)
+    expect(await screen.findByText('专家任务已排队')).toBeInTheDocument()
+    expect(screen.getByText(/同一项目一次处理一位专家/)).toBeInTheDocument()
+    expect(screen.queryByText('还没有开始。')).not.toBeInTheDocument()
+    const link = await screen.findByRole('link', { name: '查看项目任务，找到前面的专家' })
+    expect(link.getAttribute('href')).toMatch(/^\/zh-CN\/workbench\/projects\//)
+    fireEvent.click(screen.getByRole('button', { name: '取消这条排队任务' }))
+    const writes = () => calls.filter((call) => call.method === 'POST')
+    if (mode !== 'queued') {
+      expect(await screen.findByText(messages.work.queue.cancelFailed)).toBeVisible()
+      expect(writes()).toHaveLength(0)
+      return
+    }
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        {
+          method: 'POST',
+          path: '/api/workbench/tasks/00000000-0000-4000-8000-000000000202/control',
+          csrf: 'csrf-for-test',
+          body: {
+            action: 'cancel',
+            operation_id: expect.any(String),
+            revision: 3,
+            snapshot: fixture.steps.control.snapshot,
+          },
+        },
+      ]),
+    )
+  },
+)
 
 it.each(['gone', 'no-options'])('不凭历史消息恢复已失效的选择 %s', async (mode) => {
   const id = idOf('工作（')
@@ -264,7 +311,7 @@ it.each(['gone', 'no-options'])('不凭历史消息恢复已失效的选择 %s',
   await screen.findByText(
     mode === 'gone' ? messages.shell.pending.missing : messages.shell.pending.noOptions,
   )
-  expect(screen.queryByRole('button', { name: '允许一次' })).toBeNull()
-  expect(screen.queryByRole('button', { name: '拒绝这一步' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '允许本次' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '停止本轮' })).toBeNull()
   expect(calls.every((call) => call.method === 'GET')).toBe(true)
 })

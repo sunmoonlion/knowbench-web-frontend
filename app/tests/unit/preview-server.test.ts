@@ -18,6 +18,18 @@ import { findResponse, normalizeQuery, sseFrame } from '@/preview/lib/samples.mj
 import { createPreviewServer } from '@/preview/server.mjs'
 
 const TASK = '11111111-1111-4111-8111-111111111111'
+const cancel = {
+  action: 'cancel',
+  operation_id: '22222222-2222-4222-8222-222222222222',
+  snapshot: 'sha256:' + 'a'.repeat(64),
+  revision: 0,
+}
+const cancelled = {
+  task_id: TASK,
+  state: 'CANCELLED',
+  control_revision: 1,
+  operation_id: cancel.operation_id,
+}
 
 let root: string
 let upstream: Server
@@ -64,9 +76,9 @@ beforeAll(async () => {
         { method: 'GET', path: '/api/workbench/library/dossier:t1', file: 'dossier.json' },
         {
           method: 'POST',
-          path: `/api/workbench/tasks/${TASK}/cancel`,
+          path: `/api/workbench/tasks/${TASK}/control`,
           status: 202,
-          body: { state: 'CANCELLED' },
+          body: cancelled,
         },
       ],
       streams: [{ path: '/api/workbench/sessions/s1/stream', file: 'stream.json' }],
@@ -191,9 +203,13 @@ describe('preview: samples', () => {
   })
 
   it('answers a recorded change with its recorded status', async () => {
-    const got = await fetch(`${base}/api/workbench/tasks/${TASK}/cancel`, { method: 'POST' })
+    const got = await fetch(`${base}/api/workbench/tasks/${TASK}/control`, {
+      method: 'POST',
+      body: JSON.stringify(cancel),
+      headers: { 'Content-Type': 'application/json' },
+    })
     expect(got.status).toBe(202)
-    expect(await got.json()).toEqual({ state: 'CANCELLED' })
+    expect(await got.json()).toEqual(cancelled)
   })
 
   it('says so when there is no sample, and remembers what was asked for', async () => {

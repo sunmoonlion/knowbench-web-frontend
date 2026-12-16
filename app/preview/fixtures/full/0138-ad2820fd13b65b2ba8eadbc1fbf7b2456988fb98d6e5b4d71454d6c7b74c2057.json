@@ -1,0 +1,594 @@
+{
+ "task": {
+  "id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+  "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+  "owner_actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+  "tenant": "default",
+  "idempotency_key": "preview-failed-0001",
+  "request_digest": "75b796da47ca6980cba175649dc5a26ae57e2312fbba242357777d4dc1ac52a1",
+  "profile_id": "FIN_REVIEW",
+  "profile_version": "1",
+  "expert_pack_version": "1",
+  "original_input": {
+   "input": {
+    "text": "比亚迪 2023 到 2025 年的盈利能力怎么样？"
+   },
+   "attachments": [],
+   "client_context": {
+    "entry": "expert"
+   }
+  },
+  "normalized_goal": null,
+  "thread_id": "thread-b860050fc46a",
+  "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+  "project_root": "/home/demo/research/比亚迪",
+  "state": "FAILED",
+  "state_version": 35,
+  "workflow_version": "1",
+  "current_step": 5,
+  "acceptance_contract": {
+   "steps": [
+    "scope",
+    "profile",
+    "reconcile",
+    "extract",
+    "metrics",
+    "crosscheck",
+    "note"
+   ],
+   "pack_id": "FIN_REVIEW"
+  },
+  "execution_policy": {},
+  "budget": {
+   "used": "0.300000",
+   "limit": null,
+   "currency": "CNY",
+   "reserved": "0"
+  },
+  "active_attempt_id": null,
+  "terminal_result_ref": null,
+  "waiting_reason": null,
+  "active_interaction_id": null,
+  "rejection": null,
+  "cancel_requested_at": null,
+  "cancel_requested_by": null,
+  "created_at": "2026-12-16T06:38:52.297091+00:00",
+  "updated_at": "2026-12-16T06:38:54.629002+00:00",
+  "project_id": "06944124-075a-504f-b4f3-275ef032eb9c",
+  "pack_source": "builtin",
+  "pack_digest": null,
+  "pack_snapshot": null,
+  "accepted_plan_version": null,
+  "dossier_version": 2,
+  "control_revision": 0,
+  "paused_at": null
+ },
+ "attempts": [
+  {
+   "id": "56b1d8a8-c743-5835-8e6b-cea5bb849924",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+   "thread_id": "thread-b860050fc46a",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "scope",
+   "step_version": "1",
+   "input_artifact_versions": [],
+   "turn_ids": [
+    "turn-3cd17f249ac1"
+   ],
+   "status": "COMPLETED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.050000",
+    "tokens": {
+     "input": 2000,
+     "total": 2100,
+     "output": 100,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [
+    {
+     "id": "8a4ad6ec-e79f-5b58-9743-eb28b2e29c70",
+     "name": "scope",
+     "version": 1
+    }
+   ],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+     "human_role": "not_required",
+     "role_version": "1",
+     "collaboration": {
+      "mode": "on_demand",
+      "revision": 0,
+      "allow_requests": true,
+      "limits_version": 1
+     },
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "98cc84e4-d8ce-5c0b-bce0-c62e91ac2532",
+     "definition_version": "1"
+    },
+    "execution_tools": [],
+    "runtime_turn_id": "turn-3cd17f249ac1",
+    "native_dispatch_revision": 0
+   },
+   "started_at": "2026-12-16T06:38:52.731026+00:00",
+   "ended_at": "2026-12-16T06:38:52.766601+00:00",
+   "created_at": "2026-12-16T06:38:52.540426+00:00",
+   "updated_at": "2026-12-16T06:38:52.760420+00:00"
+  },
+  {
+   "id": "5c2c435f-cf78-5fa2-a9d3-db4d7946eb9b",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+   "thread_id": "thread-b860050fc46a",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "profile",
+   "step_version": "1",
+   "input_artifact_versions": [
+    {
+     "name": "scope",
+     "version": 1
+    }
+   ],
+   "turn_ids": [
+    "turn-b070810f9342"
+   ],
+   "status": "COMPLETED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.050000",
+    "tokens": {
+     "input": 2000,
+     "total": 2100,
+     "output": 100,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [
+    {
+     "id": "a3442638-17f9-5791-b6f0-bb2f42f5d567",
+     "name": "profile",
+     "version": 1
+    }
+   ],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+     "human_role": "not_required",
+     "role_version": "1",
+     "collaboration": {
+      "mode": "on_demand",
+      "revision": 0,
+      "allow_requests": true,
+      "limits_version": 1
+     },
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "98cc84e4-d8ce-5c0b-bce0-c62e91ac2532",
+     "definition_version": "1"
+    },
+    "execution_tools": [],
+    "runtime_turn_id": "turn-b070810f9342",
+    "native_dispatch_revision": 0
+   },
+   "started_at": "2026-12-16T06:38:52.992556+00:00",
+   "ended_at": "2026-12-16T06:38:53.045240+00:00",
+   "created_at": "2026-12-16T06:38:52.792857+00:00",
+   "updated_at": "2026-12-16T06:38:53.038446+00:00"
+  },
+  {
+   "id": "03f4a0cb-94bf-5f94-bc6a-2e97de47225b",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+   "thread_id": "thread-b860050fc46a",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "reconcile",
+   "step_version": "1",
+   "input_artifact_versions": [
+    {
+     "name": "scope",
+     "version": 1
+    },
+    {
+     "name": "profile",
+     "version": 1
+    }
+   ],
+   "turn_ids": [
+    "turn-c6a142cd7504"
+   ],
+   "status": "COMPLETED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.050000",
+    "tokens": {
+     "input": 2000,
+     "total": 2100,
+     "output": 100,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [
+    {
+     "id": "890f5a28-b926-5fc1-abf4-8928b05d4a14",
+     "name": "reconcile",
+     "version": 1
+    }
+   ],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+     "human_role": "not_required",
+     "role_version": "1",
+     "collaboration": {
+      "mode": "on_demand",
+      "revision": 0,
+      "allow_requests": true,
+      "limits_version": 1
+     },
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "98cc84e4-d8ce-5c0b-bce0-c62e91ac2532",
+     "definition_version": "1"
+    },
+    "execution_tools": [],
+    "runtime_turn_id": "turn-c6a142cd7504",
+    "native_dispatch_revision": 0
+   },
+   "started_at": "2026-12-16T06:38:53.218497+00:00",
+   "ended_at": "2026-12-16T06:38:53.465549+00:00",
+   "created_at": "2026-12-16T06:38:53.071120+00:00",
+   "updated_at": "2026-12-16T06:38:53.459742+00:00"
+  },
+  {
+   "id": "e7aa25d9-011f-52d6-b5c9-2eac3c9b8e46",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+   "thread_id": "thread-b860050fc46a",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "extract",
+   "step_version": "1",
+   "input_artifact_versions": [
+    {
+     "name": "scope",
+     "version": 1
+    },
+    {
+     "name": "profile",
+     "version": 1
+    }
+   ],
+   "turn_ids": [
+    "turn-486ba0cd9255"
+   ],
+   "status": "COMPLETED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.050000",
+    "tokens": {
+     "input": 2000,
+     "total": 2100,
+     "output": 100,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [
+    {
+     "id": "8e07d4cd-58a4-5725-ab81-26d2133b8f5f",
+     "name": "facts",
+     "version": 1
+    }
+   ],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+     "human_role": "not_required",
+     "role_version": "1",
+     "collaboration": {
+      "mode": "on_demand",
+      "revision": 0,
+      "allow_requests": true,
+      "limits_version": 1
+     },
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "98cc84e4-d8ce-5c0b-bce0-c62e91ac2532",
+     "definition_version": "1"
+    },
+    "execution_tools": [],
+    "runtime_turn_id": "turn-486ba0cd9255",
+    "native_dispatch_revision": 0
+   },
+   "started_at": "2026-12-16T06:38:53.686978+00:00",
+   "ended_at": "2026-12-16T06:38:53.733202+00:00",
+   "created_at": "2026-12-16T06:38:53.488957+00:00",
+   "updated_at": "2026-12-16T06:38:53.725967+00:00"
+  },
+  {
+   "id": "cd30a0dc-37be-52cb-93f9-253bd161cdc2",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+   "thread_id": "thread-b860050fc46a",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "metrics",
+   "step_version": "1",
+   "input_artifact_versions": [
+    {
+     "name": "scope",
+     "version": 1
+    },
+    {
+     "name": "profile",
+     "version": 1
+    },
+    {
+     "name": "facts",
+     "version": 1
+    }
+   ],
+   "turn_ids": [
+    "turn-32543c1f8239"
+   ],
+   "status": "COMPLETED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.050000",
+    "tokens": {
+     "input": 2000,
+     "total": 2100,
+     "output": 100,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": null,
+   "retryable": null,
+   "output_artifacts": [
+    {
+     "id": "b27142c7-eef5-5649-b8c8-66a4898532fb",
+     "name": "metrics",
+     "version": 1
+    }
+   ],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+     "human_role": "not_required",
+     "role_version": "1",
+     "collaboration": {
+      "mode": "on_demand",
+      "revision": 0,
+      "allow_requests": true,
+      "limits_version": 1
+     },
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "98cc84e4-d8ce-5c0b-bce0-c62e91ac2532",
+     "definition_version": "1"
+    },
+    "execution_tools": [],
+    "runtime_turn_id": "turn-32543c1f8239",
+    "native_dispatch_revision": 0
+   },
+   "started_at": "2026-12-16T06:38:54.041041+00:00",
+   "ended_at": "2026-12-16T06:38:54.095243+00:00",
+   "created_at": "2026-12-16T06:38:53.770911+00:00",
+   "updated_at": "2026-12-16T06:38:54.087709+00:00"
+  },
+  {
+   "id": "8d3a2399-ffb5-5df1-8fec-b17559c6c8a8",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "session_id": "47e8e56e-d165-52d3-87a7-fd15c9cb8728",
+   "thread_id": "thread-b860050fc46a",
+   "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+   "role": "execute",
+   "arm": 0,
+   "step_id": "crosscheck",
+   "step_version": "1",
+   "input_artifact_versions": [
+    {
+     "name": "scope",
+     "version": 1
+    },
+    {
+     "name": "profile",
+     "version": 1
+    },
+    {
+     "name": "facts",
+     "version": 1
+    }
+   ],
+   "turn_ids": [
+    "turn-62b6bb1f7a82"
+   ],
+   "status": "FAILED",
+   "codex_version": null,
+   "agent_version": null,
+   "model": null,
+   "model_provider": null,
+   "budget_allocated": {
+    "amount": "0.05"
+   },
+   "budget_consumed": {
+    "amount": "0.050000",
+    "tokens": {
+     "input": 2000,
+     "total": 2100,
+     "output": 100,
+     "cache_write": 0,
+     "cached_input": 0
+    }
+   },
+   "failure_code": "acceptance",
+   "retryable": true,
+   "output_artifacts": [],
+   "refs": {
+    "reworks": 0,
+    "agent_dispatch": {
+     "ai_role": "executor",
+     "work_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+     "human_role": "not_required",
+     "role_version": "1",
+     "collaboration": {
+      "mode": "on_demand",
+      "revision": 0,
+      "allow_requests": true,
+      "limits_version": 1
+     },
+     "definition_id": "knowbench.default",
+     "planned_model": {
+      "model": "kimi-k3",
+      "provider": "kimi"
+     },
+     "participant_id": "98cc84e4-d8ce-5c0b-bce0-c62e91ac2532",
+     "definition_version": "1"
+    },
+    "execution_tools": [],
+    "runtime_turn_id": "turn-62b6bb1f7a82",
+    "native_dispatch_revision": 0
+   },
+   "started_at": "2026-12-16T06:38:54.321613+00:00",
+   "ended_at": "2026-12-16T06:38:54.375904+00:00",
+   "created_at": "2026-12-16T06:38:54.139726+00:00",
+   "updated_at": "2026-12-16T06:38:54.370610+00:00"
+  }
+ ],
+ "artifacts": [
+  {
+   "id": "8e07d4cd-58a4-5725-ab81-26d2133b8f5f",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "attempt_id": "e7aa25d9-011f-52d6-b5c9-2eac3c9b8e46",
+   "name": "facts",
+   "version": 1,
+   "kind": "step",
+   "digest": "9e4a7193b04518066d8050663eaad6986132456e791929e903824202858dccc4",
+   "workspace_path": null,
+   "created_at": "2026-12-16T06:38:53.725967+00:00"
+  },
+  {
+   "id": "b27142c7-eef5-5649-b8c8-66a4898532fb",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "attempt_id": "cd30a0dc-37be-52cb-93f9-253bd161cdc2",
+   "name": "metrics",
+   "version": 1,
+   "kind": "step",
+   "digest": "2574161f44275fcd93a083532e90e9117540eef0bcd165848c299c29e7e22efa",
+   "workspace_path": null,
+   "created_at": "2026-12-16T06:38:54.087709+00:00"
+  },
+  {
+   "id": "a3442638-17f9-5791-b6f0-bb2f42f5d567",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "attempt_id": "5c2c435f-cf78-5fa2-a9d3-db4d7946eb9b",
+   "name": "profile",
+   "version": 1,
+   "kind": "step",
+   "digest": "9b7a6af0cd2ce8a97c11675c41e5195c82f7f6a24b02154fb9f738d4f9c95acd",
+   "workspace_path": null,
+   "created_at": "2026-12-16T06:38:53.038446+00:00"
+  },
+  {
+   "id": "890f5a28-b926-5fc1-abf4-8928b05d4a14",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "attempt_id": "03f4a0cb-94bf-5f94-bc6a-2e97de47225b",
+   "name": "reconcile",
+   "version": 1,
+   "kind": "step",
+   "digest": "e496230c49a9c974ca4d7c66ed95575578c665a757a3584c48db56ad19c82852",
+   "workspace_path": null,
+   "created_at": "2026-12-16T06:38:53.459742+00:00"
+  },
+  {
+   "id": "8a4ad6ec-e79f-5b58-9743-eb28b2e29c70",
+   "task_id": "a8d00557-4ee4-5cdf-918b-e69884980326",
+   "attempt_id": "56b1d8a8-c743-5835-8e6b-cea5bb849924",
+   "name": "scope",
+   "version": 1,
+   "kind": "step",
+   "digest": "77c8d58109e6f20d2cdbf7bcc943c4ec479b7b6a72a468604d0fbfbeff0b5b22",
+   "workspace_path": null,
+   "created_at": "2026-12-16T06:38:52.760420+00:00"
+  }
+ ]
+}

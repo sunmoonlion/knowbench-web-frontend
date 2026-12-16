@@ -6,12 +6,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   acceptedSchema,
+  runSchema,
   stopReceiptSchema,
   conversationSchema,
   workReviewSchema,
   type WorkReview,
   conversationViewSchema,
 } from '@/contracts/workbench-v2'
+import { controlCommission } from './commission-control'
 import { useWorkbench } from './context'
 import { getJson, seg, sendJson } from './http'
 import { useInteractionAnswer } from './interaction-answer'
@@ -98,11 +100,38 @@ export function useConversationActions(conversation: string) {
       onSuccess: changed,
     }),
     cancelQueuedTask: useMutation({
-      mutationFn: (task: string) =>
-        sendJson(acceptedSchema, `/api/workbench/tasks/${seg(task)}/cancel`, { csrfToken }),
-      onSuccess: async () => {
-        await changed()
-        await client.invalidateQueries({ queryKey: ['workbench', 'project'] })
+      retry: false,
+      mutationFn: async ({
+        task,
+        behind,
+        operation_id,
+      }: {
+        task: string
+        behind: string
+        operation_id: string
+      }) => {
+        const queued = runSchema.refine(
+          (row) =>
+            row.task.task_id === task &&
+            row.task.session_id === conversation &&
+            row.task.state === 'RECEIVED' &&
+            row.control.queued_behind === behind,
+        )
+        const {
+          control: { snapshot, revision },
+        } = await getJson(queued, `/api/workbench/tasks/${seg(task)}/steps`)
+        return controlCommission(
+          task,
+          { action: 'cancel', operation_id, snapshot, revision },
+          csrfToken,
+        )
+      },
+      onSettled: async (_, __, { task }) => {
+        await Promise.all([
+          changed(),
+          client.invalidateQueries({ queryKey: workbenchKeys.run(task) }),
+          client.invalidateQueries({ queryKey: ['workbench', 'project'] }),
+        ])
       },
     }),
     rename: useMutation({

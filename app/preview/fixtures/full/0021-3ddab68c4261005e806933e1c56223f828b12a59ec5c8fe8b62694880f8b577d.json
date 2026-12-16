@@ -1,0 +1,9 @@
+{
+ "task_id": "2a01542e-376c-535f-ba1a-aa5d28c46cca",
+ "state": "CANCELLED",
+ "state_version": 24,
+ "cancel_requested": true,
+ "interrupt": true,
+ "operation_id": "142e50b8-d8c0-53b4-9da0-891383dcef15",
+ "control_revision": 1
+}

@@ -92,7 +92,7 @@ export function WorkScreen({
   const activity = awaitingReply ? 'approval' : line.live === 'approval' ? null : line.live
   const queued = queuedTaskOf(events)
   const cancellingQueued =
-    queued?.task === act.cancelQueuedTask.variables &&
+    queued?.task === act.cancelQueuedTask.variables?.task &&
     (act.cancelQueuedTask.isPending || act.cancelQueuedTask.isSuccess)
   const session = conversation.data
   const devices = useMachines(10000, !!session?.environment_id)
@@ -183,12 +183,21 @@ export function WorkScreen({
                         size="sm"
                         className="mt-2 mr-3"
                         disabled={cancellingQueued}
-                        onClick={() => act.cancelQueuedTask.mutate(queued.task)}
+                        onClick={() => {
+                          const prior = act.cancelQueuedTask.variables
+                          act.cancelQueuedTask.mutate({
+                            ...queued,
+                            operation_id:
+                              prior?.task === queued.task && prior.behind === queued.behind
+                                ? prior.operation_id
+                                : crypto.randomUUID(),
+                          })
+                        }}
                       >
                         {t(cancellingQueued ? 'queue.cancelling' : 'queue.cancel')}
                       </Button>
                       {act.cancelQueuedTask.isError &&
-                      act.cancelQueuedTask.variables === queued.task ? (
+                      act.cancelQueuedTask.variables?.task === queued.task ? (
                         <p role="alert" className="text-destructive mt-1">
                           {t('queue.cancelFailed')}
                         </p>

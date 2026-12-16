@@ -1,0 +1,59 @@
+{
+ "contract_version": 2,
+ "task_id": "dd790e56-724e-5e57-9294-bae977583372",
+ "step": {
+  "index": 5,
+  "step_id": "metrics",
+  "title": "算指标",
+  "summary": "按数据集里登记的口径算指标；分母不成立或口径不同的，标为不适用",
+  "why": "指标按数据集里登记的口径算，不临时发明算法。分母不成立的标「不适用」，不硬算。",
+  "uses": [
+   {
+    "artifact": "scope",
+    "step": 1,
+    "title": "定范围"
+   },
+   {
+    "artifact": "profile",
+    "step": 2,
+    "title": "数据摸底"
+   },
+   {
+    "artifact": "facts",
+    "step": 4,
+    "title": "取数"
+   }
+  ],
+  "tools": [
+   "metric_definitions",
+   "query_metric",
+   "run_sql"
+  ],
+  "returns": "metrics",
+  "checks": [
+   {
+    "label": "交回的格式对"
+   },
+   {
+    "label": "有指标表和数据版本"
+   },
+   {
+    "label": "指标表不是空的"
+   }
+  ],
+  "after_rejection": {
+   "reworks": 2,
+   "then": "human",
+   "back_to": null,
+   "backs": 0,
+   "text": "重做，最多 2 次；仍不过，停下来问你"
+  },
+  "reserve": "0.05",
+  "status": "not_reached",
+  "attempts": [],
+  "times": 0,
+  "rejected": 0,
+  "spent": "0.00",
+  "data": null
+ }
+}

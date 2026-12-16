@@ -1,0 +1,57 @@
+{
+ "contract_version": 2,
+ "project_id": "69268fa0-44c9-5bb1-8187-e0ddab71455f",
+ "columns": [
+  {
+   "key": "queued",
+   "cards": []
+  },
+  {
+   "key": "running",
+   "cards": []
+  },
+  {
+   "key": "waiting_you",
+   "cards": []
+  },
+  {
+   "key": "waiting_others",
+   "cards": []
+  },
+  {
+   "key": "done",
+   "cards": []
+  },
+  {
+   "key": "ended",
+   "cards": [
+    {
+     "id": "03e833d1-4f51-5912-8c00-94f7793c46aa",
+     "project_id": "69268fa0-44c9-5bb1-8187-e0ddab71455f",
+     "session_id": "ed482230-2f0f-51b2-ab02-68462b409785",
+     "task_id": "03e833d1-4f51-5912-8c00-94f7793c46aa",
+     "match_id": null,
+     "question": "中国平安 2025 年的偿付能力怎么样？",
+     "expert": "",
+     "phase": "ended",
+     "state": "REJECTED",
+     "state_word": "打回",
+     "pending_ids": [],
+     "delivered_at": null,
+     "partial_count": 0,
+     "costs": [
+      {
+       "currency": "CNY",
+       "spent": "0.00"
+      }
+     ],
+     "cost_verified": true,
+     "created_at": "2026-12-16T06:39:01.146271Z",
+     "last_active_at": "2026-12-16T06:39:01.345187Z",
+     "ended_at": "2026-12-16T06:39:01.345187Z",
+     "waiting": null
+    }
+   ]
+  }
+ ]
+}

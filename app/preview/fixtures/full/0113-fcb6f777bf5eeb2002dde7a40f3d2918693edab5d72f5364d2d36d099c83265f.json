@@ -1,0 +1,25 @@
+{
+ "session": {
+  "id": "74272681-9132-5e5b-b7ca-e245b2c9da6b",
+  "owner_actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
+  "environment_id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
+  "sandbox_id": "81108b8f-3022-5de7-860c-36662e2db6fb",
+  "project_root": "/home/demo/research/恒瑞医药",
+  "thread_id": "thread-63f288d3ab43",
+  "wheel": "user",
+  "state_version": 2,
+  "active_task_id": null,
+  "thread_settings": {},
+  "created_at": "2026-12-16T06:38:44.344215+00:00",
+  "last_active_at": "2026-12-16T06:38:46.410609+00:00",
+  "kind": "expert",
+  "project_id": "d1d13ed0-4e39-5486-b0c6-c7b80742eb0e",
+  "title": "恒瑞医药 2023 到 2025 年的盈利能力怎么样？",
+  "archived_at": null,
+  "knowbase_session_id": null,
+  "knowbase_session_expires_at": null,
+  "origin": null,
+  "agent_target": "knowbench.default"
+ },
+ "pending_interactions": []
+}

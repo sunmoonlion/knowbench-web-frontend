@@ -1,0 +1,378 @@
+{
+ "contract_version": 2,
+ "task_id": "e8d7f8a6-42c8-52b1-948d-742b459fa460",
+ "step": {
+  "index": 4,
+  "step_id": "extract",
+  "title": "取数",
+  "summary": "把问题要用到的报表科目按期取出来，每个数带口径",
+  "why": "只取问题用得到的科目，每个数记下出自哪一期、什么口径。后面的指标只用这里取出来的数。",
+  "uses": [
+   {
+    "artifact": "scope",
+    "step": 1,
+    "title": "定范围"
+   },
+   {
+    "artifact": "profile",
+    "step": 2,
+    "title": "数据摸底"
+   }
+  ],
+  "tools": [
+   "describe_schema",
+   "run_sql"
+  ],
+  "returns": "facts",
+  "checks": [
+   {
+    "label": "交回的格式对"
+   },
+   {
+    "label": "有取数表和数据版本"
+   },
+   {
+    "label": "取数表不是空的"
+   },
+   {
+    "label": "有数据版本"
+   }
+  ],
+  "after_rejection": {
+   "reworks": 1,
+   "then": "back",
+   "back_to": 2,
+   "backs": 1,
+   "text": "重做，最多 1 次；仍不过，退回第 2 步，最多 1 次；仍不过，停下来问你"
+  },
+  "reserve": "0.05",
+  "status": "accepted",
+  "attempts": [
+   {
+    "attempt_id": "50279641-26fe-5787-8e37-3320b6c75cbe",
+    "n": 1,
+    "outcome": "accepted",
+    "failure": null,
+    "spent": "0.05",
+    "started_at": "2026-12-16T06:38:45.473325Z",
+    "ended_at": "2026-12-16T06:38:45.522164Z",
+    "checks": [
+     {
+      "label": "交回的格式对",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "有取数表和数据版本",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "取数表不是空的",
+      "pass": true,
+      "message": ""
+     },
+     {
+      "label": "有数据版本",
+      "pass": true,
+      "message": ""
+     }
+    ],
+    "tools": {
+     "describe_schema": 1,
+     "run_sql": 2
+    },
+    "returned": {
+     "artifact": "facts",
+     "version": 1,
+     "content": {
+      "sql": [
+       "SELECT report_date, basis, operate_income, operate_cost, net_profit FROM income_statement WHERE report_type = '年报' AND fiscal_year BETWEEN 2023 AND 2025",
+       "SELECT report_date, basis, total_assets, total_liabilities, total_equity FROM balance_sheet WHERE report_type = '年报' AND fiscal_year BETWEEN 2023 AND 2025"
+      ],
+      "table": [
+       {
+        "item": "operate_income",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 22820000000.0,
+        "statement": "income_statement",
+        "fiscal_year": 2023,
+        "report_date": "2023-12-31",
+        "report_type": "年报",
+        "display_name": "营业收入"
+       },
+       {
+        "item": "operate_cost",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 3514280000.0,
+        "statement": "income_statement",
+        "fiscal_year": 2023,
+        "report_date": "2023-12-31",
+        "report_type": "年报",
+        "display_name": "营业成本"
+       },
+       {
+        "item": "net_profit",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 4290160000.0,
+        "statement": "income_statement",
+        "fiscal_year": 2023,
+        "report_date": "2023-12-31",
+        "report_type": "年报",
+        "display_name": "净利润"
+       },
+       {
+        "item": "net_operate_cash_flow",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 4804979200.0,
+        "statement": "cash_flow_statement",
+        "fiscal_year": 2023,
+        "report_date": "2023-12-31",
+        "report_type": "年报",
+        "display_name": "经营活动现金流量净额"
+       },
+       {
+        "item": "total_assets",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 43358000000.0,
+        "statement": "balance_sheet",
+        "fiscal_year": 2023,
+        "report_date": "2023-12-31",
+        "report_type": "年报",
+        "display_name": "资产总计"
+       },
+       {
+        "item": "total_liabilities",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 3902220000.0,
+        "statement": "balance_sheet",
+        "fiscal_year": 2023,
+        "report_date": "2023-12-31",
+        "report_type": "年报",
+        "display_name": "负债合计"
+       },
+       {
+        "item": "total_equity",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 39455780000.0,
+        "statement": "balance_sheet",
+        "fiscal_year": 2023,
+        "report_date": "2023-12-31",
+        "report_type": "年报",
+        "display_name": "所有者权益合计"
+       },
+       {
+        "item": "operate_income",
+        "unit": "元",
+        "basis": "追溯调整后",
+        "value": 24736880000.0,
+        "statement": "income_statement",
+        "fiscal_year": 2024,
+        "report_date": "2024-12-31",
+        "report_type": "年报",
+        "display_name": "营业收入"
+       },
+       {
+        "item": "operate_cost",
+        "unit": "元",
+        "basis": "追溯调整后",
+        "value": 3487900080.0,
+        "statement": "income_statement",
+        "fiscal_year": 2024,
+        "report_date": "2024-12-31",
+        "report_type": "年报",
+        "display_name": "营业成本"
+       },
+       {
+        "item": "net_profit",
+        "unit": "元",
+        "basis": "追溯调整后",
+        "value": 4972112880.0,
+        "statement": "income_statement",
+        "fiscal_year": 2024,
+        "report_date": "2024-12-31",
+        "report_type": "年报",
+        "display_name": "净利润"
+       },
+       {
+        "item": "net_operate_cash_flow",
+        "unit": "元",
+        "basis": "追溯调整后",
+        "value": 5568766425.6,
+        "statement": "cash_flow_statement",
+        "fiscal_year": 2024,
+        "report_date": "2024-12-31",
+        "report_type": "年报",
+        "display_name": "经营活动现金流量净额"
+       },
+       {
+        "item": "total_assets",
+        "unit": "元",
+        "basis": "追溯调整后",
+        "value": 47000072000.0,
+        "statement": "balance_sheet",
+        "fiscal_year": 2024,
+        "report_date": "2024-12-31",
+        "report_type": "年报",
+        "display_name": "资产总计"
+       },
+       {
+        "item": "total_liabilities",
+        "unit": "元",
+        "basis": "追溯调整后",
+        "value": 4230006480.0,
+        "statement": "balance_sheet",
+        "fiscal_year": 2024,
+        "report_date": "2024-12-31",
+        "report_type": "年报",
+        "display_name": "负债合计"
+       },
+       {
+        "item": "total_equity",
+        "unit": "元",
+        "basis": "追溯调整后",
+        "value": 42770065520.0,
+        "statement": "balance_sheet",
+        "fiscal_year": 2024,
+        "report_date": "2024-12-31",
+        "report_type": "年报",
+        "display_name": "所有者权益合计"
+       },
+       {
+        "item": "operate_income",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 27507410560.0,
+        "statement": "income_statement",
+        "fiscal_year": 2025,
+        "report_date": "2025-12-31",
+        "report_type": "年报",
+        "display_name": "营业收入"
+       },
+       {
+        "item": "operate_cost",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 3796022657.28,
+        "statement": "income_statement",
+        "fiscal_year": 2025,
+        "report_date": "2025-12-31",
+        "report_type": "年报",
+        "display_name": "营业成本"
+       },
+       {
+        "item": "net_profit",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 5886585859.84,
+        "statement": "income_statement",
+        "fiscal_year": 2025,
+        "report_date": "2025-12-31",
+        "report_type": "年报",
+        "display_name": "净利润"
+       },
+       {
+        "item": "net_operate_cash_flow",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 6592976163.02,
+        "statement": "cash_flow_statement",
+        "fiscal_year": 2025,
+        "report_date": "2025-12-31",
+        "report_type": "年报",
+        "display_name": "经营活动现金流量净额"
+       },
+       {
+        "item": "total_assets",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 52264080064.0,
+        "statement": "balance_sheet",
+        "fiscal_year": 2025,
+        "report_date": "2025-12-31",
+        "report_type": "年报",
+        "display_name": "资产总计"
+       },
+       {
+        "item": "total_liabilities",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 4703767205.76,
+        "statement": "balance_sheet",
+        "fiscal_year": 2025,
+        "report_date": "2025-12-31",
+        "report_type": "年报",
+        "display_name": "负债合计"
+       },
+       {
+        "item": "total_equity",
+        "unit": "元",
+        "basis": "原始披露",
+        "value": 47560312858.24,
+        "statement": "balance_sheet",
+        "fiscal_year": 2025,
+        "report_date": "2025-12-31",
+        "report_type": "年报",
+        "display_name": "所有者权益合计"
+       }
+      ],
+      "data_version": "sh600276-financials-sample600276"
+     },
+     "labels": {
+      "sql": "查询语句",
+      "table": "表",
+      "item": "科目",
+      "unit": "单位",
+      "basis": "口径",
+      "value": "数值",
+      "statement": "报表",
+      "fiscal_year": "年度",
+      "report_date": "报告期",
+      "report_type": "报告类型",
+      "display_name": "名称",
+      "data_version": "数据版本"
+     }
+    },
+    "process": [
+     {
+      "at": "2026-12-16T06:38:45.472424Z",
+      "kind": "tool",
+      "name": "describe_schema",
+      "dataset": "sh600276-financials",
+      "brief": "income_statement",
+      "ok": true
+     },
+     {
+      "at": "2026-12-16T06:38:45.479804Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "SELECT report_date, basis, operate_income, operate_cost, net_profit FROM income_statement WHERE report_type = '年报' AND fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     },
+     {
+      "at": "2026-12-16T06:38:45.487992Z",
+      "kind": "tool",
+      "name": "run_sql",
+      "dataset": "sh600276-financials",
+      "brief": "SELECT report_date, basis, total_assets, total_liabilities, total_equity FROM balance_sheet WHERE report_type = '年报' AND fiscal_year BETWEEN 2023 AND 2025",
+      "ok": true
+     }
+    ]
+   }
+  ],
+  "times": 1,
+  "rejected": 0,
+  "spent": "0.05",
+  "data": {
+   "data_version": "sh600276-financials-sample600276"
+  }
+ }
+}

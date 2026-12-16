@@ -50,11 +50,17 @@ export function TaskDataPanel({
   task,
   data,
   compact = false,
+  paused = false,
+  revision,
 }: {
+  paused?: boolean
+  revision?: number
   task: string
   data: TaskData
   compact?: boolean
 }) {
+  const schedule = useTranslations('expert.schedule')
+  const act = useTaskDataActions(task, revision)
   const pending = data.requests.filter((each) => each.status === 'pending')
   const request = pending.length
     ? {
@@ -75,10 +81,18 @@ export function TaskDataPanel({
     data.view_digest,
     pending.map((r) => [r.id, r.needs, r.items]),
   ])
-  return <TaskDataForm key={identity} {...{ task, data, compact, request }} />
+  return (
+    <>
+      {paused && act.confirm.isSuccess && act.confirm.context?.revision === revision && (
+        <p role="status">{schedule('saved')}</p>
+      )}
+      <TaskDataForm key={identity} {...{ task, data, compact, request, act }} />
+    </>
+  )
 }
 
 function TaskDataForm({
+  act,
   task,
   data,
   compact,
@@ -87,10 +101,10 @@ function TaskDataForm({
   task: string
   data: TaskData
   compact: boolean
+  act: ReturnType<typeof useTaskDataActions>
   request?: TaskData['requests'][number]
 }) {
   const t = useTranslations('expert.data')
-  const act = useTaskDataActions(task)
   const [changes, setChanges] = useState<Changes>(() => ({
     ...noChanges,
     dropped: request?.review_dropped ?? [],
