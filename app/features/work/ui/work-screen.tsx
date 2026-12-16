@@ -22,6 +22,7 @@ import { Composer } from '@/components/workbench/composer'
 import { ConversationTitle } from '@/components/workbench/conversation-title'
 import { ActivityLine } from '@/components/workbench/activity-line'
 import { WorkSidePanel, type SideTab } from '@/components/workbench/side-panel'
+import { linkOnline } from '@/lib/workbench/project-connection'
 import { useWorkbench } from '@/lib/workbench/context'
 import { useWaitingTurn } from '@/lib/workbench/turn-requests'
 import { turnControl } from '@/lib/workbench/turn-control'
@@ -150,7 +151,7 @@ export function WorkScreen({
               : t('changes.unknown')}
           </span>
           {device ? (
-            <span>{t(device.status === 'online' ? 'changes.online' : 'changes.offline')}</span>
+            <span>{t(linkOnline(device) ? 'changes.online' : 'changes.offline')}</span>
           ) : null}
           <span>{t(runtimeDriving ? 'changes.runtime' : 'changes.owner')}</span>
           {line.changes.length ? (

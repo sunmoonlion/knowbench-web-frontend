@@ -21,7 +21,11 @@ const manifest = JSON.parse(readFileSync(join(full, 'manifest.json'), 'utf8')) a
 const read = (path: string, query = '') =>
   JSON.parse(
     readFileSync(
-      join(full, manifest.responses.find((r) => r.path === path && r.query === query)!.file),
+      join(
+        full,
+        manifest.responses.find((r) => r.method === 'GET' && r.path === path && r.query === query)!
+          .file,
+      ),
       'utf8',
     ),
   )
@@ -140,11 +144,11 @@ describe('交回了什么：按形状摆', () => {
 })
 
 describe('请专家：现在能不能交出去', () => {
-  // 懒得再引一遍：这一段只用到下面两个函数
   it('一条一条拦', async () => {
     const { askBlocker, findBlocker, busyConversation, sees } =
       await import('@/features/expert/model/ask')
-    const { packsSchema, projectDetailSchema } = await import('@/contracts/workbench-v2')
+    const { packsSchema, projectDetailSchema, projectsSchema, machinesSchema } =
+      await import('@/contracts/workbench-v2')
     const packs = packsSchema.parse(read('/api/workbench/packs')).packs
     const title = (start: string) =>
       manifest.pages.find((p) => p.title.startsWith(start))!.path.split('/')
@@ -153,6 +157,20 @@ describe('请专家：现在能不能交出去', () => {
       read(`/api/workbench/projects/${title('专家处理中')[4]}`),
     )
     const ok = { pack: packs[0], question: '问', project: free, sandboxes: 1 }
+    const { blockerOf } = await import('@/features/home/model/start')
+    const { environments } = machinesSchema.parse(read('/api/workbench/environments'))
+    const selected = { ...environments[0], device_id: null }
+    const project = projectsSchema
+      .parse(read('/api/workbench/projects'))
+      .projects.find((row) => row.id === free.project.id)
+    expect(project?.online).toBe(true)
+    const draft = { text: ok.question, project, sandboxes: 1, machines: [selected] }
+    expect(blockerOf({ ...draft, mode: 'work' })).toBe('machineOffline')
+    expect(blockerOf({ ...draft, mode: 'expert' })).toBe('machineOffline')
+    expect(blockerOf({ ...draft, mode: 'chat' })).toBeNull()
+    expect(askBlocker({ ...ok, machines: [selected] })).toBe('offline')
+    expect(findBlocker({ ...ok, machines: [selected] })).toBe('offline')
+    expect(blockerOf({ ...draft, machines: environments, mode: 'work' })).toBeNull()
     expect(askBlocker(ok)).toBeNull()
     expect(askBlocker({ ...ok, pack: undefined })).toBe('noExpert')
     expect(askBlocker({ ...ok, question: ' ' })).toBe('noQuestion')

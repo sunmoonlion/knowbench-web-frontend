@@ -16,10 +16,10 @@
     "sandbox": "workspace-write"
    },
    "status": "offline",
-   "last_seen_at": "2026-12-15T13:41:48.959643+00:00",
-   "created_at": "2026-12-15T13:41:48.959643+00:00",
-   "updated_at": "2026-12-15T13:41:48.959643+00:00",
-   "device_id": null,
+   "last_seen_at": "2026-12-16T00:00:56.052319+00:00",
+   "created_at": "2026-12-16T00:00:56.030679+00:00",
+   "updated_at": "2026-12-16T00:00:56.052319+00:00",
+   "device_id": "0291102a-5244-53a6-a2d8-c8e0a2e952bf",
    "host": null,
    "os": null,
    "first_host": null

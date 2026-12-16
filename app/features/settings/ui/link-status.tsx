@@ -5,6 +5,7 @@
 import { useFormatter, useTranslations } from 'next-intl'
 import Link from 'next/link'
 
+import { linkOnline } from '@/lib/workbench/project-connection'
 import { useWorkbench } from '@/lib/workbench/context'
 import { useCredentials, useLocalLink, useSandboxStatus } from '@/lib/workbench/queries'
 import { routes } from '@/lib/workbench/routes'
@@ -22,7 +23,7 @@ export function LinkStatus() {
   const when = (value: string | null | undefined) =>
     value ? format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' }) : '—'
   const assigned = local.data?.assigned ?? null
-  const connected = assigned?.status === 'online'
+  const connected = linkOnline(assigned)
   const ready = sandbox.isSuccess && Boolean(sandbox.data.ready)
   const needKey = keys.isSuccess && !keys.data.some((key) => key.status === 'active')
   const missing = [connected ? null : t('missingLink'), ready ? null : t('missingSandbox')].filter(

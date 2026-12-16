@@ -8,11 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ServiceProblem } from '@/components/workbench/file-tree'
 import type { LocalSettings } from '@/contracts/workbench-v2'
+import { linkOnline } from '@/lib/workbench/project-connection'
 import { localProblemCode, writeSettings, type SettingsChange } from '@/lib/workbench/local-agent'
 import { useLocalAgent, useLocalSettings, useMachines } from '@/lib/workbench/queries'
 import { cn } from '@/lib/utils'
-
-import { isOnline } from '../model/guide'
 
 // 「这台电脑上的设置」（0021 §二之 3，0022 乙案）：白名单目录、上限、自启存在电脑上的代理里。
 // 在这里改是直接送到那台电脑（经回环口）；放宽的改动代理会在电脑上弹确认窗，用户点了才写，写完代理自己重启。
@@ -63,7 +62,7 @@ export function widens(base: Draft, next: Draft): boolean {
 export function LocalAgentSettings() {
   const t = useTranslations('settings.computer')
   const machines = useMachines()
-  const current = (machines.data ?? []).find(isOnline) ?? machines.data?.[0] ?? null
+  const current = (machines.data ?? []).find(linkOnline) ?? machines.data?.[0] ?? null
   const link = useLocalAgent(current?.id ?? null)
   const settings = useLocalSettings(link.data ?? null)
   return (
@@ -163,11 +162,13 @@ function SettingsForm({
   const [previousSettings, setPreviousSettings] = useState(settings)
   if (settings !== previousSettings) {
     setPreviousSettings(settings)
-    setEdits(Object.fromEntries(
-      Object.entries(edits).filter(
-        ([key, value]) => JSON.stringify(value) !== JSON.stringify(base[key as keyof Draft]),
+    setEdits(
+      Object.fromEntries(
+        Object.entries(edits).filter(
+          ([key, value]) => JSON.stringify(value) !== JSON.stringify(base[key as keyof Draft]),
+        ),
       ),
-    ))
+    )
   }
   const draft = { ...base, ...edits }
   const [newRoot, setNewRoot] = useState('')

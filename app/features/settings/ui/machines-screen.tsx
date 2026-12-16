@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
+import { linkOnline } from '@/lib/workbench/project-connection'
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { useLocalPresence, useMachines } from '@/lib/workbench/queries'
@@ -13,7 +14,7 @@ import { cn } from '@/lib/utils'
 import type { PairingLookup } from '@/contracts/workbench-settings'
 
 import { approvePairing, denyPairing, lookupPairing, removeMachine } from '../api/computer'
-import { isOnline, progress } from '../model/guide'
+import { progress } from '../model/guide'
 import { formatPairingCode, pairingCodeComplete } from '../model/onboarding'
 import { AgentDownloadPanel, AgentZipFallback } from './agent-download'
 import { ReconnectComputer } from './agent-setup'
@@ -216,7 +217,7 @@ function MachineList() {
   const { csrfToken, user } = useWorkbench()
   const presence = useLocalPresence()
   const browser = presence.data?.presence
-  const onlineMachine = machines.isSuccess ? machines.data.find(isOnline) : undefined
+  const onlineMachine = machines.isSuccess ? machines.data.find(linkOnline) : undefined
   const comparable = browser?.device_id && onlineMachine?.device_id
   const sameDevice = comparable && browser.device_id === onlineMachine.device_id
   const hostConflict = browser?.host && onlineMachine?.host && browser.host !== onlineMachine.host
@@ -280,7 +281,7 @@ function MachineList() {
         <p className="text-muted-foreground rounded-xl border px-4 py-3 text-sm">{t('none')}</p>
       ) : (
         (machines.data ?? []).map((machine) => {
-          const online = isOnline(machine)
+          const online = linkOnline(machine)
           const mode = machine.ceiling?.sandbox
           return (
             <article key={machine.id} className="space-y-3 rounded-xl border p-5">
@@ -301,7 +302,7 @@ function MachineList() {
                     : t('offlineNote', { name: machine.name })}
                 </p>
               )}
-              {online ? null : (
+              {machine.status === 'online' ? null : (
                 <p className="text-sm">
                   <button
                     type="button"

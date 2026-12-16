@@ -531,7 +531,7 @@
     "retry": "重试",
     "loading": "加载中…",
     "none": "还没有项目。",
-    "offline": "本地 link 没连着",
+    "offline": "连接未确认",
     "unbound": "尚未选择目录",
     "create": "新建项目"
   },
@@ -587,14 +587,14 @@
     "blocker": {
       "noSandbox": "还没有可用的沙箱：先登记模型的 key、拉起沙箱。",
       "needProject": "先选一个项目。",
-      "machineOffline": "这个项目所在电脑上的本地 link 没连着。先在那台电脑上打开本地 link。",
+      "machineOffline": "无法确认项目所选电脑的连接。请在原电脑上打开 Link，检查连接后再提交。",
       "notBuilt": "这一页还在做，做好之后这里就能用。",
       "missingProject": "无法打开此项目，请核对当前账号和项目。",
       "needDirectory": "该项目还没有工作目录。可以先写下问题，准备好目录再提交。"
     },
     "toSettings": "去设置",
     "problem": {
-      "environment_offline": "所选电脑已离线。请在原电脑重新连接后再发送。",
+      "environment_offline": "无法确认项目所选电脑的连接。请在原电脑上打开 Link，检查连接后再提交。",
       "project_archived": "项目已归档，请返回项目列表核对。",
       "project_directory_missing": "请先在项目中准备工作目录。",
       "root_outside_whitelist": "原工作目录已不在允许范围内。请核对原电脑的目录授权。",
@@ -700,7 +700,10 @@
         "unverified": "原记录不足，暂时无法确认执行隔离。"
       },
       "assigned": "本步派工",
-      "member": { "original": "本单原参与者", "separate": "本单另行指派的参与者" },
+      "member": {
+        "original": "本单原参与者",
+        "separate": "本单另行指派的参与者"
+      },
       "comparison": "模型家族核对",
       "familyCheck": {
         "different": "已核对双方回执，模型家族不同。",
@@ -1397,7 +1400,7 @@
       "noExpert": "先选一位专家。",
       "noQuestion": "先写清楚要解决什么问题。",
       "noSandbox": "还没有可用的沙箱：先登记模型的 key、拉起沙箱。",
-      "offline": "你电脑上的本地 link 没连着，专家要在那台电脑上干活。",
+      "offline": "无法确认项目所选电脑的连接。请在原电脑上打开 Link，检查连接后再提交。",
       "busy": "这个项目有任务在运行。",
       "noMachine": "还没有登记电脑。先接入电脑，再开始工作或请专家。"
     },
@@ -1405,7 +1408,7 @@
     "toSettings": "去设置",
     "problem": {
       "project_busy": "这个项目有任务在运行。",
-      "environment_offline": "你电脑上的本地 link 没连着，专家要在那台电脑上干活。",
+      "environment_offline": "无法确认项目所选电脑的连接。请在原电脑上打开 Link，检查连接后再提交。",
       "project_required": "这段对话还没有放进项目。",
       "preview_no_sample": "预览里只能看，不能交出。",
       "other": "没有交出去，请再试一次。",
@@ -1526,7 +1529,7 @@
       "conversations": "{n} 段对话",
       "never": "还没有用过",
       "none": "这个工作区里还没有项目。",
-      "offline": "本地 link 没连着",
+      "offline": "连接未确认",
       "loading": "加载中…",
       "onlyWorkspace": "只看这个工作区：{root}",
       "seeAll": "看全部",
@@ -1544,7 +1547,7 @@
       "submit": "新建文件夹并绑定",
       "submitting": "正在处理…",
       "choose": "请选择",
-      "machineOffline": "（本地 link 没连着）",
+      "machineOffline": "（连接未确认）",
       "problem": {
         "invalid": "请填写有效的相对目录名，每段至多 120 个字符，全长至多 400 个字符。",
         "absolute": "子目录要写相对工作区的路径，不能是绝对路径。",
@@ -1627,11 +1630,11 @@
       "directory": "目录",
       "machine": "机器",
       "online": "本地 link 连着",
-      "offline": "本地 link 没连着",
+      "offline": "连接未确认",
       "newChat": "新聊天",
       "newWork": "新工作",
       "askExpert": "请专家",
-      "offlineNote": "这台电脑的本地 link 没连着：可以看、可以聊天，不能新建工作、不能请专家。",
+      "offlineNote": "可以继续查看项目和聊天。新建工作或请专家前，请先在原电脑上检查 Link 连接。",
       "conversations": "对话",
       "empty": "这个项目里还什么都没有。用上面三个按钮开始。",
       "noConversations": "还没有对话。",
@@ -1712,8 +1715,8 @@
     "none": "还没有电脑接入。",
     "current": "已接入的电脑",
     "online": "本地 link 连着",
-    "offline": "本地 link 没连着",
-    "offlineNote": "「{name}」当前离线。如需使用它，请检查这台电脑上的 link 服务。",
+    "offline": "连接未确认",
+    "offlineNote": "无法确认「{name}」的连接。请在这台电脑上检查 Link 和设备编号。",
     "remove": "移除这台电脑",
     "removing": "正在移除…",
     "removeFailed": "没移除成。连着的电脑不能移除；没连着还失败的话刷新再试。",
@@ -1810,7 +1813,7 @@
     "browserComputer": "打开此网页的电脑",
     "noOnline": "目前没有电脑在线",
     "unidentified": "浏览器未能识别本机的 link",
-    "offlineWindows": "「{name}」当前离线。如需使用它，请在这台 Windows 电脑的托盘打开「查看状态与原因」。",
+    "offlineWindows": "无法确认「{name}」的连接。请在这台 Windows 电脑的托盘打开「查看状态与原因」。",
     "browserMatches": "打开此网页的电脑就是账号当前连接的电脑。",
     "browserDiffers": "当前账号连接的是另一台电脑。"
   },

@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ConnectComputerLink } from '@/components/workbench/connect-computer'
 import { ConversationTitle } from '@/components/workbench/conversation-title'
 import { WorkSidePanel } from '@/components/workbench/side-panel'
 import { useWorkbench } from '@/lib/workbench/context'
@@ -160,7 +161,9 @@ export function ProjectScreen({ project: id }: { project: string }) {
                 )}
               </div>
               {offline ? (
-                <p className="text-muted-foreground mt-2 text-[13px]">{t('offlineNote')}</p>
+                <p className="text-muted-foreground mt-2 text-[13px]">
+                  {t('offlineNote')} <ConnectComputerLink className="ml-2" />
+                </p>
               ) : null}
             </section>
           )}

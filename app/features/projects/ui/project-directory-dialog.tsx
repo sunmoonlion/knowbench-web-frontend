@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { linkOnline } from '@/lib/workbench/project-connection'
 import {
   canMakeProjects,
   isRemote,
@@ -106,8 +107,7 @@ export function ProjectDirectoryDialog({
   // 这台是装有本地 link 的电脑就直连回环口；是远程登录 link 的电脑就经工作台转发（账 165）
   const connected =
     machines.isSuccess &&
-    selected?.status === 'online' &&
-    !!device &&
+    linkOnline(selected) &&
     (!pending || (device === pending.operation.device_id && !!workspace))
   const needsLink = !!pending || mode !== 'existing'
   const local = useLinkHandle(connected && workspace && needsLink ? machine : null)
@@ -362,7 +362,7 @@ export function ProjectDirectoryDialog({
                       className={cn(choice, machine === each.id && 'border-foreground bg-muted/60')}
                     >
                       {each.name}
-                      {each.status === 'online' ? '' : t('machineOffline')}
+                      {linkOnline(each) ? '' : t('machineOffline')}
                     </button>
                   </li>
                 ))}

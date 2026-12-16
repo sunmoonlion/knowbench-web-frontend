@@ -22,6 +22,7 @@ vi.mock('next/navigation', () => ({
 
 const fixtures = join(process.cwd(), 'preview/fixtures')
 let scenario = 'full'
+let unidentified = false
 function manifestOf(name: string) {
   return JSON.parse(readFileSync(join(fixtures, name, 'manifest.json'), 'utf8')) as {
     pages: { title: string; path: string }[]
@@ -41,6 +42,7 @@ let calls: Call[] = []
 beforeEach(() => {
   calls = []
   scenario = 'full'
+  unidentified = false
   push.mockReset()
   replace.mockReset()
   projectParams = ''
@@ -91,6 +93,10 @@ beforeEach(() => {
         )
       }
       const body = sample(path, query)
+      if (unidentified && path === '/api/workbench/environments') {
+        const { environments } = body as { environments: { device_id: string | null }[] }
+        environments[0].device_id = null
+      }
       return new Response(JSON.stringify(body ?? { code: 'not_found' }), {
         status: body ? 200 : 404,
         headers: { 'Content-Type': 'application/json' },
@@ -199,10 +205,27 @@ describe('项目页', () => {
     expect(within(rail).queryByRole('button', { name: '改动' })).toBeNull()
   })
 
+  it('旧登记标在线但缺设备号时保留聊天，工作和专家引回电脑设置', async () => {
+    unidentified = true
+    const id = idOf('full', '项目页')
+    page(<ProjectScreen project={id} />)
+    expect(await screen.findByRole('button', { name: '新工作' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '请专家' })).toBeDisabled()
+    expect(screen.getByRole('link', { name: '新聊天' })).toHaveAttribute(
+      'href',
+      `/zh-CN/workbench?mode=chat&project=${id}`,
+    )
+    expect(screen.getByRole('link', { name: '接入电脑' })).toHaveAttribute(
+      'href',
+      '/zh-CN/workbench/settings/computer',
+    )
+    expect(calls.filter((c) => c.method !== 'GET')).toEqual([])
+  })
+
   it('机器离线：可以看、可以聊天，不能新建工作、不能请专家', async () => {
     scenario = 'offline'
     page(<ProjectScreen project={idOf('offline', '项目页')} />)
-    expect(await screen.findByText(/这台电脑的本地 link 没连着/)).toBeInTheDocument()
+    expect(await screen.findByText(messages.projects.page.offlineNote)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '新聊天' })).not.toHaveAttribute(
       'aria-disabled',
       'true',

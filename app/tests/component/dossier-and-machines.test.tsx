@@ -85,7 +85,8 @@ function page(children: React.ReactNode) {
 describe('我的电脑', () => {
   it('三步：有在线电脑即完成；离线只算已安装和已选文件夹', () => {
     const machine = (roots: string[], status: Machine['status'] = 'online') =>
-      ({ id: 'x', name: 'm', status, roots }) as Machine
+      ({ id: 'x', name: 'm', status, roots, device_id: 'known-device' }) as Machine
+    expect(progress([{ ...machine([]), device_id: null }]).connect).toBe(false)
     expect(progress([])).toEqual({ install: false, connect: false, folders: false })
     expect(progress(undefined)).toEqual({ install: false, connect: false, folders: false })
     expect(progress([machine([])])).toEqual({ install: true, connect: true, folders: false })
@@ -167,7 +168,9 @@ describe('我的电脑', () => {
       .getByRole('heading', { name: sameDevice ? 'knowbot-test' : 'zymun' })
       .closest('article')!
     expect(
-      within(offline).getByText(sameDevice ? /检查这台电脑上的 link 服务/ : /Windows 电脑的托盘/),
+      within(offline).getByText(
+        sameDevice ? /在这台电脑上检查 Link 和设备编号/ : /Windows 电脑的托盘/,
+      ),
     ).toBeVisible()
   })
 
