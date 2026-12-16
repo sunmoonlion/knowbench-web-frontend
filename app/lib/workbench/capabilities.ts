@@ -642,22 +642,117 @@ export const decide = (
     },
   })
 
-export async function consentMaterialRead(call: CapabilityCall, sha256: string, csrfToken: string) {
-  const path = `${base}/capability-calls/${encodeURIComponent(call.id)}/knowbase-read`
-  const pending = await getJson(
-    z.object({
-      expires_at: z.iso.datetime({ offset: true }),
-      subject_digest: z.string(),
-      material_sha256: z.string(),
-    }),
-    path,
+const materialRead = z.object({
+  task_id: z.uuid(),
+  purpose: z.string().min(1),
+  material_id: z.uuid(),
+  version_no: z.number().int().positive(),
+  path: z
+    .array(
+      z.object({
+        call_id: z.uuid(),
+        method_id: z.uuid(),
+        version: z.number().int().positive().nullable(),
+        definition_digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+      }),
+    )
+    .min(1)
+    .max(16),
+})
+const materialDigest = z.string().regex(/^[a-f0-9]{64}$/)
+const materialReceipt = z.object({
+  grant_id: z.uuid(),
+  revision: z.number().int().positive(),
+  method_call_id: z.uuid(),
+  sha256: materialDigest,
+  read: materialRead,
+  state: z.enum(['active', 'expired', 'revoked']),
+  expires_at: z.iso.datetime({ offset: true }),
+  revoked_at: z.iso.datetime({ offset: true }).nullable(),
+  withdrawal_id: z.uuid().nullable(),
+  preview_id: z.uuid(),
+  released: z.number().int().nonnegative(),
+  in_flight: z.number().int().nonnegative(),
+})
+const materialPreview = z.object({
+  expires_at: z.iso.datetime({ offset: true }),
+  subject_digest: z.string(),
+  material_sha256: materialDigest,
+  read: materialRead,
+  receipt: materialReceipt.nullable(),
+})
+type MaterialPreview = z.infer<typeof materialPreview>
+type MaterialReceipt = z.infer<typeof materialReceipt>
+
+const materialPath = (call: CapabilityCall) =>
+  `${base}/capability-calls/${encodeURIComponent(call.id)}/knowbase-read`
+
+function checkReceipt(pending: MaterialPreview, receipt: MaterialReceipt) {
+  if (
+    receipt.sha256 !== pending.material_sha256 ||
+    receipt.method_call_id !== pending.read.path.at(-1)?.call_id ||
+    JSON.stringify(receipt.read) !== JSON.stringify(pending.read) ||
+    Date.parse(receipt.expires_at) > Date.parse(pending.expires_at) ||
+    (receipt.state === 'revoked') !== (receipt.revoked_at !== null)
   )
-  if (pending.subject_digest !== call.digest || pending.material_sha256 !== sha256)
+    throw new Error('Material receipt changed')
+  return receipt
+}
+
+export async function previewMaterialRead(call: CapabilityCall) {
+  const pending = await getJson(materialPreview, materialPath(call))
+  const { detail } = call
+  if (
+    detail.execution_kind !== 'formal_function' ||
+    pending.subject_digest !== call.digest ||
+    pending.material_sha256 !== detail.material_sha256 ||
+    pending.read.material_id !== detail.arguments.material_id ||
+    pending.read.version_no !== detail.arguments.version_no ||
+    pending.read.purpose !== detail.purpose
+  )
     throw new Error('Material approval changed')
-  return sendJson(z.object({ grant_id: z.uuid() }), path, {
+  if (pending.receipt) checkReceipt(pending, pending.receipt)
+  return pending
+}
+
+export async function consentMaterialRead(
+  call: CapabilityCall,
+  pending: MaterialPreview,
+  csrfToken: string,
+) {
+  const result = await sendJson(materialReceipt, materialPath(call), {
     csrfToken,
-    body: { expires_at: pending.expires_at, subject_digest: call.digest, sha256 },
+    body: {
+      expires_at: pending.expires_at,
+      subject_digest: pending.subject_digest,
+      sha256: pending.material_sha256,
+    },
   })
+  return checkReceipt(pending, result)
+}
+
+export async function withdrawMaterialRead(
+  receipt: MaterialReceipt,
+  operation_id: string,
+  csrfToken: string,
+) {
+  const result = await sendJson(
+    materialReceipt,
+    `${base}/knowbase-method-reads/${receipt.grant_id}/${receipt.method_call_id}/withdraw`,
+    {
+      csrfToken,
+      body: { operation_id, preview_id: receipt.preview_id, revision: receipt.revision },
+    },
+  )
+  if (
+    result.withdrawal_id !== operation_id ||
+    result.preview_id !== receipt.preview_id ||
+    result.state !== 'revoked' ||
+    result.grant_id !== receipt.grant_id ||
+    result.method_call_id !== receipt.method_call_id
+  )
+    throw new Error('Withdrawal receipt changed')
+  return result
 }
 
 export const revokeReadApproval = (id: string, csrfToken: string) =>

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNow, useTranslations } from 'next-intl'
 import Link from 'next/link'
+import { useState } from 'react'
 import { workbenchKeys } from '@/lib/workbench/queries'
 import { routes } from '@/lib/workbench/routes'
 import { Button } from '@/components/ui/button'
@@ -87,8 +88,6 @@ export function CapabilityActionCard({
     mutationFn: async (answer: 'accept' | 'decline' | 'read_scope' | 'revoke_read') => {
       if (answer === 'revoke_read')
         return api.revokeReadApproval(call.detail.approval?.origin ?? call.id, csrfToken)
-      if (materialHash && answer === 'accept')
-        await api.consentMaterialRead(call, materialHash, csrfToken)
       return api.decide(
         call,
         answer === 'read_scope' ? 'accept' : answer,
@@ -126,6 +125,32 @@ export function CapabilityActionCard({
     (!receipt.expires_at || Date.parse(receipt.expires_at) > now.getTime())
       ? receipt.options
       : []
+  const material = useQuery({
+    queryKey: ['material-read', call.session_id, call.id, call.digest],
+    queryFn: () => api.previewMaterialRead(call),
+    enabled: pending && !!materialHash,
+    retry: false,
+    refetchInterval: 15000,
+  })
+  const scope = pending && materialHash && material.isSuccess ? material.data : undefined
+  const grant = scope?.receipt
+  const active = grant?.state === 'active' && Date.parse(grant.expires_at) > now.getTime()
+  const [withdrawal, setWithdrawal] = useState<{ preview: string; operation: string }>()
+  const reviewing = !!withdrawal && withdrawal.preview === grant?.preview_id
+  const permission = useMutation({
+    mutationFn: async (action: 'grant' | 'withdraw') => {
+      if (!scope) throw new Error('Material scope unavailable')
+      if (action === 'grant') return api.consentMaterialRead(call, scope, csrfToken)
+      if (!grant || !reviewing) throw new Error('Material path changed')
+      return api.withdrawMaterialRead(grant, withdrawal.operation, csrfToken)
+    },
+    retry: false,
+    onSettled: async () => {
+      setWithdrawal(undefined)
+      await material.refetch()
+    },
+  })
+  const busy = decision.isPending || permission.isPending
   const effect = approval?.effect
   const stop = useMutation({
     mutationFn: () => api.cancelScript(call.id, csrfToken),
@@ -251,6 +276,126 @@ export function CapabilityActionCard({
         </div>
       ) : null}
       {materialHash && <p className="break-all">SHA-256 {materialHash}</p>}
+      {materialHash && pending && (
+        <div className="bg-muted/50 space-y-2 rounded-md p-3 text-sm">
+          <h5 className="font-medium">{t('materialTitle')}</h5>
+          {material.isError ? (
+            <RequestFailure error={material.error} retry={() => void material.refetch()} />
+          ) : !scope ? (
+            <p role="status">{t('loadingApproval')}</p>
+          ) : (
+            <>
+              <p className="break-all">
+                {t('materialVersion', {
+                  id: scope.read.material_id,
+                  version: scope.read.version_no,
+                })}
+              </p>
+              <p>
+                {t('materialExpiry', {
+                  time: new Date(grant?.expires_at ?? scope.expires_at).toLocaleString(locale),
+                })}
+              </p>
+              <details className="break-all">
+                <summary className="cursor-pointer">
+                  {t('materialPath', { count: scope.read.path.length })}
+                </summary>
+                <p>{t('materialTask', { id: scope.read.task_id })}</p>
+                <ol className="ml-5 list-decimal">
+                  {scope.read.path.map((node) => (
+                    <li key={node.call_id}>
+                      {node.method_id}
+                      {node.version && ' · v' + node.version}
+                      <p>{node.definition_digest}</p>
+                      <p>{t('operationId', { id: node.call_id })}</p>
+                    </li>
+                  ))}
+                </ol>
+                {grant && (
+                  <>
+                    <p>{t('materialReceipt', { id: grant.grant_id, revision: grant.revision })}</p>
+                    {grant.withdrawal_id && <p>{t('operationId', { id: grant.withdrawal_id })}</p>}
+                  </>
+                )}
+              </details>
+              {grant ? (
+                <>
+                  <p role="status">
+                    {t(
+                      active
+                        ? 'materialActive'
+                        : grant.state === 'revoked'
+                          ? 'materialWithdrawn'
+                          : 'materialExpired',
+                    )}
+                  </p>
+                  {active && withdrawal && !reviewing && (
+                    <p role="status">{t('materialChanged')}</p>
+                  )}
+                  {active &&
+                    (reviewing ? (
+                      <div className="space-y-2">
+                        <p>{t('materialImpact')}</p>
+                        <p>
+                          {t('materialActivity', {
+                            released: grant.released,
+                            pending: grant.in_flight,
+                          })}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            variant="destructive"
+                            disabled={busy}
+                            onClick={() => permission.mutate('withdraw')}
+                          >
+                            {t('materialConfirm')}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => setWithdrawal(undefined)}
+                          >
+                            {t('materialKeep')}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                          setWithdrawal({
+                            preview: grant.preview_id,
+                            operation: crypto.randomUUID(),
+                          })
+                        }
+                      >
+                        {t('materialRevoke')}
+                      </Button>
+                    ))}
+                </>
+              ) : (
+                <>
+                  <p>{t('materialHint')}</p>
+                  {options.includes('accept') && (
+                    <Button
+                      variant="outline"
+                      disabled={busy || Date.parse(scope.expires_at) <= now.getTime()}
+                      onClick={() => permission.mutate('grant')}
+                    >
+                      {t('allowMaterialRead')}
+                    </Button>
+                  )}
+                </>
+              )}
+              {permission.isError &&
+                (!grant || (active && permission.variables === 'withdraw')) && (
+                  <RequestFailure error={permission.error} retry={() => void material.refetch()} />
+                )}
+            </>
+          )}
+        </div>
+      )}
       {external ? (
         <p>
           {history('retired')}{' '}
@@ -313,13 +458,12 @@ export function CapabilityActionCard({
       {options.length ? (
         <div className="flex flex-wrap gap-2">
           {!external && options.includes('accept') ? (
-            <Button disabled={decision.isPending} onClick={() => decision.mutate('accept')}>
+            <Button
+              disabled={busy || (!!materialHash && (!active || reviewing))}
+              onClick={() => decision.mutate('accept')}
+            >
               {t(
-                materialHash
-                  ? 'allowMaterialRead'
-                  : effect
-                    ? `approveEffect.${effect}`
-                    : 'allowOnce',
+                materialHash ? 'runMaterialRead' : effect ? `approveEffect.${effect}` : 'allowOnce',
               )}
             </Button>
           ) : null}
@@ -336,11 +480,7 @@ export function CapabilityActionCard({
               </Button>
             )}
           {options.includes('decline') && (
-            <Button
-              variant="outline"
-              disabled={decision.isPending}
-              onClick={() => decision.mutate('decline')}
-            >
+            <Button variant="outline" disabled={busy} onClick={() => decision.mutate('decline')}>
               {t(effect ? `declineEffect.${effect}` : 'decline')}
             </Button>
           )}

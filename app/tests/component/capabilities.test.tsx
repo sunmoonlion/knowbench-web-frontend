@@ -157,9 +157,9 @@ it('displays and approves a host method call using its exact existing approval',
   })
 })
 
-it.each([true, false])(
-  'requires matching material consent before approving a read (current %s)',
-  async (current) => {
+it.each(['current', 'changed', 'lost', 'revoked', 'held', 'wrong-path'])(
+  'keeps the exact material grant separate from a business decision (%s)',
+  async (mode) => {
     const call = callSchema.parse(fixtures.OrdinaryMaterialRead)
     calls = { calls: [call] }
     const path = `/api/workbench/capability-calls/${call.id}/knowbase-read`
@@ -167,36 +167,123 @@ it.each([true, false])(
     const expires_at = '2030-05-01T00:00:00Z'
     const normal = globalThis.fetch
     const requests: RequestInit[] = []
+    const leaf = crypto.randomUUID()
+    const read = {
+      ...call.detail.arguments,
+      task_id: crypto.randomUUID(),
+      purpose: call.detail.purpose,
+      path: [
+        {
+          call_id: leaf,
+          method_id: crypto.randomUUID(),
+          version: 2,
+          definition_digest: 'sha256:' + sha256,
+        },
+      ],
+    }
+    const grant = {
+      grant_id: crypto.randomUUID(),
+      method_call_id: leaf,
+      read,
+      sha256,
+      revision: 2,
+      expires_at,
+      state: 'active',
+      revoked_at: null,
+      preview_id: crypto.randomUUID(),
+      withdrawal_id: null,
+      released: 2,
+      in_flight: 1,
+    }
+    const msg = zh.capabilities
+    const withdrawals: RequestInit[] = []
+    let receipt: Record<string, unknown> | null =
+      mode === 'held'
+        ? grant
+        : mode === 'wrong-path'
+          ? { ...grant, method_call_id: crypto.randomUUID() }
+          : null
     vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if (url.endsWith(`/knowbase-method-reads/${grant.grant_id}/${leaf}/withdraw`)) {
+        withdrawals.push(init)
+        const { operation_id } = JSON.parse(String(init.body))
+        receipt = {
+          ...grant,
+          state: 'revoked',
+          withdrawal_id: operation_id,
+          revoked_at: '2026-11-12T10:00:00Z',
+        }
+        if (mode === 'held') throw new Error('response dropped')
+        return Response.json(receipt)
+      }
       if (!url.endsWith(path)) return normal(url, init)
       requests.push(init)
-      return Response.json(
-        init.method === 'POST'
-          ? { grant_id: call.id }
-          : {
-              subject_digest: call.digest,
-              material_sha256: current ? sha256 : 'b'.repeat(64),
-              expires_at,
-            },
-      )
+      if (init.method === 'POST') {
+        receipt = grant
+        if (mode === 'lost') throw new Error('response dropped')
+        return Response.json(grant)
+      }
+      return Response.json({
+        subject_digest: call.digest,
+        material_sha256: mode === 'changed' ? 'b'.repeat(64) : sha256,
+        expires_at,
+        read,
+        receipt,
+      })
     })
-    page(<PendingConnectorAction sessionId={selection.session_id} callId={call.id} />)
-    const allow = await screen.findByRole('button', { name: zh.capabilities.allowMaterialRead })
-    expect(screen.getByText('SHA-256 ' + sha256)).toBeVisible()
-    expect(requests).toHaveLength(0)
-    fireEvent.click(allow)
-    if (current) {
-      await waitFor(() => expect(writes.some((w) => w.path.endsWith('/decision'))).toBe(true))
+    page(
+      <PendingConnectorAction
+        sessionId={selection.session_id}
+        callId={call.id}
+        held={mode === 'held'}
+      />,
+    )
+    expect(await screen.findByText('SHA-256 ' + sha256)).toBeVisible()
+    if (mode === 'changed' || mode === 'wrong-path') {
+      await waitFor(() => expect(requests).toHaveLength(1))
+      expect(screen.queryByRole('button', { name: msg.allowMaterialRead })).toBeNull()
+      expect(screen.getByRole('button', { name: msg.runMaterialRead })).toBeDisabled()
+      expect(screen.getByRole('button', { name: msg.decline })).toBeEnabled()
+      return
+    }
+    if (mode !== 'held') {
+      const allow = await screen.findByRole('button', { name: msg.allowMaterialRead })
+      expect(screen.getByRole('button', { name: msg.runMaterialRead })).toBeDisabled()
+      fireEvent.click(allow)
+      await screen.findByText(msg.materialActive)
       expect(JSON.parse(String(requests[1].body))).toEqual({
         sha256,
         expires_at,
         subject_digest: call.digest,
       })
-    } else {
-      await waitFor(() => expect(requests).toHaveLength(1))
-      await waitFor(() => expect(allow).toBeEnabled())
-      expect(writes).toHaveLength(0)
+      expect(requests.filter((r) => r.method === 'POST')).toHaveLength(1)
     }
+    expect(writes).toHaveLength(0)
+    if (mode === 'revoked' || mode === 'held') {
+      const revoke = await screen.findByRole('button', { name: msg.materialRevoke })
+      await waitFor(() => expect(revoke).toBeEnabled())
+      fireEvent.click(revoke)
+      expect(await screen.findByText(msg.materialImpact)).toBeVisible()
+      expect(withdrawals).toHaveLength(0)
+      fireEvent.click(screen.getByRole('button', { name: msg.materialConfirm }))
+      expect(await screen.findByText(msg.materialWithdrawn)).toBeVisible()
+      expect(withdrawals).toHaveLength(1)
+      expect(JSON.parse(String(withdrawals[0].body))).toEqual({
+        operation_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        revision: grant.revision,
+        preview_id: grant.preview_id,
+      })
+      expect(writes).toHaveLength(0)
+      if (mode === 'held')
+        expect(screen.queryByRole('button', { name: msg.runMaterialRead })).toBeNull()
+      else expect(screen.getByRole('button', { name: msg.runMaterialRead })).toBeDisabled()
+      return
+    }
+    const run = screen.getByRole('button', { name: msg.runMaterialRead })
+    await waitFor(() => expect(run).toBeEnabled())
+    fireEvent.click(run)
+    await waitFor(() => expect(writes.filter((w) => w.path.endsWith('/decision'))).toHaveLength(1))
+    expect(requests.filter((r) => r.method === 'POST')).toHaveLength(1)
   },
 )
 
