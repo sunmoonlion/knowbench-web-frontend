@@ -115,6 +115,18 @@ const methodRef = z.object({ method_id: z.uuid(), version: z.number().int(), dig
 export type ExecutionScope = { scope_id: string; minutes?: number; until?: string }
 
 const preview = z.object({
+  work_budget: z.object({
+    id: z.uuid(),
+    currency: z.string(),
+    decision: z.enum(['initial', 'confirmed', 'unset', 'uncapped', 'historical', 'unverified']),
+    current: z.string().nullable(),
+    proposed: z.string().nullable(),
+    available: z.string().nullable(),
+    used: z.string(),
+    held: z.string(),
+    pending: z.int().nonnegative(),
+    increase: z.boolean(),
+  }),
   model_rows: z.array(modelRow).max(2),
   resource_hours: z.int().positive(),
   business_approval_hours: z.number().int().positive().optional(),
@@ -230,6 +242,7 @@ export const submitExecution = (
   csrfToken: string,
   approved_actions: string[],
   resources: ExecutionScope[],
+  approvedIncrease: boolean,
 ) =>
   sendJson(executionReceipt, `/api/workbench/find-expert/${seg(task)}/execution`, {
     method: 'PUT',
@@ -237,6 +250,7 @@ export const submitExecution = (
     body: {
       revision,
       preview_digest,
+      ...(approvedIncrease ? { approved_increase: preview_digest } : {}),
       resources,
       ...(approved_actions.length ? { approved_actions } : {}),
     },

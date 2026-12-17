@@ -52,6 +52,7 @@ export function ExecutionPreview({
   }
   const resources = useExecutionResources(key)
   const [choices, setChoices] = useState<string[]>([])
+  const [increase, approveIncrease] = useState<string>()
   const [changed, setChanged] = useState(false)
   function save(next: string[]) {
     setChoices(next)
@@ -72,6 +73,7 @@ export function ExecutionPreview({
     },
     onSuccess: (data) => {
       if (data.reviewer !== key) return
+      approveIncrease(undefined)
       resources.restore(data.steps)
       let previous: string[] = []
       if (key) {
@@ -136,7 +138,15 @@ export function ExecutionPreview({
       if (pending) return lookup(pending)
       mark(identity)
       try {
-        const receipt = await submitExecution(task, revision, fingerprint, csrfToken, ids, grants)
+        const receipt = await submitExecution(
+          task,
+          revision,
+          fingerprint,
+          csrfToken,
+          ids,
+          grants,
+          increase === fingerprint,
+        )
         if (receipt.revision !== revision || receipt.preview_digest !== fingerprint)
           throw new Error('Unexpected execution receipt')
         return receipt
@@ -231,6 +241,26 @@ export function ExecutionPreview({
               </ul>
             </details>
           ) : null}
+          <section className="space-y-1 rounded-lg border p-3 text-sm wrap-anywhere">
+            <h4 className="font-medium">{t('commissionLimit')}</h4>
+            <p>
+              {t('priorCosts', {
+                unit: result.work_budget.currency,
+                used: result.work_budget.used,
+                held: result.work_budget.held,
+                n: result.work_budget.pending,
+              })}
+            </p>
+            <p>
+              {t('proposedLimit', {
+                current: result.work_budget.current ?? t('noPrevious'),
+                proposed: result.work_budget.proposed ?? t('noCeiling'),
+                available: result.work_budget.available ?? t('noCeiling'),
+                unit: result.work_budget.currency,
+              })}
+            </p>
+            <p className="text-muted-foreground">{t('limitMeaning')}</p>
+          </section>
           <p>
             {result.estimated_maximum === null
               ? t('unknownPrice')
@@ -407,10 +437,27 @@ export function ExecutionPreview({
           )}
           {!draft && !result.dispatch_gap && !result.issues.length && (
             <div className="space-y-2">
+              {result.work_budget.increase && (
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0"
+                    disabled={locked || read.isPending}
+                    checked={increase === result.preview_digest}
+                    onChange={(e) =>
+                      approveIncrease(e.target.checked ? result.preview_digest : undefined)
+                    }
+                  />
+                  {result.work_budget.proposed === null
+                    ? t('approveUncapped')
+                    : t('approveHigher', { amount: result.work_budget.proposed })}
+                </label>
+              )}
               <Button
                 type="button"
                 disabled={
                   locked ||
+                  (result.work_budget.increase && increase !== result.preview_digest) ||
                   !key ||
                   !grants.length ||
                   grants.length !== result.steps.length ||

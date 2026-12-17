@@ -183,6 +183,18 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
           resource_hours: 24,
           currency: 'CNY',
           model_rows: [],
+          work_budget: {
+            id: 'd8b1f128-a682-40fe-8640-1fedca2b1bdd',
+            currency: 'CNY',
+            decision: 'initial',
+            current: '2',
+            proposed: '2.00',
+            used: '0.01',
+            held: '0.02',
+            pending: 1,
+            available: '1.97',
+            increase: false,
+          },
           estimated_maximum: '0',
           scope_hours: 24,
           subexperts: [

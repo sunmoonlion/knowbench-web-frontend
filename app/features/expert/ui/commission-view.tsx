@@ -22,14 +22,16 @@ function History({ item }: { item: CommissionDetail }) {
   const format = useFormatter()
   return (
     <details className="max-h-40 shrink-0 overflow-y-auto border-b px-4 py-1.5 text-xs">
-      <summary className="cursor-pointer">{t('history')}</summary>
+      <summary className="min-h-11 cursor-pointer py-3">{t('history')}</summary>
       <ol className="divide-y">
         {item.history.map((step) => (
           <li key={step.task_id} className="space-y-1 py-2">
             <p className="font-medium">
               {t(`role.${step.role}`)} ·{' '}
               {format.dateTime(new Date(step.at), { dateStyle: 'short', timeStyle: 'medium' })} ·{' '}
-              {displayCosts([step])}
+              {step.spent === null
+                ? t('checkCosts')
+                : displayCosts([{ currency: step.currency, spent: step.spent }])}
             </p>
             <p className="break-words">{step.question}</p>
             <p className="text-muted-foreground break-all">

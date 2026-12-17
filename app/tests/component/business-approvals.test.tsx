@@ -75,6 +75,18 @@ it('勾选仅限本人的本单和可选范围，换序后保留原项，实际�
         resource_hours: 24,
         currency: 'CNY',
         model_rows: [],
+        work_budget: {
+          id: 'd8b1f128-a682-40fe-8640-1fedca2b1bdd',
+          currency: 'CNY',
+          decision: 'initial',
+          current: '2',
+          proposed: '3.00',
+          used: '0.01',
+          held: '0.02',
+          pending: 1,
+          available: '2.97',
+          increase: true,
+        },
         estimated_maximum: '0',
         issues: [],
         steps,
@@ -98,9 +110,10 @@ it('勾选仅限本人的本单和可选范围，换序后保留原项，实际�
     return view
   }
   let view = await open()
-  expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+  expect(screen.getAllByRole('checkbox', { name: /甲|乙/ })).toHaveLength(2)
   expect(screen.getByRole('checkbox', { name: /甲/ })).not.toBeChecked()
   fireEvent.click(screen.getByText(t.selectAvailable))
+  expect(screen.getByRole('checkbox', { name: /提高到/ })).not.toBeChecked()
   fireEvent.click(screen.getByRole('checkbox', { name: /乙/ }))
   view.unmount()
   view = await open('B')
@@ -124,12 +137,15 @@ it('勾选仅限本人的本单和可选范围，换序后保留原项，实际�
   expect(screen.getByText(t.selectionChanged)).toBeVisible()
   expect(screen.getByRole('checkbox', { name: /甲/ })).not.toBeChecked()
   expect(screen.getByRole('checkbox', { name: /丁/ })).toBeChecked()
+  expect(screen.getByRole('button', { name: t.confirmExecution })).toBeDisabled()
+  fireEvent.click(screen.getByRole('checkbox', { name: /提高到/ }))
   fireEvent.click(screen.getByRole('button', { name: t.confirmExecution }))
   await waitFor(() =>
     expect(submissions).toEqual([
       {
         revision: 3,
         preview_digest: review('4'),
+        approved_increase: review('4'),
         resources: ['5', '3', '2'].map((v) => ({ scope_id: review(v) })),
         approved_actions: [review('f')],
       },
@@ -289,6 +305,18 @@ it('逐项授权从空选开始，期限随选择保存，提前批准、取消�
         preview_digest: review('7'),
         currency: 'CNY',
         model_rows: [],
+        work_budget: {
+          id: 'd8b1f128-a682-40fe-8640-1fedca2b1bdd',
+          currency: 'CNY',
+          decision: 'initial',
+          current: '2',
+          proposed: '2.00',
+          used: '0.01',
+          held: '0.02',
+          pending: 1,
+          available: '1.97',
+          increase: false,
+        },
         estimated_maximum: '0',
         issues: [],
         steps,
@@ -404,6 +432,18 @@ it('只调整本单复核者，重算前不能确认，仅提交连接引用和�
       resource_hours: 24,
       currency: 'CNY',
       model_rows: [row, { ...row, role: 'reviewer', options: [item, other] }],
+      work_budget: {
+        id: 'd8b1f128-a682-40fe-8640-1fedca2b1bdd',
+        currency: 'CNY',
+        decision: 'initial',
+        current: '2',
+        proposed: '2.00',
+        used: '0.01',
+        held: '0.02',
+        pending: 1,
+        available: '1.97',
+        increase: false,
+      },
       estimated_maximum: '1',
       issues: [],
       steps: [step('复核', '2', '3')],
@@ -463,6 +503,18 @@ it('授权回包丢失时重开只查原回执，不能用别的准备修订确�
           preview_digest: fingerprint,
           model_rows: [],
           dispatch_gap: null,
+          work_budget: {
+            id: 'd8b1f128-a682-40fe-8640-1fedca2b1bdd',
+            currency: 'CNY',
+            decision: 'initial',
+            current: '2',
+            proposed: '2.00',
+            used: '0.01',
+            held: '0.02',
+            pending: 1,
+            available: '1.97',
+            increase: false,
+          },
           estimated_maximum: '1.25',
           currency: 'CNY',
           issues: [],

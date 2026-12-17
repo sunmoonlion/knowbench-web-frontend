@@ -842,7 +842,7 @@ export const commissionDetailSchema = commissionSchema.extend({
         state: z.string(),
         at: z.string(),
         currency: z.string(),
-        spent: z.string(),
+        spent: z.string().nullable(),
       }),
     )
     .min(1),
