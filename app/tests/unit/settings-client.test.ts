@@ -19,10 +19,24 @@ function json(body: unknown, status = 200) {
 
 describe('设置页的接口', () => {
   it('改动类的请求：同源、带 CSRF、带一次一个的追踪号', async () => {
-    const fetchImpl = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(json({ ...prefs, approval_policy: 'on-request' }))
-    await savePrefs({ model: 'kimi-k3', approval_policy: 'on-request' }, csrf, fetchImpl)
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      json({
+        preferences: { ...prefs, revision: 1, approval_policy: 'on-request' },
+        receipt: {
+          operation: id,
+          revision: 1,
+          at: new Date().toISOString(),
+          approval_policy: 'on-request',
+          reviewer: null,
+          role_bindings: {},
+        },
+      }),
+    )
+    await savePrefs(
+      { operation: id, revision: 0, basis: 'b'.repeat(64), approval_policy: 'on-request' },
+      csrf,
+      fetchImpl,
+    )
     const [url, init] = fetchImpl.mock.calls[0]
     expect(url).toBe('/api/workbench/prefs')
     expect(init).toMatchObject({ credentials: 'same-origin', cache: 'no-store' })

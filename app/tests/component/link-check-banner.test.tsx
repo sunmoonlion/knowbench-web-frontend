@@ -9,6 +9,7 @@ import messages from '@/messages/zh-CN.json'
 
 let reviewing = false
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/zh-CN/dashboard',
   useSearchParams: () => new URLSearchParams(reviewing ? 'interaction=approval' : ''),
 }))
 

@@ -8,21 +8,6 @@
     "category": "Subcategory",
     "count": "{count} methods"
   },
-  "reviewRouting": {
-    "preference": "Default reviewer",
-    "producer": "Planned producer",
-    "reviewer": "Reviewer connection",
-    "automatic": "Choose the sole eligible connection",
-    "unavailable": "Unavailable",
-    "save": "Save preference",
-    "saved": "Preference saved",
-    "refresh": "Could not load or save the route. Check again.",
-    "producer_unknown": "Configure a known producer model first.",
-    "connection_unavailable": "No eligible reviewer connection for this account.",
-    "price_missing": "No price is available for this model.",
-    "family_unverified": "Model family is unverified.",
-    "different_family_unavailable": "No different model family is available."
-  },
   "businessApprovals": {
     "title": "Execution scope · Business operations",
     "one": "Withdraw approval",
@@ -480,12 +465,10 @@
       "policy": {
         "untrusted": "Untrusted: ask every step",
         "on-request": "On request: ask when Codex asks",
-        "on-failure": "On failure: ask only when the sandbox fails",
         "never": "Never ask"
       },
       "save": "Save",
       "saved": "Saved",
-      "error": "Error: {code}",
       "sandbox": "My sandbox",
       "sandboxHint": "Register a model key under Models, then start your cloud sandbox. The first start returns your local link token once.",
       "sandboxStatus": {
@@ -532,7 +515,14 @@
       "modelNames": "Model names (comma separated)",
       "followModel": "Use default · {model}",
       "connectionUnavailable": "Connection unavailable. Choose again.",
-      "roleHint": "Choose a model from the connections above. Chat and work use the current sandbox connection. Review also requires permission and a price quote. Changes apply to new assignments."
+      "roleHint": "Choose a model from the connections above. Chat and work use the current sandbox connection. Review also requires permission and a price quote. Changes apply to new assignments.",
+      "policyBoundary": "Only native operations in new conversations change. Business approvals and local Link limits still apply.",
+      "roleConflict": "A sandbox can use one account. Select the same connection or reset these roles to default. {list}",
+      "roleRefresh": "Settings were not saved. Check the current roles, connections and runtime.",
+      "roleDiscard": "Discard changes and refresh",
+      "roleReceipt": "Revision {revision}, receipt {operation}",
+      "rolePending": "Result pending. Check the original receipt.",
+      "roleLookup": "Check settings receipt"
     }
   },
   "shell": {
@@ -2023,7 +2013,8 @@
       }
     },
     "baseUrl": "Endpoint (optional)",
-    "baseUrlHint": "A self-hosted or proxied OpenAI-compatible endpoint; https only, no local or private addresses. Leave empty for the vendor default."
+    "baseUrlHint": "A self-hosted or proxied OpenAI-compatible endpoint; https only, no local or private addresses. Leave empty for the vendor default.",
+    "backToTask": "Return to task"
   },
   "panes": {
     "sidebar": "Drag to resize the sidebar",

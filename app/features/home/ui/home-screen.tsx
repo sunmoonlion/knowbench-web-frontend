@@ -36,6 +36,7 @@ import {
   type Mode,
 } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
+import { settingsFrom } from '@/lib/workbench/settings-return'
 
 import { FormalExpertStart } from '@/components/workbench/formal-expert-start'
 
@@ -113,6 +114,10 @@ function HomeComposer() {
     reference,
     incoming,
   )
+  const resumeParams = new URLSearchParams({ mode })
+  if (projectId) resumeParams.set('project', projectId)
+  if (reference) resumeParams.set('formal_method', reference)
+  const modelSettings = settingsFrom(locale, routes.home(locale) + '?' + resumeParams.toString())
   const [creating, setCreating] = useState(false)
   const [picking, setPicking] = useState(false)
   const formalButton = useRef<HTMLButtonElement>(null)
@@ -320,7 +325,7 @@ function HomeComposer() {
               {said === 'noSandbox' && isBuilt('settings') ? (
                 <>
                   {' '}
-                  <Link href={routes.settings(locale)} className="underline underline-offset-3">
+                  <Link href={modelSettings} className="underline underline-offset-3">
                     {t('toSettings')}
                   </Link>
                 </>

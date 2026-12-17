@@ -81,8 +81,22 @@ beforeEach(() => {
       if (path === '/api/workbench/prefs' && init.method === 'PUT') {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>
         puts.push(body)
-        prefs = { ...prefs, ...body }
-        return Response.json(prefs)
+        prefs = {
+          ...prefs,
+          revision: Number(prefs.revision) + 1,
+          approval_policy: body.approval_policy ?? prefs.approval_policy,
+        }
+        return Response.json({
+          preferences: prefs,
+          receipt: {
+            operation: body.operation,
+            at: new Date().toISOString(),
+            revision: prefs.revision,
+            role_bindings: body.role_bindings,
+            approval_policy: prefs.approval_policy,
+            reviewer: null,
+          },
+        })
       }
       if (path === '/api/workbench/prefs') return Response.json(prefs)
       if (path === '/api/workbench/credentials' && init.method === 'POST') {
@@ -310,6 +324,9 @@ describe('设置分三类（0021）', () => {
     fireEvent.click(within(select.closest('form')!).getByRole('button', { name: '保存' }))
     await waitFor(() => expect(puts).toHaveLength(1))
     expect(puts[0]).toEqual({
+      operation: expect.any(String),
+      revision: bindingFixture.revision,
+      basis: bindingFixture.basis,
       role_bindings: {
         executor: {
           credential_id: options[1].credential_id,
@@ -318,6 +335,36 @@ describe('设置分三类（0021）', () => {
         },
       },
     })
+  })
+
+  it('同名模型使用两个普通账号时列出冲突，保留未改角色', async () => {
+    const [one, two] = ['e1', 'e2'].map((end) => ({
+      provider: 'kimi',
+      model: 'kimi-k3',
+      connection_name: '个人',
+      credential_id: '0f79a87c-7bf3-5956-be15-01e3988797' + end,
+      sandbox: true,
+      review: false,
+    }))
+    prefs.model_options = [one, two]
+    prefs.role_models = (prefs.role_models as { ai_role: string }[]).map((row) =>
+      row.ai_role === 'executor'
+        ? { ...row, credential_id: one.credential_id, connection_name: one.connection_name }
+        : row,
+    )
+    page(<SettingsScreen section="cloud" />)
+    fireEvent.click(await screen.findByText('高级 · 角色与模型绑定'))
+    const planner = screen.getByRole('combobox', { name: '规划者' })
+    const option = within(planner).getByRole('option', { name: /797e2$/ }) as HTMLOptionElement
+    fireEvent.change(planner, { target: { value: option.value } })
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('执行者')
+    expect(alert).toHaveTextContent('规划者')
+    const save = within(planner.closest('form')!).getByRole('button', { name: '保存' })
+    expect(save).toBeDisabled()
+    expect(puts).toHaveLength(0)
+    fireEvent.change(planner, { target: { value: '' } })
+    expect(save).toBeEnabled()
   })
 
   it('云端与模型：key 可带接入地址；MCP 开关写回偏好', async () => {

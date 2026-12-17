@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { settingsFrom } from '@/lib/workbench/settings-return'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -38,6 +40,9 @@ export function AskExpertScreen({
   const t = useTranslations('askExpert')
   const home = useTranslations('home')
   const { locale } = useWorkbench()
+  const search = useSearchParams()
+  const back =
+    routes.askExpert(locale, projectId) + (search.toString() ? '?' + search.toString() : '')
   const project = useProjectDetail(projectId)
   const machines = useMachines(5000)
   const sandboxes = useSandboxes()
@@ -195,7 +200,7 @@ export function AskExpertScreen({
             <ConnectComputerLink className="ml-2" />
           ) : null}
           {findBlocked === 'noSandbox' ? (
-            <Link href={routes.settings(locale)} className="ml-2 underline">
+            <Link href={settingsFrom(locale, back)} className="ml-2 underline">
               {t('toSettings')}
             </Link>
           ) : null}

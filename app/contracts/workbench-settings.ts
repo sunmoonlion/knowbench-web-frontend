@@ -102,30 +102,43 @@ const roleBinding = z
   })
   .strict()
 
-export const prefsSchema = z
-  .object({
-    model: z.string().min(1),
-    model_options: z.array(
-      z
-        .object({
-          credential_id: uuid,
-          provider: z.string(),
-          model: z.string(),
-          connection_name: z.string(),
-          sandbox: z.boolean(),
-          review: z.boolean(),
-        })
-        .strict(),
-    ),
-    role_models: z
-      .array(roleBinding)
-      .length(aiRoleSchema.options.length)
-      .refine((rows) => new Set(rows.map((row) => row.ai_role)).size === rows.length),
-    approval_policy: z.enum(['untrusted', 'on-request', 'never']),
-    // Codex 在云端能用哪些数据源（0021 §二之 2）
-    mcp_sources: z.record(z.string(), z.boolean()).optional(),
-  })
-  .loose()
+export const prefsSchema = z.strictObject({
+  contract_version: z.literal(2),
+  revision: z.number().int().nonnegative(),
+  basis: revision,
+  model: z.string().min(1),
+  model_options: z.array(
+    z
+      .object({
+        credential_id: uuid,
+        provider: z.string(),
+        model: z.string(),
+        connection_name: z.string(),
+        sandbox: z.boolean(),
+        review: z.boolean(),
+      })
+      .strict(),
+  ),
+  role_models: z
+    .array(roleBinding)
+    .length(aiRoleSchema.options.length)
+    .refine((rows) => new Set(rows.map((row) => row.ai_role)).size === rows.length),
+  approval_policy: z.enum(['untrusted', 'on-request', 'never']),
+})
+
+const pin = z.strictObject({ provider: z.string(), model: z.string(), credential_id: uuid })
+export type ModelPin = z.infer<typeof pin>
+export const preferenceReceiptSchema = z.strictObject({
+  revision: z.number().int().positive(),
+  operation: uuid,
+  at: z.iso.datetime({ offset: true }),
+  approval_policy: z.enum(['untrusted', 'on-request', 'never']),
+  role_bindings: z.partialRecord(aiRoleSchema, pin),
+  reviewer: pin.nullable(),
+})
+export const savedPreferencesSchema = z
+  .strictObject({ preferences: prefsSchema, receipt: preferenceReceiptSchema })
+  .refine((s) => s.receipt.revision === s.preferences.revision)
 
 const changeTime = z.iso.datetime({ offset: true })
 const changeNumber = z.number().int().positive()

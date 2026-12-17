@@ -5,18 +5,21 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, useRef } from 'react'
+import { z } from 'zod'
+import { useSearchParams } from 'next/navigation'
+import { WorkbenchError } from '@/lib/workbench/http'
 
 import { ServiceProblem } from '@/components/workbench/file-tree'
-import { pinKey, reviewerKey, type ReviewerPin } from '@/lib/workbench/reviewer'
 import { CapabilitySettings } from './capabilities-section'
 
-import type { Prefs } from '@/contracts/workbench-settings'
+import type { Prefs, ModelPin } from '@/contracts/workbench-settings'
+import { settingsFrom, taskDestination } from '@/lib/workbench/settings-return'
 import { useWorkbench } from '@/lib/workbench/context'
 import { routes, SETTINGS_SECTIONS, type SettingsSection } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 
-import { fetchPrefs, savePrefs } from '../api/client'
+import { fetchPrefs, savePrefs, readPreferenceReceipt } from '../api/client'
 import { ModelConnections } from './model-connections'
 import { AgentSetup } from './agent-setup'
 import { LinkStatus } from './link-status'
@@ -32,16 +35,23 @@ const primaryButton =
 export function SettingsScreen({ section }: { section: SettingsSection }) {
   const t = useTranslations('settings')
   const { csrfToken, locale } = useWorkbench()
+  const returnParams = useSearchParams().getAll('returnTo')
+  const back = taskDestination(locale, returnParams.length === 1 ? returnParams[0] : null)
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 lg:flex-row lg:gap-8 lg:px-6 lg:py-10">
         <nav aria-label={t('title')} className="w-full shrink-0 lg:w-44">
           <h1 className="px-2 text-2xl font-semibold tracking-tight">{t('title')}</h1>
+          {back && (
+            <a className="mt-2 block rounded-lg border px-3 py-2 text-sm" href={back}>
+              {t('backToTask')}
+            </a>
+          )}
           <ul className="mt-4 grid grid-cols-2 gap-1 lg:block lg:space-y-1">
             {SETTINGS_SECTIONS.map((each) => (
               <li key={each}>
                 <Link
-                  href={routes.settings(locale, each)}
+                  href={settingsFrom(locale, back, each)}
                   aria-current={each === section ? 'page' : undefined}
                   className={cn(
                     'hover:bg-foreground/5 block rounded-md px-2 py-1.5 text-sm',
@@ -82,13 +92,7 @@ function CloudSection({ csrfToken }: { csrfToken: string }) {
       </header>
       <ModelConnections csrfToken={csrfToken} />
       {prefs.isError && <ServiceProblem error={prefs.error} />}
-      {prefs.data ? (
-        <ThreadSection
-          key={`${prefs.data.model ?? ''}|${prefs.data.approval_policy}`}
-          csrfToken={csrfToken}
-          initial={prefs.data}
-        />
-      ) : null}
+      {prefs.data ? <ThreadSection csrfToken={csrfToken} initial={prefs.data} /> : null}
       <section className="flex items-center justify-between rounded-xl border p-5">
         <div>
           <h3 className="text-base font-semibold">{t('memory')}</h3>
@@ -102,28 +106,119 @@ function CloudSection({ csrfToken }: { csrfToken: string }) {
   )
 }
 
+type Role = Prefs['role_models'][number]['ai_role']
+type Draft = {
+  basis: string
+  revision: number
+  policy: Prefs['approval_policy']
+  changes: Partial<Record<Role, ModelPin | null>>
+}
+
+const pinKey = (p: ModelPin) => JSON.stringify([p.credential_id, p.provider, p.model])
+
+function receiptAddress(operation?: string) {
+  const url = new URL(location.href)
+  if (operation) url.searchParams.set('prefs_op', operation)
+  else url.searchParams.delete('prefs_op')
+  window.history.replaceState(null, '', url)
+}
+
 function ThreadSection({ csrfToken, initial }: { csrfToken: string; initial: Prefs }) {
   const t = useTranslations('workbench.settings')
   const queryClient = useQueryClient()
   const duty = useTranslations('agentDispatch.role')
   const purpose = useTranslations('agentDispatch.purpose')
-  const [policy, setPolicy] = useState<Prefs['approval_policy']>(initial.approval_policy)
-  const [changes, setChanges] = useState<Record<string, ReviewerPin | null>>({})
+  const params = useSearchParams()
+  const [receiptId, setReceiptId] = useState(() => z.uuid().safeParse(params.get('prefs_op')).data)
+  const [draft, setDraft] = useState<Draft>()
+  const sending = useRef(false)
+  const edit = draft ?? {
+    basis: initial.basis,
+    revision: initial.revision,
+    policy: initial.approval_policy,
+    changes: {},
+  }
+  const { changes, policy } = edit
+  const rows = initial.role_models.map((binding) => {
+    const role = binding.ai_role
+    const options = initial.model_options.filter((o) =>
+      role === 'reviewer' ? o.review : o.sandbox,
+    )
+    const current =
+      role in changes
+        ? changes[role]
+        : binding.credential_id
+          ? {
+              credential_id: binding.credential_id,
+              provider: binding.provider,
+              model: binding.model,
+            }
+          : null
+    const value = current ? pinKey(current) : ''
+    const option = options.find((o) => pinKey(o) === value)
+    return { binding, role, options, current, value, option, stale: !!current && !option }
+  })
+  const ordinary = rows.filter((row) => row.role !== 'reviewer' && row.current)
+  const conflict = new Set(ordinary.map((r) => r.current?.credential_id)).size > 1
+  const invalid = rows.filter((row) => row.stale)
+  const changed = edit.basis !== initial.basis
+  const receipt = useQuery({
+    queryKey: ['wb-pref-receipt', receiptId],
+    queryFn: () => readPreferenceReceipt(receiptId!),
+    enabled: !!receiptId && !draft,
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+  const confirmed = receiptId && receipt.data?.operation === receiptId ? receipt.data : null
+  const pending = !!receiptId && !confirmed
   const save = useMutation({
-    mutationFn: () =>
-      savePrefs(
+    retry: false,
+    mutationFn: async (operation: string) => {
+      const result = await savePrefs(
         {
+          operation,
+          revision: edit.revision,
+          basis: edit.basis,
           ...(policy !== initial.approval_policy ? { approval_policy: policy } : {}),
           role_bindings: changes,
         },
         csrfToken,
-      ),
-    onSuccess: (data) => {
-      queryClient.setQueryData(['wb-prefs'], data)
-      setChanges({})
-      void queryClient.invalidateQueries({ queryKey: reviewerKey })
+      )
+      if (result.receipt.operation !== operation) throw new Error('contract_invalid')
+      return result
+    },
+    onSuccess: ({ preferences, receipt }) => {
+      queryClient.setQueryData(['wb-prefs'], preferences)
+      queryClient.setQueryData(['wb-pref-receipt', receipt.operation], receipt)
+      setReceiptId(receipt.operation)
+      setDraft(undefined)
+    },
+    onError: (error, operation) => {
+      if (error instanceof WorkbenchError && [400, 403, 409, 422].includes(error.status ?? 0)) {
+        receiptAddress()
+        void queryClient.invalidateQueries({ queryKey: ['wb-prefs'] })
+      } else setReceiptId(operation)
+    },
+    onSettled: () => {
+      sending.current = false
     },
   })
+  const busy = save.isPending || pending
+  const blocked = busy || !draft || changed || conflict || invalid.length > 0
+  function update(next?: Draft) {
+    setDraft(next)
+    setReceiptId(undefined)
+    receiptAddress()
+    save.reset()
+  }
+  async function checkReceipt() {
+    const result = await receipt.refetch()
+    if (result.data && result.data.operation === receiptId) {
+      setDraft(undefined)
+      save.reset()
+      await queryClient.invalidateQueries({ queryKey: ['wb-prefs'] })
+    }
+  }
   return (
     <section className="rounded-xl border p-5" aria-labelledby="settings-thread">
       <h3 id="settings-thread" className="text-base font-semibold">
@@ -134,7 +229,11 @@ function ThreadSection({ csrfToken, initial }: { csrfToken: string; initial: Pre
         className="mt-4 space-y-3"
         onSubmit={(e) => {
           e.preventDefault()
-          save.mutate()
+          if (blocked || sending.current) return
+          sending.current = true
+          const operation = crypto.randomUUID()
+          receiptAddress(operation)
+          save.mutate(operation)
         }}
       >
         <div className="flex items-center justify-between gap-3 text-sm">
@@ -146,23 +245,7 @@ function ThreadSection({ csrfToken, initial }: { csrfToken: string; initial: Pre
           <h4 className="mt-3 font-medium">{t('roleModels')}</h4>
           <p className="text-muted-foreground mt-1">{t('roleHint')}</p>
           <div className="mt-3 divide-y">
-            {initial.role_models.map((binding) => {
-              const role = binding.ai_role
-              const options = initial.model_options.filter((o) =>
-                role === 'reviewer' ? o.review : o.sandbox,
-              )
-              const current =
-                role in changes
-                  ? changes[role]
-                  : binding.credential_id
-                    ? {
-                        credential_id: binding.credential_id,
-                        provider: binding.provider,
-                        model: binding.model,
-                      }
-                    : null
-              const value = current ? pinKey(current) : ''
-              const stale = current && !options.some((o) => pinKey(o) === value)
+            {rows.map(({ role, binding, current, options, value, stale }) => {
               return (
                 <label
                   key={role}
@@ -175,25 +258,27 @@ function ThreadSection({ csrfToken, initial }: { csrfToken: string; initial: Pre
                   <select
                     aria-label={duty(role)}
                     className={cn(input, 'max-w-full min-w-0')}
-                    disabled={save.isPending}
+                    disabled={busy}
                     value={value}
                     onChange={(e) => {
                       const opt = options.find((o) => pinKey(o) === e.target.value)
-                      setChanges((prev) => ({
-                        ...prev,
-                        [role]: opt
-                          ? {
-                              credential_id: opt.credential_id,
-                              provider: opt.provider,
-                              model: opt.model,
-                            }
-                          : null,
-                      }))
-                      save.reset()
+                      update({
+                        ...edit,
+                        changes: {
+                          ...changes,
+                          [role]: opt
+                            ? {
+                                credential_id: opt.credential_id,
+                                provider: opt.provider,
+                                model: opt.model,
+                              }
+                            : null,
+                        },
+                      })
                     }}
                   >
                     <option value="">{t('followModel', { model: initial.model })}</option>
-                    {stale && (
+                    {stale && current && (
                       <option value={value} disabled>
                         {current.model} · {binding.connection_name} · {t('connectionUnavailable')}
                       </option>
@@ -222,10 +307,9 @@ function ThreadSection({ csrfToken, initial }: { csrfToken: string; initial: Pre
           <select
             className={input}
             value={policy}
-            disabled={save.isPending}
+            disabled={busy}
             onChange={(e) => {
-              setPolicy(e.target.value as Prefs['approval_policy'])
-              save.reset()
+              update({ ...edit, policy: e.target.value as Prefs['approval_policy'] })
             }}
           >
             {POLICIES.map((p) => (
@@ -235,12 +319,76 @@ function ThreadSection({ csrfToken, initial }: { csrfToken: string; initial: Pre
             ))}
           </select>
         </label>
-        <button type="submit" className={primaryButton} disabled={save.isPending}>
-          {t('save')}
-        </button>
-        {save.isSuccess ? (
-          <span className="text-muted-foreground ml-3 text-xs">{t('saved')}</span>
-        ) : null}
+        <p className="text-muted-foreground text-sm">{t('policyBoundary')}</p>
+        {conflict && (
+          <p role="alert" className="text-destructive text-sm [overflow-wrap:anywhere]">
+            {t('roleConflict', {
+              list: ordinary
+                .map(
+                  (r) =>
+                    duty(r.role) +
+                    ' · ' +
+                    (r.option?.connection_name || r.binding.connection_name) +
+                    ' (' +
+                    r.current?.credential_id.slice(-6) +
+                    ')',
+                )
+                .join(' / '),
+            })}
+          </p>
+        )}
+        {invalid.length > 0 && (
+          <p role="alert" className="text-destructive text-sm">
+            {invalid.map((r) => duty(r.role)).join(', ')} · {t('connectionUnavailable')}
+          </p>
+        )}
+        {(changed || (!pending && save.isError)) && (
+          <div role="alert" className="text-sm">
+            {t('roleRefresh')}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className={primaryButton} disabled={blocked}>
+            {t('save')}
+          </button>
+          {draft && !busy && (
+            <button
+              type="button"
+              className="rounded-lg border px-3 py-2"
+              onClick={() => {
+                update()
+                void queryClient.invalidateQueries({ queryKey: ['wb-prefs'] })
+              }}
+            >
+              {t('roleDiscard')}
+            </button>
+          )}
+        </div>
+        {confirmed && (
+          <p
+            role="status"
+            className="text-muted-foreground text-sm [overflow-wrap:anywhere]"
+            data-preference-operation={confirmed.operation}
+          >
+            {t('saved')} ·{' '}
+            {t('roleReceipt', { revision: confirmed.revision, operation: confirmed.operation })}
+          </p>
+        )}
+        {pending && (
+          <div className="text-sm [overflow-wrap:anywhere]">
+            <p role="status">
+              {t('rolePending')} {receiptId}
+            </p>
+            <button
+              type="button"
+              disabled={receipt.isFetching}
+              className="rounded-lg border px-3 py-2"
+              onClick={() => void checkReceipt()}
+            >
+              {t('roleLookup')}
+            </button>
+          </div>
+        )}
       </form>
     </section>
   )

@@ -1,0 +1,56 @@
+{
+ "preferences": {
+  "contract_version": 2,
+  "revision": 1,
+  "model": "kimi-k3",
+  "role_models": [
+   {
+    "ai_role": "interactor",
+    "role_version": "1",
+    "provider": "kimi",
+    "model": "kimi-k3"
+   },
+   {
+    "ai_role": "planner",
+    "role_version": "1",
+    "provider": "kimi",
+    "model": "kimi-k3"
+   },
+   {
+    "ai_role": "executor",
+    "role_version": "1",
+    "provider": "kimi",
+    "model": "kimi-k3"
+   },
+   {
+    "ai_role": "reviewer",
+    "role_version": "1",
+    "provider": "kimi",
+    "model": "kimi-k3"
+   },
+   {
+    "ai_role": "synthesizer",
+    "role_version": "1",
+    "provider": "kimi",
+    "model": "kimi-k3"
+   },
+   {
+    "ai_role": "coordinator",
+    "role_version": "1",
+    "provider": "kimi",
+    "model": "kimi-k3"
+   }
+  ],
+  "model_options": [],
+  "approval_policy": "on-request",
+  "basis": "e30577f36e3c7828c86567bd5c260d8ae3f2783a9530118fc93b22532a612d76"
+ },
+ "receipt": {
+  "operation": "68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
+  "revision": 1,
+  "at": "2026-12-17T18:58:35.190601+00:00",
+  "role_bindings": {},
+  "approval_policy": "on-request",
+  "reviewer": null
+ }
+}

@@ -1,9 +1,7 @@
 {
  "contract_version": 2,
+ "revision": 0,
  "model": "kimi-k3",
- "approval_policy": "on-request",
- "mcp_sources": {},
- "updated_at": "2026-12-16T07:08:12.095253+00:00",
  "role_models": [
   {
    "ai_role": "interactor",
@@ -42,5 +40,7 @@
    "model": "kimi-k3"
   }
  ],
- "model_options": []
+ "model_options": [],
+ "approval_policy": "on-request",
+ "basis": "474a10e106d0c23a12433200bde656fbda30a2db46d5d2ebed8fad14efdbb397"
 }

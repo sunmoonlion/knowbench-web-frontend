@@ -7,7 +7,6 @@ import { z } from 'zod'
 import type { Impact, ConnectionReceipt } from '@/contracts/workbench-settings'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { useConnections } from '@/lib/workbench/queries'
-import { reviewerKey } from '@/lib/workbench/reviewer'
 import { changeModelConnection, checkConnection, readConnectionReceipt } from '../api/client'
 
 const field = 'block mt-1 w-full min-w-0 rounded-lg border bg-background px-3 py-2'
@@ -200,7 +199,7 @@ export function ModelConnections({ csrfToken }: { csrfToken: string }) {
 
   function refresh() {
     setCursor('')
-    for (const queryKey of [['wb-credentials'], ['wb-provisioned'], ['wb-prefs'], reviewerKey])
+    for (const queryKey of [['wb-credentials'], ['wb-provisioned'], ['wb-prefs']])
       void cache.invalidateQueries({ queryKey })
   }
   function accept(result: ConnectionReceipt) {

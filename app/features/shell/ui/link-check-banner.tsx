@@ -3,7 +3,7 @@
 // 工作台顶上的单独提示（会合点备忘第五节，账 143）：只在要用户做事时出现，一切正常不显示；侧栏不挂这类状态。
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 
 import { useWorkbench } from '@/lib/workbench/context'
 import {
@@ -12,6 +12,7 @@ import {
   useLocalPresence,
   useSandboxStatus,
 } from '@/lib/workbench/queries'
+import { settingsFrom } from '@/lib/workbench/settings-return'
 import { routes } from '@/lib/workbench/routes'
 
 import { linkCheck, type LinkPrompt, type SandboxPrompt } from '../model/link-check'
@@ -22,7 +23,10 @@ const action = 'underline underline-offset-3 hover:no-underline'
 export function LinkCheckBanner() {
   const t = useTranslations('shell.linkCheck')
   const { locale } = useWorkbench()
-  const reviewing = useSearchParams()?.has('interaction')
+  const params = useSearchParams()
+  const reviewing = params?.has('interaction')
+  const path = usePathname()
+  const back = path ? path + (params?.toString() ? '?' + params.toString() : '') : null
   const presence = useLocalPresence()
   const local = useLocalLink()
   const sandbox = useSandboxStatus()
@@ -48,7 +52,7 @@ export function LinkCheckBanner() {
     <div role="status" aria-label={t('label')}>
       {link ? <LinkLine prompt={link} computer={computer} /> : null}
       {box ? (
-        <SandboxLine prompt={box} computer={computer} models={routes.settings(locale, 'cloud')} />
+        <SandboxLine prompt={box} computer={computer} models={settingsFrom(locale, back)} />
       ) : null}
       {isolation ? (
         <p className={`${bar} bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100`}>

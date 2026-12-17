@@ -8,21 +8,6 @@
     "category": "细分类目",
     "count": "共 {count} 项"
   },
-  "reviewRouting": {
-    "preference": "默认复核助手",
-    "producer": "计划主笔",
-    "reviewer": "复核连接",
-    "automatic": "自动选择唯一可用连接",
-    "unavailable": "已不可用",
-    "save": "保存偏好",
-    "saved": "偏好已保存",
-    "refresh": "读取或保存失败，请重新核对。",
-    "producer_unknown": "请先配置可用的主笔模型。",
-    "connection_unavailable": "当前账号没有满足条件的复核连接。",
-    "price_missing": "当前模型缺少报价。",
-    "family_unverified": "模型家族尚未核实。",
-    "different_family_unavailable": "当前没有不同家族的可用模型。"
-  },
   "businessApprovals": {
     "title": "本次执行范围 · 业务操作",
     "one": "撤销提前批准",
@@ -480,12 +465,10 @@
       "policy": {
         "untrusted": "每一步都问你",
         "on-request": "它觉得要问的时候问你（推荐）",
-        "on-failure": "被拦下之后才问你",
         "never": "从不问你"
       },
       "save": "保存",
       "saved": "已保存",
-      "error": "出错：{code}",
       "sandbox": "我的沙箱",
       "sandboxHint": "先在「模型」登记模型 key，再拉起云端沙箱。首次拉起只返回一次本人的本地 link 令牌。",
       "sandboxStatus": {
@@ -532,7 +515,14 @@
       "modelNames": "模型名称（多个用逗号分隔）",
       "followModel": "跟随默认 · {model}",
       "connectionUnavailable": "连接不可用，请重选",
-      "roleHint": "从上方登记的模型中选择。普通对话和工作使用当前沙箱的连接，复核另需授权和报价。改动保存后对新派工生效。"
+      "roleHint": "从上方登记的模型中选择。普通对话和工作使用当前沙箱的连接，复核另需授权和报价。改动保存后对新派工生效。",
+      "policyBoundary": "只影响新对话的原生操作。业务审批和 Link 本机权限上限仍然有效。",
+      "roleConflict": "同一个沙箱只能使用一个账号。请统一这些角色的连接或恢复默认。{list}",
+      "roleRefresh": "设置未保存。请核对最新的角色、连接和运行环境。",
+      "roleDiscard": "放弃本次更改并刷新",
+      "roleReceipt": "第 {revision} 版，回执 {operation}",
+      "rolePending": "结果待核，请查原回执。",
+      "roleLookup": "查询设置回执"
     }
   },
   "shell": {
@@ -2023,7 +2013,8 @@
       }
     },
     "baseUrl": "接入地址（可选）",
-    "baseUrlHint": "自建或代理的 OpenAI 兼容端点，只收 https、不收本机和内网地址；空着用厂商默认。"
+    "baseUrlHint": "自建或代理的 OpenAI 兼容端点，只收 https、不收本机和内网地址；空着用厂商默认。",
+    "backToTask": "返回原事项"
   },
   "panes": {
     "sidebar": "拖动调整侧边栏宽度",

@@ -3,6 +3,9 @@ import {
   connectionReceiptSchema,
   impactSchema,
   prefsSchema,
+  savedPreferencesSchema,
+  preferenceReceiptSchema,
+  type ModelPin,
   type Impact,
   type Prefs,
 } from '@/contracts/workbench-settings'
@@ -14,20 +17,25 @@ export function fetchPrefs(fetchImpl: Fetch = fetch): Promise<Prefs> {
   return getJson(prefsSchema, '/api/workbench/prefs', fetchImpl)
 }
 export function savePrefs(
-  prefs: Partial<Pick<Prefs, 'model' | 'approval_policy' | 'mcp_sources'>> & {
-    role_bindings?: Record<
-      string,
-      Pick<Prefs['model_options'][number], 'credential_id' | 'model' | 'provider'> | null
-    >
+  prefs: Pick<Prefs, 'revision' | 'basis'> & {
+    operation: string
+    approval_policy?: Prefs['approval_policy']
+    role_bindings?: Record<string, ModelPin | null>
   },
   csrfToken: string,
   fetchImpl: Fetch = fetch,
-): Promise<Prefs> {
+) {
   return sendJson(
-    prefsSchema,
+    savedPreferencesSchema,
     '/api/workbench/prefs',
     { csrfToken, method: 'PUT', body: prefs },
     fetchImpl,
+  )
+}
+export function readPreferenceReceipt(operation: string) {
+  return getJson(
+    preferenceReceiptSchema,
+    '/api/workbench/prefs/receipts/' + encodeURIComponent(operation),
   )
 }
 
