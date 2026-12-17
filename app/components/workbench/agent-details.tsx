@@ -35,6 +35,25 @@ export function AgentDetails({ assignment }: { assignment?: AttemptDispatch }) {
                 roleVersion: assignment.role_version,
               })}
             </p>
+            {assignment.planned_model && assignment.model_source && (
+              <p className="break-words">
+                {t('planned', {
+                  model: assignment.planned_model.model,
+                  provider: assignment.planned_model.provider,
+                  source: t('selection.' + assignment.model_source),
+                })}
+                {assignment.model_connection && assignment.credential_revision && (
+                  <>
+                    {' '}
+                    ·{' '}
+                    {t('connection', {
+                      id: assignment.model_connection.credential_id.slice(0, 8),
+                      revision: assignment.credential_revision,
+                    })}
+                  </>
+                )}
+              </p>
+            )}
             {assignment.collaboration && (
               <p>
                 {rules('adopted', {

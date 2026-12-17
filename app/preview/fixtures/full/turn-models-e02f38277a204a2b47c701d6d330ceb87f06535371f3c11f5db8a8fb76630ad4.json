@@ -1,0 +1,16 @@
+{
+ "basis": "62cfb264b9ce575bfd517adfd3ab943f3a0ca18094d370aff2850e6bf52ab8d0",
+ "role": "interactor",
+ "role_version": "1",
+ "options": [],
+ "inherited": {
+  "provider": "kimi",
+  "model": "kimi-k3",
+  "credential_id": null,
+  "connection_id": null,
+  "revision": null,
+  "connection_name": null,
+  "destination": null
+ },
+ "source": "default"
+}

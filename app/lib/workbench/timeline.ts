@@ -156,7 +156,7 @@ export type Entry =
     }
   // 专家这一步交回的原文（给验收看的 JSON）：默认折成一行，写它的一句说明，点开看原文（账 148）
   | { kind: 'returned'; key: string; summary: string | null; raw: string }
-  | { kind: 'notice'; key: string; what: 'stopped' | 'failed' }
+  | { kind: 'notice'; key: string; what: 'stopped' | 'failed' | 'modelWithheld' }
   // 一步久无可见进展：只提醒，不停、不算失败（账 183）
   | { kind: 'notice'; key: string; what: 'stalled'; minutes: number }
 
@@ -360,7 +360,11 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         ) {
           live = null
           last = 'stopped'
-          entries.push({ kind: 'notice', key: 'notice:' + event.cursor, what: 'stopped' })
+          entries.push({
+            kind: 'notice',
+            key: 'notice:' + event.cursor,
+            what: payload.reason === 'model_selection_changed' ? 'modelWithheld' : 'stopped',
+          })
         }
         break
       case 'turn/started':

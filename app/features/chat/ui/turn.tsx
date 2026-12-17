@@ -85,9 +85,11 @@ export function Turn({ turn }: { turn: TurnView }) {
           <Process turn={turn} />
           <AgentDetails assignment={turn.assignment} />
           {turn.answer ? <Markdown>{turn.answer.text}</Markdown> : null}
-          {turn.status === 'interrupted' ? (
+          {turn.status === 'interrupted' || turn.status === 'modelWithheld' ? (
             <Marker>
-              <MarkerContent>{t('stopped')}</MarkerContent>
+              <MarkerContent>
+                {t(turn.status === 'modelWithheld' ? 'modelWithheld' : 'stopped')}
+              </MarkerContent>
             </Marker>
           ) : null}
           {turn.status === 'failed' ? (

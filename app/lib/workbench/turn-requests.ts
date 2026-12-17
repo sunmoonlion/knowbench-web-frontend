@@ -1,5 +1,6 @@
 'use client'
 
+import type { TurnChoice } from '@/contracts/turn-models'
 import { useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -17,9 +18,15 @@ const pending = z
   })
   .strict()
 type Stored = z.infer<typeof pending>
-export type FirstInput = { kind: 'chat' | 'work'; project: string | null; text: string }
-type Followup = { conversation: string; text: string; revision?: number }
+export type FirstInput = {
+  kind: 'chat' | 'work'
+  project: string | null
+  text: string
+  modelChoice: TurnChoice
+}
+type Followup = { conversation: string; text: string; revision?: number; modelChoice: TurnChoice }
 type Input = FirstInput | Followup
+type Draft = Omit<FirstInput, 'modelChoice'>
 const prefix = (actor: string) => 'workbench:turn:' + actor + ':'
 const lookup = (id: string, signal?: AbortSignal) =>
   getJson(
@@ -31,7 +38,7 @@ const recoverKey = (actor?: string) => ['workbench', 'recover-turns', actor] as 
 
 // Keep only recovery metadata. Text stays with the tab's draft.
 // Reopening the same question looks up its receipt before any further submission.
-async function storageKey(actor: string | undefined, input: Input) {
+async function storageKey(actor: string | undefined, input: Draft | Followup) {
   if (!actor || !globalThis.crypto.subtle) return null
   const source =
     'conversation' in input
@@ -94,8 +101,15 @@ export function useSubmitTurn() {
   const memory = useRef(new Map<string, Stored>())
   return async (input: Input) => {
     const key = await storageKey(actor, input)
-    const slot = key ?? JSON.stringify([actor, input])
-    const previous = memory.current.get(slot) ?? read(key)
+    const slot =
+      key ??
+      JSON.stringify([
+        actor,
+        'conversation' in input ? input.conversation : [input.kind, input.project],
+        input.text,
+      ])
+    const local = memory.current.get(slot)
+    const previous = local ?? read(key)
     const submission = previous ?? {
       id: crypto.randomUUID(),
       revision: 'conversation' in input ? input.revision : undefined,
@@ -119,7 +133,7 @@ export function useSubmitTurn() {
         complete()
         return found
       }
-      if (previous.checkOnly) throw new WorkbenchError('verification_required', 409)
+      if (!local || previous.checkOnly) throw new WorkbenchError('verification_required', 409)
     }
     const remember = (value: Stored) => {
       memory.current.set(slot, value)
@@ -131,7 +145,7 @@ export function useSubmitTurn() {
         }
       }
     }
-    remember(submission)
+    remember({ ...submission, checkOnly: true })
     try {
       const receipt = follow
         ? await sendJson(
@@ -144,12 +158,23 @@ export function useSubmitTurn() {
             `/api/workbench/sessions/${encodeURIComponent(input.conversation)}/turns`,
             {
               csrfToken,
-              body: { request_id: id, expected_revision: submission.revision, text: input.text },
+              body: {
+                request_id: id,
+                expected_revision: submission.revision,
+                text: input.text,
+                model_choice: input.modelChoice,
+              },
             },
           )
         : await sendJson(turnReceiptSchema.refine(matches), path, {
             csrfToken,
-            body: { request_id: id, kind: input.kind, project_id: input.project, text: input.text },
+            body: {
+              request_id: id,
+              kind: input.kind,
+              project_id: input.project,
+              text: input.text,
+              model_choice: input.modelChoice,
+            },
           })
       if (receipt.status === 'verification_required')
         throw new WorkbenchError('verification_required', 409)
@@ -174,7 +199,14 @@ export function useSubmitTurn() {
         }
       } else {
         forgetTurn(key, id)
-        if (error instanceof WorkbenchError && error.code === 'stale_state_version') complete()
+        if (
+          error instanceof WorkbenchError &&
+          ['stale_state_version', 'model_selection_changed', 'ai_role_unavailable'].includes(
+            error.code,
+          )
+        )
+          complete()
+        else memory.current.set(slot, submission)
       }
       throw error
     }
@@ -239,6 +271,6 @@ export function useRecoverTurns() {
   })
 }
 
-export async function matchesDraft(actor: string | undefined, input: FirstInput, key: string) {
+export async function matchesDraft(actor: string | undefined, input: Draft, key: string) {
   return (await storageKey(actor, input)) === key
 }

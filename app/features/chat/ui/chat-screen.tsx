@@ -183,12 +183,14 @@ export function ChatScreen({
           <CapabilityPanel sessionId={id} enableFormalInvocations />
           <Composer
             conversationId={id}
+            projectId={session?.project_id}
+            revision={session?.state_version}
             busy={live !== null}
             sending={act.say.isPending}
             stopping={!control || control.stopping || act.stop.isPending || stoppedRequest}
             stopCheck={Boolean(!control || verifying)}
             problem={problem}
-            onSend={(text) => act.say.mutateAsync(text)}
+            onSend={(text, modelChoice) => act.say.mutateAsync({ text, modelChoice })}
             onStop={() => {
               if (control) act.stop.mutate(control.target)
             }}

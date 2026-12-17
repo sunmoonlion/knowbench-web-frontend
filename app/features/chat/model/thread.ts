@@ -18,7 +18,13 @@ export type SaidStep = { kind: 'said'; id: string; text: string }
 
 export type Step = DataStep | CommandStep | SaidStep
 
-export type TurnStatus = 'queued' | 'running' | 'completed' | 'interrupted' | 'failed'
+export type TurnStatus =
+  | 'queued'
+  | 'running'
+  | 'completed'
+  | 'interrupted'
+  | 'failed'
+  | 'modelWithheld'
 
 // 模型这会儿在干什么。只在这一轮还在跑的时候有
 export type Activity = 'waiting' | 'thinking' | 'data' | 'file' | 'writing'
@@ -129,7 +135,7 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
       turn.activity = null
       for (const step of turn.steps) if (step.kind !== 'said') step.running = false
     } else if (event.type === 'turn/cancelled' && turn.status === 'queued') {
-      turn.status = 'interrupted'
+      turn.status = payload.reason === 'model_selection_changed' ? 'modelWithheld' : 'interrupted'
       turn.activity = null
     } else if (event.type === 'command/failed') {
       if (live && payload.kind === 'turn.start') {

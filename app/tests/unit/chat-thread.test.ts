@@ -328,3 +328,15 @@ it('旧记录可读，线程缺失、已换线或回执自相矛盾时不提供�
   expect(thread(conflict)[0].status).toBe('running')
   expect(timeline(conflict).live).not.toBeNull()
 })
+
+it('账号变化而未派发的回合在聊天和工作中均明确显示未发送', () => {
+  const events = [
+    event('turn/requested', { request_id: 'x', text: 'draft' }),
+    event('turn/cancelled', { request_id: 'x', reason: 'model_selection_changed' }),
+  ]
+  expect(turnControl(events)).toBeNull()
+  expect(thread(events)[0].status).toBe('modelWithheld')
+  expect(timeline(events).entries).toContainEqual(
+    expect.objectContaining({ kind: 'notice', what: 'modelWithheld' }),
+  )
+})

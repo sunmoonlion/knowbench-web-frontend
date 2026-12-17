@@ -1,5 +1,6 @@
 'use client'
 
+import { useTurnModel } from '@/components/workbench/turn-model'
 import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 import { useHomeDraft } from '@/lib/workbench/drafts'
 import { useRecoverTurns, forgetTurn, matchesDraft } from '@/lib/workbench/turn-requests'
@@ -136,6 +137,15 @@ function HomeComposer() {
           sandboxes: sandboxes.data?.length,
           machines: machines.data,
         })
+  const model = useTurnModel(
+    mode === 'expert' ||
+      !sandboxes.data?.length ||
+      (mode === 'work' && !projectId) ||
+      (projectId && !project)
+      ? null
+      : { kind: mode, project: projectId },
+    start.isPending,
+  )
   const held = start.isError && (start.error as WorkbenchError).code === 'project_held_by_expert'
   const expertConversation = (conversations.data ?? []).find(
     (each) => each.project_id === projectId && each.active_task_id !== null,
@@ -147,11 +157,19 @@ function HomeComposer() {
       if (projectId) formalButton.current?.click()
       return
     }
+    if (!model.choice) return
     try {
-      const made = await start.mutateAsync({ kind: mode, project: projectId, text: text.trim() })
+      const made = await start.mutateAsync({
+        kind: mode,
+        project: projectId,
+        text: text.trim(),
+        modelChoice: model.choice,
+      })
+      model.clear()
       clearDraft()
       router.push(conversationRoute(locale, made))
     } catch {
+      model.refresh()
       // 原因显示在输入框下面
     }
   }
@@ -277,6 +295,7 @@ function HomeComposer() {
               placeholder={t(`mode.${mode}.placeholder`)}
               className="max-h-64 min-h-20 resize-none border-0 bg-transparent px-2 text-[15px] shadow-none focus-visible:ring-0 dark:bg-transparent"
             />
+            {model.view}
             <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
               <div className="flex-1" />
               {mode === 'expert' && projectId ? (
@@ -298,7 +317,9 @@ function HomeComposer() {
                 <Button
                   size={mode === 'expert' ? 'default' : 'icon'}
                   onClick={() => void send()}
-                  disabled={blocker !== null || start.isPending}
+                  disabled={
+                    blocker !== null || start.isPending || (mode !== 'expert' && !model.choice)
+                  }
                   aria-label={
                     mode === 'expert' ? intakeText('unifiedTitle') : t(`mode.${mode}.send`)
                   }

@@ -681,6 +681,8 @@
       "no_sandbox": "当前沙箱不可用，请先在设置中核对运行状态。",
       "project_held_by_expert": "专家仍在处理这个项目。请等它完成，或打开专家任务后停止；聊天仍可使用。",
       "openExpert": "查看专家任务",
+      "model_selection_changed": "设置或可用连接有变化，请重新核对本次模型后再发送。",
+      "ai_role_unavailable": "选定连接不可用，请调整本次选择或重新连接。",
       "submission_unknown": "还没查到受理结果。请在首页查原提交，暂时别重复发送。",
       "verification_required": "原问题已有记录，执行结果仍待核实。请查看原会话或报告问题。",
       "contract_invalid": "回执与原请求不符，请先核对原记录。",
@@ -750,7 +752,28 @@
     "actionError": "暂时无法确认结果。请刷新原记录后核对授权和任务状态。",
     "retired": "外部智能体工具已停用。请从原调用记录查证在途请求。"
   },
+  "turnModel": {
+    "title": "本次模型",
+    "edit": "调整",
+    "close": "收起",
+    "role": "交互者",
+    "default": "平台默认 · {name}",
+    "personal": "沿用个人设置 · {name}",
+    "override": "交互者用 {name}",
+    "checking": "正在核对可用连接…",
+    "failed": "未能核对可用连接。",
+    "changed": "本次指定已失效，请重新选择。",
+    "missing": "原设置不可用，请调整本次选择或重新连接。",
+    "clear": "清除本次指定",
+    "refresh": "重新核对",
+    "settings": "检查模型连接",
+    "account": "资料发往 {recipient}，模型费用由所选账号承担。",
+    "platform": "使用沙箱的默认账号，实际费用以账单为准。"
+  },
   "agentDispatch": {
+    "planned": "派工模型 {model} · {provider} · {source}",
+    "connection": "连接 {id} · 第 {revision} 版",
+    "selection": { "turn": "本次指定", "personal": "个人设置", "default": "平台默认" },
     "projectBusy": "专家正在处理这个项目，本轮保留在原处，等待项目交回。",
     "openHolder": "打开占用项目的委托",
     "openProject": "查看原项目",
@@ -934,6 +957,7 @@
       "connecting": "连接中…",
       "offline": "连接断了，正在重连"
     },
+    "modelWithheld": "派工前模型连接有变化，这条消息未发送。请核对连接后重新选择。",
     "stopped": "这一轮被你停下了。",
     "failed": "这一轮没有做成。",
     "stalled": "这一步已经 {minutes} 分钟没有可见进展。不会自动停下：可以接着等，也可以停下这次委托。",
@@ -961,6 +985,8 @@
       }
     },
     "problem": {
+      "model_selection_changed": "设置或可用连接有变化，请重新核对本次模型后再发送。",
+      "ai_role_unavailable": "选定连接不可用，请调整本次选择或重新连接。",
       "submission_unknown": "还没查到受理结果。请在首页查原提交，暂时别重复发送。",
       "verification_required": "原问题已有记录，执行结果仍待核实。请查看原会话或报告问题。",
       "contract_invalid": "回执与原请求不符，请先核对原记录。",

@@ -1,3 +1,4 @@
+import { defaultTurnModels } from '../fixtures/turn-model'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -90,6 +91,7 @@ beforeEach(() => {
       })
       const custom = workReplies?.(path, method)
       if (custom) return custom
+      if (path === '/api/workbench/turn-models') return answer(defaultTurnModels)
       if (method === 'POST' && path.endsWith('/turns'))
         return answer({ request_id: JSON.parse(String(init.body)).request_id, ok: true }, 202)
       if (method === 'POST' && path.endsWith('/interrupt'))
@@ -285,7 +287,12 @@ it('retains the unsent second draft when the first send is acknowledged', async 
   await waitFor(() => expect(calls.filter((c) => c.path.endsWith('/turns'))).toHaveLength(1))
   expect(box).toHaveValue('second question')
   expect(calls.filter((c) => c.path.endsWith('/turns')).map((c) => c.body)).toEqual([
-    { text: 'first question', request_id: expect.any(String), expected_revision: 0 },
+    {
+      text: 'first question',
+      request_id: expect.any(String),
+      expected_revision: 0,
+      model_choice: { basis: defaultTurnModels.basis, selected: null },
+    },
   ])
 })
 

@@ -297,12 +297,14 @@ export function WorkScreen({
           <CapabilityPanel sessionId={id} enableFormalInvocations />
           <Composer
             conversationId={id}
+            projectId={session?.project_id}
+            revision={session?.state_version}
             busy={line.live !== null}
             sending={act.say.isPending}
             stopping={Boolean(control?.stopping || act.stop.isPending || stoppedRequest)}
             stopCheck={Boolean((!control && !awaitingReply) || verifying)}
             problem={problem}
-            onSend={(text) => act.say.mutateAsync(text)}
+            onSend={(text, modelChoice) => act.say.mutateAsync({ text, modelChoice })}
             onStop={control ? () => act.stop.mutate(control.target) : undefined}
             placeholder={t('placeholder')}
             disabledReason={

@@ -1,0 +1,14 @@
+{
+ "type": "urn:sunmoonai:problem:environment_offline",
+ "title": "reconnect the selected computer",
+ "status": 409,
+ "detail": "reconnect the selected computer",
+ "instance": "/api/workbench/turn-models",
+ "code": "environment_offline",
+ "operation_id": "operation-unavailable",
+ "error": {
+  "code": "environment_offline",
+  "message": "reconnect the selected computer",
+  "operation_id": "operation-unavailable"
+ }
+}

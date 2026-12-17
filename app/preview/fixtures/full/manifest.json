@@ -1881,6 +1881,182 @@
    "status": 200,
    "content_type": "application/json",
    "file": "agent-pairing-approve.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-1ee33d8186841f24f5e64cf80bc360716d20e0923e2294de20595292dcb3e25d.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat&project_id=b76b252a-dd57-5c80-90af-4a9823df06b0",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-835de90095567a2a40f992282eb0977cd3c38c5ce28b70a372aab451af5939aa.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=work&project_id=b76b252a-dd57-5c80-90af-4a9823df06b0",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-288d17e1bdbefda163084d4b09f94a33e41221727d57c6887f3110c3a6a617a4.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat&project_id=69268fa0-44c9-5bb1-8187-e0ddab71455f",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-0a306af55f0c3863a1deca12170667e78eb0b9cc3f309d4de8c2b8892900c9fd.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=work&project_id=69268fa0-44c9-5bb1-8187-e0ddab71455f",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-df446c357bd2870ea914892557fd2d3cb258959d9585ae5b2a84e6e4958237bf.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat&project_id=d1d13ed0-4e39-5486-b0c6-c7b80742eb0e",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-0d1504bc76f567f61cc6409ae837c816182c22c850253af9d4dd3a3f64969d42.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=work&project_id=d1d13ed0-4e39-5486-b0c6-c7b80742eb0e",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-666e4c0c18cfd382ef69f8a9669648e3139e32dd8abeadecb3962a70e2185052.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat&project_id=5acd21f7-5aec-5da2-a689-3ed150887faa",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-efcf6ba9ddc50aa5f6b54b1f3a8054eb4dadd62fed616394800ad1ca9a3638dc.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=work&project_id=5acd21f7-5aec-5da2-a689-3ed150887faa",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-d4be9d85ec3ba1320e4ac4da11d76fd99a9fc49e7e4f54fba5467d65eea9ed39.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat&project_id=06944124-075a-504f-b4f3-275ef032eb9c",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-dde34ca30426fe94139d0f67b175c2b72b7ec768b9a7577f2969bf54c8c61d2c.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=work&project_id=06944124-075a-504f-b4f3-275ef032eb9c",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-615ea6f4ca6d369cf199dd0698f9a23d0966bc4a5586ff8f6cda3bc7a4fa355f.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat&project_id=f0410883-287b-578b-81dc-15f24e5b2d8f",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-e02f38277a204a2b47c701d6d330ceb87f06535371f3c11f5db8a8fb76630ad4.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=work&project_id=f0410883-287b-578b-81dc-15f24e5b2d8f",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-3030dceed1183584c923ca32a4f908371c32379c60bfad5f0827b8c7dc4595ae.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat&project_id=d35d6a3c-0149-5775-a1c7-860389fb558a",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-ab726c512d78fbf2cd563d86aa09ad894e827084d0e799c72ef2b2eeb7607b54.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=work&project_id=d35d6a3c-0149-5775-a1c7-860389fb558a",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-c0e82814868689c13b49173331fb952f0c27001d5ed1633a7c45b55aaf36906d.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat&project_id=868e3e7e-acfc-5d8c-9340-fba470994d10",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-b91450206254ec059174a74d6f357aa50bdc42aa66a89fe6398572479898e1ec.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=work&project_id=868e3e7e-acfc-5d8c-9340-fba470994d10",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-2a322886251abe7e8a7a5e0fb844b8837703ebca5b51e2aafd1a12043f7edee6.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat&project_id=7679e7df-8718-5408-8ba3-5f59a9525cf4",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-e481c4890d1cc6d9b22c311e6d0aecb1c9173620e941203bf36eb163f1011475.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=work&project_id=7679e7df-8718-5408-8ba3-5f59a9525cf4",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-6ae4fd672490374716955abc0cb5e5add93226d856db9e1c0ce5b95e574e6f37.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "session_id=f9bf9962-ad05-5a2d-8cd9-6c46baa661f7",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-f1cd0c1642a0eb7bcc7c4e0d8224d2f6f0876b3b2e083cb3d5c268121d726e2c.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "session_id=fd04d1fb-55e2-53ad-8bbd-f3503aca7167",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-5a9205cb189429b484c50724c59d9c13917ce85f94c5438058859c345ad116d8.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "session_id=3ad15f47-e433-5ab0-b668-72afa9b2fba6",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-4dde30f10a6316485f1be8e068a3ca84571763871f27dee022c96edd9dd2fed2.json"
   }
  ],
  "streams": [

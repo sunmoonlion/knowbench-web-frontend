@@ -445,6 +445,38 @@
    "status": 200,
    "content_type": "application/json",
    "file": "agent-pairing-approve.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-280ee61d7b83d9efea1a31c8edda8924041658c792ef4c3822b76acec1db597b.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=chat&project_id=68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-ddb38128fabb9d2d9722156c7f5f834b7946f1edd7fc642faca6ee0393866dfd.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "kind=work&project_id=68a4a7ff-cdfe-53f4-a0c8-38dce439d35b",
+   "status": 409,
+   "content_type": "application/problem+json",
+   "file": "turn-models-351642fff86c6db68981de468e08d1befa7a3cb07bb0cf670e614618a5de6f79.json"
+  },
+  {
+   "method": "GET",
+   "path": "/api/workbench/turn-models",
+   "query": "session_id=75fb7092-625a-5c48-b9e0-b1f5fad22e94",
+   "status": 200,
+   "content_type": "application/json",
+   "file": "turn-models-68c9e790b8c6fb4b7c913266e41bed9ffcd808b70f9f7bce85a111aca1975157.json"
   }
  ],
  "streams": [

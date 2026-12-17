@@ -11,6 +11,7 @@ const input = {
   kind: 'work' as const,
   project: '00000000-0000-4000-8000-000000000001',
   text: 'private first question',
+  modelChoice: { basis: 'a'.repeat(64), selected: null },
 }
 const clients: QueryClient[] = []
 function mount(actor = 'user-a') {
@@ -91,6 +92,7 @@ it('项目占用不留下空会话，重试复用原号，换项目或主动再�
     text: input.text,
     project_id: input.project,
     request_id: expect.any(String),
+    model_choice: input.modelChoice,
   })
   await act(async () => {
     await result.current.start.mutateAsync(input)
@@ -219,7 +221,12 @@ it('旧追问有受理痕迹但没有可核命令，重开仍保留原号和原�
     const h = mount()
     await act(async () => {
       await expect(
-        h.result.current.submit({ conversation, text: input.text, revision }),
+        h.result.current.submit({
+          conversation,
+          modelChoice: input.modelChoice,
+          text: input.text,
+          revision,
+        }),
       ).rejects.toMatchObject({ code: 'verification_required' })
     })
     h.unmount()
@@ -256,7 +263,8 @@ it('追问错会话和网关的空 404 都不能解除原号或重发', async ()
   )
   const h = mount()
   await act(async () => {
-    const submit = () => h.result.current.submit({ conversation, text: input.text })
+    const submit = () =>
+      h.result.current.submit({ conversation, modelChoice: input.modelChoice, text: input.text })
     await expect(submit()).rejects.toMatchObject({ code: 'contract_invalid' })
     await expect(submit()).rejects.toMatchObject({ code: 'backend_unavailable' })
   })
@@ -343,3 +351,38 @@ it.each(['version_hold', 'device_hold'])(
     expect(calls).toEqual(Array(4).fill('GET ' + path + '/' + id))
   },
 )
+
+it('查无回执时换本次模型仍只查原号，未确认请求不重投', async () => {
+  vi.stubGlobal('crypto', webcrypto)
+  let posts = 0
+  vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    if (init.method === 'POST') {
+      posts++
+      return Response.json({ code: 'request_timeout' }, { status: 504 })
+    }
+    return Response.json({ code: 'not_found' }, { status: 404 })
+  })
+  const first = mount()
+  await act(async () => {
+    await expect(
+      first.result.current.start.mutateAsync({
+        ...input,
+        modelChoice: { basis: 'a'.repeat(64), selected: null },
+      }),
+    ).rejects.toMatchObject({ code: 'submission_unknown' })
+  })
+  first.unmount()
+  const second = mount()
+  await act(async () => {
+    await expect(
+      second.result.current.start.mutateAsync({
+        ...input,
+        modelChoice: {
+          basis: 'b'.repeat(64),
+          selected: { credential_id: crypto.randomUUID(), model: 'test' },
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'verification_required' })
+  })
+  expect(posts).toBe(1)
+})

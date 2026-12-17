@@ -1,3 +1,4 @@
+import { defaultTurnModels } from '../fixtures/turn-model'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -73,6 +74,8 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (input: string, init: RequestInit = {}) => {
       const path = String(input).split('?')[0]
+      if (path === '/api/workbench/turn-models' && !init.body)
+        return Response.json(defaultTurnModels)
       if (path === '/api/workbench/expert/entry') return Response.json({ unified: true })
       calls.push({ path, method: init.method ?? 'GET' })
       if (init.method && init.method !== 'GET') throw new Error('Unexpected mutation')
@@ -200,7 +203,7 @@ describe('电脑接入入口', () => {
       if (query.includes('project=')) {
         await screen.findByText(zh.home.blocker.missingProject)
         expect(send).toBeDisabled()
-      } else expect(send).toBeEnabled()
+      } else await waitFor(() => expect(send).toBeEnabled())
       expect(screen.queryByRole('link', { name: '接入电脑' })).toBeNull()
       expect(calls.every((c) => c.method === 'GET')).toBe(true)
       expect(screen.getByRole('link', { name: '聊天' })).toHaveAttribute(
@@ -259,6 +262,8 @@ describe('电脑接入入口', () => {
       'fetch',
       vi.fn(async (input: string, init: RequestInit = {}) => {
         const path = String(input).split('?')[0]
+        if (path === '/api/workbench/turn-models' && !init.body)
+          return Response.json(defaultTurnModels)
         if (path === '/api/workbench/expert/entry') return Response.json({ unified: true })
         if (init.method === 'POST') {
           mutations.push({ path, body: JSON.parse(String(init.body)) })
@@ -650,3 +655,26 @@ it.each(['work', 'expert', 'chat'] as const)(
     expect(calls.every((c) => c.method === 'GET')).toBe(true)
   },
 )
+
+it('核对不到本次连接时保留文字，不发送请求，重新核对后恢复', async () => {
+  const base = globalThis.fetch
+  let unavailable = true
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+    if (unavailable && String(input).includes('/api/workbench/turn-models?'))
+      return Response.json({ code: 'unavailable' }, { status: 503 })
+    return base(input, init)
+  })
+  navigation.query = 'mode=chat'
+  page(<HomeScreen />)
+  await screen.findByText(zh.turnModel.failed)
+  const box = screen.getByRole('textbox')
+  fireEvent.change(box, { target: { value: '暂时无法发送' } })
+  const send = screen.getByRole('button', { name: zh.home.mode.chat.send })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(send).toBeDisabled()
+  unavailable = false
+  fireEvent.click(screen.getByRole('button', { name: zh.turnModel.refresh }))
+  await waitFor(() => expect(send).toBeEnabled())
+  expect(box).toHaveValue('暂时无法发送')
+  expect(calls.every((c) => c.method === 'GET')).toBe(true)
+})

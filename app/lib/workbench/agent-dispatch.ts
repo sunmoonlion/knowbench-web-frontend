@@ -15,10 +15,39 @@ const assignment = z
     participant_id: z.uuid(),
     collaboration: rules.optional(),
     role_version: z.string().min(1),
+    planned_model: z
+      .strictObject({ provider: z.string().min(1), model: z.string().min(1) })
+      .optional(),
+    model_source: z.enum(['default', 'personal', 'turn']).optional(),
+    model_connection: z
+      .strictObject({
+        credential_id: z.uuid(),
+        provider: z.string().min(1),
+        model: z.string().min(1),
+      })
+      .optional(),
+    credential_revision: z.number().int().positive().optional(),
+    model_basis: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
+    sandbox_revision: z.uuid().optional(),
     human_role: z.enum(['session_owner', 'not_required']),
     ai_role: aiRoleSchema,
     role_phase: z.enum(['blind', 'comparison', 'review', 'revision']).optional(),
   })
+  .refine(
+    (a) =>
+      !a.model_source ||
+      (a.planned_model &&
+        a.model_basis &&
+        a.sandbox_revision &&
+        (a.model_connection
+          ? a.model_connection.provider === a.planned_model.provider &&
+            a.model_connection.model === a.planned_model.model &&
+            !!a.credential_revision
+          : a.model_source === 'default' && !a.credential_revision)),
+  )
   .refine(
     (a) => !a.role_phase || a.ai_role === (a.role_phase === 'revision' ? 'executor' : 'reviewer'),
   )
@@ -72,6 +101,13 @@ export function turnAssignments(events: readonly ConversationEvent[]) {
         prior.data.human_role !== result.data.human_role ||
         prior.data.ai_role !== result.data.ai_role ||
         prior.data.role_version !== result.data.role_version ||
+        prior.data.model_source !== result.data.model_source ||
+        prior.data.model_basis !== result.data.model_basis ||
+        prior.data.sandbox_revision !== result.data.sandbox_revision ||
+        prior.data.credential_revision !== result.data.credential_revision ||
+        JSON.stringify(prior.data.model_connection) !==
+          JSON.stringify(result.data.model_connection) ||
+        JSON.stringify(prior.data.planned_model) !== JSON.stringify(result.data.planned_model) ||
         prior.data.collaboration?.revision !== result.data.collaboration?.revision ||
         prior.data.collaboration?.limits_version !== result.data.collaboration?.limits_version ||
         prior.data.collaboration?.mode !== result.data.collaboration?.mode ||

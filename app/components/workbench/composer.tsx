@@ -2,6 +2,8 @@
 
 import { ArrowUpIcon, SquareIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useTurnModel } from './turn-model'
+import type { TurnChoice } from '@/contracts/turn-models'
 import { useConversationDraft } from '@/lib/workbench/drafts'
 
 import { Button } from '@/components/ui/button'
@@ -11,6 +13,8 @@ import { cn } from '@/lib/utils'
 // 输入框。模型在答的时候，发送钮变成停止钮：随时能停。
 export function Composer({
   conversationId,
+  projectId,
+  revision,
   busy,
   sending,
   stopping,
@@ -23,13 +27,15 @@ export function Composer({
   disabledReason = null,
   footer = null,
 }: {
-  conversationId?: string
+  conversationId: string
+  revision?: number
+  projectId?: string | null
   busy: boolean
   sending: boolean
   stopping: boolean
   stopCheck?: boolean
   problem: string | null
-  onSend: (text: string) => Promise<unknown>
+  onSend: (text: string, choice: TurnChoice) => Promise<unknown>
   onStop?: () => void
   children?: React.ReactNode
   placeholder: string
@@ -40,15 +46,22 @@ export function Composer({
 }) {
   const t = useTranslations('conversation')
   const { draft, setDraft, clearIfUnchanged } = useConversationDraft(conversationId)
-  const ready = draft.trim().length > 0 && !busy && !sending && disabledReason === null
+  const model = useTurnModel(
+    !busy && !disabledReason ? { session: conversationId, project: projectId, revision } : null,
+    sending,
+  )
+  const ready =
+    !!model.choice && draft.trim().length > 0 && !busy && !sending && disabledReason === null
 
   async function send() {
-    if (!ready) return
+    if (!ready || !model.choice) return
     const text = draft.trim()
     try {
-      await onSend(text)
+      await onSend(text, model.choice)
+      model.clear()
       clearIfUnchanged()
     } catch {
+      model.refresh()
       // 没发出去：话留在输入框里，原因由上面显示
     }
   }
@@ -82,6 +95,7 @@ export function Composer({
           disabled={disabledReason !== null}
           className="max-h-[40vh] min-h-12 resize-none border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
+        {model.view}
         <div className="flex items-center gap-2 px-1 pt-1">
           {children}
           <div className="flex-1" />

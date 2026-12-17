@@ -681,6 +681,8 @@
       "no_sandbox": "The sandbox is unavailable. Check its status in Settings.",
       "project_held_by_expert": "An expert still holds this project. Wait for it to finish or open and stop its task. Chat remains available.",
       "openExpert": "Open expert task",
+      "model_selection_changed": "Review this turn’s model again. The settings or connections have changed.",
+      "ai_role_unavailable": "The selected connection is unavailable. Change it or reconnect.",
       "submission_unknown": "The receipt is still unavailable. Check the original submission on Home before sending again.",
       "verification_required": "The question is on record. Check the original conversation or report a problem to verify the outcome.",
       "contract_invalid": "The receipt does not match the request. Check the original record first.",
@@ -750,7 +752,28 @@
     "actionError": "The outcome is unconfirmed. Refresh the original record and check access and task status.",
     "retired": "External agent tools have closed. Check pending requests in the original call history."
   },
+  "turnModel": {
+    "title": "Model for this turn",
+    "edit": "Change",
+    "close": "Collapse",
+    "role": "Interactor",
+    "default": "Default · {name}",
+    "personal": "Personal setting · {name}",
+    "override": "Interactor uses {name}",
+    "checking": "Checking connections…",
+    "failed": "Could not verify available connections.",
+    "changed": "Review the selection again.",
+    "missing": "Change this selection or reconnect the original account.",
+    "clear": "Clear selection",
+    "refresh": "Check again",
+    "settings": "Check connections",
+    "account": "Data goes to {recipient}. The selected account covers model charges.",
+    "platform": "Uses the sandbox account. Check the statement for actual charges."
+  },
   "agentDispatch": {
+    "planned": "Assigned model {model} · {provider} · {source}",
+    "connection": "Connection {id} · revision {revision}",
+    "selection": { "turn": "This turn", "personal": "Personal setting", "default": "Default" },
     "projectBusy": "An expert is working in this project. This turn will wait for handback.",
     "openHolder": "Open the task using the project",
     "openProject": "View project",
@@ -934,6 +957,7 @@
       "connecting": "Connecting…",
       "offline": "Connection lost, reconnecting"
     },
+    "modelWithheld": "The selected model connection changed before dispatch. Your message was not sent. Check your connection before choosing again.",
     "stopped": "You stopped this turn.",
     "failed": "This turn did not succeed.",
     "stalled": "No visible progress on this step for {minutes} minutes. It will not stop on its own: keep waiting, or stop the run.",
@@ -961,6 +985,8 @@
       }
     },
     "problem": {
+      "model_selection_changed": "Review this turn’s model again. The settings or connections have changed.",
+      "ai_role_unavailable": "The selected connection is unavailable. Change it or reconnect.",
       "submission_unknown": "The receipt is still unavailable. Check the original submission on Home before sending again.",
       "verification_required": "The question is on record. Check the original conversation or report a problem to verify the outcome.",
       "contract_invalid": "The receipt does not match the request. Check the original record first.",

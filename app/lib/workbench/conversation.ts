@@ -1,5 +1,6 @@
 'use client'
 
+import type { TurnChoice } from '@/contracts/turn-models'
 import type { StopTarget } from './turn-control'
 import { useSubmitTurn } from './turn-requests'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -72,11 +73,12 @@ export function useConversationActions(conversation: string) {
   return {
     say: useMutation({
       retry: false,
-      mutationFn: (text: string) => {
+      mutationFn: ({ text, modelChoice }: { text: string; modelChoice: TurnChoice }) => {
         const current = conversationViewSchema.safeParse(client.getQueryData(key(conversation)))
         return send({
           conversation,
           text,
+          modelChoice,
           revision: current.success ? current.data.session.state_version : undefined,
         })
       },

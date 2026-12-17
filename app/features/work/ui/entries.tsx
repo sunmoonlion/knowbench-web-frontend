@@ -561,7 +561,7 @@ export function TimelineEntry({
       }
       return (
         <Marker className={entry.what === 'failed' ? 'text-destructive' : undefined}>
-          <MarkerContent>{tc(entry.what === 'stopped' ? 'stopped' : 'failed')}</MarkerContent>
+          <MarkerContent>{tc(entry.what)}</MarkerContent>
         </Marker>
       )
   }
