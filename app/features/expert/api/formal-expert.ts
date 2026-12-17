@@ -375,6 +375,17 @@ const duty = z.object({
 })
 const taskPath = (task: string) => `/api/workbench/find-expert/${seg(task)}`
 export const readDuty = (task: string) => getJson(duty.nullable(), taskPath(task) + '/duty')
+export const readProjectDuty = async (task: string, project: string) => {
+  const result = await getJson(
+    duty.extend({
+      project_id: z.uuid(),
+      state: z.enum(['active', 'paused', 'archived', 'problem', 'awaiting_output']),
+    }),
+    taskPath(task) + '/duty?project=' + seg(project),
+  )
+  if (result.project_id !== project || result.origin !== task) throw Error('Unexpected duty')
+  return result
+}
 export const changeDuty = (
   task: string,
   action: '' | '/state' | '/output' | '/withdrawal',

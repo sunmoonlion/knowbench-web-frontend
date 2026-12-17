@@ -2467,6 +2467,10 @@
     "revise": "创建新版本"
   },
   "expertContinuity": {
+    "archived": "已归档，仅供查阅",
+    "awaiting": "等待本人放行成稿",
+    "loading": "正在核对周期委托…",
+    "checkDuty": "重新核对",
     "checkVersions": "核对已获取的孵化版本",
     "noVersions": "暂未找到有使用权的新版本。",
     "priorVersion": "原委托 v{version}",

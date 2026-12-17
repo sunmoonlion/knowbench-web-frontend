@@ -2467,6 +2467,10 @@
     "revise": "Create new version"
   },
   "expertContinuity": {
+    "archived": "Archived. For reference only.",
+    "awaiting": "Waiting for you to release the output",
+    "loading": "Checking recurring work…",
+    "checkDuty": "Check again",
     "checkVersions": "Review acquired versions",
     "noVersions": "No eligible new version is available.",
     "priorVersion": "Original request v{version}",

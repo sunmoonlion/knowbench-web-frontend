@@ -20,6 +20,7 @@ type Section = (typeof sections)[number]
 const allowed = [
   'commission',
   'connection',
+  'duty',
   'formalMatch',
   'from',
   'interaction',

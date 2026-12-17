@@ -29,7 +29,13 @@ import { useProjectActions } from '../api/projects'
 import { ProjectDirectoryDialog } from './project-directory-dialog'
 import { ProjectBoard } from './project-board'
 
-export function ProjectScreen({ project: id }: { project: string }) {
+export function ProjectScreen({
+  project: id,
+  children,
+}: {
+  project: string
+  children?: React.ReactNode
+}) {
   const t = useTranslations('projects.page')
   const format = useFormatter()
   const { locale } = useWorkbench()
@@ -98,6 +104,7 @@ export function ProjectScreen({ project: id }: { project: string }) {
                 {closed ? t('unarchive') : t('archive')}
               </Button>
             </div>
+            {children}
             <p className="text-muted-foreground text-sm">{t('lead')}</p>
             {unbound ? (
               <div className="space-y-2">

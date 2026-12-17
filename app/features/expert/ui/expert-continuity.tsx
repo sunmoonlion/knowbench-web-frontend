@@ -1,11 +1,19 @@
 'use client'
 
+import { z } from 'zod'
+import { routes } from '@/lib/workbench/routes'
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
-import { adoptVersion, changeDuty, readDuty, readHandoffVersions } from '../api/formal-expert'
+import {
+  adoptVersion,
+  changeDuty,
+  readDuty,
+  readHandoffVersions,
+  readProjectDuty,
+} from '../api/formal-expert'
 
 function roundLink(task: string) {
   const query = new URLSearchParams(window.location.search)
@@ -108,6 +116,92 @@ export function HandoffVersions({ task }: { task: string }) {
         </>
       )}
       {(query.isError || adopt.isError) && <p role="alert">{t('unavailable')}</p>}
+    </section>
+  )
+}
+
+function DutyFacts({
+  d,
+  archived = false,
+}: {
+  d: NonNullable<Awaited<ReturnType<typeof readDuty>>>
+  archived?: boolean
+}) {
+  const t = useTranslations('expertContinuity')
+  const { locale } = useWorkbench()
+  return (
+    <>
+      <p>
+        {d.config.instruction} · v{d.config.reference.version} ·{' '}
+        {t('cadence', { hours: d.config.interval_hours })}
+      </p>
+      {archived ? (
+        <p>{t('archived')}</p>
+      ) : (
+        <>
+          {d.paused ? (
+            <p>{t('paused')}</p>
+          ) : !d.problem && d.approved ? (
+            <p>{t('next', { when: new Date(d.next_at).toLocaleString(locale) })}</p>
+          ) : null}
+          {d.problem && <p role="alert">{t('blocked', { reason: d.problem })}</p>}
+          {!d.approved && <p>{t('awaiting')}</p>}
+        </>
+      )}
+    </>
+  )
+}
+
+export function ProjectDuty({ project, id }: { project: string; id: string }) {
+  const t = useTranslations('expertContinuity')
+  const { user, locale } = useWorkbench()
+  const valid = z.uuid().safeParse(id).success
+  const q = useQuery({
+    queryKey: ['project-duty', user?.actorId, project, id],
+    queryFn: () => readProjectDuty(id, project),
+    enabled: valid,
+    retry: false,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
+  })
+  const d = q.data
+  return (
+    <section
+      className="space-y-2 rounded-lg border p-4 text-sm [overflow-wrap:anywhere]"
+      aria-labelledby="project-duty"
+    >
+      <h2 className="font-semibold" id="project-duty">
+        {t('duty')}
+      </h2>
+      {!valid || q.isError ? (
+        <p role="alert">{t('unavailable')}</p>
+      ) : !d || q.isFetching ? (
+        <p role="status">{t('loading')}</p>
+      ) : (
+        <>
+          <DutyFacts d={d} archived={d.state === 'archived'} />
+          {d.approved && <p>{t('released', { name: d.config.output })}</p>}
+          {d.state !== 'archived' && (
+            <a
+              className="inline-flex min-h-11 items-center underline"
+              href={routes.askExpert(locale, project) + '?formalMatch=' + d.current_match}
+            >
+              {t('current')}
+            </a>
+          )}
+        </>
+      )}
+      {valid && (
+        <Button
+          variant="outline"
+          className="ml-2 min-h-11"
+          disabled={q.isFetching}
+          onClick={() => void q.refetch()}
+        >
+          {t('checkDuty')}
+        </Button>
+      )}
     </section>
   )
 }
@@ -223,14 +317,7 @@ export function ExpertDuty({
       )}
       {open && d && (
         <div className="space-y-2">
-          <p>
-            {d.config.instruction} · v{d.config.reference.version} ·{' '}
-            {t('cadence', { hours: d.config.interval_hours })}
-          </p>
-          <p>
-            {d.paused ? t('paused') : t('next', { when: new Date(d.next_at).toLocaleString() })}
-          </p>
-          {d.problem && <p role="alert">{t('blocked', { reason: d.problem })}</p>}
+          <DutyFacts d={d} />
           <Button
             variant="outline"
             disabled={save.isPending}

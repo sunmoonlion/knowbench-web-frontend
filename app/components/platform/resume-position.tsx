@@ -9,6 +9,7 @@ import { requestJson } from '@/lib/common/api-client'
 const allowed = [
   'commission',
   'connection',
+  'duty',
   'formalMatch',
   'from',
   'interaction',
