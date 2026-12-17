@@ -15,7 +15,6 @@ beforeEach(() => {
         app: 'knowbench',
         targets: { knowservice: { web_base_url: 'https://service.example' } },
       })
-    if (url.endsWith('/personal-card')) return Response.json({ display_name: 'Test', revision: 1 })
     if (url.endsWith('/visits')) {
       visits.push(JSON.parse(String(req.body)))
       return Response.json({ ref: project, expires: 2000000000 })

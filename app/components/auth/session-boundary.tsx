@@ -154,66 +154,68 @@ export function SessionBoundary({
 
   return (
     <RecoveredSession.Provider value={recovered}>
-      {owner && !expired && (
-        <PlatformPreferences actor={owner} locale={locale} onTheme={receiveTheme} />
-      )}
-      <div
-        className={expired ? 'hidden' : 'contents'}
-        hidden={expired}
-        inert={expired || undefined}
-        aria-hidden={expired || undefined}
-      >
-        {changedAccount ? null : (
-          <OwnerBoundary
-            actor={session.user.actor_id}
-            locale={locale}
-            recovering={expired}
-            onExpired={expireSession}
-          >
-            {children}
-          </OwnerBoundary>
+      <div className="flex h-dvh min-h-0 flex-col">
+        {owner && !expired && (
+          <PlatformPreferences actor={owner} locale={locale} onTheme={receiveTheme} />
         )}
-      </div>
-      {expired ? (
-        <section
-          className="bg-background fixed inset-0 z-50 flex items-center justify-center p-6"
-          role="alertdialog"
-          aria-modal="true"
-          aria-labelledby="session-recovery-title"
+        <div
+          className={expired ? 'hidden' : 'contents'}
+          hidden={expired}
+          inert={expired || undefined}
+          aria-hidden={expired || undefined}
         >
-          <div className="max-w-lg space-y-4 rounded-xl border p-6 shadow-sm">
-            <h1 id="session-recovery-title" className="text-lg font-semibold">
-              {t(changedAccount ? 'accountChanged' : 'title')}
-            </h1>
-            <p>{t(changedAccount ? 'accountChangedHint' : 'hint')}</p>
-            {changedAccount ? (
-              <button type="button" onClick={() => leaveTo(returnTo)} className="underline">
-                {t('reopen')}
-              </button>
-            ) : (
-              <div className="flex flex-wrap gap-4">
-                <a
-                  href={`/api/auth/web/login?return_to=${encodeURIComponent(returnTo)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline"
-                >
-                  {t('login')}
-                </a>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void resume()}
-                  className="underline disabled:opacity-50"
-                >
-                  {t(busy ? 'checking' : 'resume')}
+          {changedAccount ? null : (
+            <OwnerBoundary
+              actor={session.user.actor_id}
+              locale={locale}
+              recovering={expired}
+              onExpired={expireSession}
+            >
+              {children}
+            </OwnerBoundary>
+          )}
+        </div>
+        {expired ? (
+          <section
+            className="bg-background fixed inset-0 z-50 flex items-center justify-center p-6"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="session-recovery-title"
+          >
+            <div className="max-w-lg space-y-4 rounded-xl border p-6 shadow-sm">
+              <h1 id="session-recovery-title" className="text-lg font-semibold">
+                {t(changedAccount ? 'accountChanged' : 'title')}
+              </h1>
+              <p>{t(changedAccount ? 'accountChangedHint' : 'hint')}</p>
+              {changedAccount ? (
+                <button type="button" onClick={() => leaveTo(returnTo)} className="underline">
+                  {t('reopen')}
                 </button>
-              </div>
-            )}
-            {failed ? <p role="alert">{t('failed')}</p> : null}
-          </div>
-        </section>
-      ) : null}
+              ) : (
+                <div className="flex flex-wrap gap-4">
+                  <a
+                    href={`/api/auth/web/login?return_to=${encodeURIComponent(returnTo)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    {t('login')}
+                  </a>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void resume()}
+                    className="underline disabled:opacity-50"
+                  >
+                    {t(busy ? 'checking' : 'resume')}
+                  </button>
+                </div>
+              )}
+              {failed ? <p role="alert">{t('failed')}</p> : null}
+            </div>
+          </section>
+        ) : null}
+      </div>
     </RecoveredSession.Provider>
   )
 }

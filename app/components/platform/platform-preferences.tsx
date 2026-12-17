@@ -76,7 +76,10 @@ export function PlatformPreferences({
         root.dataset.preferenceRevision = String(revision)
         root.dataset.hideAmounts = String(value.preferences.hide_amounts)
         theme = value.preferences.theme
-        if (!changed) return
+        if (!changed) {
+          setNotice((previous) => (previous === 'retry' ? null : previous))
+          return
+        }
         apply()
         setNotice(value.preferences.language === locale ? null : value.preferences.language)
       } catch {
@@ -111,15 +114,16 @@ export function PlatformPreferences({
   const en = locale === 'en'
   return (
     <aside
-      className="bg-background fixed end-4 top-4 z-50 flex items-center gap-3 rounded-lg border p-3 text-sm shadow"
+      className="bg-background flex shrink-0 items-center justify-center gap-2 border-b px-3 text-sm"
       role="status"
     >
       {notice === 'retry' ? (
-        <button type="button" onClick={() => setRetry((n) => n + 1)}>
+        <button className="min-h-11" type="button" onClick={() => setRetry((n) => n + 1)}>
           {en ? 'Preferences unavailable. Retry' : '偏好暂未同步，重试'}
         </button>
       ) : (
         <button
+          className="min-h-11"
           type="button"
           onClick={() => {
             const next = new URL(window.location.href)
@@ -130,7 +134,12 @@ export function PlatformPreferences({
           {en ? 'Switch to 简体中文' : '切换到偏好语言 English'}
         </button>
       )}
-      <button type="button" aria-label={en ? 'Dismiss' : '关闭'} onClick={() => setNotice(null)}>
+      <button
+        type="button"
+        className="size-11 shrink-0"
+        aria-label={en ? 'Dismiss' : '关闭'}
+        onClick={() => setNotice(null)}
+      >
         ×
       </button>
     </aside>

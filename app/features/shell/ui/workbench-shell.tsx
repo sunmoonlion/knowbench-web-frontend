@@ -22,7 +22,7 @@ export function WorkbenchShell({
     <WorkbenchProvider csrfToken={csrfToken} locale={locale} user={user}>
       <TooltipProvider>
         <div
-          className="bg-background flex h-dvh overflow-hidden"
+          className="bg-background flex min-h-0 flex-1 overflow-hidden"
           data-route-class="authenticated-workspace"
         >
           <Sidebar />
