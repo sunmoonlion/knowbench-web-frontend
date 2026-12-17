@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 const fixtures = join(process.cwd(), 'preview/fixtures/full')
 const manifest = JSON.parse(readFileSync(join(fixtures, 'manifest.json'), 'utf8')) as {
-  responses: { method: string; path: string; file: string }[]
+  responses: { method: string; path: string; query: string; file: string }[]
 }
 const project = 'd1d13ed0-4e39-5486-b0c6-c7b80742eb0e'
 const task = 'aaaaaaaa-1111-4111-8111-111111111111'
@@ -12,6 +12,7 @@ const task = 'aaaaaaaa-1111-4111-8111-111111111111'
 test('the sidebar and expert answer share the viewport after refreshing a completed match', async ({
   page,
   context,
+  hasTouch,
 }) => {
   await context.addCookies([
     {
@@ -21,9 +22,11 @@ test('the sidebar and expert answer share the viewport after refreshing a comple
       path: '/',
     },
   ])
+  const me = await (await context.request.get('/api/auth/web/me')).json()
   await page.setViewportSize({ width: 1366, height: 850 })
   await page.route('**/api/workbench/**', async (route) => {
-    const path = new URL(route.request().url()).pathname
+    const { pathname: path, searchParams } = new URL(route.request().url())
+    searchParams.sort()
     if (path.endsWith('/expert/entry')) return route.fulfill({ json: { unified: true } })
     if (path.endsWith('/find-expert/' + task))
       return route.fulfill({
@@ -49,10 +52,13 @@ test('the sidebar and expert answer share the viewport after refreshing a comple
         },
       })
     const fixture = manifest.responses.find(
-      (entry) => entry.method === 'GET' && entry.path === path,
+      (entry) =>
+        entry.method === 'GET' && entry.path === path && entry.query === searchParams.toString(),
     )
     if (!fixture) return route.continue()
     const data = JSON.parse(readFileSync(join(fixtures, fixture.file), 'utf8'))
+    if ('actor_id' in data) data.actor_id = me.user.actor_id
+    if (data.project) data.project.owner_actor_id = me.user.actor_id
     if (path === '/api/workbench/projects') {
       data.projects.find((item: { id: string }) => item.id === project).title =
         '很长的专家核验项目名称'.repeat(25)
@@ -84,6 +90,7 @@ test('the sidebar and expert answer share the viewport after refreshing a comple
   await page.reload()
   await expect(expand).toBeInViewport()
   await expect(answer).toBeInViewport()
-  await expand.click()
+  if (hasTouch) await expand.tap()
+  else await expand.click()
   await expect(collapse).toBeInViewport()
 })

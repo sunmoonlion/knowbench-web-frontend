@@ -62,7 +62,10 @@ test('workspace route renders only after the paired backend validates its opaque
   expect(response?.status()).toBe(200)
   expect(response?.headers()['cache-control']).toContain('no-store')
   await expect(page.locator('[data-route-class="authenticated-workspace"]')).toBeVisible()
-  await expect(page.getByText('Signed in as Paired E2E User')).toBeVisible()
+  const account = 'Signed in as Paired E2E User'
+  await expect(
+    page.getByText(account).or(page.getByRole('button', { name: account })),
+  ).toBeVisible()
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
 })
 
@@ -212,6 +215,7 @@ test('connection settings redirect the browser for the selected account revision
 test('chat approves a named resource scope and revokes the same receipt', async ({
   context,
   page,
+  hasTouch,
 }) => {
   await context.addCookies([
     {
@@ -251,7 +255,32 @@ test('chat approves a named resource scope and revokes the same receipt', async 
       },
     },
   }
-  await page.route('**/api/workbench/sessions/*/capability-calls', (route) =>
+  const session = '/api/workbench/sessions/' + call.session_id
+  await page.route('**' + session, (route) =>
+    route.fulfill({
+      json: {
+        session: {
+          id: call.session_id,
+          owner_actor_id: me.user.actor_id,
+          kind: 'chat',
+          project_id: null,
+          title: 'Delivery status',
+          environment_id: null,
+          project_root: null,
+          thread_id: null,
+          wheel: 'user',
+          active_task_id: null,
+          created_at: call.created_at,
+          last_active_at: call.updated_at,
+        },
+        pending_interactions: [],
+      },
+    }),
+  )
+  await page.route('**' + session + '/events*', (route) =>
+    route.fulfill({ json: { events: [], next_cursor: null } }),
+  )
+  await page.route('**' + session + '/capability-calls', (route) =>
     route.fulfill({ json: { calls: [call] } }),
   )
   await page.route('**/api/workbench/capability-calls/*/decision', (route) => {
@@ -294,12 +323,18 @@ test('chat approves a named resource scope and revokes the same receipt', async 
     return route.fulfill({ json: receipt })
   })
   await page.goto(`/en/workbench/chat/${call.session_id}`)
-  await page.getByRole('button', { name: /Capabilities for this conversation/ }).click()
-  await expect(page.getByText('task · task-7')).toBeVisible()
-  await page.getByRole('button', { name: 'Allow reads within this scope' }).click()
-  await page.getByRole('button', { name: 'Revoke read approval' }).click()
+  const press = async (name: string | RegExp) => {
+    const button = page.getByRole('button', { name })
+    if (hasTouch) await button.tap()
+    else await button.click()
+  }
+  await press(/Capabilities for this conversation/)
+  await expect(page.getByRole('term').filter({ hasText: /^task$/ })).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: /^task-7$/ })).toBeVisible()
+  await press('Allow repeat reads')
+  await press('Revoke read approval')
   await expect(page.getByText(/Counts are unavailable/)).toBeVisible()
-  await page.getByRole('button', { name: 'Confirm revocation' }).click()
+  await press('Confirm revocation')
   await expect(page.getByText('Read approval revoked.')).toBeVisible()
 })
 
