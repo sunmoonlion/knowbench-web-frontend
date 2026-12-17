@@ -62,19 +62,21 @@ export function ConnectorSummary({
           {expired ? t('replyOver') : t('state.awaiting_approval')}
         </span>
       </div>
-      <h4 className="text-lg leading-snug font-semibold tracking-tight sm:text-xl">
-        {record && record.length <= 60
-          ? t('recordQuestion', { name: record })
-          : t(`question.${effect}`)}
-      </h4>
-      {deadline && (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
-          <Clock3 className="text-muted-foreground size-4" aria-hidden />
-          {t('replyBy')}
-          <time dateTime={deadline}>{new Date(deadline).toLocaleString(locale)}</time>
-        </p>
-      )}
-      <dl className="bg-muted/45 grid gap-2.5 rounded-lg p-3 text-sm leading-relaxed sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h4 className="min-w-0 text-lg leading-snug font-semibold tracking-tight sm:text-xl">
+          {record && record.length <= 60
+            ? t('recordQuestion', { name: record })
+            : t(`question.${effect}`)}
+        </h4>
+        {deadline && (
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
+            <Clock3 className="text-muted-foreground size-4" aria-hidden />
+            {t('replyBy')}
+            <time dateTime={deadline}>{new Date(deadline).toLocaleString(locale)}</time>
+          </p>
+        )}
+      </div>
+      <dl className="bg-muted/45 grid gap-2.5 rounded-lg p-3 text-sm leading-relaxed sm:gap-1.5 sm:px-4">
         <Fact label={t('usingAccount')}>{detail.account_label || t('unspecified')}</Fact>
         <Fact label={t('purpose')}>{detail.purpose || t('unspecified')}</Fact>
         <Fact label={t('connectedService')}>

@@ -170,7 +170,7 @@ function TurnRequest({ review }: { review: Review }) {
   const token = tokenOf(events, pending)
   if (review.subject?.connector_call_id)
     return (
-      <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-6">
+      <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:px-6">
         <div className="mx-auto w-full max-w-3xl">
           <PendingConnectorAction
             sessionId={review.where.conversation.id}
