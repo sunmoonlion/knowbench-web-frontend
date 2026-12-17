@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { expect, type Locator, test } from '@playwright/test'
 import samples from '../fixtures/capabilities-v1.samples.json'
 
 test('runtime health endpoint is dynamic and non-cacheable', async ({ request }) => {
@@ -341,9 +341,11 @@ test('chat approves a named resource scope and revokes the same receipt', async 
 test('live isolated script card approves, downloads, resumes and stops the original calls', async ({
   context,
   page,
+  hasTouch,
 }) => {
   const sid = process.env.SCRIPT_CARD_SESSION
-  test.skip(!sid, 'requires the local PostgreSQL and KIND script card probe')
+  test.skip(!sid, 'requires a fresh isolated session from script_card.py')
+  const press = (target: Locator) => (hasTouch ? target.tap() : target.click())
   test.setTimeout(100_000)
   await context.addCookies([
     {
@@ -356,23 +358,22 @@ test('live isolated script card approves, downloads, resumes and stops the origi
     },
   ])
   await page.goto(`/en/workbench/chat/${sid}`)
-  const open = () =>
-    page.getByRole('button', { name: /Capabilities for this conversation/ }).click()
+  const open = () => press(page.getByRole('button', { name: /Capabilities for this conversation/ }))
   await open()
   const cards = page.locator('section').filter({ has: page.locator(':scope > h4') })
   const finish = cards.filter({ hasText: '"finish"' })
   const stop = cards.filter({ hasText: '"stop"' })
-  await finish.getByRole('button', { name: 'Allow once' }).click()
+  await press(finish.getByRole('button', { name: 'Allow once' }))
   const artifact = finish.getByRole('link', { name: 'Download answer.txt' })
   await expect(artifact).toBeVisible({ timeout: 40_000 })
   const download = page.waitForEvent('download')
-  await artifact.click()
+  await press(artifact)
   expect(await readFile((await (await download).path())!, 'utf8')).toBe('42')
-  await stop.getByRole('button', { name: 'Allow once' }).click()
+  await press(stop.getByRole('button', { name: 'Allow once' }))
   await expect(stop.getByRole('button', { name: 'Stop script' })).toBeVisible({ timeout: 30_000 })
   await page.reload()
   await open()
-  await stop.getByRole('button', { name: 'Stop script' }).click()
+  await press(stop.getByRole('button', { name: 'Stop script' }))
   await expect(stop.getByRole('heading')).toContainText('Provider reported failure', {
     timeout: 20_000,
   })

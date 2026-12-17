@@ -64,7 +64,10 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: devices['Desktop Chrome'],
+      use:
+        process.env.SCRIPT_CARD_SESSION && process.env.SCRIPT_CARD_TOUCH === '1'
+          ? { ...devices['Pixel 5'], viewport: { width: 360, height: 800 } }
+          : devices['Desktop Chrome'],
     },
   ],
 })
