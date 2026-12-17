@@ -43,6 +43,24 @@ test('anonymous workspace request is redirected by the SSR authorization boundar
   await expect(page.locator('[data-route-class="login"]')).toHaveCount(0)
 })
 
+test('an anonymous report link retains only one validated issue through login', async ({
+  page,
+}) => {
+  const id = '2c0584ad-326a-4736-923c-b841abe61275'
+  await page.route('**/api/auth/web/login?**', (route) =>
+    route.fulfill({ contentType: 'text/plain', body: 'SSO authorization started' }),
+  )
+  const target = '/zh-CN/dashboard?report=' + id
+  await page.goto(target)
+  await expect(page.getByText('SSO authorization started')).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('return_to')).toBe(target)
+  for (const suffix of ['&report=' + id, '&ref=' + id]) {
+    await page.goto(target + suffix)
+    await expect(page.getByText('SSO authorization started')).toHaveCount(0)
+    expect(new URL(page.url()).pathname).toBe('/zh-CN/dashboard')
+  }
+})
+
 test('workspace route renders only after the paired backend validates its opaque session', async ({
   context,
   page,

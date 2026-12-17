@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useRef, useState, useSyncExternalStore } from 'react'
 
+import { OpenReport } from '@/components/workbench/report-runtime-issue'
 import { RequestFailure } from '@/components/common/request-failure'
 import { PendingPages } from '@/components/workbench/pending-pages'
 import { NewProjectDialog } from '@/components/workbench/new-project-dialog'
@@ -48,7 +49,11 @@ function onHashChange(listener: () => void) {
 }
 
 export function HomeScreen() {
-  const refs = useSearchParams().getAll('ref')
+  const query = useSearchParams()
+  const refs = query.getAll('ref')
+  const reports = query.getAll('report')
+  if (reports.length)
+    return <OpenReport id={reports.length === 1 && !refs.length ? reports[0] : ''} />
   if (refs.length) return <ReturnToTask reference={refs.length === 1 ? refs[0] : null} />
   return <HomeComposer />
 }

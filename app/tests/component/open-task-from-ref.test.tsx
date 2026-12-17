@@ -305,3 +305,43 @@ it('clears an open record on server expiry', async () => {
   expect(screen.queryByText('Research material')).toBeNull()
   expect(fetch).toHaveBeenCalledTimes(1)
 })
+
+it('从工单打开原报告后，按委托号查看原执行尝试', async () => {
+  const id = crypto.randomUUID()
+  vi.mocked(fetch).mockResolvedValueOnce(
+    Response.json({
+      issue_id: id,
+      revision: 3,
+      available: true,
+      closed: true,
+      pending: null,
+      preview: null,
+      feedback: [],
+      origin: {
+        kind: 'expert',
+        project_id: PROJECT,
+        session_id: SESSION,
+        task_id: TASK,
+        commission_id: COMMISSION,
+        task_revision: 28,
+        request_id: null,
+        step: {
+          number: 3,
+          total: 3,
+          slot: 'third',
+          attempt_id: crypto.randomUUID(),
+          opened_at: '2026-12-17T08:00:00Z',
+        },
+      },
+    }),
+  )
+  show('report=' + id)
+  const link = await screen.findByRole('link', { name: '回到报告时的第 3 步' })
+  expect(link).toHaveAttribute('href', destination + '&report=' + id)
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+it('拒绝混用报告和旧任务引用', () => {
+  show('report=' + OTHER + '&ref=' + TASK)
+  expect(screen.getByRole('alert')).toBeVisible()
+  expect(fetch).not.toHaveBeenCalled()
+})

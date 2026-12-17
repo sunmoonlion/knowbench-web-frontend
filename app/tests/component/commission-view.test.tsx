@@ -147,3 +147,73 @@ it.each(['actor', 'session', 'selected', 'task', 'denied'])(
     expect(screen.queryByText('仅本单可见')).toBeNull()
   },
 )
+
+it.each(['valid', 'other', 'denied', 'unverified'] as const)(
+  '报告定位只展示原任务核过的步骤，%s',
+  async (kind) => {
+    const issue = crypto.randomUUID()
+    const attempt = crypto.randomUUID()
+    const task = crypto.randomUUID()
+    window.history.replaceState(null, '', '/expert?commission=' + second + '&report=' + issue)
+    request.mockResolvedValueOnce(
+      Response.json({
+        issue_id: issue,
+        revision: 3,
+        available: kind !== 'denied',
+        closed: false,
+        pending: null,
+        feedback: [],
+        preview: null,
+        origin: {
+          kind: 'expert',
+          request_id: null,
+          task_id: task,
+          task_revision: 9,
+          project_id: filters.project_id,
+          session_id: filters.session_id,
+          commission_id: kind === 'other' ? crypto.randomUUID() : second,
+          step:
+            kind === 'unverified'
+              ? null
+              : {
+                  number: 3,
+                  total: 4,
+                  slot: 'compare',
+                  attempt_id: attempt,
+                  opened_at: '2026-12-17T10:00:00Z',
+                },
+        },
+      }),
+    )
+    render(view())
+    if (kind === 'valid' || kind === 'unverified') {
+      const link = await screen.findByRole('link', { name: '查看原委托和交付' })
+      expect(link.getAttribute('href')).toMatch(new RegExp('commission=' + second + '$'))
+      if (kind === 'valid') {
+        expect(screen.getByText(/第 3 步，共 4 步/)).toBeVisible()
+        expect(screen.getByText(attempt, { exact: false })).toBeVisible()
+      } else expect(screen.getByRole('status')).toHaveTextContent('没有可核对的具体步骤')
+    } else {
+      expect(await screen.findByRole('alert')).toHaveTextContent('无法核对')
+      expect(screen.queryByRole('link')).toBeNull()
+      expect(screen.queryByText(attempt, { exact: false })).toBeNull()
+    }
+    expect(request).toHaveBeenCalledTimes(1)
+  },
+)
+
+it('报告与资源参数冲突时不请求其他委托', async () => {
+  window.history.replaceState(
+    null,
+    '',
+    '/expert?commission=' +
+      second +
+      '&report=' +
+      crypto.randomUUID() +
+      '&resource=' +
+      crypto.randomUUID(),
+  )
+  render(view())
+  expect(await screen.findByRole('alert')).toHaveTextContent('无法核对')
+  expect(request).not.toHaveBeenCalled()
+})

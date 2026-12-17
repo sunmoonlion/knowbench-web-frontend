@@ -646,6 +646,28 @@ function PreviousReply({
   )
 }
 
+export function OpenReport({ id }: { id: string }) {
+  const { user, locale } = useWorkbench()
+  const zh = locale === 'zh-CN'
+  if (!user?.actorId || !z.uuid().safeParse(id).success)
+    return (
+      <p role="alert" className="p-4">
+        {zh ? '无法核对原报告' : 'Unable to verify the report'}
+      </p>
+    )
+  return (
+    <section className="grid min-h-0 min-w-0 content-start gap-3 overflow-y-auto p-4 text-sm [overflow-wrap:anywhere]">
+      <h2 className="font-semibold">{zh ? '我的报告' : 'My report'}</h2>
+      <Detail
+        id={id}
+        key={user.actorId + ':' + id}
+        zh={zh}
+        slot={'workbench:draft:' + user.actorId + ':issue'}
+      />
+    </section>
+  )
+}
+
 function Detail({ id, zh, slot }: { id: string; zh: boolean; slot: string }) {
   const { locale } = useWorkbench()
   const query = useQuery({
@@ -665,12 +687,16 @@ function Detail({ id, zh, slot }: { id: string; zh: boolean; slot: string }) {
   )
   const path =
     origin &&
-    (origin.task_id && origin.project_id
-      ? commissionRoute(locale, {
-          id: origin.task_id,
+    (origin.kind === 'expert' && origin.task_id
+      ? origin.commission_id &&
+        origin.project_id &&
+        commissionRoute(locale, {
+          id: origin.commission_id,
           session_id: origin.session_id,
           project_id: origin.project_id,
-        })
+        }) +
+          '&report=' +
+          encodeURIComponent(id)
       : conversationRoute(locale, {
           id: origin.session_id,
           kind: origin.kind,
@@ -737,8 +763,14 @@ function Detail({ id, zh, slot }: { id: string; zh: boolean; slot: string }) {
         refresh={query.refetch}
       />
       {path ? (
-        <Link className="underline" href={path}>
-          {zh ? '回到原处' : 'Return to work'}
+        <Link className="inline-flex min-h-11 items-center underline" href={path}>
+          {origin?.commission_id && origin.step
+            ? zh
+              ? `回到报告时的第 ${origin.step.number} 步`
+              : `Return to reported step ${origin.step.number}`
+            : zh
+              ? '回到原处'
+              : 'Return to work'}
         </Link>
       ) : null}
     </>

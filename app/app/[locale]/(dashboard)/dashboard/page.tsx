@@ -1,4 +1,5 @@
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { z } from 'zod'
 
 import { requireBrowserSession } from '@/lib/server/auth-session'
 
@@ -6,8 +7,21 @@ export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
 // 登录之后默认到这里。knowbench 的首页是工作台：直接过去。
-export default async function DashboardPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function DashboardPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const { locale } = await params
-  await requireBrowserSession(locale)
-  redirect(`/${locale}/workbench`)
+  const query = await searchParams
+  let suffix = ''
+  if ('report' in query) {
+    const id = z.uuid().safeParse(query.report)
+    if (!id.success || Object.keys(query).length !== 1) notFound()
+    suffix = '?report=' + id.data
+  }
+  await requireBrowserSession(locale, `/${locale}/dashboard` + suffix)
+  redirect(`/${locale}/workbench` + suffix)
 }

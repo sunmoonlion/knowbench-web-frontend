@@ -129,6 +129,18 @@ const progress = z
         kind: z.enum(['work', 'chat', 'expert']),
         request_id: z.uuid().nullable(),
         task_id: z.uuid().nullable(),
+        task_revision: z.number().int().nullable(),
+        commission_id: z.uuid().nullable(),
+        step: z
+          .strictObject({
+            number: z.number().int().positive(),
+            total: z.number().int().positive(),
+            slot: z.string().min(1),
+            attempt_id: z.uuid(),
+            opened_at: z.string().datetime({ offset: true }),
+          })
+          .refine((step) => step.number <= step.total)
+          .nullable(),
       })
       .nullable(),
   })

@@ -43,6 +43,7 @@ async function visit(path: string) {
 it.each([
   [page, { interaction: item }],
   [page, { commission: item, resource: project }],
+  [page, { commission: item, report: project }],
   ['workbench/projects/' + project + '/expert/new', { formalMatch: item, from: thread }],
   ['workbench/agents', { tab: 'external', connection: item }],
 ] as const)('keeps only current selectors on %s', async (where, selectors) => {

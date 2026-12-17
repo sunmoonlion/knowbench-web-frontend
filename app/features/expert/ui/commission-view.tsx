@@ -12,6 +12,7 @@ import type { CommissionDetail } from '@/contracts/workbench-v2'
 import { useWorkbench } from '@/lib/workbench/context'
 import { commissionRoute, routes } from '@/lib/workbench/routes'
 
+import { ReportedStep } from './reported-step'
 import { ResourceReturn } from '@/components/workbench/resource-return'
 import { useCommissionMenu } from '../api/commissions'
 import { ExpertRunScreen } from './expert-run-screen'
@@ -98,6 +99,20 @@ export function CommissionView(props: { project: string; conversation: string })
   const owner = user?.actorId ?? ''
   const refs = params.getAll('resource')
   const selected = params.getAll('commission')
+  const reports = params.getAll('report')
+  if (reports.length) {
+    const id = reports.length === 1 && !refs.length ? reports[0] : ''
+    const commission = selected.length === 1 ? selected[0] : ''
+    return (
+      <ReportedStep
+        key={JSON.stringify([owner, id, commission, props.project, props.conversation])}
+        owner={owner}
+        id={id}
+        commission={commission}
+        {...props}
+      />
+    )
+  }
   if (refs.length) {
     const scope = {
       actor_id: owner,

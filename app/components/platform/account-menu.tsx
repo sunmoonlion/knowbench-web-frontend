@@ -31,6 +31,7 @@ const allowed = [
   'mode',
   'project',
   'ref',
+  'report',
   'resource',
   'tab',
 ]
