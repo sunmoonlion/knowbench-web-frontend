@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { z } from 'zod'
 
 import {
   conversationsSchema,
@@ -15,7 +14,7 @@ import {
   tasksSchema,
   workspacesSchema,
 } from '@/contracts/workbench-v2'
-import { credentialSchema, provisionedSandboxSchema } from '@/contracts/workbench-settings'
+import { connectionsSchema, provisionedSandboxSchema } from '@/contracts/workbench-settings'
 import { useWorkbench } from './context'
 import { getJson, seg, WorkbenchError } from './http'
 import { linkSide } from './link-side'
@@ -133,17 +132,16 @@ export function useSandboxStatus() {
   })
 }
 
-export function useCredentials() {
-  return useQuery({
-    queryKey: ['wb-credentials'],
-    queryFn: async () =>
-      (
-        await getJson(
-          z.object({ credentials: z.array(credentialSchema) }),
-          '/api/workbench/credentials',
-        )
-      ).credentials,
-  })
+export function connectionPage(search = '', fetchImpl: typeof fetch = fetch) {
+  return getJson(
+    connectionsSchema,
+    '/api/workbench/credentials' + (search ? '?' + search : ''),
+    fetchImpl,
+  )
+}
+
+export function useConnections(search = '') {
+  return useQuery({ queryKey: ['wb-credentials', search], queryFn: () => connectionPage(search) })
 }
 
 // 配给当前账号的那份本地 link（账 143）：打开工作台时的核对和设置页「电脑与沙箱」都用

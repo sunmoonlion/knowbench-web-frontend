@@ -1,12 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import {
-  addCredential,
-  fetchPrefs,
-  listCredentials,
-  savePrefs,
-} from '@/features/settings/api/client'
+import { changeModelConnection, fetchPrefs, savePrefs } from '@/features/settings/api/client'
 
+import { connectionPage } from '@/lib/workbench/queries'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { previewSample } from '../preview-sample'
 const prefs = previewSample('empty', /\/prefs$/)
@@ -40,7 +36,22 @@ describe('设置页的接口', () => {
       .fn<typeof fetch>()
       .mockResolvedValue(json({ code: 'credential_store_unavailable', status: 503 }, 503))
     await expect(
-      addCredential({ provider: 'kimi', api_key: 'k'.repeat(20) }, csrf, fetchImpl),
+      changeModelConnection(
+        {
+          kind: 'create',
+          operation: id,
+          input: {
+            connection_name: 'a',
+            model_names: ['kimi-k3'],
+            base_url: null,
+            sandbox_id: null,
+            provider: 'kimi',
+            api_key: 'k'.repeat(20),
+          },
+        },
+        csrf,
+        fetchImpl,
+      ),
     ).rejects.toEqual(
       expect.objectContaining<Partial<WorkbenchError>>({
         code: 'credential_store_unavailable',
@@ -55,8 +66,27 @@ describe('设置页的接口', () => {
   })
 
   it('key 的清单里多出密钥字段：当契约不符，密钥不进页面', async () => {
-    const leaking = { id, provider: 'kimi', hint: '1234', status: 'active', api_key: 'sk-leak' }
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json({ credentials: [leaking] }))
-    await expect(listCredentials(fetchImpl)).rejects.toMatchObject({ code: 'contract_invalid' })
+    const leaking = {
+      id,
+      connection_id: id,
+      revision: 1,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      revoked_at: null,
+      sandbox_id: null,
+      base_url: null,
+      model_names: ['kimi-k3'],
+      connection_name: 'a',
+      provider: 'kimi',
+      hint: '1234',
+      status: 'active',
+      api_key: 'sk-leak',
+    }
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        json({ contract_version: 2, cursor: null, has_active: true, credentials: [leaking] }),
+      )
+    await expect(connectionPage('', fetchImpl)).rejects.toMatchObject({ code: 'contract_invalid' })
   })
 })

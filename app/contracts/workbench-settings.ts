@@ -127,25 +127,53 @@ export const prefsSchema = z
   })
   .loose()
 
-export const credentialSchema = z
-  .object({
+const changeTime = z.iso.datetime({ offset: true })
+const changeNumber = z.number().int().positive()
+export const credentialSchema = z.strictObject({
+  id: uuid,
+  connection_id: uuid,
+  revision: changeNumber,
+  provider: z.string(),
+  hint: z.string().max(4),
+  model_names: z.array(z.string()),
+  connection_name: z.string().nullable(),
+  status: z.enum(['active', 'unverified', 'revoked']),
+  sandbox_id: uuid.nullable(),
+  base_url: z.string().nullable(),
+  created_at: changeTime,
+  updated_at: changeTime,
+  revoked_at: changeTime.nullable(),
+})
+export const connectionsSchema = z.strictObject({
+  contract_version: z.literal(2),
+  credentials: z.array(credentialSchema),
+  has_active: z.boolean(),
+  cursor: z
+    .string()
+    .regex(/^[0-9]{20}\.[a-f0-9]{32}$/)
+    .nullable(),
+})
+export const impactSchema = z
+  .strictObject({
     id: uuid,
-    provider: z.string(),
-    hint: z.string(),
-    model_names: z.array(z.string()).optional(),
-    connection_name: z.string().nullable().optional(),
-    status: z.enum(['active', 'revoked']),
-    sandbox_id: uuid.nullable().optional(),
-    // 自建或代理的接入地址；空 = 厂商默认
-    base_url: z.string().nullable().optional(),
-    // 列表接口还带这两个时间（后端 list_credentials 的 select）；strict 仍然挡住任何多出来的字段，尤其是密钥
-    created_at: z.string().nullable().optional(),
-    revoked_at: z.string().nullable().optional(),
+    revision: changeNumber,
+    basis: revision,
+    connection: credentialSchema,
+    roles: z.array(aiRoleSchema),
+    sandboxes: z.array(uuid),
+    tasks: z.array(uuid),
   })
-  .strict()
-  .refine((c) => !('api_key' in c) && !('ciphertext' in c), {
-    message: 'credential must not carry secrets',
-  })
+  .refine((i) => i.connection.id === i.id && i.connection.revision === i.revision)
+export const connectionReceiptSchema = z.strictObject({
+  operation: uuid,
+  id: uuid,
+  connection_id: uuid,
+  revision: changeNumber,
+  at: changeTime,
+  action: z.enum(['create', 'update', 'revoke']),
+})
+export type Impact = z.infer<typeof impactSchema>
+export type ConnectionReceipt = z.infer<typeof connectionReceiptSchema>
 
 export const provisionedSandboxSchema = z
   .object({

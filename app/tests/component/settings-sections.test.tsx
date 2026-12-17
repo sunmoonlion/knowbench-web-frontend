@@ -91,20 +91,32 @@ beforeEach(() => {
         return Response.json(
           {
             id: '6f1c2b1e-3c5d-4a7e-9b8f-0d1e2f3a4b5c',
-            provider: body.provider,
-            hint: 'abcd',
-            status: 'active',
-            base_url: body.base_url ?? null,
+            operation: body.operation,
+            action: 'create',
+            revision: 1,
+            connection_id: '6f1c2b1e-3c5d-4a7e-9b8f-0d1e2f3a4b5c',
+            at: new Date().toISOString(),
           },
           { status: 201 },
         )
       }
       if (path === '/api/workbench/credentials')
         return Response.json({
+          contract_version: 2,
+          cursor: null,
+          has_active: true,
           credentials: [
             {
               id: '6f1c2b1e-3c5d-4a7e-9b8f-0d1e2f3a4b5d',
               provider: 'kimi',
+              connection_id: '6f1c2b1e-3c5d-4a7e-9b8f-0d1e2f3a4b5d',
+              revision: 1,
+              sandbox_id: null,
+              connection_name: 'sample',
+              model_names: ['kimi-k3'],
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+              revoked_at: null,
               hint: '9999',
               status: 'active',
               base_url: 'https://proxy.example.com/openai/v1',
@@ -311,6 +323,7 @@ describe('设置分三类（0021）', () => {
   it('云端与模型：key 可带接入地址；MCP 开关写回偏好', async () => {
     page(<SettingsScreen section="cloud" />)
     expect(await screen.findByText(/proxy\.example\.com\/openai\/v1/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('连接名称'), { target: { value: 'test' } })
     fireEvent.change(screen.getByLabelText(/API key/), {
       target: { value: 'sk-test-1234567890abcd' },
     })
@@ -319,6 +332,8 @@ describe('设置分三类（0021）', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: '提交 key' }))
     await waitFor(() => expect(posts).toHaveLength(1))
+    expect(screen.getByLabelText(/API key/)).toHaveValue('')
+    expect(await screen.findByText(/已添加连接/)).toBeInTheDocument()
     expect(posts[0]).toMatchObject({ provider: 'kimi', base_url: 'https://gateway.example.com/v1' })
     // 平台的数不给用户的沙箱（数据拓扑、待办账 111）：没有「公共数据」开关了
     expect(screen.queryByRole('switch', { name: '公共数据' })).toBeNull()

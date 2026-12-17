@@ -1,9 +1,9 @@
 // 设置页接口：模型 key 与新对话默认值；机器接入由 machines 管理。
-import { z } from 'zod'
 import {
-  credentialSchema,
+  connectionReceiptSchema,
+  impactSchema,
   prefsSchema,
-  type Credential,
+  type Impact,
   type Prefs,
 } from '@/contracts/workbench-settings'
 import { getJson, sendJson } from '@/lib/workbench/http'
@@ -30,43 +30,46 @@ export function savePrefs(
     fetchImpl,
   )
 }
-export async function listCredentials(fetchImpl: Fetch = fetch): Promise<Credential[]> {
-  return (
-    await getJson(
-      z.object({ credentials: z.array(credentialSchema) }),
-      '/api/workbench/credentials',
+
+const root = '/api/workbench/credentials'
+export type Recipient = {
+  connection_name: string
+  provider: string
+  model_names: string[]
+  base_url: string | null
+  api_key?: string
+  sandbox_id: string | null
+}
+type Change = { operation: string } & (
+  | { kind: 'create'; input: Recipient & { api_key: string } }
+  | { kind: 'update'; impact: Impact; input: Recipient }
+  | { kind: 'revoke'; impact: Impact }
+)
+export function changeModelConnection(change: Change, csrfToken: string, fetchImpl: Fetch = fetch) {
+  const { operation } = change
+  if (change.kind === 'create') {
+    return sendJson(
+      connectionReceiptSchema,
+      root,
+      { csrfToken, body: { operation, ...change.input } },
       fetchImpl,
     )
-  ).credentials
+  }
+  const { id, revision, basis } = change.impact
+  const url = root + '/' + encodeURIComponent(id)
+  const proof = { operation, revision, basis }
+  return change.kind === 'update'
+    ? sendJson(
+        connectionReceiptSchema,
+        url,
+        { csrfToken, method: 'PUT', body: { ...change.input, ...proof } },
+        fetchImpl,
+      )
+    : sendJson(connectionReceiptSchema, url + '/disable', { csrfToken, body: proof }, fetchImpl)
 }
-export function addCredential(
-  input: {
-    provider: string
-    connection_name?: string
-    model_names?: string[]
-    api_key: string
-    sandbox_id?: string
-    base_url?: string | null
-  },
-  csrfToken: string,
-  fetchImpl: Fetch = fetch,
-): Promise<Credential> {
-  return sendJson(
-    credentialSchema,
-    '/api/workbench/credentials',
-    { csrfToken, body: input },
-    fetchImpl,
-  )
+export function checkConnection(id: string) {
+  return getJson(impactSchema, root + '/' + encodeURIComponent(id) + '/impact')
 }
-export async function revokeCredential(
-  credentialId: string,
-  csrfToken: string,
-  fetchImpl: Fetch = fetch,
-): Promise<void> {
-  await sendJson(
-    z.object({ status: z.literal('revoked') }).loose(),
-    `/api/workbench/credentials/${encodeURIComponent(credentialId)}/revoke`,
-    { csrfToken },
-    fetchImpl,
-  )
+export function readConnectionReceipt(operation: string) {
+  return getJson(connectionReceiptSchema, root + '/receipts/' + encodeURIComponent(operation))
 }

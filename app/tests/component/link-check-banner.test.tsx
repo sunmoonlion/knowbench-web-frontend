@@ -44,14 +44,10 @@ beforeEach(() => {
     },
     'http://testserver/api/workbench/sandboxes/provisioned': { status: 'ready', ready: true },
     'http://testserver/api/workbench/credentials': {
-      credentials: [
-        {
-          id: '44444444-4444-4444-8444-444444444444',
-          provider: 'kimi',
-          hint: 'abcd',
-          status: 'active',
-        },
-      ],
+      contract_version: 2,
+      cursor: null,
+      has_active: true,
+      credentials: [],
     },
   }
   vi.stubGlobal(
@@ -101,7 +97,12 @@ describe('工作台顶上的核对提示（会合点备忘第五节，账 143）
       connected: false,
       link_state: 'unreachable',
     }
-    answers['http://testserver/api/workbench/credentials'] = { credentials: [] }
+    answers['http://testserver/api/workbench/credentials'] = {
+      contract_version: 2,
+      cursor: null,
+      has_active: false,
+      credentials: [],
+    }
     banner()
     expect(
       await screen.findByText('本地 link 连不上：检查网络，或退出 link 再重新打开。'),
@@ -129,7 +130,12 @@ describe('工作台顶上的核对提示（会合点备忘第五节，账 143）
 it('keeps unrelated sandbox and missing link setup out of an approval', async () => {
   reviewing = true
   answers[`${LOCAL}/presence`] = null
-  answers['http://testserver/api/workbench/credentials'] = { credentials: [] }
+  answers['http://testserver/api/workbench/credentials'] = {
+    contract_version: 2,
+    cursor: null,
+    has_active: false,
+    credentials: [],
+  }
   const { container } = banner()
   await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4))
   await new Promise((resolve) => setTimeout(resolve, 50))
@@ -138,7 +144,12 @@ it('keeps unrelated sandbox and missing link setup out of an approval', async ()
 it('still reports a mismatched device during review', async () => {
   reviewing = true
   answers[`${LOCAL}/presence`] = { ...(answers[`${LOCAL}/presence`] as object), device_id: B }
-  answers['http://testserver/api/workbench/credentials'] = { credentials: [] }
+  answers['http://testserver/api/workbench/credentials'] = {
+    contract_version: 2,
+    cursor: null,
+    has_active: false,
+    credentials: [],
+  }
   banner()
   expect(await screen.findByText('工作台现在用的不是这台电脑。')).toBeVisible()
   expect(screen.queryByRole('link', { name: '去「模型」' })).toBeNull()

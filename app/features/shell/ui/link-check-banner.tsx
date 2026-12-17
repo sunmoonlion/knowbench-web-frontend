@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation'
 
 import { useWorkbench } from '@/lib/workbench/context'
 import {
-  useCredentials,
+  useConnections,
   useLocalLink,
   useLocalPresence,
   useSandboxStatus,
@@ -26,7 +26,7 @@ export function LinkCheckBanner() {
   const presence = useLocalPresence()
   const local = useLocalLink()
   const sandbox = useSandboxStatus()
-  const keys = useCredentials()
+  const keys = useConnections()
   const {
     link: device,
     sandbox: setup,
@@ -36,7 +36,7 @@ export function LinkCheckBanner() {
     assigned: local.isSuccess ? local.data.assigned : undefined,
     copied: local.isSuccess ? local.data.copied : undefined,
     sandboxReady: sandbox.isSuccess ? Boolean(sandbox.data.ready) : undefined,
-    hasKey: keys.isSuccess ? keys.data.some((key) => key.status === 'active') : undefined,
+    hasKey: keys.isSuccess ? keys.data.has_active : undefined,
   })
   // Reviewing a request needs neither a local device nor a new sandbox.
   // Keep identity, connection-failure and isolation warnings visible.

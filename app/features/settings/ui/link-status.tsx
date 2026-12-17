@@ -7,7 +7,7 @@ import Link from 'next/link'
 
 import { linkOnline } from '@/lib/workbench/project-connection'
 import { useWorkbench } from '@/lib/workbench/context'
-import { useCredentials, useLocalLink, useSandboxStatus } from '@/lib/workbench/queries'
+import { useConnections, useLocalLink, useSandboxStatus } from '@/lib/workbench/queries'
 import { routes } from '@/lib/workbench/routes'
 
 const label = 'text-muted-foreground'
@@ -19,13 +19,13 @@ export function LinkStatus() {
   const { locale } = useWorkbench()
   const local = useLocalLink()
   const sandbox = useSandboxStatus()
-  const keys = useCredentials()
+  const keys = useConnections()
   const when = (value: string | null | undefined) =>
     value ? format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' }) : '—'
   const assigned = local.data?.assigned ?? null
   const connected = linkOnline(assigned)
   const ready = sandbox.isSuccess && Boolean(sandbox.data.ready)
-  const needKey = keys.isSuccess && !keys.data.some((key) => key.status === 'active')
+  const needKey = keys.isSuccess && !keys.data.has_active
   const missing = [connected ? null : t('missingLink'), ready ? null : t('missingSandbox')].filter(
     (each): each is string => each !== null,
   )

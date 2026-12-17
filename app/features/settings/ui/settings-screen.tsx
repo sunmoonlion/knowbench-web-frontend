@@ -5,7 +5,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { ServiceProblem } from '@/components/workbench/file-tree'
 import { pinKey, reviewerKey, type ReviewerPin } from '@/lib/workbench/reviewer'
@@ -16,13 +16,8 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { routes, SETTINGS_SECTIONS, type SettingsSection } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 
-import {
-  addCredential,
-  fetchPrefs,
-  listCredentials,
-  revokeCredential,
-  savePrefs,
-} from '../api/client'
+import { fetchPrefs, savePrefs } from '../api/client'
+import { ModelConnections } from './model-connections'
 import { AgentSetup } from './agent-setup'
 import { LinkStatus } from './link-status'
 import { LocalAgentSettings } from './local-agent-settings'
@@ -85,7 +80,7 @@ function CloudSection({ csrfToken }: { csrfToken: string }) {
         <h2 className="text-xl font-semibold tracking-tight">{t('title')}</h2>
         <p className="text-muted-foreground mt-1 text-sm">{t('lead')}</p>
       </header>
-      <KeysSection csrfToken={csrfToken} />
+      <ModelConnections csrfToken={csrfToken} />
       {prefs.isError && <ServiceProblem error={prefs.error} />}
       {prefs.data ? (
         <ThreadSection
@@ -247,160 +242,6 @@ function ThreadSection({ csrfToken, initial }: { csrfToken: string; initial: Pre
           <span className="text-muted-foreground ml-3 text-xs">{t('saved')}</span>
         ) : null}
       </form>
-    </section>
-  )
-}
-
-function KeysSection({ csrfToken }: { csrfToken: string }) {
-  const t = useTranslations('workbench.settings')
-  const s = useTranslations('settings')
-  const queryClient = useQueryClient()
-  const creds = useQuery({ queryKey: ['wb-credentials'], queryFn: () => listCredentials() })
-  const [provider, setProvider] = useState('kimi')
-  const [name, setName] = useState('')
-  const [modelNames, setModelNames] = useState('kimi-k3')
-  const models = [...new Set(modelNames.split(/[,，\s]+/).filter(Boolean))]
-  const [apiKey, setApiKey] = useState('')
-  const inputRevision = useRef(0)
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['wb-credentials'] }),
-      queryClient.invalidateQueries({ queryKey: ['wb-prefs'] }),
-      queryClient.invalidateQueries({ queryKey: reviewerKey }),
-    ])
-  const [baseUrl, setBaseUrl] = useState('')
-  const add = useMutation({
-    mutationFn: async (revision: number) => {
-      await addCredential(
-        {
-          provider: provider.trim(),
-          connection_name: name.trim() || undefined,
-          model_names: models,
-          api_key: apiKey,
-          base_url: baseUrl.trim() || null,
-        },
-        csrfToken,
-      )
-      return revision
-    },
-    onSuccess: (revision) => {
-      if (inputRevision.current === revision) setApiKey('')
-      void refresh()
-    },
-  })
-  const revoke = useMutation({
-    mutationFn: (id: string) => revokeCredential(id, csrfToken),
-    onSuccess: refresh,
-  })
-
-  return (
-    <section className="rounded-xl border p-5" aria-labelledby="settings-keys">
-      <h3 id="settings-keys" className="text-base font-semibold">
-        {t('keys')}
-      </h3>
-      <p className="text-muted-foreground mt-1 text-sm">{t('keysHint')}</p>
-      <form
-        className="mt-4 space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (apiKey.length >= 8 && models.length) add.mutate(inputRevision.current)
-        }}
-      >
-        <label className="block text-sm font-medium">
-          {t('connectionName')}
-          <input
-            className={input}
-            maxLength={64}
-            placeholder={t('connectionExample')}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
-        <label className="block text-sm font-medium">
-          {t('provider')}
-          <input className={input} value={provider} onChange={(e) => setProvider(e.target.value)} />
-        </label>
-        <label className="block text-sm font-medium">
-          {t('modelNames')}
-          <input
-            className={input}
-            required
-            value={modelNames}
-            onChange={(e) => setModelNames(e.target.value)}
-          />
-        </label>
-        <label className="block text-sm font-medium">
-          {t('apiKey')}
-          <input
-            className={input}
-            type="password"
-            autoComplete="off"
-            value={apiKey}
-            onChange={(e) => {
-              inputRevision.current++
-              setApiKey(e.target.value)
-            }}
-          />
-        </label>
-        <label className="block text-sm font-medium">
-          {s('baseUrl')}
-          <input
-            className={input}
-            type="url"
-            inputMode="url"
-            placeholder="https://"
-            value={baseUrl}
-            onChange={(e) => setBaseUrl(e.target.value)}
-          />
-          <span className="text-muted-foreground block text-xs font-normal">
-            {s('baseUrlHint')}
-          </span>
-        </label>
-        <button
-          type="submit"
-          className={primaryButton}
-          disabled={add.isPending || apiKey.length < 8 || !models.length}
-        >
-          {t('submitKey')}
-        </button>
-        {add.error ? (
-          <p role="alert" className="text-destructive text-xs">
-            {t('error', { code: (add.error as Error).message })}
-          </p>
-        ) : null}
-      </form>
-      {creds.isError && <ServiceProblem error={creds.error} />}
-      {revoke.isError && <ServiceProblem error={revoke.error} />}
-      <ul className="mt-4 divide-y text-sm">
-        {(creds.data ?? []).map((c) => (
-          <li
-            key={c.id}
-            className="flex items-center justify-between py-2"
-            data-credential-status={c.status}
-          >
-            <span className="min-w-0 truncate">
-              {c.connection_name || c.provider} · {c.model_names?.join('、')} · ****{c.hint} ·{' '}
-              {c.status === 'active' ? t('active') : t('revoked')}
-              {c.base_url ? (
-                <span className="text-muted-foreground font-mono text-xs"> · {c.base_url}</span>
-              ) : null}
-            </span>
-            {c.status === 'active' ? (
-              <button
-                type="button"
-                className="rounded-lg border px-3 py-1 text-xs"
-                onClick={() => revoke.mutate(c.id)}
-                disabled={revoke.isPending}
-              >
-                {t('revoke')}
-              </button>
-            ) : null}
-          </li>
-        ))}
-        {creds.data && creds.data.length === 0 ? (
-          <li className="text-muted-foreground py-2">{t('noKeys')}</li>
-        ) : null}
-      </ul>
     </section>
   )
 }
