@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { useWorkbench } from './context'
 import type { Mode } from './routes'
+import { discardDraftMarkers, useVisitDraft } from './visit-draft'
 
 const prefix = 'workbench:draft:'
 const draft = z.object({ text: z.string(), project: z.string().nullable(), incoming: z.string() })
@@ -16,6 +17,7 @@ const noSnapshot = () => null
 // project cannot inherit the selection or an incoming expert reference.
 export function clearOtherDrafts(actor?: string) {
   try {
+    discardDraftMarkers(actor)
     for (const key of Object.keys(sessionStorage)) {
       if (
         key === 'workbench.question' ||
@@ -62,6 +64,11 @@ export function useHomeDraft(
   const current =
     saved?.incoming === incoming ? saved : { text: incoming, project: given, incoming }
   const projectId = given ?? (mode === 'chat' ? null : current.project)
+  useVisitDraft(
+    key,
+    current.text || projectId !== given ? JSON.stringify(current) : null,
+    !!actor && !reference && !incoming,
+  )
   function write(value: Draft | null) {
     latest.current[key] = value ?? undefined
     setEdits((prev) => {
@@ -107,6 +114,7 @@ export function useConversationDraft(conversation?: string) {
     noSnapshot,
   )
   const draft = edits[key] ?? saved ?? ''
+  useVisitDraft(key, draft || null, persist)
   function setDraft(text: string) {
     latest.current[key] = text
     setEdits((old) => ({ ...old, [key]: text }))

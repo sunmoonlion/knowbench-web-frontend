@@ -7,6 +7,7 @@ import { fetchCrossAppLinks } from '@/lib/cross-app/client'
 import { destinations } from '@/lib/cross-app/destinations'
 import { crossAppAnchorProps, crossAppHref } from '@/lib/cross-app/links'
 import { requestJson } from '@/lib/common/api-client'
+import { DraftUnavailable, prepareVisitDraft } from '@/lib/workbench/visit-draft'
 import type { CrossAppLinks } from '@/contracts/cross-app'
 
 const card = z.strictObject({
@@ -66,6 +67,7 @@ export function AccountMenu({
   const [name, setName] = useState<string>()
   const [links, setLinks] = useState<CrossAppLinks>()
   const [failed, setFailed] = useState(false)
+  const [draftFailed, setDraftFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [fallback, setFallback] = useState<string>()
   const retry = useRef<{ key: string; operation: string } | null>(null)
@@ -116,10 +118,14 @@ export function AccountMenu({
     setBusy(true)
     setFailed(false)
     setFallback(undefined)
-    const tab = window.open('about:blank', '_blank')
-    if (tab) tab.opener = null
+    setDraftFailed(false)
+    let tab: Window | null = null
     try {
-      const body = { ...position(links.app, locale), section }
+      const draft = prepareVisitDraft()
+      if (draft) await draft.save()
+      else tab = window.open('about:blank', '_blank')
+      if (tab) tab.opener = null
+      const body = { ...position(links.app, locale), section, tab_draft: draft?.id }
       const key = JSON.stringify(body)
       if (retry.current?.key !== key) retry.current = { key, operation: crypto.randomUUID() }
       const r = receipt.parse(
@@ -132,6 +138,15 @@ export function AccountMenu({
       const url = link(section, r.ref)
       if (!url) throw Error('destination')
       retry.current = null
+      if (draft) {
+        draft.check()
+        if (!dialog.current?.open) return
+        const here = document.createElement('a')
+        here.href = url
+        here.referrerPolicy = 'no-referrer'
+        here.click()
+        return
+      }
       if (!tab || tab.closed) {
         setFallback(url)
         return
@@ -143,7 +158,8 @@ export function AccountMenu({
       tab.document.body.append(anchor)
       anchor.click()
       dialog.current?.close()
-    } catch {
+    } catch (error) {
+      setDraftFailed(error instanceof DraftUnavailable)
       tab?.close()
       setFailed(true)
       if (!dialog.current?.open) dialog.current?.showModal()
@@ -168,6 +184,7 @@ export function AccountMenu({
         onClick={() => {
           setOpen(true)
           setFailed(false)
+          setDraftFailed(false)
           setName(undefined)
           setFallback(undefined)
           setLinks(undefined)
@@ -243,7 +260,13 @@ export function AccountMenu({
         )}
         {failed && help && (
           <p role="alert" className="mt-2 border-t pt-2">
-            {en ? 'Could not save your place. Retry or ' : '未能保存返回位置，请重试或'}
+            {draftFailed
+              ? en
+                ? 'Could not keep this draft in this tab. Retry or '
+                : '未能在本标签页保留当前草稿，请重试或'
+              : en
+                ? 'Could not save your place. Retry or '
+                : '未能保存返回位置，请重试或'}
             <a href={help} {...crossAppAnchorProps} className="underline">
               {en ? 'open help separately' : '另窗打开帮助'}
             </a>

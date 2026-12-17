@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
+import { draftIsCurrent } from '@/lib/workbench/visit-draft'
 import { requestJson } from '@/lib/common/api-client'
 
 const allowed = [
@@ -25,10 +26,12 @@ const locationSchema = z.strictObject({
     z.string(),
   ),
   changed: z.boolean(),
+  tab_draft: z.uuid().nullable(),
 })
 export function ResumePosition({ reference, locale }: { reference: string; locale: string }) {
   const en = locale === 'en'
   const [result, setResult] = useState<{ href: string; changed: boolean } | null>()
+  const [draftChanged, setDraftChanged] = useState(false)
   const [run, setRun] = useState(0)
   useEffect(() => {
     const abort = new AbortController()
@@ -40,8 +43,10 @@ export function ResumePosition({ reference, locale }: { reference: string; local
       const filters = new URLSearchParams(found.selectors).toString()
       const page = found.page === 'home' ? '' : '/' + found.page
       const href = '/' + found.locale + page + (filters ? '?' + filters : '')
+      const different = found.tab_draft !== null && !(await draftIsCurrent(found.tab_draft))
       if (abort.signal.aborted) return
-      if (found.changed) setResult({ href, changed: true })
+      setDraftChanged(different)
+      if (found.changed || different) setResult({ href, changed: found.changed })
       else window.location.replace(href)
     }
     load().catch(() => {
@@ -55,11 +60,20 @@ export function ResumePosition({ reference, locale }: { reference: string; local
         <p role="status">{en ? 'Checking your access…' : '正在核对原事项和当前权限…'}</p>
       ) : result ? (
         <>
-          <p>
-            {en
-              ? 'The original item has changed. Check the latest version before continuing.'
-              : '原事项已变更，请先核对最新状态。'}
-          </p>
+          {draftChanged && (
+            <p>
+              {en
+                ? 'The draft changed or is unavailable in this tab. Check the latest draft before continuing.'
+                : '草稿已更改，或本标签页没有原稿。请核对当前内容后再继续。'}
+            </p>
+          )}
+          {result.changed && (
+            <p>
+              {en
+                ? 'The original item has changed. Check the latest version before continuing.'
+                : '原事项已变更，请先核对最新状态。'}
+            </p>
+          )}
           <a className="underline" href={result.href}>
             {en ? 'View latest' : '查看当前状态'}
           </a>
