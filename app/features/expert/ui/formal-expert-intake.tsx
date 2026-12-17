@@ -14,6 +14,7 @@ import { formalMethodReferenceSchema as pin } from '@/lib/workbench/formal-metho
 import type { ExpertSource } from '@/lib/workbench/start-formal-match'
 import { routes } from '@/lib/workbench/routes'
 import { readRound, selectVersion, endUnmatched } from '../api/formal-expert'
+import type { ClarificationDraft } from '../model/intake-draft'
 import { ExpertDuty } from './expert-continuity'
 import { ExpertPreparation } from './formal-expert-preparation'
 import { ChildHandoffs } from './child-handoffs'
@@ -26,6 +27,7 @@ const terminal = new Set(['SUCCEEDED', 'CANCELLED', 'FAILED', 'REJECTED'])
 const pinKey = (p: z.infer<typeof pin>) => [p.method_id, p.version, p.digest].join('/')
 
 function MatchClarification({
+  draft,
   prompt,
   question,
   project,
@@ -34,6 +36,7 @@ function MatchClarification({
   blocked,
   onStarted,
 }: {
+  draft: ClarificationDraft
   prompt: string
   question: string
   project: string
@@ -43,8 +46,9 @@ function MatchClarification({
   onStarted: (id: string, question: string) => void
 }) {
   const t = useTranslations('formalIntake')
-  const [reply, setReply] = useState('')
-  const [replaceQuestion, setReplaceQuestion] = useState(false)
+  const { answer: saved, editAnswer } = draft
+  const { reply, replaceQuestion } =
+    saved?.task === task && saved.prompt === prompt ? saved : { reply: '', replaceQuestion: false }
   const answer = reply.trim()
   const combined = question + '\n\n' + answer
   const revised = replaceQuestion ? answer : combined
@@ -58,7 +62,9 @@ function MatchClarification({
           value={reply}
           rows={3}
           placeholder={t('replyPlaceholder')}
-          onChange={(event) => setReply(event.target.value)}
+          onChange={(event) =>
+            editAnswer({ task, prompt, replaceQuestion, reply: event.target.value })
+          }
         />
       </label>
       {(combined.length > 2000 || replaceQuestion) && (
@@ -66,7 +72,9 @@ function MatchClarification({
           <input
             type="checkbox"
             checked={replaceQuestion}
-            onChange={(event) => setReplaceQuestion(event.target.checked)}
+            onChange={(event) =>
+              editAnswer({ task, prompt, reply, replaceQuestion: event.target.checked })
+            }
           />
           {t('replyReplace')}
         </label>
@@ -86,6 +94,7 @@ function MatchClarification({
 }
 
 export function FormalExpertIntake({
+  clarificationDraft,
   project,
   question,
   blocked = false,
@@ -96,6 +105,7 @@ export function FormalExpertIntake({
   project: string
   from: ExpertSource | null
   question: string
+  clarificationDraft: ClarificationDraft
   blocked?: boolean
   onRestore?: (value: string) => void
   onSubmitted: (value: string) => void
@@ -367,6 +377,7 @@ export function FormalExpertIntake({
             )}
           {task && clarification ? (
             <MatchClarification
+              draft={clarificationDraft}
               key={task}
               prompt={clarification}
               question={current}

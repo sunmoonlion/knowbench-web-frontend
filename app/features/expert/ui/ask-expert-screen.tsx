@@ -19,8 +19,13 @@ import { sourceMaterials, type SourceMaterial } from '@/lib/workbench/start-form
 import { conversationRoute, routes } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 import { useSaid } from '../api/desk'
+import { useIntakeDraft } from '../model/intake-draft'
 import { findBlocker } from '../model/ask'
 import { FormalExpertIntake } from './formal-expert-intake'
+
+function sameVersion(a: SourceMaterial, b: SourceMaterial) {
+  return a.material_id === b.material_id && a.version_no === b.version_no && a.sha256 === b.sha256
+}
 
 const label = 'text-muted-foreground mb-1.5 text-xs font-medium'
 export function AskExpertScreen({
@@ -38,17 +43,12 @@ export function AskExpertScreen({
   const sandboxes = useSandboxes()
   const said = useSaid(from)
   const origin = useConversations().data?.find((row) => row.id === from)
-  const [browse, setBrowse] = useState(false)
-  const [selection, setSelection] = useState<{ key: string; items: SourceMaterial[] }>({
-    key: '',
-    items: [],
-  })
   const eventId = said.data?.eventId
-  const selectionKey = JSON.stringify([projectId, from, eventId])
-  const chosen = selection.key === selectionKey ? selection.items : []
+  const draft = useIntakeDraft(projectId, from, eventId)
+  const { browse, typed, items: chosen } = draft
   const library = useQuery({
     queryKey: ['workbench', 'expert-materials', projectId, from, eventId],
-    enabled: browse && !!from && !!eventId,
+    enabled: browse && !!from && !!eventId && !draft.changed && !said.isError,
     retry: false,
     refetchOnWindowFocus: false,
     queryFn: () => sourceMaterials(projectId, from!, eventId!),
@@ -57,8 +57,9 @@ export function AskExpertScreen({
     from && eventId
       ? { source_session: from, source_event: eventId, source_materials: chosen }
       : null
-  const [typed, setTyped] = useState<string | null>(null)
-  const question = typed ?? (from ? said.data?.last : null) ?? ''
+  const stale = chosen.some((row) => !library.data?.materials.some((pin) => sameVersion(row, pin)))
+  const [restored, setRestored] = useState<string | null>(null)
+  const question = typed ?? restored ?? (from ? said.data?.last : null) ?? ''
 
   if (project.isError || project.data?.project.archived)
     return (
@@ -111,14 +112,22 @@ export function AskExpertScreen({
           id="ask-question"
           rows={4}
           value={question}
-          onChange={(event) => setTyped(event.target.value)}
+          onChange={(event) => draft.edit({ typed: event.target.value })}
           className="min-h-24"
         />
-        {source && !said.isError && (
+        {source && !said.isError && draft.changed && (
+          <div role="alert">
+            {t('sourceChanged')}
+            <Button variant="outline" onClick={draft.acceptLatest}>
+              {t('acceptLatest')}
+            </Button>
+          </div>
+        )}
+        {source && !said.isError && !draft.changed && (
           <fieldset className="space-y-2 text-sm">
             <legend className={label}>{t('materialSelection')}</legend>
             {!browse ? (
-              <Button variant="outline" size="sm" onClick={() => setBrowse(true)}>
+              <Button variant="outline" size="sm" onClick={() => draft.edit({ browse: true })}>
                 {t('browse')}
               </Button>
             ) : library.isError ? (
@@ -135,12 +144,7 @@ export function AskExpertScreen({
             ) : (
               <ul className="max-h-56 space-y-2 overflow-auto">
                 {library.data.materials.map(({ name, ...pin }) => {
-                  const selected = chosen.some(
-                    (row) =>
-                      row.material_id === pin.material_id &&
-                      row.version_no === pin.version_no &&
-                      row.sha256 === pin.sha256,
-                  )
+                  const selected = chosen.some((row) => sameVersion(row, pin))
                   return (
                     <li key={pin.material_id}>
                       <label className="flex items-start gap-2">
@@ -153,8 +157,7 @@ export function AskExpertScreen({
                             const others = chosen.filter(
                               (row) => row.material_id !== pin.material_id,
                             )
-                            setSelection({
-                              key: selectionKey,
+                            draft.edit({
                               items: e.target.checked ? [...others, pin] : others,
                             })
                           }}
@@ -168,12 +171,10 @@ export function AskExpertScreen({
                 })}
               </ul>
             )}
+            {stale && library.isSuccess && <p role="alert">{t('selectionChanged')}</p>}
             <p className="text-muted-foreground">{t('selected', { count: chosen.length })}</p>
             {chosen.length > 0 && (
-              <button
-                className="underline"
-                onClick={() => setSelection({ key: selectionKey, items: [] })}
-              >
+              <button className="underline" onClick={() => draft.edit({ items: [] })}>
                 {t('clear')}
               </button>
             )}
@@ -202,6 +203,8 @@ export function AskExpertScreen({
 
         <FormalExpertIntake
           blocked={
+            draft.changed ||
+            stale ||
             !project.data ||
             findBlocked !== null ||
             (!!from && (!source || said.isError || said.isFetching)) ||
@@ -211,8 +214,12 @@ export function AskExpertScreen({
           from={source}
           project={projectId}
           question={question}
-          onSubmitted={setTyped}
-          onRestore={typed === null ? setTyped : undefined}
+          clarificationDraft={draft.clarification}
+          onSubmitted={(question) => {
+            draft.clearIfUnchanged()
+            setRestored(question)
+          }}
+          onRestore={typed === null ? setRestored : undefined}
         />
       </section>
     </div>

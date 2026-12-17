@@ -7,6 +7,7 @@ import { fetchCrossAppLinks } from '@/lib/cross-app/client'
 import { destinations } from '@/lib/cross-app/destinations'
 import { crossAppAnchorProps, crossAppHref } from '@/lib/cross-app/links'
 import { requestJson } from '@/lib/common/api-client'
+import { methodSelectors } from '@/lib/workbench/formal-method-reference'
 import { DraftUnavailable, prepareVisitDraft } from '@/lib/workbench/visit-draft'
 import type { CrossAppLinks } from '@/contracts/cross-app'
 
@@ -24,6 +25,9 @@ const allowed = [
   'formalMatch',
   'from',
   'interaction',
+  'methodDigest',
+  'methodId',
+  'methodVersion',
   'mode',
   'project',
   'ref',
@@ -46,6 +50,7 @@ function position(app: string, locale: string) {
     if (values.length !== 1 || !/^[A-Za-z0-9_.,:-]{1,96}$/.test(values[0])) throw Error('selector')
     selectors[key] = values[0]
   }
+  Object.assign(selectors, methodSelectors(here.searchParams))
   return { locale, page, selectors }
 }
 

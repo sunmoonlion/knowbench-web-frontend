@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { ResumePosition } from '@/components/platform/resume-position'
 import { clearOtherDrafts, useHomeDraft } from '@/lib/workbench/drafts'
+import { methodFilters, methodSelectors } from '@/lib/workbench/formal-method-reference'
 import { draftIsCurrent, DraftUnavailable, prepareVisitDraft } from '@/lib/workbench/visit-draft'
 
 const useEditor = () => useHomeDraft('actor-a', 'work', null, null, '')
@@ -80,3 +81,32 @@ it.each([true, false])(
     )
   },
 )
+
+it('preserves a pinned version and draft without sending the incoming question back in a URL', async () => {
+  const pin = {
+    digest: 'sha256:' + 'a'.repeat(64),
+    version: 7,
+    method_id: '55b992d7-ffae-4146-9598-5864c779ce14',
+  }
+  const reference = JSON.stringify(pin)
+  const params = new URLSearchParams({ mode: 'expert', formal_method: reference })
+  const entry = renderHook(() => useHomeDraft('a', 'expert', null, reference, 'private fragment'))
+  const marker = prepareVisitDraft()!
+  await marker.save()
+  entry.unmount()
+  const selectors = methodSelectors(params)
+  const url = methodFilters({ mode: 'expert', ...selectors })
+  expect(url).not.toContain('private')
+  const returned = new URLSearchParams(url).get('formal_method')
+  expect(JSON.parse(returned!)).toEqual(pin)
+  const next = renderHook(() => useHomeDraft('a', 'expert', null, returned, ''))
+  expect(next.result.current.text).toBe('private fragment')
+  expect(await draftIsCurrent(marker.id)).toBe(true)
+  params.append('formal_method', reference)
+  expect(() => methodSelectors(params)).toThrow()
+  expect(() => methodFilters({ methodId: pin.method_id })).toThrow()
+  next.unmount()
+  expect(
+    renderHook(() => useHomeDraft('b', 'expert', null, returned, '')).result.current.text,
+  ).toBe('')
+})

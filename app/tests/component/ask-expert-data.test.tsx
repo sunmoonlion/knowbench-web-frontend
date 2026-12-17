@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AskExpertScreen } from '@/features/expert'
+import { prepareVisitDraft } from '@/lib/workbench/visit-draft'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import messages from '@/messages/zh-CN.json'
 
@@ -168,7 +169,11 @@ describe('请专家：数据按问题定', () => {
 
 const oldRound = 'aaaaaaaa-1111-4111-8111-111111111111'
 const nextRound = '11111111-1111-4111-8111-111111111111'
-function showClarification(question: string, superseded = false) {
+function showClarification(
+  question: string,
+  superseded = false,
+  prompt = '您希望核对哪项财务数据？',
+) {
   search = 'formalMatch=' + oldRound
   const previousFetch = global.fetch
   vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
@@ -188,7 +193,7 @@ function showClarification(question: string, superseded = false) {
           match: {
             outcome: 'clarify',
             explanation: '需要明确交付目标',
-            clarification: '您希望核对哪项财务数据？',
+            clarification: prompt,
             requirements: [],
             picks: [],
           },
@@ -289,6 +294,8 @@ it('只按本人勾选带入资料版本和来源消息，回包丢失时只读�
     sha256: 'a'.repeat(64),
   }
   const prefix = '/api/workbench/projects/' + project
+  let message = event
+  let version = chosen.version_no
   let reads = 0,
     lookups = 0
   vi.stubGlobal(
@@ -299,7 +306,7 @@ it('只按本人勾选带入资料版本和来源消息，回包丢失时只读�
         return Response.json({
           events: [
             {
-              id: event,
+              id: message,
               session_id: from,
               task_id: null,
               attempt_id: null,
@@ -317,7 +324,7 @@ it('只按本人勾选带入资料版本和来源消息，回包丢失时只读�
         reads++
         return Response.json({
           materials: [
-            { ...chosen, name: '甲文件' },
+            { ...chosen, version_no: version, name: '甲文件' },
             { ...chosen, material_id: from, name: '乙文件' },
           ],
         })
@@ -333,7 +340,7 @@ it('只按本人勾选带入资料版本和来源消息，回包丢失时只读�
       return real(input, init)
     }),
   )
-  page(<AskExpertScreen project={project} from={from} />)
+  const first = page(<AskExpertScreen project={project} from={from} />)
   const box = screen.getByRole('textbox')
   await waitFor(() => expect(box).toHaveValue('来自原会话'))
   expect(reads).toBe(0)
@@ -342,6 +349,30 @@ it('只按本人勾选带入资料版本和来源消息，回包丢失时只读�
   const item = await screen.findByRole('checkbox', { name: /甲文件/ })
   expect(item).not.toBeChecked()
   fireEvent.click(item)
+  expect(prepareVisitDraft()).not.toBeNull()
+  expect(JSON.stringify(sessionStorage)).not.toContain('甲文件')
+  first.unmount()
+  const second = page(<AskExpertScreen project={project} from={from} />)
+  expect(await screen.findByRole('checkbox', { name: /甲文件/ })).toBeChecked()
+  expect(screen.getByRole('textbox')).toHaveValue('本次核对')
+  second.unmount()
+  version++
+  const third = page(<AskExpertScreen project={project} from={from} />)
+  await screen.findByText(messages.askExpert.selectionChanged)
+  expect(screen.getByRole('checkbox', { name: /甲文件/ })).not.toBeChecked()
+  expect(screen.getByRole('button', { name: '请专家' })).toBeDisabled()
+  third.unmount()
+  message = nextRound
+  const different = page(<AskExpertScreen project={project} from={from} />)
+  await screen.findByText(messages.askExpert.sourceChanged)
+  expect(screen.getByRole('textbox')).toHaveValue('本次核对')
+  expect(screen.queryByRole('checkbox')).toBeNull()
+  expect(screen.getByRole('button', { name: '请专家' })).toBeDisabled()
+  different.unmount()
+  message = event
+  version--
+  page(<AskExpertScreen project={project} from={from} />)
+  expect(await screen.findByRole('checkbox', { name: /甲文件/ })).toBeChecked()
   expect(calls).toHaveLength(0)
   const start = screen.getByRole('button', { name: '请专家' })
   await waitFor(() => expect(start).toBeEnabled())
@@ -401,4 +432,44 @@ it('提交和回查都断线时，改稿不能绕过核对，重开只查原委�
   expect(checks).toBe(3)
   expect(calls).toHaveLength(1)
   expect(new URL(location.href).searchParams.get('formalMatch')).toBe(nextRound)
+})
+
+it('原轮次重新打开保留澄清回答和改写选择，提示变更或换轮次不代填', async () => {
+  const view = showClarification('长'.repeat(2000))
+  fireEvent.change(await screen.findByRole('textbox', { name: '你的回答' }), {
+    target: { value: '只核对年末数' },
+  })
+  fireEvent.click(screen.getByRole('checkbox', { name: messages.formalIntake.replyReplace }))
+  view.unmount()
+  const restored = showClarification('长'.repeat(2000))
+  expect(await screen.findByRole('textbox', { name: '你的回答' })).toHaveValue('只核对年末数')
+  expect(screen.getByRole('checkbox', { name: messages.formalIntake.replyReplace })).toBeChecked()
+  restored.unmount()
+  const changed = showClarification('长'.repeat(2000), false, '另一个问题')
+  expect(await screen.findByRole('textbox', { name: '你的回答' })).toHaveValue('')
+  changed.unmount()
+  search = ''
+  page(<AskExpertScreen project={project} from={null} />)
+  expect(screen.getByRole('textbox')).toHaveValue('')
+  expect(prepareVisitDraft()).toBeNull()
+  expect(calls).toEqual([])
+})
+
+it('操作号无法落盘时保留问题并在发送前停下', async () => {
+  page(<AskExpertScreen project={project} from={null} />)
+  const box = screen.getByRole('textbox')
+  const put = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('quota')
+  })
+  try {
+    fireEvent.change(box, { target: { value: '留在原处的内容' } })
+    const button = screen.getByRole('button', { name: '请专家' })
+    await waitFor(() => expect(button).toBeEnabled())
+    fireEvent.click(button)
+    await screen.findByText(messages.formalIntake.saveFailed)
+    expect(box).toHaveValue('留在原处的内容')
+    expect(calls).toEqual([])
+  } finally {
+    put.mockRestore()
+  }
 })

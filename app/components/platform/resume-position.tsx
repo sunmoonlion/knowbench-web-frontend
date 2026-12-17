@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
+import { methodFilters } from '@/lib/workbench/formal-method-reference'
 import { draftIsCurrent } from '@/lib/workbench/visit-draft'
 import { requestJson } from '@/lib/common/api-client'
 
@@ -13,6 +14,9 @@ const allowed = [
   'formalMatch',
   'from',
   'interaction',
+  'methodDigest',
+  'methodId',
+  'methodVersion',
   'mode',
   'project',
   'ref',
@@ -41,7 +45,7 @@ export function ResumePosition({ reference, locale }: { reference: string; local
       const found = locationSchema.parse(
         await requestJson('/api/web/v1/resume/' + id, { signal: abort.signal }),
       )
-      const filters = new URLSearchParams(found.selectors).toString()
+      const filters = methodFilters(found.selectors)
       const page = found.page === 'home' ? '' : '/' + found.page
       const href = '/' + found.locale + page + (filters ? '?' + filters : '')
       const different = found.tab_draft !== null && !(await draftIsCurrent(found.tab_draft))

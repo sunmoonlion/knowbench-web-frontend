@@ -8,11 +8,12 @@ import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
-import { formalMethodReferenceSchema as pin } from '@/lib/workbench/formal-method-reference'
+import { readMethod } from '@/lib/workbench/formal-method-reference'
 import { getJson, WorkbenchError } from '@/lib/workbench/http'
 import { startRound, findRound, type ExpertSource } from '@/lib/workbench/start-formal-match'
 
 const noSubscribe = () => () => {}
+class ReceiptStorageError extends Error {}
 
 const receiptQuery = (actor: string | undefined, project: string, key: string | null) => ({
   queryKey: ['workbench', 'expert-receipt', actor, project, key],
@@ -55,14 +56,7 @@ export function FormalExpertStart({
   const [submitted, setSubmitted] = useState<string | null>(null)
   const pins = params.getAll('formal_method')
   const named = pins.length > 1 ? '' : (pins[0] ?? null)
-  let reference: z.infer<typeof pin> | undefined
-  if (named !== null) {
-    try {
-      reference = pin.parse(JSON.parse(named))
-    } catch {
-      /* report an invalid pin before matching */
-    }
-  }
+  const reference = readMethod(named)
   const [empty, setEmpty] = useState<{ search: string; next: number | null } | null>(null)
   const pending = useRef<{ identity: string; key: string } | null>(null)
   const locked = useRef(false)
@@ -106,13 +100,17 @@ export function FormalExpertStart({
         }
         pending.current = { identity, key }
       }
+      // A return to this tab must always be able to look up a lost response.
+      const record = JSON.stringify(pending.current)
       try {
-        setSendingKey(pending.current.key)
-        sessionStorage.setItem(storageKey, JSON.stringify(pending.current))
+        if (!user?.actorId) throw new ReceiptStorageError()
+        sessionStorage.setItem(storageKey, record)
+        if (sessionStorage.getItem(storageKey) !== record) throw new ReceiptStorageError()
       } catch {
-        /* optional */
+        throw new ReceiptStorageError()
       }
       const key = pending.current.key
+      setSendingKey(key)
       const result = await startRound(project, csrfToken, {
         idempotency_key: key,
         question: current,
@@ -225,9 +223,11 @@ export function FormalExpertStart({
       {emptyPage && <p role="status">{emptyPage.next ? t('emptyWindow') : t('empty')}</p>}
       {start.isError && !unknown && !receipt.data && (
         <p role="alert">
-          {start.error instanceof WorkbenchError && problem.has(start.error.code)
-            ? problem(start.error.code)
-            : t('failed')}
+          {start.error instanceof ReceiptStorageError
+            ? t('saveFailed')
+            : start.error instanceof WorkbenchError && problem.has(start.error.code)
+              ? problem(start.error.code)
+              : t('failed')}
         </p>
       )}
     </div>

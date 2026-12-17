@@ -4,14 +4,61 @@ import { useRef, useState, useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
 import { useWorkbench } from './context'
+import { readMethod } from './formal-method-reference'
 import type { Mode } from './routes'
 import { discardDraftMarkers, useVisitDraft } from './visit-draft'
 
 const prefix = 'workbench:draft:'
 const draft = z.object({ text: z.string(), project: z.string().nullable(), incoming: z.string() })
-type Draft = z.infer<typeof draft>
 const noSubscription = () => () => {}
 const noSnapshot = () => null
+
+export function useTabDraft<T extends object>(key: string, schema: z.ZodType<T>, enabled: boolean) {
+  const [edits, setEdits] = useState<Record<string, T>>({})
+  const latest = useRef<Record<string, T | undefined>>({})
+  const raw = useSyncExternalStore(
+    noSubscription,
+    () => {
+      if (!enabled) return null
+      try {
+        return sessionStorage.getItem(key)
+      } catch {
+        return null
+      }
+    },
+    noSnapshot,
+  )
+  let saved: T | undefined = edits[key]
+  if (!saved && raw) {
+    try {
+      const parsed = schema.safeParse(JSON.parse(raw))
+      if (parsed.success) saved = parsed.data
+    } catch {
+      /* Ignore unusable tab state. */
+    }
+  }
+  function write(value: T | null) {
+    latest.current[key] = value ?? undefined
+    setEdits((prev) => {
+      const next = { ...prev }
+      if (value) next[key] = value
+      else delete next[key]
+      return next
+    })
+    if (!enabled) return
+    try {
+      if (value) sessionStorage.setItem(key, JSON.stringify(value))
+      else sessionStorage.removeItem(key)
+    } catch {
+      /* Continue editing in memory. */
+    }
+  }
+  function clearIfUnchanged() {
+    if (latest.current[key] !== edits[key]) return
+    write(null)
+  }
+  return { saved, write, clearIfUnchanged }
+}
 
 // Keep unsent text in this tab only. A different account, entry point or
 // project cannot inherit the selection or an incoming expert reference.
@@ -37,62 +84,25 @@ export function useHomeDraft(
   reference: string | null,
   incoming: string,
 ) {
-  const key = prefix + (actor ?? '') + ':' + JSON.stringify([mode, given, reference])
-  const [edits, setEdits] = useState<Record<string, Draft>>({})
-  const latest = useRef<Record<string, Draft | undefined>>({})
-  const raw = useSyncExternalStore(
-    noSubscription,
-    () => {
-      if (!actor) return null
-      try {
-        return sessionStorage.getItem(key)
-      } catch {
-        return null
-      }
-    },
-    noSnapshot,
-  )
-  let saved = edits[key]
-  if (!saved && raw) {
-    try {
-      const parsed = draft.safeParse(JSON.parse(raw))
-      if (parsed.success) saved = parsed.data
-    } catch {
-      /* Ignore unusable tab state. */
-    }
-  }
+  const pin = readMethod(reference)
+  const key = prefix + (actor ?? '') + ':' + JSON.stringify([mode, given, pin ?? reference])
+  const { saved, write, clearIfUnchanged } = useTabDraft(key, draft, !!actor)
   const current =
-    saved?.incoming === incoming ? saved : { text: incoming, project: given, incoming }
+    saved && (saved.incoming === incoming || (pin && !incoming))
+      ? saved
+      : { text: incoming, project: given, incoming }
   const projectId = given ?? (mode === 'chat' ? null : current.project)
   useVisitDraft(
     key,
     current.text || projectId !== given ? JSON.stringify(current) : null,
-    !!actor && !reference && !incoming,
+    !!actor && (pin !== undefined || (reference === null && !incoming)),
   )
-  function write(value: Draft | null) {
-    latest.current[key] = value ?? undefined
-    setEdits((prev) => {
-      const next = { ...prev }
-      if (value) next[key] = value
-      else delete next[key]
-      return next
-    })
-    if (!actor) return
-    try {
-      if (value) sessionStorage.setItem(key, JSON.stringify(value))
-      else sessionStorage.removeItem(key)
-    } catch {
-      /* Continue editing in memory. */
-    }
-  }
   return {
     text: current.text,
     projectId,
     setText: (text: string) => write({ ...current, text }),
     setProjectId: (project: string) => write({ ...current, project }),
-    clearDraft: () => {
-      if (latest.current[key] === edits[key]) write(null)
-    },
+    clearDraft: clearIfUnchanged,
   }
 }
 
