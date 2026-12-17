@@ -5,10 +5,25 @@ import { useEffect, useState } from 'react'
 import { z } from 'zod'
 import { requestJson } from '@/lib/common/api-client'
 
+const allowed = [
+  'commission',
+  'connection',
+  'formalMatch',
+  'from',
+  'interaction',
+  'mode',
+  'project',
+  'ref',
+  'resource',
+  'tab',
+]
 const locationSchema = z.strictObject({
   page: z.string().regex(/^[a-zA-Z0-9-]+(?:\/[a-zA-Z0-9-]+)*$/),
   locale: z.enum(['en', 'zh-CN']),
-  selectors: z.record(z.string().regex(/^[a-z_]+$/), z.string()),
+  selectors: z.record(
+    z.string().refine((key) => allowed.includes(key)),
+    z.string(),
+  ),
   changed: z.boolean(),
 })
 export function ResumePosition({ reference, locale }: { reference: string; locale: string }) {

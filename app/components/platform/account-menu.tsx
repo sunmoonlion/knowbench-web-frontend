@@ -16,21 +16,34 @@ const card = z.strictObject({
 const receipt = z.strictObject({ ref: z.uuid(), expires: z.number().int() })
 const sections = ['profile', 'account', 'inbox', 'hall'] as const
 type Section = (typeof sections)[number]
-const allowed: Record<string, string[]> = {
-  knowbench: ['mode', 'ref', 'task', 'project', 'conversation'],
-  knowlab: ['method', 'method_id', 'revision', 'version', 'method_kind', 'execution', 'run'],
-  knowbase: ['material', 'category'],
-  knowmart: ['version', 'demand', 'response', 'category', 'kind'],
-}
+const allowed = [
+  'commission',
+  'connection',
+  'formalMatch',
+  'from',
+  'interaction',
+  'mode',
+  'project',
+  'ref',
+  'resource',
+  'tab',
+]
 
 function position(app: string, locale: string) {
   const here = new URL(window.location.href)
-  const selectors: Record<string, string> = {}
-  for (const key of allowed[app] ?? []) {
-    const v = here.searchParams.get(key)
-    if (v && /^[A-Za-z0-9_.,:-]{1,96}$/.test(v)) selectors[key] = v
+  const root = '/' + locale
+  if (app !== 'knowbench' || (here.pathname !== root && !here.pathname.startsWith(root + '/'))) {
+    throw Error('source')
   }
   const page = here.pathname.slice(locale.length + 2) || 'home'
+  const selectors: Record<string, string> = {}
+  for (const key of allowed) {
+    if (key === 'from' && !page.endsWith('/expert/new')) continue
+    const values = here.searchParams.getAll(key)
+    if (values.length === 0) continue
+    if (values.length !== 1 || !/^[A-Za-z0-9_.,:-]{1,96}$/.test(values[0])) throw Error('selector')
+    selectors[key] = values[0]
+  }
   return { locale, page, selectors }
 }
 
