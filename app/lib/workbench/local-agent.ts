@@ -203,10 +203,7 @@ const remoteBase = (link: RemoteLink) =>
 const remoteFileSchema = z
   .object({
     content: z.string(),
-    version: z
-      .string()
-      .regex(/^[a-f0-9]{64}$/)
-      .optional(),
+    version: z.string().regex(/^[a-f0-9]{64}$/),
     size: z.number(),
     mtime: z.number().nullable().optional(),
     eof: z.boolean(),
@@ -310,12 +307,11 @@ export type FileChunk = {
   size: number
   eof: boolean
   mtime: number | null
-  version?: string
+  version: string
 }
 export type ReadPosition = { offset: number; version?: string; size?: number }
 const MAX_FILE = 64 * 1024 * 1024
 
-// A legacy agent can return the first block, but cannot prove that later blocks still match.
 export async function readFile(
   agent: LinkHandle,
   path: string,
@@ -364,14 +360,21 @@ export async function readFile(
     const raw = response.headers.get('X-File-Size')
     const mtime = response.headers.get('X-File-Mtime')
     const eof = response.headers.get('X-File-Eof')
-    if (raw === null || !/^\d+$/.test(raw) || !['true', 'false'].includes(eof ?? ''))
+    const revision = response.headers.get('X-File-Version')
+    if (
+      !revision ||
+      !/^[a-f0-9]{64}$/.test(revision) ||
+      raw === null ||
+      !/^\d+$/.test(raw) ||
+      !['true', 'false'].includes(eof ?? '')
+    )
       throw new LocalAgentError('contract_invalid')
     block = {
       bytes,
       size: Number(raw),
       eof: eof === 'true',
       mtime: mtime ? Number(mtime) : null,
-      version: response.headers.get('X-File-Version') ?? undefined,
+      version: revision,
     }
   }
   if (
@@ -381,7 +384,6 @@ export async function readFile(
     throw new LocalAgentError('file_changed', 409)
   const end = offset + block.bytes.length
   if (
-    (block.version !== undefined && !/^[a-f0-9]{64}$/.test(block.version)) ||
     !Number.isSafeInteger(block.size) ||
     block.size < 0 ||
     block.size > MAX_FILE ||

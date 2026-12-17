@@ -81,21 +81,17 @@ export function FileView({
           ) : (
             <pre className="font-mono text-xs leading-5 whitespace-pre-wrap">{decoded.text}</pre>
           )}
-          {!file.data?.eof ? (
+          {file.hasNextPage ? (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <p className="text-muted-foreground text-xs">
-                {t(file.hasNextPage ? 'files.partial' : 'files.legacyPartial')}
-              </p>
-              {file.hasNextPage ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={file.isFetching}
-                  onClick={() => void file.fetchNextPage({ cancelRefetch: false })}
-                >
-                  {t(file.isFetching ? 'files.loading' : 'files.more')}
-                </Button>
-              ) : null}
+              <p className="text-muted-foreground text-xs">{t('files.partial')}</p>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={file.isFetching}
+                onClick={() => void file.fetchNextPage({ cancelRefetch: false })}
+              >
+                {t(file.isFetching ? 'files.loading' : 'files.more')}
+              </Button>
             </div>
           ) : null}
         </div>

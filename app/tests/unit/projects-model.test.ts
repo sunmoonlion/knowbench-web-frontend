@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import type { Machine, Project, Workspace } from '@/contracts/workbench-v2'
 import {
   byWorkspace,
-  defaultTitle,
   fullDirectory,
   repoFolder,
   onlyMachine,
@@ -80,9 +79,7 @@ describe('新建项目', () => {
     expect(pathProblem('C:\\x')).toBe('absolute')
     expect(pathProblem('a/../b')).toBe('upward')
   })
-  it('没填名字时用目录的最后一段', () => {
-    expect(defaultTitle('/home/me/research', '医药/恒瑞医药')).toBe('恒瑞医药')
-    expect(defaultTitle('/home/me/research', '')).toBe('research')
+  it('按工作区格式拼接目录，并从仓库地址提取目录名', () => {
     expect(fullDirectory('/home/me/research', ' 医药/恒瑞/ ')).toBe('/home/me/research/医药/恒瑞')
     expect(fullDirectory('/home/me/research/', '')).toBe('/home/me/research/')
     expect(fullDirectory('C:\\Users\\me\\Desktop', ' 财务/预测 ')).toBe(

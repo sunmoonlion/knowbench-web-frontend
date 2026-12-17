@@ -76,7 +76,6 @@ export const formalMethodInvocationsSchema = z
   .object({ calls: z.array(formalMethodInvocationSchema).max(50) })
   .strict()
 export type FormalMethodCatalogItem = z.infer<typeof formalMethodCatalogItemSchema>
-export type FormalMethodInvocation = z.infer<typeof formalMethodInvocationSchema>
 const base = (session: string) => `/api/workbench/sessions/${seg(session)}`
 const path = (session: string) => `${base(session)}/formal-method-calls`
 export const formalReferenceKey = (reference: FormalMethodCatalogItem['reference']) =>

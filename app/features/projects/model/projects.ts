@@ -83,12 +83,6 @@ export function pathProblem(path: string): PathProblem {
   return null
 }
 
-// 没填名字时用什么：子目录的最后一段；连子目录也没填，就是工作区目录的最后一段
-export function defaultTitle(root: string, path: string): string {
-  const parts = `${root}/${path.trim()}`.split(/[\\/]/).filter(Boolean)
-  return parts[parts.length - 1] ?? ''
-}
-
 // 分隔符跟着工作区的写法走（同后端 project_dir）：Windows 工作区用反斜杠，代理与工作台核的是同一串
 export function fullDirectory(root: string, path: string): string {
   const cleaned = path.trim().replace(/^[\\/]+|[\\/]+$/g, '')

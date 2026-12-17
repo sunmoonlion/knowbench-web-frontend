@@ -280,7 +280,7 @@ export function useLocalFile(agent: LinkHandle | null, path: string | null) {
     initialPageParam: { offset: 0 } as ReadPosition,
     queryFn: ({ pageParam }) => readFile(agent!, path!, pageParam),
     getNextPageParam: (block, _pages, position) =>
-      block.eof || !block.version
+      block.eof
         ? undefined
         : {
             offset: position.offset + block.bytes.length,

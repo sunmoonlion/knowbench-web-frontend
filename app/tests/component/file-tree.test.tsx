@@ -70,7 +70,7 @@ beforeEach(() => {
       status: 200,
       raw: true,
       body: '# 标题\n正文',
-      headers: { 'X-File-Size': '15', 'X-File-Eof': 'true' },
+      headers: { 'X-File-Size': '15', 'X-File-Version': 'a'.repeat(64), 'X-File-Eof': 'true' },
     },
   }
   vi.stubGlobal(
@@ -153,7 +153,7 @@ describe('右边栏「文件」：直接问本机代理，文件不经云端', (
       status: 200,
       raw: true,
       body: '# 标题\n\n| 科目 | 2024 |\n| --- | --- |\n| 营业收入 | 100 |\n',
-      headers: { 'X-File-Size': '65', 'X-File-Eof': 'true' },
+      headers: { 'X-File-Size': '65', 'X-File-Version': 'a'.repeat(64), 'X-File-Eof': 'true' },
     }
     await open()
     expect(screen.getByRole('button', { name: '下载 Word' })).toBeEnabled()
@@ -191,9 +191,29 @@ describe('右边栏「文件」：直接问本机代理，文件不经云端', (
       status: 200,
       raw: true,
       body: '# 标题\n正文',
-      headers: { 'X-File-Size': '9000000', 'X-File-Eof': 'false' },
+      headers: {
+        'X-File-Size': '9000000',
+        'X-File-Version': 'a'.repeat(64),
+        'X-File-Eof': 'false',
+      },
     }
     await open()
+    expect(screen.queryByRole('button', { name: '下载 Word' })).toBeNull()
+  })
+
+  it('本机未返回文件版本时不展示正文或导出，允许从头重读', async () => {
+    answers[LOCAL + '/local/v1/fs/file'] = {
+      status: 200,
+      raw: true,
+      body: '# Old',
+      headers: { 'X-File-Size': '5', 'X-File-Eof': 'true' },
+    }
+    panel(ENV, 'C:\\r\\恒瑞医药')
+    fireEvent.click(screen.getByRole('button', { name: '文件' }))
+    const tree = await screen.findByRole('tree', { name: '文件' })
+    fireEvent.click(await within(tree).findByRole('button', { name: /笔记\.md/ }))
+    expect(await screen.findByRole('button', { name: messages.work.files.restart })).toBeEnabled()
+    expect(screen.queryByRole('heading', { name: 'Old' })).toBeNull()
     expect(screen.queryByRole('button', { name: '下载 Word' })).toBeNull()
   })
 
@@ -246,15 +266,17 @@ describe('右边栏「文件」：直接问本机代理，文件不经云端', (
     }
     const url = 'http://testserver/api/workbench/environments/' + ENV + '/remote/fs/file'
     answers[url] = { status: 200, body: { size: 8, eof: false, content: btoa('hello') } }
-    const part = await readFile(remote, '/a')
-    expect(part.version).toBeUndefined()
+    await expect(readFile(remote, '/a')).rejects.toMatchObject({ code: 'contract_invalid' })
+    const version = 'c'.repeat(64)
+    answers[url] = { status: 200, body: { version, size: 8, eof: false, content: btoa('hello') } }
+    await expect(readFile(remote, '/a')).resolves.toMatchObject({ version, eof: false })
     expect(new URL(seen.at(-1)!.url).searchParams.get('length')).toBe('524288')
     const calls = seen.length
     await expect(readFile(remote, '/a', { offset: 5 })).rejects.toMatchObject({
       code: 'invalid_params',
     })
     expect(seen).toHaveLength(calls)
-    answers[url] = { status: 200, body: { size: 8, eof: true, content: btoa('hello') } }
+    answers[url] = { status: 200, body: { version, size: 8, eof: true, content: btoa('hello') } }
     await expect(readFile(remote, '/a')).rejects.toMatchObject({ code: 'contract_invalid' })
   })
 

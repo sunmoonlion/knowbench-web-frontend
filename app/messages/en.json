@@ -1142,7 +1142,6 @@
       "back": "Back to the file tree",
       "binary": "Not a text file; contents are not shown here.",
       "partial": "Showing part of the file. Read to the end to export.",
-      "legacyPartial": "This Link did not supply a file revision. Only the first block is available.",
       "more": "Read more",
       "restart": "Read from start",
       "problem": {
