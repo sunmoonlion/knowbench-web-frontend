@@ -3,6 +3,7 @@
 // 工作台顶上的单独提示（会合点备忘第五节，账 143）：只在要用户做事时出现，一切正常不显示；侧栏不挂这类状态。
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
 
 import { useWorkbench } from '@/lib/workbench/context'
 import {
@@ -21,13 +22,14 @@ const action = 'underline underline-offset-3 hover:no-underline'
 export function LinkCheckBanner() {
   const t = useTranslations('shell.linkCheck')
   const { locale } = useWorkbench()
+  const reviewing = useSearchParams()?.has('interaction')
   const presence = useLocalPresence()
   const local = useLocalLink()
   const sandbox = useSandboxStatus()
   const keys = useCredentials()
   const {
-    link,
-    sandbox: box,
+    link: device,
+    sandbox: setup,
     isolation,
   } = linkCheck({
     presence: presence.isSuccess ? (presence.data?.presence ?? null) : undefined,
@@ -36,6 +38,10 @@ export function LinkCheckBanner() {
     sandboxReady: sandbox.isSuccess ? Boolean(sandbox.data.ready) : undefined,
     hasKey: keys.isSuccess ? keys.data.some((key) => key.status === 'active') : undefined,
   })
+  // Reviewing a request needs neither a local device nor a new sandbox.
+  // Keep identity, connection-failure and isolation warnings visible.
+  const link = reviewing && device?.kind === 'no_local_link' ? null : device
+  const box = reviewing ? null : setup
   if (link === null && box === null && isolation === null) return null
   const computer = routes.computer(locale)
   return (

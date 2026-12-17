@@ -9,6 +9,7 @@ import { routes } from '@/lib/workbench/routes'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
+import { ConnectorSummary } from './connector-summary'
 import { ConnectorTerms } from '@/components/workbench/connector-terms'
 import { ReadApprovalControl } from './read-approval-control'
 import * as api from '@/lib/workbench/capabilities'
@@ -106,13 +107,15 @@ export function CapabilityActionCard({
       ])
     },
   })
-  const now = useNow({ updateInterval: 30_000 })
   const approval = call.detail.approval
   const receipt = call.business_decision
   const basis = receipt?.method_basis
   const state =
     call.status === 'expired' && receipt?.status === 'cancelled' ? 'cancelled' : call.status
   const pending = state === 'awaiting_approval'
+  const now = useNow({ updateInterval: pending ? 1000 : 30_000 })
+  const expired = !!receipt?.expires_at && Date.parse(receipt.expires_at) <= now.getTime()
+  const summary = pending && call.interaction_id && !external ? approval : null
   const pauseText = useTranslations('expert.schedule')
   const options =
     !held &&
@@ -120,7 +123,7 @@ export function CapabilityActionCard({
     call.interaction_id &&
     call.detail.approval_token &&
     receipt?.status === 'pending' &&
-    (!receipt.expires_at || Date.parse(receipt.expires_at) > now.getTime())
+    !expired
       ? receipt.options
       : []
   const material = useQuery({
@@ -150,6 +153,15 @@ export function CapabilityActionCard({
   })
   const busy = decision.isPending || permission.isPending
   const effect = approval?.effect
+  const repeatUntil =
+    !external &&
+    !materialHash &&
+    effect === 'read' &&
+    options.includes('accept_read_scope') &&
+    approval?.read_until &&
+    Date.parse(approval.read_until) > now.getTime()
+      ? approval.read_until
+      : null
   const stop = useMutation({
     mutationFn: () => api.cancelScript(call.id, csrfToken),
     onSuccess: async () => {
@@ -160,19 +172,38 @@ export function CapabilityActionCard({
     },
   })
   return (
-    <section className="min-w-0 space-y-3 rounded-lg border p-2 [overflow-wrap:anywhere] sm:p-3">
-      {call.interaction_id && <p className="font-medium">{t('businessTitle')}</p>}
+    <section className="bg-card text-card-foreground min-w-0 space-y-3 rounded-xl border p-3 [overflow-wrap:anywhere] sm:p-5">
+      {summary ? (
+        <ConnectorSummary
+          detail={call.detail}
+          approval={summary}
+          deadline={receipt?.expires_at}
+          expired={expired}
+        />
+      ) : call.interaction_id ? (
+        <p className="font-medium">{t('businessTitle')}</p>
+      ) : null}
       {basis && (
         <p>{t('approvalStep', { step: basis.path.join(' / '), version: basis.version })}</p>
       )}
       {receipt?.reason && <p>{reasonText(receipt.reason)}</p>}
       {pending && basis?.decline_impact === 'end_execution' && <p>{t('endsExecution')}</p>}
-      <h4 className="font-medium">
-        {call.detail.execution_kind === 'formal_method_model'
-          ? `${call.detail.method_title} · v${call.detail.reference.version}`
-          : call.detail.tool.name}{' '}
-        · {t.has(`state.${state}`) ? t(`state.${state}`) : state}
-      </h4>
+      {!summary && (
+        <h4 className="font-medium">
+          {call.detail.execution_kind === 'formal_method_model'
+            ? `${call.detail.method_title} · v${call.detail.reference.version}`
+            : call.detail.tool.name}{' '}
+          · {t.has(`state.${state}`) ? t(`state.${state}`) : state}
+        </h4>
+      )}
+      {pending && !summary && receipt?.expires_at && (
+        <p>
+          {t('replyBy')}{' '}
+          <time dateTime={receipt.expires_at}>
+            {new Date(receipt.expires_at).toLocaleString(locale)}
+          </time>
+        </p>
+      )}
       {[
         'formal_mcp',
         'formal_a2a',
@@ -203,10 +234,12 @@ export function CapabilityActionCard({
         </div>
       ) : null}
       {call.detail.execution_kind === 'formal_probe' ? <p>{t('formalModelProbeCall')}</p> : null}
-      <p>
-        {call.detail.connection_name} · {call.detail.account_label}
-      </p>
-      {call.detail.purpose ? (
+      {!summary && (
+        <p>
+          {call.detail.connection_name} · {call.detail.account_label}
+        </p>
+      )}
+      {!summary && call.detail.purpose ? (
         <p>
           {t('purpose')}：{call.detail.purpose}
         </p>
@@ -232,21 +265,20 @@ export function CapabilityActionCard({
           })}
         </p>
       ) : null}
-      {approval ? (
-        <div className="space-y-1 text-sm break-all">
-          <ConnectorTerms approval={approval} revision={call.detail.revision} />
-          {(approval.granted || approval.origin) &&
-            (approval.revoked ||
-              (approval.read_until && Date.parse(approval.read_until) > now.getTime())) && (
-              <ReadApprovalControl
-                approvalId={approval.origin ?? call.id}
-                sessionId={call.session_id}
-                owner={call.owner_actor_id}
-                revoked={approval.revoked}
-              />
-            )}
-        </div>
-      ) : null}
+      {approval && !summary && (
+        <ConnectorTerms approval={approval} revision={call.detail.revision} />
+      )}
+      {approval &&
+        (approval.granted || approval.origin) &&
+        (approval.revoked ||
+          (approval.read_until && Date.parse(approval.read_until) > now.getTime())) && (
+          <ReadApprovalControl
+            approvalId={approval.origin ?? call.id}
+            sessionId={call.session_id}
+            owner={call.owner_actor_id}
+            revoked={approval.revoked}
+          />
+        )}
       {materialHash && <p className="break-all">SHA-256 {materialHash}</p>}
       {materialHash && pending && (
         <div className="bg-muted/50 space-y-2 rounded-md p-3 text-sm">
@@ -383,7 +415,9 @@ export function CapabilityActionCard({
           </Link>
         </p>
       ) : null}
-      {pending && !external && !basis && <p>{t('actionHint')}</p>}
+      {pending && !external && !basis && (
+        <p className="text-muted-foreground text-sm leading-relaxed">{t('actionHint')}</p>
+      )}
       {pending && !options.length && (
         <p role="status">{held ? pauseText('held') : t('noDecision')}</p>
       )}
@@ -394,6 +428,12 @@ export function CapabilityActionCard({
       {call.interaction_id && (
         <details className="text-sm break-all">
           <summary className="cursor-pointer">{t('basis')}</summary>
+          {summary && (
+            <p>
+              {t('toolOperation', { tool: call.detail.tool.name, operation: summary.operation })} ·{' '}
+              <bdi>{summary.destination}</bdi>
+            </p>
+          )}
           <p>{t('exactAction', { revision: call.detail.revision })}</p>
           {basis && (
             <>
@@ -410,7 +450,7 @@ export function CapabilityActionCard({
               </p>
             </>
           )}
-          {receipt?.expires_at && (
+          {!pending && receipt?.expires_at && (
             <p>
               {t('decisionExpiry', { date: new Date(receipt.expires_at).toLocaleString(locale) })}
             </p>
@@ -427,8 +467,14 @@ export function CapabilityActionCard({
           {JSON.stringify(call.detail.arguments, null, 2)}
         </pre>
       </details>
+      {repeatUntil && (
+        <p className="rounded-lg border px-3 py-2.5 text-sm leading-relaxed">
+          <strong className="block font-medium">{t('repeatCondition')}</strong>{' '}
+          {t('repeatLimit', { date: new Date(repeatUntil).toLocaleString(locale) })}
+        </p>
+      )}
       {options.length ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:flex-wrap [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:py-2 [&_button]:whitespace-normal">
           {!external && options.includes('accept') ? (
             <Button
               disabled={busy || (!!materialHash && (!active || reviewing))}
@@ -439,18 +485,11 @@ export function CapabilityActionCard({
               )}
             </Button>
           ) : null}
-          {!external &&
-            !materialHash &&
-            approval?.read_until &&
-            options.includes('accept_read_scope') && (
-              <Button
-                variant="outline"
-                disabled={decision.isPending || Date.parse(approval.read_until) <= now.getTime()}
-                onClick={() => decision.mutate('read_scope')}
-              >
-                {t('allowReadScope')}
-              </Button>
-            )}
+          {repeatUntil && (
+            <Button variant="outline" disabled={busy} onClick={() => decision.mutate('read_scope')}>
+              {t('allowReadScope')}
+            </Button>
+          )}
           {options.includes('decline') && (
             <Button variant="outline" disabled={busy} onClick={() => decision.mutate('decline')}>
               {t(effect ? `declineEffect.${effect}` : 'decline')}

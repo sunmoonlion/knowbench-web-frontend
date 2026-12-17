@@ -817,7 +817,8 @@ it.each([false, true])(
     }
     page(<CapabilityPanel sessionId={selection.session_id} />)
     fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
-    expect(await screen.findByText('record · a, b')).toBeInTheDocument()
+    expect(await screen.findByText('a, b')).toBeVisible()
+    expect(screen.getByText(zh.capabilities.record)).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: zh.capabilities.allowReadScope }))
     await waitFor(() =>
       expect(writes.find((w) => w.path.endsWith('/decision'))?.body).toEqual({
@@ -877,7 +878,8 @@ it('shows the immutable attachment and recipient for a once-only outbound action
   page(<CapabilityPanel sessionId={selection.session_id} />)
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
   expect(await screen.findByText(/report.pdf · 12 B · SHA-256/)).toBeInTheDocument()
-  expect(screen.getByText('to · reader@example.test')).toBeInTheDocument()
+  expect(screen.getByText('reader@example.test')).toBeVisible()
+  expect(screen.getByText(zh.capabilities.recipient)).toBeVisible()
   expect(screen.queryByText(zh.capabilities.result)).toBeNull()
   fireEvent.click(screen.getByText(zh.capabilities.basis))
   fireEvent.click(screen.getByText(zh.capabilities.viewSend))
@@ -1177,3 +1179,73 @@ it('hides the previous owner’s withdrawal after changing users', () => {
   expect(screen.queryByText(zh.capabilities.revokeRead)).not.toBeInTheDocument()
   expect(fetch).not.toHaveBeenCalled()
 })
+function readCall() {
+  const call = calls.calls[0]
+  call.detail.tool.name = 'read_record'
+  call.detail.purpose = '核对季度报告'
+  call.detail.account_label = '本人账号'
+  call.detail.approval = {
+    effect: 'read',
+    operation: 'record.fetch',
+    destination: 'https://records.example.test/mcp',
+    resources: [{ resource_kind: 'connector', resource_role: 'record', values: ['季度报告摘要'] }],
+    attachments: [],
+    arguments_digest: 'a'.repeat(64),
+    read_until: '2099-01-02T09:10:11Z',
+    granted: false,
+    revoked: false,
+    origin: null,
+    verified_zero_cost: false,
+  }
+  return call
+}
+
+it('separates the reply deadline from the repeat-read limit without deciding on disclosure', () => {
+  const call = readCall()
+  call.business_decision!.options.push('accept_read_scope')
+  page(<CapabilityActionCard call={call} />)
+  expect(screen.getByRole('heading', { name: '允许读取「季度报告摘要」吗？' })).toBeVisible()
+  for (const text of [
+    '本人账号',
+    '核对季度报告',
+    '季度报告摘要',
+    'records.example.test',
+    zh.capabilities.unknownActionCost,
+    zh.capabilities.repeatCondition,
+  ])
+    expect(screen.getByText(text)).toBeVisible()
+  expect(screen.getByText(zh.capabilities.replyBy).querySelector('time')).toHaveAttribute(
+    'datetime',
+    call.business_decision!.expires_at,
+  )
+  expect(screen.getByText(/可重复读取至/)).toHaveTextContent(
+    new Date(call.detail.approval!.read_until!).toLocaleString('zh-CN'),
+  )
+  const tool = screen.getByText(/read_record · 操作/)
+  expect(tool).not.toBeVisible()
+  const address = screen.getByText('https://records.example.test/mcp')
+  expect(address).not.toBeVisible()
+  fireEvent.click(screen.getByText(zh.capabilities.basis))
+  expect(tool).toBeVisible()
+  expect(address).toBeVisible()
+  expect(screen.getAllByRole('button')).toHaveLength(3)
+  expect(writes).toHaveLength(0)
+})
+
+it.each(['once', 'expired', 'lateScope'] as const)(
+  'only offers current permissions for %s',
+  (mode) => {
+    const call = readCall()
+    if (mode !== 'once') call.business_decision!.options.push('accept_read_scope')
+    if (mode === 'expired') call.business_decision!.expires_at = '2000-01-01T00:00:00Z'
+    if (mode === 'lateScope') call.detail.approval!.read_until = '2001-01-01T00:00:00Z'
+    page(<CapabilityActionCard call={call} />)
+    expect(screen.queryByText(zh.capabilities.repeatCondition)).toBeNull()
+    expect(screen.queryByRole('button', { name: zh.capabilities.allowReadScope })).toBeNull()
+    if (mode === 'expired') {
+      expect(screen.getByText(zh.capabilities.replyOver)).toBeVisible()
+      expect(screen.queryAllByRole('button')).toHaveLength(0)
+    } else expect(screen.getAllByRole('button')).toHaveLength(2)
+    expect(writes).toHaveLength(0)
+  },
+)

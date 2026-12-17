@@ -7,6 +7,11 @@ import { LinkCheckBanner } from '@/features/shell/ui/link-check-banner'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import messages from '@/messages/zh-CN.json'
 
+let reviewing = false
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(reviewing ? 'interaction=approval' : ''),
+}))
+
 const LOCAL = 'http://127.0.0.1:47811'
 const A = '0f8fad5b-d9cb-469f-a165-70867728950e'
 const B = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
@@ -22,6 +27,7 @@ const machine = {
 let answers: Record<string, unknown> = {}
 
 beforeEach(() => {
+  reviewing = false
   answers = {
     [`${LOCAL}/presence`]: {
       agent: 'sunmoon-agent',
@@ -119,4 +125,21 @@ describe('工作台顶上的核对提示（会合点备忘第五节，账 143）
       ),
     ).toBeInTheDocument()
   })
+})
+it('keeps unrelated sandbox and missing link setup out of an approval', async () => {
+  reviewing = true
+  answers[`${LOCAL}/presence`] = null
+  answers['http://testserver/api/workbench/credentials'] = { credentials: [] }
+  const { container } = banner()
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4))
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(container).toBeEmptyDOMElement()
+})
+it('still reports a mismatched device during review', async () => {
+  reviewing = true
+  answers[`${LOCAL}/presence`] = { ...(answers[`${LOCAL}/presence`] as object), device_id: B }
+  answers['http://testserver/api/workbench/credentials'] = { credentials: [] }
+  banner()
+  expect(await screen.findByText('工作台现在用的不是这台电脑。')).toBeVisible()
+  expect(screen.queryByRole('link', { name: '去「模型」' })).toBeNull()
 })
