@@ -177,6 +177,7 @@ const labels: Record<string, [string, string]> = {
   answer: ['已收到补充说明，待核对', 'Reply received for review'],
   withdraw: ['已撤回补证请求', 'Request withdrawn'],
   finding: ['核对结果', 'Findings'],
+  decline: ['工作台未接办，回服务单继续', 'Declined. Follow up in My services'],
   close: ['已办结', 'Closed'],
   accepted: ['已受理，等待启动', 'Accepted, waiting to start'],
   started: ['已启动', 'Started'],

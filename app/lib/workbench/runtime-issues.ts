@@ -102,7 +102,7 @@ const fragment = z.record(z.string(), z.string())
 const feedback = z
   .object({
     revision: z.number().int(),
-    action: z.enum(['ask', 'answer', 'withdraw', 'finding', 'close']),
+    action: z.enum(['ask', 'answer', 'withdraw', 'finding', 'close', 'decline']),
     at: z.string(),
     evidence_id: z.uuid().nullable(),
     message: z.string().nullable(),
