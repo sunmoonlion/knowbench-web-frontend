@@ -101,6 +101,7 @@ function Editor({
             </p>
             <p>{m('roles', { roles: impact.roles.map((r) => duty(r)).join(', ') || m('none') })}</p>
             <p>{m('sandboxes', { ids: impact.sandboxes.join(', ') || m('none') })}</p>
+            <p>{m('trials', { ids: impact.trials.join(', ') || m('none') })}</p>
             <p>{m('tasks', { ids: impact.tasks.join(', ') || m('none') })}</p>
             <p>{m(disabled ? 'disableHint' : 'changeHint')}</p>
           </div>

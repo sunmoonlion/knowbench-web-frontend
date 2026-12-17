@@ -175,6 +175,7 @@ export const impactSchema = z
     roles: z.array(aiRoleSchema),
     sandboxes: z.array(uuid),
     tasks: z.array(uuid),
+    trials: z.array(uuid),
   })
   .refine((i) => i.connection.id === i.id && i.connection.revision === i.revision)
 export const connectionReceiptSchema = z.strictObject({

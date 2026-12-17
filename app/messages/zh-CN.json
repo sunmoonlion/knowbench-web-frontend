@@ -3132,6 +3132,7 @@
     "roles": "角色 · {roles}",
     "sandboxes": "挂载沙箱 · {ids}",
     "tasks": "未完任务 · {ids}",
+    "trials": "未完试跑 · {ids}",
     "none": "无",
     "disableHint": "停用会清除密钥，阻止后续调用。已发出的请求仍按原账号查回执。",
     "changeHint": "更换密钥后需重新选择连接，旧任务不会改用新密钥。",

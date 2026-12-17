@@ -3132,6 +3132,7 @@
     "roles": "Roles · {roles}",
     "sandboxes": "Mounted sandboxes · {ids}",
     "tasks": "Open tasks · {ids}",
+    "trials": "Open trials · {ids}",
     "none": "None",
     "disableHint": "Disabling removes the key and stops future calls. Check previous requests under the original account.",
     "changeHint": "Select the connection again after replacing the key. Existing tasks will not switch to the new key.",

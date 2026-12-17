@@ -42,7 +42,8 @@ const assignment = z
       (a.planned_model &&
         a.model_basis &&
         (a.human_role === 'not_required'
-          ? !a.sandbox_revision && a.model_source !== 'turn' && !!a.model_connection
+          ? a.model_source !== 'turn' &&
+            (a.sandbox_revision ? a.ai_role === 'executor' && !a.role_phase : !!a.model_connection)
           : !!a.sandbox_revision && a.model_source !== 'task') &&
         (a.model_connection
           ? a.model_connection.provider === a.planned_model.provider &&
