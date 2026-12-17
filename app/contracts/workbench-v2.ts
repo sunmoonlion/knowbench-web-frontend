@@ -421,7 +421,7 @@ const attemptSchema = z
     attempt_id: z.string(),
     n: z.number().int(),
     outcome: z.string(),
-    spent: z.string(),
+    spent: z.string().nullable(),
     checks: z.array(checkSchema),
     tools: z.record(z.string(), z.number()),
     // 只有单取一步的时候才带：交回了什么、过程
@@ -482,7 +482,7 @@ export const runStepSchema = z
     attempts: z.array(attemptSchema),
     times: z.number().int(),
     rejected: z.number().int(),
-    spent: z.string(),
+    spent: z.string().nullable(),
     data: z
       .object({
         dataset: z.string().nullable().optional(),
@@ -506,7 +506,7 @@ const budgetSchema = z
     currency: z.string(),
     used: z.string(),
     running: z.string(),
-    spent: z.string(),
+    spent: z.string().nullable(),
     estimated: z.boolean(),
   })
   .loose()

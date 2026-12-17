@@ -1235,6 +1235,7 @@
       "connectionHelp": "Your place is saved. Check the Link connection and folder access on the original computer. You can also stop this task.",
       "position": "Step {step} of {of}: {title}",
       "spent": "Spent {amount}",
+      "unverified": "Cost under review",
       "estimated": "est.",
       "data": "Data used: {names}",
       "dataItem": "{name} ({source, select, knowbase {knowbase} cloud {cloud} other {local}})",

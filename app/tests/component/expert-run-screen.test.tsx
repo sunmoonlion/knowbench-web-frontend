@@ -320,6 +320,14 @@ describe('专家处理中', () => {
     expect(screen.getByRole('button', { name: '取消委托' })).toBeEnabled()
   })
 
+  it('未核单价时保留原委托，不按免费显示', async () => {
+    const run = runSchema.parse(dynamicFixture)
+    methodView = { ...run, task: { ...run.task, budget: { ...run.task.budget, spent: null } } }
+    page(conversationOf('专家处理中'))
+    expect(await screen.findByTestId('run-spent')).toHaveTextContent('费用待核对')
+    expect(screen.getByTestId('run-spent')).not.toHaveTextContent('¥')
+  })
+
   it('一直摆着：做到第几步、花了多少、现在在干什么、为什么', async () => {
     page(conversationOf('专家处理中'))
     expect(await screen.findByText('专家正在处理：问数')).toBeInTheDocument()

@@ -1235,6 +1235,7 @@
       "connectionHelp": "原步骤已保留。请检查原电脑的 Link 连接和目录授权。你也可以停止本次委托。",
       "position": "第 {step} 步，共 {of} 步：{title}",
       "spent": "已花 {amount}",
+      "unverified": "费用待核对",
       "estimated": "估算",
       "data": "用的数据：{names}",
       "dataItem": "{name}（{source, select, cloud {云端} knowbase {资料库} other {本地}}）",

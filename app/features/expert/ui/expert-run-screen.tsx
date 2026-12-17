@@ -191,8 +191,14 @@ export function ExpertRunScreen({
           </span>
         ) : null}
         <span className="shrink-0 tabular-nums" data-testid="run-spent">
-          {t('band.spent', { amount: amountText(sheet.budget.spent, sheet.budget.currency) })}
-          <span className="text-muted-foreground ml-1 text-xs">{t('band.estimated')}</span>
+          {sheet.budget.spent === null ? (
+            t('band.unverified')
+          ) : (
+            <>
+              {t('band.spent', { amount: amountText(sheet.budget.spent, sheet.budget.currency) })}
+              <span className="text-muted-foreground ml-1 text-xs">{t('band.estimated')}</span>
+            </>
+          )}
         </span>
         <Button
           variant="ghost"
