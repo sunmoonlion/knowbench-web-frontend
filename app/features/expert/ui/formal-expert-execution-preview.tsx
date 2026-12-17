@@ -1,13 +1,16 @@
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ResourceSummary, useExecutionResources } from './execution-resources'
-import type { ExecutionScope } from '../api/formal-expert-preparation'
-import { useState } from 'react'
+import { TaskModels } from './task-models'
+import type { ModelChoices, ExecutionScope } from '../api/formal-expert-preparation'
+import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
+import { WorkbenchError } from '@/lib/workbench/http'
 import { useWorkbench } from '@/lib/workbench/context'
 import {
   type ExecutionStep,
   readExecutionPreview,
+  readConfirmedExecution,
   submitExecution,
 } from '../api/formal-expert-preparation'
 
@@ -15,14 +18,38 @@ export function ExecutionPreview({
   task,
   revision,
   onConfirmed,
+  savedModels,
+  onApply,
+  reprice,
 }: {
   task: string
   revision: number
+  savedModels: ModelChoices
+  onApply: (models: ModelChoices) => void
+  reprice: boolean
   onConfirmed: () => void
 }) {
   const t = useTranslations('formalIntake')
   const { csrfToken, user } = useWorkbench()
   const key = user?.actorId ? JSON.stringify(['approval-draft', user.actorId, task]) : null
+  const receiptKey = key && 'execution-pending:' + key
+  const [pending, setPending] = useState<string | null>(() => {
+    try {
+      return receiptKey && sessionStorage.getItem(receiptKey)
+    } catch {
+      return null
+    }
+  })
+  function mark(value: string | null) {
+    setPending(value)
+    if (!receiptKey) return
+    try {
+      if (value) sessionStorage.setItem(receiptKey, value)
+      else sessionStorage.removeItem(receiptKey)
+    } catch {
+      /* The open screen still remembers the in-flight confirmation. */
+    }
+  }
   const resources = useExecutionResources(key)
   const [choices, setChoices] = useState<string[]>([])
   const [changed, setChanged] = useState(false)
@@ -63,8 +90,40 @@ export function ExecutionPreview({
     },
     retry: false,
   })
+  const requested = useRef(false)
+  const check = read.mutate
+  useEffect(() => {
+    if (reprice && !pending && !requested.current) {
+      requested.current = true
+      check()
+    }
+  }, [reprice, check, pending])
+  const [draft, setDraft] = useState<ModelChoices | null>(null)
+  function completed() {
+    mark(null)
+    if (key) {
+      try {
+        sessionStorage.removeItem(key)
+      } catch {
+        /* Memory-only draft. */
+      }
+    }
+    resources.clear()
+    onConfirmed()
+  }
+  async function lookup(identity: string) {
+    const receipt = await readConfirmedExecution(task)
+    if (!receipt || JSON.stringify([receipt.revision, receipt.preview_digest]) !== identity)
+      throw new Error('The original confirmation is still unresolved')
+    return receipt
+  }
+  const recover = useMutation({
+    mutationFn: lookup,
+    onSuccess: completed,
+    retry: false,
+  })
   const submit = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       fingerprint,
       ids,
       grants,
@@ -72,22 +131,32 @@ export function ExecutionPreview({
       fingerprint: string
       ids: string[]
       grants: ExecutionScope[]
-    }) => submitExecution(task, revision, fingerprint, csrfToken, ids, grants),
-    onSuccess: () => {
-      if (key) {
-        try {
-          sessionStorage.removeItem(key)
-        } catch {
-          /* Local draft only. */
+    }) => {
+      const identity = JSON.stringify([revision, fingerprint])
+      if (pending) return lookup(pending)
+      mark(identity)
+      try {
+        const receipt = await submitExecution(task, revision, fingerprint, csrfToken, ids, grants)
+        if (receipt.revision !== revision || receipt.preview_digest !== fingerprint)
+          throw new Error('Unexpected execution receipt')
+        return receipt
+      } catch (error) {
+        if (
+          error instanceof WorkbenchError &&
+          [400, 403, 404, 409, 422].includes(error.status ?? 0)
+        ) {
+          mark(null)
+          read.reset()
+          throw error
         }
+        return lookup(identity)
       }
-      resources.clear()
-      onConfirmed()
     },
+    onSuccess: completed,
     retry: false,
   })
-  const result = read.data?.reviewer === key ? read.data : undefined
-  const locked = submit.isPending || submit.isSuccess
+  const result = !pending && read.data?.reviewer === key ? read.data : undefined
+  const locked = submit.isPending || submit.isSuccess || !!pending || recover.isSuccess
   const available = eligibleActions(result?.steps ?? [])
   const grants = resources.values(result?.steps ?? [])
   return (
@@ -95,12 +164,24 @@ export function ExecutionPreview({
       <Button
         type="button"
         variant="outline"
-        disabled={read.isPending || locked || !!resources.editing}
+        disabled={read.isPending || locked || !!resources.editing || !!draft}
         onClick={() => read.mutate()}
       >
         {t('checkExecution')}
       </Button>
-      {submit.isError && <p role="alert">{t('confirmationFailed')}</p>}
+      {pending && !submit.isPending && (
+        <div role="status">
+          <p>{t('receiptPending')}</p>
+          <Button
+            type="button"
+            disabled={recover.isPending}
+            onClick={() => recover.mutate(pending)}
+          >
+            {t('checkReceipt')}
+          </Button>
+        </div>
+      )}
+      {submit.isError && !pending && !read.data && <p role="alert">{t('confirmationFailed')}</p>}
       {read.isError && <p role="alert">{t('previewFailed')}</p>}
       {result && (
         <>
@@ -150,7 +231,28 @@ export function ExecutionPreview({
               </ul>
             </details>
           ) : null}
-          {!result.dispatch_gap && !result.issues.length && result.steps.length > 0 && (
+          <p>
+            {result.estimated_maximum === null
+              ? t('unknownPrice')
+              : t('priceCeiling', { amount: result.estimated_maximum })}
+          </p>
+          {result.review_budget && result.review_budget.maximum_with_reworks && (
+            <p>
+              {t('reviewBudget', {
+                count: result.review_budget.max_reworks,
+                amount: result.review_budget.maximum_with_reworks,
+              })}
+            </p>
+          )}
+          <TaskModels
+            rows={result.model_rows}
+            saved={savedModels}
+            draft={draft}
+            setDraft={setDraft}
+            locked={locked || !!resources.editing}
+            onApply={onApply}
+          />
+          {!draft && !result.dispatch_gap && !result.issues.length && result.steps.length > 0 && (
             <ResourceSummary
               steps={result.steps}
               hours={result.resource_hours}
@@ -213,7 +315,7 @@ export function ExecutionPreview({
               </li>
             ))}
           </ol>
-          {!result.dispatch_gap && !result.issues.length && result.steps.length > 0 && (
+          {!draft && !result.dispatch_gap && !result.issues.length && result.steps.length > 0 && (
             <fieldset disabled={locked} className="space-y-2 rounded-md border p-3 text-sm">
               <legend className="px-1 font-medium">{t('businessReview')}</legend>
               {changed && <p role="status">{t('selectionChanged')}</p>}
@@ -300,23 +402,10 @@ export function ExecutionPreview({
               )}
             </fieldset>
           )}
-          <p>
-            {result.estimated_maximum === null
-              ? t('unknownPrice')
-              : t('priceCeiling', { amount: result.estimated_maximum })}
-          </p>
-          {result.review_budget && result.review_budget.maximum_with_reworks && (
-            <p>
-              {t('reviewBudget', {
-                count: result.review_budget.max_reworks,
-                amount: result.review_budget.maximum_with_reworks,
-              })}
-            </p>
-          )}
           {result.dispatch_gap && result.dispatch_gap !== 'preview_incomplete' && (
             <p>{t(`previewIssues.${result.dispatch_gap}`)}</p>
           )}
-          {!result.dispatch_gap && !result.issues.length && (
+          {!draft && !result.dispatch_gap && !result.issues.length && (
             <div className="space-y-2">
               <Button
                 type="button"

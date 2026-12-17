@@ -216,6 +216,36 @@ describe('专家处理中', () => {
     expect(screen.getByText(/本次选择这个方法的原因/)).toBeInTheDocument()
   })
 
+  it('排队时只回看授权时的模型和账号尾号', async () => {
+    const view = runSchema.parse(dynamicFixture)
+    methodView = runSchema.parse({
+      ...view,
+      task: {
+        ...view.task,
+        state: 'RECEIVED',
+        plan: null,
+        task_id: taskOf(conversationOf('专家处理中')),
+        confirmed_models: [
+          {
+            role: 'reviewer',
+            role_version: '1',
+            source: 'task',
+            model: 'pinned-review',
+            provider: 'luna',
+            connection_name: '项目核对账号',
+            account_suffix: '123abc',
+            revision: 2,
+          },
+        ],
+      },
+      now: null,
+      position: null,
+    })
+    page(conversationOf('专家处理中'))
+    fireEvent.click(await screen.findByText('委托时确认的模型'))
+    expect(await screen.findByText(/pinned-review.*项目核对账号.*123abc/)).toBeVisible()
+  })
+
   it('排队委托不显示专家正在执行第一个方法', async () => {
     const view = runSchema.parse(dynamicFixture)
     methodView = {

@@ -65,7 +65,7 @@ it('勾选仅限本人的本单和可选范围，换序后保留原项，实际�
     vi.fn(async (input: string, init: RequestInit = {}) => {
       if (input.endsWith('/execution')) {
         submissions.push(JSON.parse(String(init.body)))
-        return Response.json({ task_id: task })
+        return Response.json({ task_id: task, revision, preview_digest: review('4') })
       }
       return Response.json({
         revision,
@@ -74,6 +74,7 @@ it('勾选仅限本人的本单和可选范围，换序后保留原项，实际�
         preview_digest: review('4'),
         resource_hours: 24,
         currency: 'CNY',
+        model_rows: [],
         estimated_maximum: '0',
         issues: [],
         steps,
@@ -82,7 +83,14 @@ it('勾选仅限本人的本单和可选范围，换序后保留原项，实际�
   )
   async function open(actor = 'A') {
     const view = mount(
-      <ExecutionPreview task={task} revision={revision} onConfirmed={() => undefined} />,
+      <ExecutionPreview
+        reprice={false}
+        savedModels={{}}
+        onApply={() => {}}
+        task={task}
+        revision={revision}
+        onConfirmed={() => undefined}
+      />,
       actor,
     )
     fireEvent.click(screen.getByText(t.checkExecution))
@@ -271,7 +279,7 @@ it('逐项授权从空选开始，期限随选择保存，提前批准、取消�
     vi.fn(async (input: string, init: RequestInit = {}) => {
       if (input.endsWith('/execution')) {
         sent.push(JSON.parse(String(init.body)))
-        return Response.json({ task_id: task })
+        return Response.json({ task_id: task, revision, preview_digest: review('7') })
       }
       return Response.json({
         revision,
@@ -280,6 +288,7 @@ it('逐项授权从空选开始，期限随选择保存，提前批准、取消�
         dispatch_gap: null,
         preview_digest: review('7'),
         currency: 'CNY',
+        model_rows: [],
         estimated_maximum: '0',
         issues: [],
         steps,
@@ -287,7 +296,16 @@ it('逐项授权从空选开始，期限随选择保存，提前批准、取消�
     }),
   )
   async function open() {
-    const view = mount(<ExecutionPreview task={task} revision={revision} onConfirmed={() => {}} />)
+    const view = mount(
+      <ExecutionPreview
+        reprice={false}
+        savedModels={{}}
+        onApply={() => {}}
+        task={task}
+        revision={revision}
+        onConfirmed={() => {}}
+      />,
+    )
     fireEvent.click(screen.getByText(t.checkExecution))
     await screen.findByText(t.resourcesTitle)
     return view
@@ -346,4 +364,139 @@ it('逐项授权从空选开始，期限随选择保存，提前批准、取消�
       },
     ]),
   )
+})
+
+it('只调整本单复核者，重算前不能确认，仅提交连接引用和模型标识', async () => {
+  const item = {
+    credential_id: task,
+    provider: 'approved',
+    model: 'shared',
+    connection_name: '个人账号',
+    revision: 2,
+    maximum: '0.3',
+    currency: 'CNY',
+    family: 'verified',
+    destination: 'https://model.example.test/responses',
+    price_as_of: '2026-12-01',
+  }
+  const other = {
+    ...item,
+    connection_name: '项目账号',
+    credential_id: '5f95c958-b34e-4575-9344-e8d75e629e40',
+    maximum: '0.2',
+  }
+  const row = {
+    role: 'executor',
+    role_version: '1',
+    options: [item],
+    selected: item,
+    inherited: item,
+    source: 'personal',
+    inherited_source: 'personal',
+    issue: null,
+  }
+  const get = vi.fn(async () =>
+    Response.json({
+      revision: 2,
+      task_id: task,
+      dispatch_gap: null,
+      preview_digest: review('1'),
+      resource_hours: 24,
+      currency: 'CNY',
+      model_rows: [row, { ...row, role: 'reviewer', options: [item, other] }],
+      estimated_maximum: '1',
+      issues: [],
+      steps: [step('复核', '2', '3')],
+    }),
+  )
+  vi.stubGlobal('fetch', get)
+  const apply = vi.fn()
+  mount(
+    <ExecutionPreview
+      task={task}
+      savedModels={{}}
+      reprice={false}
+      onApply={apply}
+      revision={2}
+      onConfirmed={() => {}}
+    />,
+  )
+  fireEvent.click(screen.getByText(t.checkExecution))
+  await screen.findByText(t.models.title)
+  expect(screen.getByText(t.confirmExecution)).toBeVisible()
+  fireEvent.click(screen.getByText(t.models.adjust))
+  const select = screen.getByRole('combobox', { name: /复核者本次模型/ })
+  expect(screen.getAllByRole('combobox')).toHaveLength(1)
+  fireEvent.change(select, { target: { value: '1' } })
+  expect(screen.queryByText(t.confirmExecution)).toBeNull()
+  expect(screen.queryByText(t.resourcesTitle)).toBeNull()
+  fireEvent.click(screen.getByText(t.models.collapse))
+  expect(screen.getByText(/项目账号/)).toBeVisible()
+  fireEvent.click(screen.getByText(t.models.discard))
+  expect(screen.getByText(t.confirmExecution)).toBeVisible()
+  fireEvent.click(screen.getByText(t.models.adjust))
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } })
+  fireEvent.click(screen.getByText(t.models.reprice))
+  expect(apply).toHaveBeenCalledWith({
+    reviewer: { credential_id: other.credential_id, model: 'shared' },
+  })
+  expect(get).toHaveBeenCalledTimes(1)
+})
+
+it('授权回包丢失时重开只查原回执，不能用别的准备修订确认', async () => {
+  let puts = 0,
+    reads = 0
+  const onConfirmed = vi.fn()
+  const fingerprint = review('4')
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      if (init.method === 'PUT') {
+        puts++
+        throw new TypeError('connection lost')
+      }
+      if (input.includes('execution-preview'))
+        return Response.json({
+          task_id: task,
+          revision: 2,
+          resource_hours: 24,
+          preview_digest: fingerprint,
+          model_rows: [],
+          dispatch_gap: null,
+          estimated_maximum: '1.25',
+          currency: 'CNY',
+          issues: [],
+          steps: [step('本单', '1', '1')],
+        })
+      reads++
+      return Response.json({
+        task_id: task,
+        execution: { task_id: task, revision: reads === 1 ? 1 : 2, preview_digest: fingerprint },
+      })
+    }),
+  )
+  const renderPreview = () =>
+    mount(
+      <ExecutionPreview
+        task={task}
+        revision={2}
+        onConfirmed={onConfirmed}
+        savedModels={{}}
+        onApply={() => {}}
+        reprice={false}
+      />,
+    )
+  const page = renderPreview()
+  fireEvent.click(screen.getByText(t.checkExecution))
+  fireEvent.click(await screen.findByText(t.confirmExecution))
+  await screen.findByText(t.receiptPending)
+  expect(onConfirmed).not.toHaveBeenCalled()
+  expect(screen.queryByText(t.confirmExecution)).toBeNull()
+  page.unmount()
+  renderPreview()
+  expect(screen.getByText(t.checkExecution)).toBeDisabled()
+  fireEvent.click(screen.getByText(t.checkReceipt))
+  await waitFor(() => expect(onConfirmed).toHaveBeenCalledTimes(1))
+  expect(puts).toBe(1)
+  expect(reads).toBe(2)
 })

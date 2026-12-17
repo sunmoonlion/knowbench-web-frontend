@@ -44,6 +44,30 @@
     }
   },
   "formalIntake": {
+    "models": {
+      "confirmed": "委托时确认的模型",
+      "attempts": "这里保留首次授权时的选择。返工调整、实际调用和费用请查对应步骤的执行记录。",
+      "title": "本次模型",
+      "executor": "执行者",
+      "reviewer": "复核者",
+      "task": "本次指定",
+      "personal": "个人设置",
+      "default": "平台默认",
+      "unavailable": "当前不可用",
+      "payer": "本连接账号承担费用，单次上限 ¥{amount}。资料接收方为 {recipient}。",
+      "independence": "无法证明模型家族独立。请更换符合要求的账号或模型。",
+      "executorFirst": "先选定执行者模型并重新估算，再核对复核者。",
+      "choose": "有多个可用账号，请明确选择本次使用的账号。",
+      "unpriced": "缺少有效报价，暂时无法执行。",
+      "expired": "连接或模型已失效，请重新连接或调整本次选择。",
+      "choice": "{role}本次模型",
+      "inherit": "沿用个人设置",
+      "collapse": "收起",
+      "adjust": "调整",
+      "outdated": "原估算和授权已失效。重新估算后，请核对费用、接收方和授权范围。已发生的费用保持原记录。",
+      "reprice": "保存并重新估算",
+      "discard": "撤销调整"
+    },
     "unavailableAccount": "此账号尚未开放正式专家匹配。",
     "availabilityError": "暂时无法核实账号资格，请刷新后重试。",
     "treeTitle": "规划分解",
@@ -244,6 +268,8 @@
     "delivery": "专家交付的成果",
     "noFinalOutput": "本次委托已停止，详情可在委托中查看。",
     "openExecution": "查看已确认的委托",
+    "receiptPending": "执行结果待核，请查原回执。核对期间不会再次提交。",
+    "checkReceipt": "查原回执",
     "confirmationFailed": "确认未完成，请重新核对本次清单。",
     "materialReadAccount": "在资料编号输入槽选择版本。读取步骤使用你本人的 KnowBase 权限，读取前会请求批准。",
     "nestedScope": "从委托建立起，子专家的调用范围最长有效 {hours} 小时。读取资料或外发时仍须逐次批准。",
@@ -269,6 +295,9 @@
     "batchPartial": "缺项时由委托人确认部分范围。",
     "partialObjects": "未交付对象：{objects}",
     "previewIssues": {
+      "environment_offline": "原电脑离线。请在原电脑启动 Link，连接后重新核对执行步骤与费用。",
+      "model_unresolved": "本步骤的模型待确认，请核对本次模型。",
+      "model_selection_changed": "连接或模型已失效，请重新连接或调整本次选择。",
       "invalid_object_list": "清单须包含范围内的非空、不重复对象编号。",
       "candidate_unmatched": "输入未命中冻结的选择规则，请更正对应输入后重新预览。",
       "collaboration": "此图要求协作隔离或交接能力。",
@@ -773,7 +802,12 @@
   "agentDispatch": {
     "planned": "派工模型 {model} · {provider} · {source}",
     "connection": "连接 {id} · 第 {revision} 版",
-    "selection": { "turn": "本次指定", "personal": "个人设置", "default": "平台默认" },
+    "selection": {
+      "task": "本次指定",
+      "turn": "本次指定",
+      "personal": "个人设置",
+      "default": "平台默认"
+    },
     "projectBusy": "专家正在处理这个项目，本轮保留在原处，等待项目交回。",
     "openHolder": "打开占用项目的委托",
     "openProject": "查看原项目",

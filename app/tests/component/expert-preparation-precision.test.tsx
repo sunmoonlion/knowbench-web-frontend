@@ -12,7 +12,13 @@ it('记录正式整数在输入框和保存 HTTP 正文中的实际取值', asyn
   const initial = {
     revision: 0,
     input_types: { row_id: 'integer' },
-    bindings: { values: {}, materials: {}, accounts: {}, budget: { currency: 'CNY', limit: '5' } },
+    bindings: {
+      model_choices: {},
+      values: {},
+      materials: {},
+      accounts: {},
+      budget: { currency: 'CNY', limit: '5' },
+    },
     account_rows: [],
     account_inputs: false,
     account_issue: null,
@@ -96,6 +102,7 @@ it('rechecks account choices for the draft list without saving or reusing a same
     revision: 1,
     input_types: { rows: 'array' },
     bindings: {
+      model_choices: {},
       values: { rows: ['A'] },
       materials: {},
       accounts: { [original]: pin },

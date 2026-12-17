@@ -12,6 +12,7 @@ import {
   checkAccounts,
   savePreparation,
   type Preparation,
+  type ModelChoices,
 } from '../api/formal-expert-preparation'
 
 type Props = { onConfirmed: () => void; task: string; fingerprint: string; scope: FrozenScope }
@@ -113,17 +114,20 @@ function BindingEditor({
   const [budget, setBudget] = useState(initial.bindings.budget?.limit ?? '')
   const [uncapped, setUncapped] = useState(initial.bindings.budget?.limit === null)
   const shelf = useMutation({ mutationFn: () => readPreparation(task, true), retry: false })
+  const [reprice, setReprice] = useState(false)
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: ({ models }: { models: ModelChoices; reprice: boolean }) =>
       savePreparation(task, csrfToken, {
         review_digest: fingerprint,
         expected_revision: view.revision,
         values,
         materials,
         accounts,
+        model_choices: models,
         budget_limit: uncapped ? null : budget,
       }),
-    onSuccess: (data) => {
+    onSuccess: (data, action) => {
+      setReprice(action.reprice)
       setView(data)
       setChecked(texts)
       setEdited(false)
@@ -134,6 +138,14 @@ function BindingEditor({
     uncapped ||
     (/^\d{1,6}(\.\d{1,2})?$/.test(budget) && Number(budget) > 0 && Number(budget) <= 100000)
   const accountOptions = view.account_options
+  function inputName(slot: FrozenScope['inputs'][number]) {
+    const name = slot.description || slot.name
+    return scope.inputs.some(
+      (other) => other.name !== slot.name && (other.description || other.name) === name,
+    )
+      ? name + ' (' + slot.name + ')'
+      : name
+  }
   const materialInputSlots = scope.inputs.filter((slot) => view.material_slots.includes(slot.name))
   const obsolete = Object.keys(accounts).filter((k) => !Object.hasOwn(accountOptions, k))
   return (
@@ -147,7 +159,7 @@ function BindingEditor({
         {scope.inputs.map((slot) => (
           <div key={slot.name}>
             <label className="block">
-              {t('inputValue', { slot: slot.description || slot.name })}
+              {t('inputValue', { slot: inputName(slot) })}
               <input
                 type="text"
                 value={Object.hasOwn(texts, slot.name) ? texts[slot.name] : ''}
@@ -193,7 +205,7 @@ function BindingEditor({
                 [p.material_id, p.version_no, p.sha256].join('/')
               return (
                 <label key={slot.name} className="block">
-                  {t('slotMaterial', { slot: slot.description || slot.name })}
+                  {t('slotMaterial', { slot: inputName(slot) })}
                   <select
                     value={current ? keyOf(current) : ''}
                     onChange={(e) => {
@@ -377,7 +389,7 @@ function BindingEditor({
         <Button
           type="button"
           disabled={!budgetValid || invalidValues.size > 0 || recalc || obsolete.length > 0}
-          onClick={() => save.mutate()}
+          onClick={() => save.mutate({ models: view.bindings.model_choices, reprice: false })}
         >
           {t('savePreparation')}
         </Button>
@@ -395,6 +407,9 @@ function BindingEditor({
       </fieldset>
       {!edited && !save.isPending && !probe.isPending && view.revision > 0 && (
         <ExecutionPreview
+          savedModels={view.bindings.model_choices}
+          reprice={reprice}
+          onApply={(models) => save.mutate({ models, reprice: true })}
           onConfirmed={onConfirmed}
           key={task + '-' + view.revision}
           task={task}

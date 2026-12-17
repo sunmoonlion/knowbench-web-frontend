@@ -41,12 +41,39 @@ const accountChoices = z.object({
     }),
   ),
 })
+const modelRole = z.enum(['executor', 'reviewer'])
+const modelChoice = z.strictObject({ credential_id: z.uuid(), model: z.string().min(1) })
+const modelChoices = z.partialRecord(modelRole, modelChoice)
+const modelOption = modelChoice.extend({
+  provider: z.string().min(1),
+  connection_name: z.string().min(1),
+  revision: z.int().positive(),
+  currency: z.literal('CNY'),
+  maximum: z.string(),
+  price_as_of: z.string(),
+  family: z.string().nullable(),
+  destination: z.string().min(1),
+})
+const modelRow = z.strictObject({
+  role: modelRole,
+  role_version: z.string().min(1),
+  options: z.array(modelOption),
+  selected: modelOption.nullable(),
+  inherited: modelOption.nullable(),
+  inherited_source: z.enum(['personal', 'default']),
+  source: z.enum(['personal', 'default', 'task']).nullable(),
+  issue: z.string().nullable(),
+})
+export type ModelChoices = z.infer<typeof modelChoices>
+export type ModelRow = z.infer<typeof modelRow>
+
 const view = accountChoices.extend({
   account_inputs: z.boolean(),
   input_types: z.record(z.string(), z.string()),
   material_slots: z.array(z.string()),
   revision: z.number().int(),
   bindings: z.object({
+    model_choices: modelChoices,
     values: z.record(z.string(), z.json()),
     materials: z.record(z.string(), material),
     accounts: z.record(digest, account),
@@ -79,6 +106,7 @@ export const savePreparation = (
     values: Preparation['bindings']['values']
     materials: Preparation['bindings']['materials']
     accounts: Preparation['bindings']['accounts']
+    model_choices: ModelChoices
     budget_limit: string | null
   },
 ) => sendJson(view, url(task), { method: 'PUT', csrfToken, body })
@@ -87,6 +115,7 @@ const methodRef = z.object({ method_id: z.uuid(), version: z.number().int(), dig
 export type ExecutionScope = { scope_id: string; minutes?: number; until?: string }
 
 const preview = z.object({
+  model_rows: z.array(modelRow).max(2),
   resource_hours: z.int().positive(),
   business_approval_hours: z.number().int().positive().optional(),
   scope_hours: z.number().int().positive().optional(),
@@ -180,6 +209,20 @@ export type ExecutionStep = z.infer<typeof preview>['steps'][number]
 export const readExecutionPreview = (task: string, revision: number) =>
   getJson(preview, `/api/workbench/find-expert/${seg(task)}/execution-preview?revision=${revision}`)
 
+const executionReceipt = z.object({
+  task_id: z.uuid(),
+  revision: z.int().positive(),
+  preview_digest: digest,
+})
+export const readConfirmedExecution = async (task: string) => {
+  const round = await getJson(
+    z.object({ task_id: z.uuid(), execution: executionReceipt.optional() }),
+    `/api/workbench/find-expert/${seg(task)}`,
+  )
+  if (round.task_id !== task) throw new Error('Unexpected expert match')
+  return round.execution
+}
+
 export const submitExecution = (
   task: string,
   revision: number,
@@ -188,7 +231,7 @@ export const submitExecution = (
   approved_actions: string[],
   resources: ExecutionScope[],
 ) =>
-  sendJson(z.object({ task_id: z.uuid() }), `/api/workbench/find-expert/${seg(task)}/execution`, {
+  sendJson(executionReceipt, `/api/workbench/find-expert/${seg(task)}/execution`, {
     method: 'PUT',
     csrfToken,
     body: {

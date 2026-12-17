@@ -54,6 +54,7 @@ export function ExpertRunScreen({
   const { events, state } = useConversationEvents()
   const dispatch = taskAssignments(events, task)
   const ta = useTranslations('agentDispatch')
+  const models = useTranslations('formalIntake.models')
   const work = useTranslations('work')
   const [sideRequest, showSide] = useState<{ tab: 'changes' | 'permissions'; at: number } | null>(
     null,
@@ -321,6 +322,23 @@ export function ExpertRunScreen({
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
           {sheet.task_id === task && !run.isPlaceholderData && !run.isError && (
             <>
+              {sheet.confirmed_models?.length ? (
+                <details className="mx-3 my-2 rounded-md border px-3 py-2 text-sm [overflow-wrap:anywhere]">
+                  <summary className="cursor-pointer py-1 font-medium">
+                    {models('confirmed')}
+                  </summary>
+                  <ul className="space-y-1">
+                    {sheet.confirmed_models.map((item) => (
+                      <li key={item.role}>
+                        {models(item.role)} v{item.role_version} · {models(item.source)} ·{' '}
+                        {item.model} · {item.provider} · {item.connection_name} ·{' '}
+                        {item.account_suffix} · v{item.revision}
+                      </li>
+                    ))}
+                  </ul>
+                  <p>{models('attempts')}</p>
+                </details>
+              ) : null}
               <ResourcePermissions task={task} shown={shown} />
               {user?.actorId && (
                 <RunUsage key={user.actorId + task} owner={user.actorId} task={task} />

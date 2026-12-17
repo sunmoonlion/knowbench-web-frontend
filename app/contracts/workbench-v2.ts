@@ -534,6 +534,22 @@ export const runSheetSchema = z
       .loose()
       .nullable(),
     // 请专家时选的、钉进这件委托的数据（SDD 0042）
+    confirmed_models: z
+      .array(
+        z.strictObject({
+          role: z.enum(['executor', 'reviewer']),
+          role_version: z.string().min(1),
+          source: z.enum(['personal', 'default', 'task']),
+          model: z.string().min(1),
+          provider: z.string().min(1),
+          connection_name: z.string().min(1),
+          account_suffix: z.string().regex(/^[a-f0-9]{6}$/),
+          revision: z.int().positive(),
+        }),
+      )
+      .min(1)
+      .max(2)
+      .optional(),
     chosen_data: z
       .array(
         z

@@ -44,6 +44,30 @@
     }
   },
   "formalIntake": {
+    "models": {
+      "confirmed": "Models confirmed at authorization",
+      "attempts": "These are your initial choices. Check each step for later revisions, actual calls and charges.",
+      "title": "Models for this task",
+      "executor": "Executor",
+      "reviewer": "Reviewer",
+      "task": "This task",
+      "personal": "Personal setting",
+      "default": "Default",
+      "unavailable": "Unavailable",
+      "payer": "The connection account pays up to CNY {amount} per call. Data goes to {recipient}.",
+      "independence": "Independent model families could not be verified. Choose a qualifying model or account.",
+      "executorFirst": "Choose an executor and recalculate before selecting the reviewer.",
+      "choose": "More than one account is available. Select the one for this task.",
+      "unpriced": "A verified price is required to execute this task.",
+      "expired": "Reconnect the account or adjust the selection for this task.",
+      "choice": "{role} model for this task",
+      "inherit": "Use personal setting",
+      "collapse": "Collapse",
+      "adjust": "Adjust",
+      "outdated": "Recalculate to review the cost, recipients and permissions before approval. Earlier charges stay unchanged.",
+      "reprice": "Save and recalculate",
+      "discard": "Discard changes"
+    },
     "unavailableAccount": "Formal expert matching is not enabled for this account.",
     "availabilityError": "Account eligibility could not be verified. Refresh to try again.",
     "treeTitle": "Goal decomposition",
@@ -244,6 +268,8 @@
     "delivery": "Expert delivery",
     "noFinalOutput": "This task stopped. Open it to view the details.",
     "openExecution": "Open confirmed task",
+    "receiptPending": "Execution is unconfirmed. Check the original receipt. This will not resubmit the request.",
+    "checkReceipt": "Check receipt",
     "confirmationFailed": "Confirmation did not complete. Review the current preparation.",
     "materialReadAccount": "Select the material version for the material ID input. The read step uses your KnowBase access and asks for approval before reading.",
     "nestedScope": "The scope for nested expert calls lasts up to {hours} hours from task creation. Each material read or external action requires separate approval.",
@@ -269,6 +295,9 @@
     "batchPartial": "Ask the owner to confirm partial scope if objects are missing.",
     "partialObjects": "Missing objects: {objects}",
     "previewIssues": {
+      "environment_offline": "The original computer is offline. Start Link there, then check the steps and cost again.",
+      "model_unresolved": "Review the model for this step.",
+      "model_selection_changed": "Reconnect the account or adjust the selection for this task.",
       "invalid_object_list": "Provide a bounded list of unique, nonempty object identifiers.",
       "candidate_unmatched": "No frozen choice matches the input. Edit the routing value and review the steps again.",
       "collaboration": "This graph requires collaboration isolation or handoffs.",
@@ -773,7 +802,12 @@
   "agentDispatch": {
     "planned": "Assigned model {model} · {provider} · {source}",
     "connection": "Connection {id} · revision {revision}",
-    "selection": { "turn": "This turn", "personal": "Personal setting", "default": "Default" },
+    "selection": {
+      "task": "This task",
+      "turn": "This turn",
+      "personal": "Personal setting",
+      "default": "Default"
+    },
     "projectBusy": "An expert is working in this project. This turn will wait for handback.",
     "openHolder": "Open the task using the project",
     "openProject": "View project",

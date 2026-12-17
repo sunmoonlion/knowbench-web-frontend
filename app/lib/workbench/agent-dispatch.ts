@@ -18,7 +18,7 @@ const assignment = z
     planned_model: z
       .strictObject({ provider: z.string().min(1), model: z.string().min(1) })
       .optional(),
-    model_source: z.enum(['default', 'personal', 'turn']).optional(),
+    model_source: z.enum(['default', 'personal', 'turn', 'task']).optional(),
     model_connection: z
       .strictObject({
         credential_id: z.uuid(),
@@ -41,7 +41,9 @@ const assignment = z
       !a.model_source ||
       (a.planned_model &&
         a.model_basis &&
-        a.sandbox_revision &&
+        (a.human_role === 'not_required'
+          ? !a.sandbox_revision && a.model_source !== 'turn' && !!a.model_connection
+          : !!a.sandbox_revision && a.model_source !== 'task') &&
         (a.model_connection
           ? a.model_connection.provider === a.planned_model.provider &&
             a.model_connection.model === a.planned_model.model &&

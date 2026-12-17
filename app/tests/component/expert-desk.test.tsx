@@ -132,7 +132,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
   let revision = 0
   const preparation = {
     revision: 0,
-    bindings: { values: {}, materials: {}, accounts: {}, budget: null },
+    bindings: { model_choices: {}, values: {}, materials: {}, accounts: {}, budget: null },
     input_types: { ledger: 'string' },
     material_slots: ['ledger'],
     account_inputs: false,
@@ -182,6 +182,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
           preview_digest: review,
           resource_hours: 24,
           currency: 'CNY',
+          model_rows: [],
           estimated_maximum: '0',
           scope_hours: 24,
           subexperts: [
@@ -228,7 +229,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
       if (path.endsWith('/execution')) {
         executed = true
         requests.push({ path, body: JSON.parse(String(init.body)) })
-        return Response.json({ task_id: project })
+        return Response.json({ task_id: project, revision, preview_digest: review })
       }
       if (path.endsWith('/preparation')) {
         if (init.method === 'PUT') {
@@ -238,6 +239,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
             revision: ++revision,
             material_names: { [project]: '交易台账' },
             bindings: {
+              model_choices: {},
               values: JSON.parse(String(init.body)).values,
               accounts: { [digest]: account },
               materials: JSON.parse(String(init.body)).materials,
@@ -404,6 +406,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
     values: { ledger: '当期明细' },
     materials: { ledger: material },
     accounts: { [digest]: account },
+    model_choices: {},
     budget_limit: '8',
   })
   fireEvent.click(save)
