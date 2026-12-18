@@ -214,7 +214,7 @@
     "partialReceive": "仅接收 {step} 的成果",
     "partialUnavailable": "部分交付范围读取或确认失败，请重新核对。",
     "named": "本轮仅核对指定方法 {id} 的第 {version} 版。",
-    "invalidPin": "指定的方法版本不完整，请从「方法与技能」重新选择。",
+    "invalidPin": "指定的方法版本不完整，请在原处重新选择方法。",
     "latest": "打开最新问题修订",
     "round": "查看匹配进度或处理等待",
     "title": "按本题匹配正式专家",
@@ -332,14 +332,14 @@
     "choose": "确认选用此版本",
     "sourceRequest": "返回来源委托",
     "priorMaterial": "上期已放行成稿「{name}」",
-    "methodDirectory": "方法与技能",
+    "methodDirectory": "方法目录",
     "clearMethod": "清除选择",
     "saveFailed": "未能在当前标签页保存操作号，尚未提交。请允许浏览器存储后重试。",
     "receiptUnknown": "还未查到上次提交的结果。请先核对原委托，避免重复提交。",
     "recover": "打开上次已受理的委托",
     "sourceVersions": "原委托勾选的资料版本（{count}）",
     "accountNotice": "选择账号只用于准备。确认前将重新核对权限、用途和去向。",
-    "repair": "新窗口打开方法与技能中心",
+    "repair": "新窗口打开方法技能管理中心",
     "checkAccounts": "核对可用账号",
     "accountsChanged": "输入已更改，请重新核对本次所需的账号。",
     "unmatched": "有 {count} 项原选择与当前步骤不符。",
@@ -586,7 +586,7 @@
       "settings": "设置",
       "memory": "长期记忆",
       "agents": "智能体",
-      "methods": "方法与技能"
+      "methods": "方法技能管理中心"
     },
     "project": {
       "new": "新建项目",
@@ -2492,7 +2492,7 @@
     "protocolDiagnostics": "开发者协议诊断（Codex 原生动作）",
     "askVersion": "用此版本请专家",
     "sources": "脚本和指令",
-    "title": "方法与技能",
+    "title": "方法技能管理中心",
     "lead": "管理本人的安装和登记版本，核对实际调用、审批与计量。",
     "declaredCallers": "版本声明的发起方：{callers}",
     "caller": {
@@ -2571,7 +2571,7 @@
     "askWithIntakeMode": "按「{mode}」发起委托"
   },
   "directRegistry": {
-    "wrapInKnowLab": "去 KnowLab 封装为正式工具",
+    "openStudio": "去工坊新建工具方法",
     "withdraw": "撤回来源",
     "withdrawConfirm": "撤回「{name}」的全部版本？新试跑和待派发的调用将无法使用它。",
     "scope": "登记自己的脚本文件或指令正文，按版本查看和引用。",

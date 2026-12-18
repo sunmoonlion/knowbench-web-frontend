@@ -1,6 +1,7 @@
 import createMiddleware from 'next-intl/middleware'
 import type { NextRequest } from 'next/server'
 import { routing } from './i18n/routing'
+import { routes } from './lib/workbench/routes'
 import { createContentSecurityPolicy } from './lib/security/content-security-policy'
 
 const routeByLocale = createMiddleware(routing)
@@ -11,6 +12,15 @@ const routeByLocale = createMiddleware(routing)
 export default function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
   const policy = createContentSecurityPolicy(nonce)
+  // Only forward the destination. OAuth state, arbitrary query parameters and
+  // caller-supplied navigation headers cannot select a return address.
+  const path = request.nextUrl.pathname
+  const center = routing.locales.some(
+    (locale) =>
+      path === routes.methods(locale) ||
+      path === `/${locale}/workbench/settings/method-skill-center`,
+  )
+  request.headers.set('x-workbench-center', center ? '1' : '0')
   request.headers.set('x-nonce', nonce)
   request.headers.set('Content-Security-Policy', policy)
 

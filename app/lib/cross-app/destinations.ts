@@ -10,20 +10,7 @@ export const destinations = defineDestinations({
   'knowservice.center': { target: 'knowservice', segments: ['dashboard'], params: ['section'] },
   'knowbase.library': { target: 'knowbase', segments: ['library'] },
 
-  'knowlab.studio': { target: 'knowlab', segments: ['studio'] },
-  'knowlab.studioNew': {
-    target: 'knowlab',
-    segments: ['studio'],
-    params: [
-      'archetype',
-      'method_kind',
-      'source_kind',
-      'source_id',
-      'source_version',
-      'source_name',
-      'handoff_task',
-    ],
-  },
+  'knowlab.studio': { target: 'knowlab', segments: ['studio'], params: ['method_kind'] },
   'knowlab.methods': {
     target: 'knowlab',
     segments: ['methods'],

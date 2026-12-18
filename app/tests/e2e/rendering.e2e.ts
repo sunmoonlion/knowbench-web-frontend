@@ -43,6 +43,22 @@ test('anonymous workspace request is redirected by the SSR authorization boundar
   await expect(page.locator('[data-route-class="login"]')).toHaveCount(0)
 })
 
+test('sign-in preserves only the localized center destination', async ({ page }) => {
+  await page.route('**/api/auth/web/login?**', (route) =>
+    route.fulfill({ contentType: 'text/plain', body: 'SSO authorization started' }),
+  )
+  for (const language of ['zh-CN', 'en']) {
+    const base = `/${language}/workbench`
+    await page.goto(base + '/methods?from=knowlab&ref=other&next=https://example.test')
+    await expect(page.getByText('SSO authorization started')).toBeVisible()
+    expect(new URL(page.url()).searchParams.get('return_to')).toBe(base + '/methods')
+  }
+  await page.setExtraHTTPHeaders({ 'x-workbench-center': '1' })
+  await page.goto('/en/workbench/settings')
+  await expect(page.getByText('SSO authorization started')).toBeVisible()
+  expect(new URL(page.url()).searchParams.get('return_to')).toBe('/en/dashboard')
+})
+
 test('an anonymous report link retains only one validated issue through login', async ({
   page,
 }) => {
@@ -450,7 +466,9 @@ test('registry management follows an installed source to its two frozen versions
   )
   await page.goto('/en/workbench/settings/method-skill-center')
   await expect(page).toHaveURL(/\/en\/workbench\/methods$/)
-  await expect(page.getByRole('heading', { name: 'Methods and skills', exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Method and skill center', exact: true }),
+  ).toBeVisible()
   await expect(page.getByRole('heading', { name: /Monthly report/ })).toBeVisible()
   await page.getByRole('button', { name: 'Local skills and connectors', exact: true }).click()
   await expect(page.getByText('Office mail', { exact: true })).toBeVisible()

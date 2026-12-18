@@ -214,7 +214,7 @@
     "partialReceive": "Receive only the outputs of {step}",
     "partialUnavailable": "Could not verify the partial delivery. Review its scope again.",
     "named": "This round checks only method {id}, version {version}.",
-    "invalidPin": "The specified version is incomplete. Select it again in Methods and skills.",
+    "invalidPin": "The specified version is incomplete. Select the method again where you started.",
     "latest": "Open the latest revision",
     "round": "View progress or handle a waiting request",
     "title": "Match registered experts",
@@ -332,7 +332,7 @@
     "choose": "Confirm this version",
     "sourceRequest": "Open original request",
     "priorMaterial": "Released prior output {name}",
-    "methodDirectory": "Methods and skills",
+    "methodDirectory": "Method directory",
     "clearMethod": "Clear selection",
     "saveFailed": "The request ID could not be saved in this tab. Nothing was sent. Enable browser storage and try again.",
     "receiptUnknown": "The last submission could not be verified. Check its status before submitting again.",
@@ -586,7 +586,7 @@
       "settings": "Settings",
       "memory": "Memory",
       "agents": "Agents",
-      "methods": "Methods and skills"
+      "methods": "Method and skill center"
     },
     "project": {
       "new": "New project",
@@ -2492,7 +2492,7 @@
     "protocolDiagnostics": "Developer protocol diagnostics (Codex native actions)",
     "askVersion": "Ask this version",
     "sources": "Scripts and instructions",
-    "title": "Methods and skills",
+    "title": "Method and skill center",
     "lead": "Manage installations and registered versions. Review usage, decisions and metering.",
     "declaredCallers": "Callers declared by this version: {callers}",
     "caller": {
@@ -2571,7 +2571,7 @@
     "askWithIntakeMode": "Start delegation via “{mode}”"
   },
   "directRegistry": {
-    "wrapInKnowLab": "Wrap as formal tool in KnowLab",
+    "openStudio": "Create a tool method in KnowLab",
     "withdraw": "Withdraw source",
     "withdrawConfirm": "Withdraw all versions of {name}? New runs and pending dispatches will lose access.",
     "scope": "Register a script file or instruction text, then inspect or reference its exact version.",

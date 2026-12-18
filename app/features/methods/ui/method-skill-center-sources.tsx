@@ -128,7 +128,12 @@ export function MethodSkillCenterSources({
     latest.set(row.source_id, Math.max(latest.get(row.source_id) ?? 0, row.version))
   return (
     <div className="space-y-4">
-      <p className="text-muted-foreground text-sm">{t('scope')}</p>
+      <p className="text-muted-foreground text-sm">
+        {t('scope')}{' '}
+        <CrossAppLink to="knowlab.studio" values={{ method_kind: 'tool' }} className="underline">
+          {t('openStudio')}
+        </CrossAppLink>
+      </p>
       {!edit && (
         <Button
           onClick={() =>
@@ -242,19 +247,6 @@ export function MethodSkillCenterSources({
                 >
                   {row.name} · v{row.version} · {t(row.kind)}
                 </button>
-                <CrossAppLink
-                  to="knowlab.studioNew"
-                  values={{
-                    method_kind: 'tool',
-                    source_kind: row.kind,
-                    source_id: row.source_id,
-                    source_version: String(row.version),
-                    source_name: row.name,
-                  }}
-                  className="text-xs underline"
-                >
-                  {t('wrapInKnowLab')}
-                </CrossAppLink>
               </div>
               {grants && (
                 <Button
