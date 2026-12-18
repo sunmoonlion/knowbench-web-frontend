@@ -192,6 +192,8 @@ test('center account details redirect the browser for the selected account revis
     created_at: '2026-11-19T12:00:00Z',
     updated_at: '2026-11-20T12:00:00Z',
     detail: {
+      service_id: '908834bb-1366-4ce4-ae67-a5c5c838cff6',
+      service_revision: 2,
       url: 'https://agent.example.test/rpc',
       account_label: 'Office (external-one)',
       auth: 'oauth',
@@ -286,7 +288,8 @@ test('center account details redirect the browser for the selected account revis
   const started = page.waitForRequest('**/api/workbench/capabilities/oauth/start')
   await page.getByRole('button', { name: 'Reauthorize account' }).click()
   expect((await started).postDataJSON()).toEqual({
-    provider_id: 'agent',
+    service_id: asset.detail.service_id,
+    service_revision: asset.detail.service_revision,
     name: asset.name,
     locale: 'en',
     handoff_id: handoff,

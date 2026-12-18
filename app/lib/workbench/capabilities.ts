@@ -92,6 +92,9 @@ export const skillDependencySchema = z
 export type SkillDependency = z.infer<typeof skillDependencySchema>
 const detail = z
   .object({
+    service_id: z.uuid().nullish(),
+    service_revision: z.number().int().positive().nullish(),
+    service_unavailable: z.boolean().optional(),
     url: z.string().optional(),
     account_label: z.string().optional(),
     auth: z.string().optional(),
@@ -162,15 +165,20 @@ export const installationSchema = z
     requirements: z.array(
       z.strictObject({ url: z.string(), name: z.string(), service: z.string() }),
     ),
+    next_service: z.uuid().nullish(),
     services: z.array(
-      z
-        .object({
-          url: z.string(),
-          authentication: z.array(z.string()),
-          provider_id: z.string().nullish(),
-          protocol: z.enum(['mcp', 'a2a']).nullish(),
-        })
-        .strict(),
+      z.strictObject({
+        service_id: z.uuid(),
+        revision: z.number().int().positive(),
+        name: z.string(),
+        provider: z.string(),
+        purpose: z.string(),
+        authentication: z.array(z.enum(['bearer', 'none', 'oauth'])).min(1),
+        protocol: z.literal('mcp'),
+        accounts: z.array(
+          z.strictObject({ id: z.uuid(), name: z.string(), account_label: z.string() }),
+        ),
+      }),
     ),
     runtime_enabled: z.boolean(),
     script_execution_enabled: z.boolean(),
@@ -538,10 +546,16 @@ export const scriptResultSchema = z.object({
 const base = '/api/workbench'
 export type DependencyOption = z.infer<typeof installationSchema>['requirements'][number]
 export type InstallationPin = { id: string; revision: number }
-export async function openInstallation(kind: 'connection' | 'skill', pin?: InstallationPin) {
+export async function openInstallation(
+  kind: 'connection' | 'skill',
+  pin?: InstallationPin,
+  search?: Record<string, string>,
+) {
   const params = pin
     ? '?' + new URLSearchParams({ asset_id: pin.id, revision: String(pin.revision) })
-    : ''
+    : search
+      ? '?' + new URLSearchParams(search)
+      : ''
   const view = await getJson(
     installationSchema,
     `${base}/method-skill-center/installations/${kind}${params}`,
@@ -561,7 +575,7 @@ export const installedInstructions = (id: string) =>
   getJson(z.string(), `${base}/capabilities/skills/${encodeURIComponent(id)}/instructions`)
 export type ConnectionService = z.infer<typeof installationSchema>['services'][number]
 export async function authorizeConnection(
-  provider_id: string,
+  service: { service_id: string; service_revision: number },
   name: string,
   locale: string,
   csrfToken: string,
@@ -574,7 +588,7 @@ export async function authorizeConnection(
     {
       csrfToken,
       body: {
-        provider_id,
+        ...service,
         name,
         locale,
         ...(handoff && { handoff_id: handoff }),
@@ -586,7 +600,14 @@ export async function authorizeConnection(
 }
 
 export const createConnection = (
-  body: { request_id: string; name: string; url: string; account_label: string; token?: string },
+  body: {
+    request_id: string
+    name: string
+    service_id: string
+    service_revision: number
+    account_label: string
+    token?: string
+  },
   csrfToken: string,
   handoff?: string | null,
 ) =>

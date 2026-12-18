@@ -899,7 +899,6 @@ it('submits the exact account revision and rejects an insecure authorization red
     },
   })
   Object.assign(catalog.services[0], {
-    provider_id: 'agent',
     protocol: 'mcp',
     authentication: ['oauth'],
   })
@@ -912,7 +911,8 @@ it('submits the exact account revision and rejects an insecure authorization red
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.reauthorizeAccount }))
   await waitFor(() =>
     expect(writes[0]?.body).toEqual({
-      provider_id: 'agent',
+      service_id: source.detail.service_id,
+      service_revision: source.detail.service_revision,
       name: source.name,
       locale: 'zh-CN',
       connection_id: source.id,
@@ -1125,7 +1125,7 @@ it('resets dependency selection from one repository to the next sole candidate',
 })
 
 it('clears both credentials when switching to another service', async () => {
-  const second = { ...catalog.services[0], url: 'https://second.example.test/mcp' }
+  const second = { ...catalog.services[0], service_id: crypto.randomUUID(), provider: 'Second' }
   catalog.services.push(second)
   page(<Installation kind="connection" handoff={null} done={vi.fn()} />)
   await screen.findByLabelText(zh.capabilities.account)
@@ -1134,10 +1134,10 @@ it('clears both credentials when switching to another service', async () => {
   fireEvent.change(account, { target: { value: 'first account' } })
   fireEvent.change(token, { target: { value: 'fixture' } })
   fireEvent.change(screen.getByLabelText(zh.capabilities.service), {
-    target: { value: second.url },
+    target: { value: second.service_id },
   })
-  expect(account).toHaveValue('')
-  expect(token).toHaveValue('')
+  expect(screen.getByLabelText(zh.capabilities.account)).toHaveValue('')
+  expect(screen.getByLabelText(zh.capabilities.token)).toHaveValue('')
   expect(writes).toHaveLength(0)
 })
 
@@ -1561,4 +1561,71 @@ it('does not request an obsolete detail revision after a successful refresh', as
     .mocked(fetch)
     .mock.calls.filter(([path]) => String(path).includes('/installations/connection?'))
   expect(reads).toHaveLength(1)
+})
+
+it('recovers a lost submission across reopen without resending the service request or the handoff', async () => {
+  const base = '/api/workbench/method-skill-center/requests'
+  const request = crypto.randomUUID()
+  const posts: Record<string, string>[] = []
+  const original = global.fetch
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      const path = String(input)
+      if (!path.startsWith(base)) return original(input, init)
+      if (init.method === 'POST') {
+        posts.push(JSON.parse(String(init.body)))
+        throw new Error('Lost response')
+      }
+      if (path.startsWith(base + '/receipts/')) {
+        expect(path).toBe(base + '/receipts/' + posts[0].operation_id)
+        return Response.json({
+          operation_id: posts[0].operation_id,
+          revision: 1,
+          action: 'submit',
+          request_id: request,
+        })
+      }
+      expect(path).toBe(base + '?request_id=' + request)
+      return Response.json({
+        items: [
+          {
+            ...{ name: posts[0].name, documentation: posts[0].documentation },
+            request_id: request,
+            revision: 3,
+            submitted_at: new Date().toISOString(),
+            state: 'accepted',
+            public_reason: 'Pending connection review',
+            availability: 'pending',
+            service_id: null,
+          },
+        ],
+        cursor: null,
+      })
+    }),
+  )
+  const inst = <Installation kind="connection" handoff={handoff} done={vi.fn()} />
+  const first = page(inst)
+  const t = zh.mcpRequests
+  fireEvent.click(await screen.findByRole('button', { name: t.apply }))
+  fireEvent.change(screen.getByLabelText(t.name), { target: { value: 'Hosted mail' } })
+  fireEvent.change(screen.getByLabelText(t.documentation), {
+    target: { value: 'https://hosted.example/docs' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: t.submit }))
+  await screen.findByText(t.unknownResult)
+  expect(posts).toEqual([
+    {
+      operation_id: expect.any(String),
+      name: 'Hosted mail',
+      documentation: 'https://hosted.example/docs',
+    },
+  ])
+  first.unmount()
+  page(inst)
+  fireEvent.click(await screen.findByRole('button', { name: t.checkReceipt }))
+  fireEvent.click(await screen.findByRole('button', { name: t.progress }))
+  await screen.findByText('Pending connection review')
+  expect(screen.queryByRole('button', { name: t.connect })).toBeNull()
+  expect(posts).toHaveLength(1)
 })

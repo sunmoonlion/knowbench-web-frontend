@@ -1,5 +1,6 @@
 'use client'
 
+import { ServiceDirectory } from './service-requests'
 import { ConnectionOperations } from './connection-operations'
 import { ConnectionDefaults } from './connection-defaults'
 import { useCheckResult } from './maintenance'
@@ -87,8 +88,10 @@ export function Installation({
   handoff: string | null
 }) {
   const t = useTranslations('capabilities')
+  const unavailable = useTranslations('mcpRequests')
   const { csrfToken, locale, user } = useWorkbench()
   const query = useQuery({
+    enabled: kind === 'skill' || Boolean(pin),
     queryKey: installationKey(user?.actorId, kind, pin),
     queryFn: () => api.openInstallation(kind, pin),
     retry: false,
@@ -108,7 +111,7 @@ export function Installation({
     onError: checkResult,
     mutationFn: (asset: api.Asset) =>
       api.authorizeConnection(
-        asset.detail.oauth!.provider_id,
+        { service_id: asset.detail.service_id!, service_revision: asset.detail.service_revision! },
         asset.name,
         locale,
         csrfToken,
@@ -131,6 +134,15 @@ export function Installation({
       await client.invalidateQueries({ queryKey: ['capability-selection'] })
     },
   })
+  if (kind === 'connection' && !pin)
+    return (
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <ServiceDirectory
+          key={user?.actorId}
+          form={(service) => <ConnectionForm handoff={handoff} service={service} done={done} />}
+        />
+      </div>
+    )
   if (query.isError)
     return <RequestFailure error={query.error} retry={() => void query.refetch()} />
   if (!query.data) return <p>{t('loading')}</p>
@@ -143,42 +155,34 @@ export function Installation({
         </p>
       ) : null}
       {!pin ? (
-        kind === 'connection' ? (
-          <ConnectionForm
-            handoff={handoff}
-            services={query.data.services.filter((service) => service.protocol !== 'a2a')}
-            done={done}
-          />
-        ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant={installSource === 'repository' ? 'default' : 'outline'}
-                aria-pressed={installSource === 'repository'}
-                onClick={() => setInstallSource('repository')}
-              >
-                {t('fromRepository')}
-              </Button>
-              <Button
-                variant={installSource === 'file' ? 'default' : 'outline'}
-                aria-pressed={installSource === 'file'}
-                onClick={() => setInstallSource('file')}
-              >
-                {t('fromFile')}
-              </Button>
-            </div>
-            {installSource === 'repository' ? (
-              <SkillSourceInstaller
-                handoff={handoff}
-                options={query.data.requirements}
-                scriptsEnabled={query.data.script_execution_enabled}
-                done={done}
-              />
-            ) : (
-              <SkillForm handoff={handoff} options={query.data.requirements} done={done} />
-            )}
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant={installSource === 'repository' ? 'default' : 'outline'}
+              aria-pressed={installSource === 'repository'}
+              onClick={() => setInstallSource('repository')}
+            >
+              {t('fromRepository')}
+            </Button>
+            <Button
+              variant={installSource === 'file' ? 'default' : 'outline'}
+              aria-pressed={installSource === 'file'}
+              onClick={() => setInstallSource('file')}
+            >
+              {t('fromFile')}
+            </Button>
           </div>
-        )
+          {installSource === 'repository' ? (
+            <SkillSourceInstaller
+              handoff={handoff}
+              options={query.data.requirements}
+              scriptsEnabled={query.data.script_execution_enabled}
+              done={done}
+            />
+          ) : (
+            <SkillForm handoff={handoff} options={query.data.requirements} done={done} />
+          )}
+        </div>
       ) : null}
       {authorize.isError ? (
         <RequestFailure
@@ -278,11 +282,16 @@ export function Installation({
               </Link>
             </>
           )}
+          {asset.detail.service_unavailable && <p role="status">{unavailable('unavailable')}</p>}
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
               variant="outline"
-              disabled={action.isPending || !['active', 'disabled'].includes(asset.status)}
+              disabled={
+                action.isPending ||
+                asset.detail.service_unavailable ||
+                !['active', 'disabled'].includes(asset.status)
+              }
               onClick={() =>
                 asset.status === 'active'
                   ? setChange({ asset, action: 'disable', owner: user?.actorId })
@@ -340,7 +349,12 @@ export function Installation({
               variant="outline"
               disabled={
                 authorize.isPending ||
-                Boolean(asset.detail.oauth && asset.status === 'disconnected')
+                Boolean(
+                  asset.detail.service_unavailable ||
+                  !asset.detail.service_id ||
+                  !asset.detail.service_revision ||
+                  Boolean(asset.detail.oauth && asset.status === 'disconnected'),
+                )
               }
               onClick={() =>
                 asset.detail.oauth
@@ -390,11 +404,11 @@ export function Installation({
 
 function ConnectionForm({
   handoff,
-  services,
+  service,
   done,
 }: {
   handoff: string | null
-  services: api.ConnectionService[]
+  service: api.ConnectionService
   done: () => void
 }) {
   const t = useTranslations('capabilities'),
@@ -402,17 +416,23 @@ function ConnectionForm({
     client = useQueryClient()
   const [name, setName] = useState(''),
     [account, setAccount] = useState(''),
-    [url, setUrl] = useState(services[0]?.url ?? ''),
     [token, setToken] = useState('')
   const [requestId] = useState(() => crypto.randomUUID())
-  const provider = services.find((service) => service.url === url)?.provider_id
+  const provider = service.authentication.includes('oauth')
+  const binding = { service_id: service.service_id, service_revision: service.revision }
   const checkResult = useCheckResult(handoff)
   const save = useMutation({
     onError: checkResult,
     mutationFn: async () => {
-      if (provider) return api.authorizeConnection(provider, name, locale, csrfToken, handoff)
+      if (provider) return api.authorizeConnection(binding, name, locale, csrfToken, handoff)
       await api.createConnection(
-        { request_id: requestId, name, account_label: account, url, ...(token ? { token } : {}) },
+        {
+          request_id: requestId,
+          name,
+          account_label: account,
+          ...binding,
+          ...(token ? { token } : {}),
+        },
         csrfToken,
         handoff,
       )
@@ -454,37 +474,14 @@ function ConnectionForm({
           />
         </label>
       )}
-      <label className="block text-sm">
-        {t('service')}
-        <select
-          className={input}
-          value={url}
-          required
-          onChange={(e) => {
-            setUrl(e.target.value)
-            setAccount('')
-            setToken('')
-          }}
-        >
-          {services.map((s) => (
-            <option key={s.url} value={s.url}>
-              {s.url}
-            </option>
-          ))}
-        </select>
-      </label>
-      {!services.length ? (
-        <p role="status" className="text-sm">
-          {t('noServices')}
-        </p>
-      ) : null}
-      {!provider && (
+      {service.authentication.includes('bearer') && (
         <label className="block text-sm">
           {t('token')}
           <input
             type="password"
             autoComplete="off"
             className={input}
+            required={!service.authentication.includes('none')}
             value={token}
             maxLength={4096}
             onChange={(e) => setToken(e.target.value)}
@@ -504,7 +501,7 @@ function ConnectionForm({
           }
         />
       ) : null}
-      <Button type="submit" disabled={save.isPending || !url}>
+      <Button type="submit" disabled={save.isPending}>
         {t(save.isPending ? 'checking' : 'connect')}
       </Button>
     </form>
