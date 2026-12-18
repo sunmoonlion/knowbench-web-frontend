@@ -62,6 +62,11 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (input: string, init: RequestInit = {}) => {
       const path = String(input)
+      if (path === '/api/web/v1/cross-app/links')
+        return Response.json({
+          app: 'knowbench',
+          targets: { knowservice: { web_base_url: 'https://account.example.test' } },
+        })
       if (init.method && init.method !== 'GET') {
         const body = JSON.parse(String(init.body))
         if (path.endsWith('/grants/search')) {
@@ -333,15 +338,14 @@ it('shows script artifacts as downloads and can stop a running script', async ()
   )
 })
 
-it.each([
-  ['formal_script', 'budget'],
-  ['formal_script', 'recorded'],
-  ['registry_script', 'simulation'],
-] as const)('shows the quote and stops a running %s with %s terms', async (kind, payment) => {
+function quotedScript(
+  kind: 'formal_script' | 'registry_script',
+  payment: 'simulation' | 'budget' | 'recorded',
+) {
   const call = calls.calls[0]
   const detail: Record<string, unknown> = { ...call.detail }
   for (const key of ['selection_revision', 'runtime', 'method']) delete detail[key]
-  calls.calls[0] = callSchema.parse({
+  return callSchema.parse({
     ...call,
     status: 'dispatching',
     connection_id: null,
@@ -376,6 +380,43 @@ it.each([
       },
     },
   })
+}
+
+it.each([
+  ['formal_script', 'simulation', 'sim_funds_short', 'pending_dispatch', true],
+  ['registry_script', 'simulation', 'sim_funds_short', 'pending_dispatch', true],
+  ['formal_script', 'simulation', 'sim_funds_short', 'not_dispatched', false],
+  ['formal_script', 'recorded', 'sim_funds_short', 'pending_dispatch', false],
+  ['formal_script', 'budget', 'sim_funds_short', 'pending_dispatch', false],
+  ['formal_script', 'simulation', 'sim_daily_limit', 'pending_dispatch', false],
+  ['formal_script', 'simulation', 'check_original', 'pending_dispatch', false],
+] as const)(
+  'offers a balance link only for a paused simulated script %s %s %s %s',
+  async (kind, payment, issue, status, show) => {
+    const call = { ...quotedScript(kind, payment), status, script_funding: issue }
+    page(<CapabilityActionCard call={call} />)
+    expect(await screen.findByText(zh.capabilities.funding[issue], { exact: false })).toBeVisible()
+    if (show) {
+      const link = await screen.findByRole('link', { name: /查看 CNY 余额和模拟充值/ })
+      expect(link).toHaveAttribute(
+        'href',
+        'https://account.example.test/zh-CN/dashboard?section=account&currency=CNY&from=knowbench',
+      )
+      expect(link).toHaveAttribute('target', '_blank')
+    } else {
+      expect(screen.queryByText(/模拟充值/)).toBeNull()
+    }
+    expect(writes).toHaveLength(0)
+  },
+)
+
+it.each([
+  ['formal_script', 'budget'],
+  ['formal_script', 'recorded'],
+  ['registry_script', 'simulation'],
+] as const)('shows the quote and stops a running %s with %s terms', async (kind, payment) => {
+  const call = quotedScript(kind, payment)
+  calls.calls[0] = call
   page(<CapabilityPanel sessionId={selection.session_id} />)
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
   expect(

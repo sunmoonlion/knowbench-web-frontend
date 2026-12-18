@@ -9,6 +9,7 @@ import { routes } from '@/lib/workbench/routes'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
+import { AccountLink } from './billing-links'
 import { ConnectorSummary } from './connector-summary'
 import { ConnectorTerms } from '@/components/workbench/connector-terms'
 import { ReadApprovalControl } from './read-approval-control'
@@ -274,6 +275,16 @@ export function CapabilityActionCard({
       {call.script_funding && (
         <p role="status" className="wrap-anywhere">
           {t(`funding.${call.script_funding}`)}
+          {call.status === 'pending_dispatch' &&
+            call.script_funding === 'sim_funds_short' &&
+            (call.detail.execution_kind === 'formal_script' ||
+              call.detail.execution_kind === 'registry_script') &&
+            call.detail.script_quote.payment === 'simulation' && (
+              <AccountLink
+                currency={call.detail.script_quote.currency}
+                label={t('funding.account', { currency: call.detail.script_quote.currency })}
+              />
+            )}
         </p>
       )}
       {approval && !summary && (
