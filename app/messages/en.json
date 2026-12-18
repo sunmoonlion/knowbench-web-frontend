@@ -2338,7 +2338,7 @@
     "decline": "Decline",
     "unknownOutcome": "Dispatch is in progress or its outcome is unknown. Check the provider before retrying.",
     "result": "View result",
-    "revokeAtProvider": "Local access was removed. External revocation is unconfirmed. Check the authorization with the provider.",
+    "revokeAtProvider": "Revocation is unconfirmed. Check with the provider.",
     "state": {
       "active": "Available",
       "disabled": "Disabled",
@@ -2426,7 +2426,10 @@
     "draftSkills": "Skills in your draft include {names}",
     "savedSkills": "Saved Skills include {names}",
     "reviewSelection": "Discard edits and review saved selection",
-    "changedSkills": "A selected Skill has changed. Uncheck it or clear the list and review again."
+    "changedSkills": "A selected Skill has changed. Uncheck it or clear the list and review again.",
+    "localRemoved": "Disconnected here. Stored credentials have been cleared.",
+    "revokeBearer": "To revoke the token, visit the provider.",
+    "newIdentity": "Return to the service directory to connect again. Previous grants and defaults do not transfer."
   },
   "formalMethods": {
     "v0VerifiedBadge": "Two-View & output contract verified",

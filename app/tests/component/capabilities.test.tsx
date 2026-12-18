@@ -1629,3 +1629,14 @@ it('recovers a lost submission across reopen without resending the service reque
   expect(screen.queryByRole('button', { name: t.connect })).toBeNull()
   expect(posts).toHaveLength(1)
 })
+
+it('keeps a disconnected account as history and offers no credential replacement', async () => {
+  const account = catalog.assets[0]
+  Object.assign(account, { status: 'disconnected' })
+  page(<Installation kind="connection" pin={account} done={vi.fn()} handoff={null} />)
+  await screen.findByText(zh.capabilities.localRemoved)
+  expect(screen.getByText(zh.capabilities.revokeBearer)).toBeVisible()
+  expect(screen.getByText(zh.capabilities.newIdentity)).toBeVisible()
+  expect(screen.queryByRole('button', { name: zh.capabilities.renew })).toBeNull()
+  expect(writes).toHaveLength(0)
+})

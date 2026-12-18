@@ -2338,7 +2338,7 @@
     "decline": "拒绝",
     "unknownOutcome": "正在派发或结果尚未确定。请核对外部服务，不要重复执行。",
     "result": "查看结果",
-    "revokeAtProvider": "平台访问已移除。服务商端的撤销尚未确认，可前往服务商核对授权状态。",
+    "revokeAtProvider": "服务方撤销结果尚未确认，请到服务方核对。",
     "state": {
       "active": "可用",
       "disabled": "已停用",
@@ -2426,7 +2426,10 @@
     "draftSkills": "本页技能为 {names}",
     "savedSkills": "已存技能为 {names}",
     "reviewSelection": "放弃本页修改，查看已存选择",
-    "changedSkills": "所选技能已变化，请取消旧勾选或清空后重新核对。"
+    "changedSkills": "所选技能已变化，请取消旧勾选或清空后重新核对。",
+    "localRemoved": "本平台已断开，保存的凭据已清除。",
+    "revokeBearer": "如要撤销令牌，请到服务方处理。",
+    "newIdentity": "如需再用，请返回服务列表另接账号。原授权与默认选择不会转移。"
   },
   "formalMethods": {
     "v0VerifiedBadge": "两视图与输出契约已核验",

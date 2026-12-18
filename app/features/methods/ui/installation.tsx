@@ -227,15 +227,22 @@ export function Installation({
               })}
             </p>
           ) : null}
-          {asset.detail.revocation ? (
-            <p className="text-sm">
-              {t(
-                asset.detail.revocation === 'provider_revoked'
-                  ? 'revokedAtProvider'
-                  : 'revokeAtProvider',
+          {kind === 'connection' && asset.status === 'disconnected' && (
+            <div className="bg-muted space-y-2 rounded-lg p-3 text-sm" role="status">
+              <p>{t('localRemoved')}</p>
+              {asset.detail.auth === 'oauth' && (
+                <p>
+                  {t(
+                    asset.detail.revocation === 'provider_revoked'
+                      ? 'revokedAtProvider'
+                      : 'revokeAtProvider',
+                  )}
+                </p>
               )}
-            </p>
-          ) : null}
+              {asset.detail.auth === 'bearer' && <p>{t('revokeBearer')}</p>}
+              <p>{t('newIdentity')}</p>
+            </div>
+          )}
           {kind === 'skill' &&
           asset.detail.files?.some((file) => /\.(py|sh|js|mjs|cjs)$/.test(file.path)) ? (
             <p className="text-sm">
@@ -343,7 +350,7 @@ export function Installation({
               </>
             ) : null}
           </div>
-          {kind === 'connection' ? (
+          {kind === 'connection' && asset.status !== 'disconnected' ? (
             <Button
               size="sm"
               variant="outline"
@@ -352,8 +359,7 @@ export function Installation({
                 Boolean(
                   asset.detail.service_unavailable ||
                   !asset.detail.service_id ||
-                  !asset.detail.service_revision ||
-                  Boolean(asset.detail.oauth && asset.status === 'disconnected'),
+                  !asset.detail.service_revision,
                 )
               }
               onClick={() =>
@@ -365,7 +371,11 @@ export function Installation({
               {t(asset.detail.oauth ? 'reauthorizeAccount' : 'renew')}
             </Button>
           ) : null}
-          {renewing === asset.id ? <RenewForm handoff={handoff} asset={asset} done={done} /> : null}
+          {renewing === asset.id &&
+          asset.status !== 'disconnected' &&
+          !asset.detail.service_unavailable ? (
+            <RenewForm handoff={handoff} asset={asset} done={done} />
+          ) : null}
           {change && disconnecting?.id === asset.id && disconnecting.revision === asset.revision ? (
             <div role="alert" className="rounded-lg border p-3">
               <p className="mb-3 text-sm">
