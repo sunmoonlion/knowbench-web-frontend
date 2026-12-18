@@ -2567,6 +2567,30 @@
       "expired": "本次办理已过期。仍可查回已有结果。"
     }
   },
+  "linkInventory": {
+    "title": "检查本机浏览器与桌面工具",
+    "scope": "选择已配对的电脑，检查 Link 与 Cua Driver。只读取工具清单，不查看窗口或画面。实际操作须在本机另行放行。",
+    "offline": "电脑已离线，请在原电脑重新连接 Link。",
+    "unpaired": "设备身份待核对，请在原电脑确认配对。",
+    "unknown": "设备待核",
+    "forDevice": "检查 {name} · {id} 的工具",
+    "checking": "检查中…",
+    "check": "检查工具",
+    "upgrade": "当前 Link 不支持检查，请先在本机核对版本。",
+    "failed": "未取得可核结果，请确认连接后重新检查。",
+    "driver": "上次检查 · Cua Driver {version}",
+    "browser": "本机浏览器",
+    "desktop": "桌面应用",
+    "found": "工具齐备，尚未授权操作",
+    "incomplete": "缺少所需工具",
+    "loading": "正在查配对电脑…",
+    "empty": "还没有可检查的电脑，请先在电脑上配对 Link。",
+    "missing": "未检测到 Cua Driver，请在本机核对安装。",
+    "unverified": "驱动版本或文件与核准版本不符。",
+    "unsupported": "此项检查当前支持 Windows x64。",
+    "busy": "本机正在检查，请稍后再查。",
+    "unavailable": "本机无法完成检查，请确认驱动状态。"
+  },
   "methodSkillCenter": {
     "title": "方法技能管理中心",
     "refresh": "刷新",

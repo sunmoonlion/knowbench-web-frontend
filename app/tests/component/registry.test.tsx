@@ -272,3 +272,64 @@ it('按问题找到专家后将冻结的检索问题随版本带到首页', asyn
     ).get('question'),
   ).toBe(question)
 })
+
+it('checks tools only on demand and keeps browser and desktop availability separate', async () => {
+  vi.spyOn(registry, 'searchResources').mockResolvedValue(resources([]))
+  const t = zh.linkInventory
+  const device = 'a675f510-54cd-47c7-b3a6-c284a421a23b'
+  const machine = {
+    id: asset_id,
+    name: 'Test device',
+    status: 'online',
+    device_id: device,
+    roots: [],
+  }
+  const calls: string[] = []
+  const inventory: string[] = []
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options) => {
+    const path = String(url)
+    calls.push(path)
+    if (path.endsWith('/environments'))
+      return Response.json({
+        environments: [
+          machine,
+          {
+            ...machine,
+            id: '22222222-2222-4222-8222-222222222222',
+            name: 'Offline',
+            status: 'offline',
+          },
+          {
+            ...machine,
+            id: '33333333-3333-4333-8333-333333333333',
+            name: 'Changed',
+            first_host: 'one',
+            host: 'two',
+          },
+        ],
+      })
+    if (path.endsWith('/' + asset_id + '/ui-inventory') && options?.method === 'POST') {
+      inventory.push(String(options.body))
+      return Response.json({
+        status: 'inspected',
+        driver: 'cua-driver',
+        version: '0.76.8',
+        browser: true,
+        desktop: false,
+      })
+    }
+    throw new Error('unexpected request')
+  })
+  renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: zh.methodSkillCenter.kind.mcp }))
+  const summary = await screen.findByText(t.title)
+  expect(calls.some((u) => u.endsWith('/environments'))).toBe(false)
+  fireEvent.click(summary)
+  expect(await screen.findByText(t.offline)).toBeVisible()
+  expect(screen.getByText(t.unpaired)).toBeVisible()
+  expect(inventory).toEqual([])
+  fireEvent.click(screen.getByRole('button', { name: /Test device/ }))
+  expect(await screen.findByText(t.browser + ' · ' + t.found)).toBeVisible()
+  expect(screen.getByText(t.desktop + ' · ' + t.incomplete)).toBeVisible()
+  expect(inventory).toEqual([JSON.stringify({ device_id: device })])
+})

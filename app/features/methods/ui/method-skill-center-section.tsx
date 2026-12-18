@@ -29,6 +29,7 @@ import {
   type ResourceKind,
 } from '@/lib/workbench/method-skill-center'
 import { SkillDiscovery } from './skill-discovery'
+import { LinkInventory } from './link-inventory'
 import { Installation } from './installation'
 import { Program } from './method-skill-center-sources'
 
@@ -274,6 +275,7 @@ function Center({
                   </Button>
                 ))}
             </div>
+            {!handoff && tab === 'resources' && filters.kind === 'mcp' && <LinkInventory />}
             <div className="flex flex-wrap gap-2">
               {selected.map((k) => (
                 <Button

@@ -2567,6 +2567,30 @@
       "expired": "This request has expired. Previous results remain available."
     }
   },
+  "linkInventory": {
+    "title": "Check local browser and desktop tools",
+    "scope": "Select a paired computer to inspect Link and Cua Driver. This reads only the tool list. Windows and screens stay private. Each operation needs separate local approval.",
+    "offline": "Offline. Reconnect Link on the original computer.",
+    "unpaired": "Verify the pairing on the original computer.",
+    "unknown": "Device unverified",
+    "forDevice": "Check tools on {name} · {id}",
+    "checking": "Checking…",
+    "check": "Check tools",
+    "upgrade": "This Link cannot inspect tools. Check its version locally.",
+    "failed": "No verified result. Check the connection and inspect again.",
+    "driver": "Last check · Cua Driver {version}",
+    "browser": "Local browser",
+    "desktop": "Desktop apps",
+    "found": "Tools present, no operation authorized",
+    "incomplete": "Required tools missing",
+    "loading": "Loading paired computers…",
+    "empty": "Pair Link on your computer to check its tools.",
+    "missing": "Cua Driver not detected. Check the local installation.",
+    "unverified": "Driver version or files differ from the approved release.",
+    "unsupported": "This check currently supports Windows x64.",
+    "busy": "Inspection in progress. Check again later.",
+    "unavailable": "Inspection unavailable. Check the driver on this computer."
+  },
   "methodSkillCenter": {
     "title": "Method and skill center",
     "refresh": "Refresh",

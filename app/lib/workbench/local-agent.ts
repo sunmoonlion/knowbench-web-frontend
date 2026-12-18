@@ -148,6 +148,32 @@ export type RemoteLink = {
 export type LinkHandle = LocalAgent | RemoteLink
 export const isRemote = (link: LinkHandle): link is RemoteLink => 'remote' in link
 
+const linkInventorySchema = z.discriminatedUnion('status', [
+  z
+    .object({
+      status: z.literal('inspected'),
+      driver: z.literal('cua-driver'),
+      version: z.string().min(1).max(32),
+      browser: z.boolean(),
+      desktop: z.boolean(),
+    })
+    .strict(),
+  z
+    .object({ status: z.enum(['missing', 'unverified', 'unsupported', 'busy', 'unavailable']) })
+    .strict(),
+])
+
+export function inspectLink(environment: string, device: string | undefined, csrfToken: string) {
+  return sendJson(
+    linkInventorySchema,
+    `/api/workbench/environments/${seg(environment)}/ui-inventory`,
+    {
+      csrfToken,
+      body: { device_id: z.uuidv4().parse(device) },
+    },
+  )
+}
+
 const serviceHelloSchema = z
   .object({ roots: z.array(z.string()), capabilities: z.array(z.string()).optional() })
   .loose()
