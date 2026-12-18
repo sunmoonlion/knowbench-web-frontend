@@ -2,7 +2,8 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import Link from 'next/link'
+import { Maintenance, ConfirmVersion } from './maintenance'
+import { handoffKey } from '@/lib/workbench/resource-handoffs'
 import { useSearchParams } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { z } from 'zod'
@@ -22,6 +23,7 @@ import {
   type ResourceFilters,
   type ResourceKind,
 } from '@/lib/workbench/method-skill-center'
+import { SkillDiscovery } from './skill-discovery'
 import { Installation } from './installation'
 import { Program } from './method-skill-center-sources'
 
@@ -32,6 +34,16 @@ type Panel = { kind: ResourceKind; item?: Resource }
 export function MethodSkillCenterSection() {
   const { user } = useWorkbench()
   const params = useSearchParams()
+  const refs = params.getAll('handoff')
+  if (refs.length)
+    return (
+      <Maintenance
+        key={user?.actorId + '-' + refs.join(',')}
+        reference={refs.length === 1 ? refs[0] : ''}
+      >
+        {(r) => <Center owner={user?.actorId} kind={r.kind} handoff={r.reference} />}
+      </Maintenance>
+    )
   const kind = kinds.find((k) => k === params.get('kind')) ?? null
   const id = z.uuid().safeParse(params.get('asset')).data
   return (
@@ -44,18 +56,21 @@ export function MethodSkillCenterSection() {
   )
 }
 
-function Center({ owner, kind, id }: { owner?: string; kind: ResourceKind | null; id?: string }) {
+function Center({
+  owner,
+  kind,
+  id,
+  handoff = null,
+}: {
+  handoff?: string | null
+  owner?: string
+  kind: ResourceKind | null
+  id?: string
+}) {
   const t = useTranslations('methodSkillCenter')
   const c = useTranslations('capabilities')
   const { locale, csrfToken } = useWorkbench()
   const params = useSearchParams()
-  const target = params.get('returnTo') ?? ''
-  const back =
-    /^\/(zh-CN|en)\/workbench\/(chat\/[a-zA-Z0-9-]+|projects\/[a-zA-Z0-9-]+\/c\/[a-zA-Z0-9-]+)$/.test(
-      target,
-    )
-      ? target
-      : null
   const client = useQueryClient()
   const [tab, setTab] = useState<Tab>('resources')
   const [filters, filter] = useState<ResourceFilters>({
@@ -91,6 +106,7 @@ function Center({ owner, kind, id }: { owner?: string; kind: ResourceKind | null
     requestAnimationFrame(() => detail.current?.focus())
   }
   function close() {
+    if (handoff) void client.invalidateQueries({ queryKey: handoffKey(owner, handoff) })
     open(null)
     requestAnimationFrame(() => {
       const button = trigger.current
@@ -110,6 +126,7 @@ function Center({ owner, kind, id }: { owner?: string; kind: ResourceKind | null
     report('')
   }
   function refresh() {
+    if (handoff) void client.invalidateQueries({ queryKey: handoffKey(owner, handoff) })
     void client.invalidateQueries({ queryKey: methodSkillCenterKey })
     if (owner) {
       void client.invalidateQueries({ queryKey: grantKey(owner) })
@@ -143,11 +160,7 @@ function Center({ owner, kind, id }: { owner?: string; kind: ResourceKind | null
           {t('refresh')}
         </Button>
       </header>
-      {back && (
-        <Link className="text-sm underline" href={back}>
-          {c('returnToConversation')}
-        </Link>
-      )}
+      {params.get('authorization') === 'check' && <p role="status">{c('authorizationCheck')}</p>}
       {params.get('authorization') === 'incomplete' && (
         <p role="status">{c('authorizationIncomplete')}</p>
       )}
@@ -227,17 +240,18 @@ function Center({ owner, kind, id }: { owner?: string; kind: ResourceKind | null
               </label>
             </form>
             <div className="flex flex-wrap gap-2">
-              {([null, ...kinds] as const).map((k) => (
-                <Button
-                  key={k ?? 'all'}
-                  size="sm"
-                  variant={filters.kind === k ? 'default' : 'outline'}
-                  aria-pressed={filters.kind === k}
-                  onClick={() => change({ kind: k })}
-                >
-                  {t('kind.' + (k ?? 'all'))}
-                </Button>
-              ))}
+              {!handoff &&
+                ([null, ...kinds] as const).map((k) => (
+                  <Button
+                    key={k ?? 'all'}
+                    size="sm"
+                    variant={filters.kind === k ? 'default' : 'outline'}
+                    aria-pressed={filters.kind === k}
+                    onClick={() => change({ kind: k })}
+                  >
+                    {t('kind.' + (k ?? 'all'))}
+                  </Button>
+                ))}
             </div>
             <div className="flex flex-wrap gap-2">
               {selected.map((k) => (
@@ -251,6 +265,7 @@ function Center({ owner, kind, id }: { owner?: string; kind: ResourceKind | null
                 </Button>
               ))}
             </div>
+            {!handoff && filters.kind === 'skill' && <SkillDiscovery key={owner} />}
             {saved && <p role="status">{t('saved', { name: saved })}</p>}
             {filters.asset_id && (
               <Button size="sm" variant="outline" onClick={() => change({})}>
@@ -363,6 +378,9 @@ function Center({ owner, kind, id }: { owner?: string; kind: ResourceKind | null
                       <p>{row.purpose}</p>
                       {row.revision && (
                         <div className="flex flex-wrap gap-2">
+                          {handoff && pin && row.status === 'active' && (
+                            <ConfirmVersion reference={handoff} pin={pin} />
+                          )}
                           <Button
                             size="sm"
                             variant="outline"
@@ -407,7 +425,7 @@ function Center({ owner, kind, id }: { owner?: string; kind: ResourceKind | null
                       kind={panel.kind === 'skill' ? 'skill' : 'connection'}
                       pin={pin}
                       done={close}
-                      returnTo={back}
+                      handoff={handoff}
                     />
                   )}
                 </>

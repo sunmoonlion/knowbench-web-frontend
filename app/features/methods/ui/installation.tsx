@@ -1,5 +1,6 @@
 'use client'
 
+import { useCheckResult } from './maintenance'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -46,12 +47,12 @@ export function Installation({
   kind,
   pin,
   done,
-  returnTo,
+  handoff,
 }: {
   kind: 'connection' | 'skill'
   pin?: api.InstallationPin
   done: () => void
-  returnTo: string | null
+  handoff: string | null
 }) {
   const t = useTranslations('capabilities')
   const { csrfToken, locale, user } = useWorkbench()
@@ -70,14 +71,16 @@ export function Installation({
     owner: string | undefined
   } | null>(null)
   const disconnecting = change?.owner === user?.actorId ? change?.asset : null
+  const checkResult = useCheckResult(handoff)
   const authorize = useMutation({
+    onError: checkResult,
     mutationFn: (asset: api.Asset) =>
       api.authorizeConnection(
         asset.detail.oauth!.provider_id,
         asset.name,
         locale,
         csrfToken,
-        returnTo,
+        handoff,
         asset,
       ),
   })
@@ -110,7 +113,7 @@ export function Installation({
       {!pin ? (
         kind === 'connection' ? (
           <ConnectionForm
-            returnTo={returnTo}
+            handoff={handoff}
             services={query.data.services.filter((service) => service.protocol !== 'a2a')}
             done={done}
           />
@@ -134,12 +137,13 @@ export function Installation({
             </div>
             {installSource === 'repository' ? (
               <SkillSourceInstaller
+                handoff={handoff}
                 options={query.data.requirements}
                 scriptsEnabled={query.data.script_execution_enabled}
                 done={done}
               />
             ) : (
-              <SkillForm options={query.data.requirements} done={done} />
+              <SkillForm handoff={handoff} options={query.data.requirements} done={done} />
             )}
           </div>
         )
@@ -147,7 +151,7 @@ export function Installation({
       {authorize.isError ? (
         <RequestFailure
           error={authorize.error}
-          retry={() => authorize.mutate(authorize.variables)}
+          retry={handoff ? checkResult : () => void query.refetch()}
         />
       ) : null}
       {action.isError ? (
@@ -341,7 +345,14 @@ export function Installation({
             </Button>
           ) : null}
           {renewing === asset.id ? (
-            <RenewForm asset={asset} done={() => setRenewing(null)} />
+            <RenewForm
+              handoff={handoff}
+              asset={asset}
+              done={() => {
+                setRenewing(null)
+                if (handoff) done()
+              }}
+            />
           ) : null}
           {change && disconnecting?.id === asset.id && disconnecting.revision === asset.revision ? (
             <div role="alert" className="rounded-lg border p-3">
@@ -380,11 +391,11 @@ export function Installation({
 }
 
 function ConnectionForm({
-  returnTo,
+  handoff,
   services,
   done,
 }: {
-  returnTo: string | null
+  handoff: string | null
   services: api.ConnectionService[]
   done: () => void
 }) {
@@ -397,12 +408,15 @@ function ConnectionForm({
     [token, setToken] = useState('')
   const [requestId] = useState(() => crypto.randomUUID())
   const provider = services.find((service) => service.url === url)?.provider_id
+  const checkResult = useCheckResult(handoff)
   const save = useMutation({
+    onError: checkResult,
     mutationFn: async () => {
-      if (provider) return api.authorizeConnection(provider, name, locale, csrfToken, returnTo)
+      if (provider) return api.authorizeConnection(provider, name, locale, csrfToken, handoff)
       await api.createConnection(
         { request_id: requestId, name, account_label: account, url, ...(token ? { token } : {}) },
         csrfToken,
+        handoff,
       )
     },
     onSuccess: async () => {
@@ -482,7 +496,16 @@ function ConnectionForm({
       <p className="text-muted-foreground text-sm">
         {t(provider ? 'oauthHint' : 'connectionHint')}
       </p>
-      {save.isError ? <RequestFailure error={save.error} retry={() => save.mutate()} /> : null}
+      {save.isError ? (
+        <RequestFailure
+          error={save.error}
+          retry={
+            handoff
+              ? checkResult
+              : () => void client.invalidateQueries({ queryKey: methodSkillCenterKey })
+          }
+        />
+      ) : null}
       <Button type="submit" disabled={save.isPending || !url}>
         {t(save.isPending ? 'checking' : 'connect')}
       </Button>
@@ -490,7 +513,15 @@ function ConnectionForm({
   )
 }
 
-function SkillForm({ done, options }: { done: () => void; options: api.DependencyOption[] }) {
+function SkillForm({
+  done,
+  options,
+  handoff,
+}: {
+  handoff: string | null
+  done: () => void
+  options: api.DependencyOption[]
+}) {
   const t = useTranslations('capabilities'),
     { csrfToken } = useWorkbench(),
     client = useQueryClient()
@@ -512,11 +543,13 @@ function SkillForm({ done, options }: { done: () => void; options: api.Dependenc
     tool_requirements: toolRequirements(options, dependencies),
     ...(archive ? { archive_base64: archive } : { content }),
   })
+  const checkResult = useCheckResult(handoff)
   const save = useMutation({
+    onError: checkResult,
     mutationFn: (body: ReturnType<typeof submission>) =>
       'archive_base64' in body
-        ? api.createSkillPackage(body, csrfToken)
-        : api.createSkill(body, csrfToken),
+        ? api.createSkillPackage(body, csrfToken, handoff)
+        : api.createSkill(body, csrfToken, handoff),
     onSuccess: async () => {
       await Promise.all([client.invalidateQueries({ queryKey: methodSkillCenterKey })])
       done()
@@ -617,7 +650,14 @@ function SkillForm({ done, options }: { done: () => void; options: api.Dependenc
       <p className="text-muted-foreground text-sm">{t('skillHint')}</p>
       {error ? <p role="alert">{error}</p> : null}
       {save.isError ? (
-        <RequestFailure error={save.error} retry={() => save.mutate(submission())} />
+        <RequestFailure
+          error={save.error}
+          retry={
+            handoff
+              ? checkResult
+              : () => void client.invalidateQueries({ queryKey: methodSkillCenterKey })
+          }
+        />
       ) : null}
       <Button
         type="submit"
@@ -629,13 +669,23 @@ function SkillForm({ done, options }: { done: () => void; options: api.Dependenc
   )
 }
 
-function RenewForm({ asset, done }: { asset: api.Asset; done: () => void }) {
+function RenewForm({
+  asset,
+  done,
+  handoff,
+}: {
+  handoff: string | null
+  asset: api.Asset
+  done: () => void
+}) {
   const t = useTranslations('capabilities'),
     { csrfToken } = useWorkbench(),
     client = useQueryClient()
   const [token, setToken] = useState('')
+  const checkResult = useCheckResult(handoff)
   const save = useMutation({
-    mutationFn: () => api.renewConnection(asset.id, asset.revision, token, csrfToken),
+    onError: checkResult,
+    mutationFn: () => api.renewConnection(asset.id, asset.revision, token, csrfToken, handoff),
     onSuccess: async () => {
       setToken('')
       await Promise.all([client.invalidateQueries({ queryKey: methodSkillCenterKey })])
@@ -663,7 +713,16 @@ function RenewForm({ asset, done }: { asset: api.Asset; done: () => void }) {
           onChange={(e) => setToken(e.target.value)}
         />
       </label>
-      {save.isError ? <RequestFailure error={save.error} retry={() => save.mutate()} /> : null}
+      {save.isError ? (
+        <RequestFailure
+          error={save.error}
+          retry={
+            handoff
+              ? checkResult
+              : () => void client.invalidateQueries({ queryKey: methodSkillCenterKey })
+          }
+        />
+      ) : null}
       <Button type="submit" disabled={save.isPending}>
         {t(save.isPending ? 'checking' : 'connect')}
       </Button>

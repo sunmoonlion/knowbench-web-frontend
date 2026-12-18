@@ -81,3 +81,16 @@ export const withdrawSource = (s: DirectSource, csrfToken: string) =>
   )
 export const saveSource = (id: string, version: number, body: SourceInput, csrfToken: string) =>
   sendJson(source, `${sourcePath}/${id}/${version}`, { method: 'PUT', body, csrfToken })
+
+const discovery = '/api/workbench/method-skill-center/skill-discovery'
+const discoverySettings = z.strictObject({
+  chat: z.boolean(),
+  work: z.boolean(),
+  revision: z.int().nonnegative(),
+})
+export type DiscoverySettings = z.infer<typeof discoverySettings>
+export const getDiscovery = () => getJson(discoverySettings, discovery)
+export const saveDiscovery = (
+  body: DiscoverySettings & { operation_id: string },
+  csrfToken: string,
+) => sendJson(discoverySettings, discovery, { method: 'PUT', csrfToken, body })

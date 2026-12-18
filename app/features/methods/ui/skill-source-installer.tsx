@@ -1,5 +1,6 @@
 'use client'
 
+import { useCheckResult } from './maintenance'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -62,12 +63,14 @@ export function SkillDependencies({
 }
 
 export function SkillSourceInstaller({
+  handoff,
   options,
   done,
   scriptsEnabled = false,
 }: {
   options: api.DependencyOption[]
   done: () => void
+  handoff: string | null
   scriptsEnabled?: boolean
 }) {
   const t = useTranslations('capabilities'),
@@ -86,7 +89,9 @@ export function SkillSourceInstaller({
     },
   })
   const candidate = preview.data?.candidates.find((c) => c.path === selected)
+  const checkResult = useCheckResult(handoff)
   const install = useMutation({
+    onError: checkResult,
     mutationFn: () => {
       if (!candidate || !preview.data) throw new Error('Select a Skill first')
       return api.installSkillSource(
@@ -99,6 +104,7 @@ export function SkillSourceInstaller({
           tool_requirements: toolRequirements(options, dependencies),
         },
         csrfToken,
+        handoff,
       )
     },
     onSuccess: async () => {
@@ -195,7 +201,14 @@ export function SkillSourceInstaller({
                 disabled={install.isPending}
               />
               {install.isError ? (
-                <RequestFailure error={install.error} retry={() => install.mutate()} />
+                <RequestFailure
+                  error={install.error}
+                  retry={
+                    handoff
+                      ? checkResult
+                      : () => void client.invalidateQueries({ queryKey: methodSkillCenterKey })
+                  }
+                />
               ) : null}
               <Button disabled={install.isPending} onClick={() => install.mutate()}>
                 {t(install.isPending ? 'installing' : 'installEnable')}

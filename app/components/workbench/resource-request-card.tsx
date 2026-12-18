@@ -1,11 +1,9 @@
 'use client'
+import { useWorkbench } from '@/lib/workbench/context'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { usePathname } from 'next/navigation'
-import Link from 'next/link'
+import { MaintenanceLinks } from './maintenance-links'
 import { Button } from '@/components/ui/button'
-import { useWorkbench } from '@/lib/workbench/context'
-import { routes } from '@/lib/workbench/routes'
 import type {
   ResourceDecision,
   ResourceAction,
@@ -19,6 +17,7 @@ import {
 } from './resource-delegation-selection'
 
 type Props = {
+  task: string
   group: ResourceGroup
   shown?: number | null
   disabled: boolean
@@ -35,7 +34,6 @@ const values = (a: string[], k: string) => (a.includes(k) ? a.filter((x) => x !=
 export function ResourceRequestCard(props: Props) {
   const { group: g, shown } = props
   const { locale } = useWorkbench()
-  const pathname = usePathname()
   const t = useTranslations('taskResources')
   const c = useTranslations('capabilities')
   const [seen, review] = useState(g)
@@ -164,23 +162,14 @@ export function ResourceRequestCard(props: Props) {
           {g.paths.some((p) => p.status === 'refused') && <p>{t('shortfall')}</p>}
           {unavailable && <p>{t('unavailable')}</p>}
           {!g.fixed && g.paths.some((p) => p.actions.length || p.status === 'unavailable') && (
-            <div className="flex flex-wrap gap-3">
-              {(['connections', 'skills'] as const).map((tab) => (
-                <Link
-                  className="py-2 underline"
-                  key={tab}
-                  href={
-                    routes.methods(locale) +
-                    '?kind=' +
-                    (tab === 'connections' ? 'mcp' : 'skill') +
-                    '&returnTo=' +
-                    encodeURIComponent(pathname)
-                  }
-                >
-                  {c(tab)}
-                </Link>
-              ))}
-            </div>
+            <MaintenanceLinks
+              origin={{
+                task_id: props.task,
+                request_id: g.request_id,
+                request_revision: g.revision,
+              }}
+              disabled={props.disabled || changed}
+            />
           )}
           {g.paths.some((p) => p.actions.length > 0) && !changed && (
             <Decision key={g.revision} {...props} />
@@ -196,8 +185,8 @@ export function ResourceRequestCard(props: Props) {
 }
 
 function Decision({ group: g, submit, disabled }: Props) {
-  const t = useTranslations('taskResources')
   const { locale } = useWorkbench()
+  const t = useTranslations('taskResources')
   const [intent, setIntent] = useState<{ action: ResourceAction; previous: string | null } | null>(
     null,
   )

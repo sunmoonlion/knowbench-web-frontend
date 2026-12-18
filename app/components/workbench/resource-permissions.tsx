@@ -179,6 +179,7 @@ function OwnerPermissions({ task, shown, actor }: Props & { actor: string }) {
           {data.closed && <p>{t('closed')}</p>}
           {groups.map((group) => (
             <ResourceRequestCard
+              task={task}
               key={
                 group.request_id +
                 '-' +

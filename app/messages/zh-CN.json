@@ -2195,6 +2195,7 @@
     "requiredConnection": "必需",
     "conditionalConnection": "按所选步骤和候选确定",
     "unresolvedConnections": "部分候选版本尚未展开，展开计划时还需核对连接。",
+    "authorizationCheck": "请查回原授权结果，勿重复提交。",
     "authorizationIncomplete": "授权未完成，可以在这里重新发起。",
     "oauthHint": "前往服务商授权后，将显示已验证的账号和权限范围。",
     "connectionHint": "凭据仅由平台后端加密保存。连接时检查服务及工具描述，不发送邮件或执行业务写入。OAuth 将在对应服务适配完成后提供。",
@@ -2209,15 +2210,15 @@
     "packageFiles": "技能包文件（{count}）",
     "packageReady": "已选择 {filename}。导入后会校验并保存正文及附件，请填写名称、用途和版本。",
     "skillScope": "技能范围",
-    "skillAuto": "自动：全部已启用技能",
-    "skillExplicit": "限定：仅下方勾选的技能",
-    "skillDiscoveryHint": "自动模式只提供技能名称与用途，模型按任务读取正文和附件。启用新技能后，下次发消息即可发现；不会自动获得工具权限。",
+    "skillAuto": "按创建时的版本自动发现",
+    "skillExplicit": "手动指定",
+    "skillDiscoveryHint": "下方只勾选本会话原有的范围。新增或换版请重新选择。清空并保存后，本会话不使用技能。",
     "skillHint": "支持纯指令或包含参考文件的技能 ZIP。ZIP 根目录须有 SKILL.md，最多 256 个文件、解压总量 4 MiB、单文件 512 KiB。模型按需读取已选包内文件；不会自动执行脚本。更新请导入新版本。",
     "saving": "正在保存…",
     "import": "保存技能",
     "thisRun": "本次能力",
     "reload": "刷新状态",
-    "selectionHint": "连接工具需明确选择；技能默认自动发现，也可限定本会话的范围。修改在下一轮生效，不会自动开始任务。",
+    "selectionHint": "按本次需要选择工具和技能。保存后从下一轮生效，任务不会自动启动。",
     "methodFrozen": "当前会话的工具选择已锁定。",
     "preparation": "本轮准备",
     "purpose": "本次用途",
@@ -2378,7 +2379,8 @@
       "method_permission_unconfirmed": "方法权限需要重新确认，请核对范围并保存绑定。",
       "method_permission_revoked": "方法授权已撤销，请在步骤暂停时重新确认。",
       "method_permission_expired": "方法授权已过期，请重新确认。",
-      "formal_method_unavailable": "所选正式方法当前不可用，请刷新目录并重新确认版本与权限。"
+      "formal_method_unavailable": "所选正式方法当前不可用，请刷新目录并重新确认版本与权限。",
+      "scope_unverified": "原会话缺少可核对的技能版本记录，请重新选择。"
     },
     "conversationCapabilitiesExcluded": "本轮将排除有问题的能力；不依赖它们的聊天和工作可以继续。",
     "returnToConversation": "返回原会话并重新检查",
@@ -2422,7 +2424,12 @@
     "formalModelMethodCall": "当前模型发起的正式方法调用",
     "formalMethodOperation": "实际工具：{tool}",
     "formalMethodReference": "方法精确版本",
-    "formalMethodSource": "来源：{name} · 修订 {revision}"
+    "formalMethodSource": "来源：{name} · 修订 {revision}",
+    "selectionChanged": "原选择已从第 {base} 版变为第 {revision} 版。请比较后再修改。",
+    "draftSkills": "本页技能为 {names}",
+    "savedSkills": "已存技能为 {names}",
+    "reviewSelection": "放弃本页修改，查看已存选择",
+    "changedSkills": "所选技能已变化，请取消旧勾选或清空后重新核对。"
   },
   "formalMethods": {
     "v0VerifiedBadge": "两视图与输出契约已核验",
@@ -2470,6 +2477,28 @@
     "expiry": "有效期至：{value}",
     "binding": "已接受计划：{parent} → {child}（{version}）",
     "clear": "清除此委派依据"
+  },
+  "maintenance": {
+    "cancel": "取消本次办理",
+    "check": "查回进度",
+    "choice": "记录此版本，回原处选择",
+    "inspect": "查看办理事项",
+    "view": "查看资源现状",
+    "version": "办理时的资源修订为第 {revision} 版。",
+    "invalid": "无法识别办理号，请回原处核对。",
+    "status": {
+      "open": "可在新窗口办理。完成后请回原处核对和选择。",
+      "authorizing": "正在等待服务方的授权结果。请查回进度，避免重复授权。",
+      "unknown": "授权结果待核。请核对原回执，勿再次发起。",
+      "cancelled": "本次办理已取消。原选择未变。",
+      "completed": "资源办理已完成。原选择未变，工作不会自动继续。"
+    },
+    "source": {
+      "changed": "原事项已有变化，请回去重新核对。",
+      "unavailable": "当前无法查看原事项。",
+      "closed": "原工作已结束，不能从这里继续。",
+      "expired": "本次办理已过期。仍可查回已有结果。"
+    }
   },
   "methodSkillCenter": {
     "title": "方法技能管理中心",
@@ -3207,5 +3236,17 @@
     "intakeModeDirect": "直接传结构化输入",
     "intakeModeSupply": "从资料自动取数",
     "askWithIntakeMode": "按「{mode}」发起委托"
+  },
+  "skillDiscovery": {
+    "title": "高级 · 自动发现",
+    "hint": "只影响今后新建的会话。创建时固定可发现的技能版本，使用其他资源仍需分别核权。",
+    "chat": "新聊天自动发现",
+    "work": "新工作自动发现",
+    "save": "保存偏好",
+    "reset": "放弃修改",
+    "saved": "已保存。已有会话的范围保持不变。",
+    "changed": "其他窗口已保存。当前新聊天为{chat}，新工作为{work}。请放弃本地修改后重新核对。",
+    "yes": "开启",
+    "no": "关闭"
   }
 }

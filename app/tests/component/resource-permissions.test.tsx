@@ -172,10 +172,7 @@ it('groups two steps, keeps close local and grants just the selected step until 
   expect(await screen.findByText('待补授权 1 项，涉及 2 个步骤')).toBeInTheDocument()
   expect(screen.getByText(/拒绝后无法取得.*报告.*通知/)).toBeInTheDocument()
   expect(screen.getByText(/0.04 CNY/)).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: zh.capabilities.connections })).toHaveAttribute(
-    'href',
-    expect.stringContaining('returnTo='),
-  )
+  expect(screen.getByRole('button', { name: zh.capabilities.connections })).toBeEnabled()
   await click(t.action.grant)
   await click(t.later)
   expect(writes).toHaveLength(0)

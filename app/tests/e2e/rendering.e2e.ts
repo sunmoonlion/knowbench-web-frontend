@@ -247,10 +247,40 @@ test('center account details redirect the browser for the selected account revis
   await page.route('https://login.example.test/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<title>Test account service</title>' }),
   )
-  const returnTo = '/en/workbench/chat/22222222-2222-4222-8222-222222222222'
+  const handoff = '21111111-1111-4111-8111-111111111111'
+  const sid = '22222222-2222-4222-8222-222222222222'
+  await page.route('**/api/workbench/method-skill-center/handoffs/' + handoff, (route) =>
+    route.fulfill({
+      json: {
+        reference: handoff,
+        kind: 'mcp',
+        source: 'current',
+        status: 'open',
+        expires_at: '2030-01-01T00:00:00Z',
+        result_revision: 0,
+        asset_id: null,
+        asset_revision: null,
+        location: {
+          session_id: sid,
+          project_id: null,
+          commission_id: null,
+          task_id: null,
+          request_id: null,
+        },
+      },
+    }),
+  )
+  const returnTo = '/en/workbench/chat/' + sid
   await page.goto('/en/workbench/settings/connections?returnTo=' + encodeURIComponent(returnTo))
   await expect(page).toHaveURL(/\/en\/workbench\/methods\?kind=mcp$/)
   await page.goto('/en/workbench/methods?kind=mcp&returnTo=' + encodeURIComponent(returnTo))
+  await expect(page.getByRole('link', { name: 'Return to conversation and recheck' })).toHaveCount(
+    0,
+  )
+  await page.goto('/en/workbench/methods?handoff=' + handoff)
+  await expect(
+    page.getByRole('link', { name: 'Return to conversation and recheck' }),
+  ).toHaveAttribute('href', returnTo + '?maintenance=' + handoff)
   await page.getByRole('button', { name: /Agent workspace/ }).click()
   await expect(page.getByText('Reauthorization required', { exact: true })).toBeVisible()
   const started = page.waitForRequest('**/api/workbench/capabilities/oauth/start')
@@ -259,7 +289,7 @@ test('center account details redirect the browser for the selected account revis
     provider_id: 'agent',
     name: asset.name,
     locale: 'en',
-    return_to: returnTo,
+    handoff_id: handoff,
     connection_id: asset.id,
     revision: asset.revision,
   })

@@ -2,6 +2,7 @@ import {
   formalMethodSelectionsSchema,
   formalMethodReferenceSchema,
 } from './formal-method-reference'
+import { withHandoff } from './resource-handoffs'
 import { z } from 'zod'
 import { getJson, sendJson } from '@/lib/workbench/http'
 
@@ -203,17 +204,13 @@ export const selectionPutSchema = z
   .object({
     revision: z.number().int().min(0),
     tools: z.array(z.string()).max(50).default([]),
-    skills: z.array(z.string()).max(10).default([]),
+    skill_revisions: z.record(z.uuid(), z.int().positive()).default({}),
     formal_methods: formalMethodSelectionsSchema.default([]),
     purpose: z.string().max(1000).default(''),
-    skill_mode: z.enum(['auto', 'explicit']).default('explicit'),
   })
   .strict()
   .refine(
-    (v) =>
-      new Set(v.tools).size === v.tools.length &&
-      new Set(v.skills).size === v.skills.length &&
-      (v.skill_mode !== 'auto' || v.skills.length === 0),
+    (v) => new Set(v.tools).size === v.tools.length && Object.keys(v.skill_revisions).length <= 100,
   )
 export const selectionSchema = z
   .object({
@@ -239,6 +236,7 @@ export const selectionSchema = z
     tools: z.array(z.string()),
     skills: z.array(z.string()),
     skill_mode: z.enum(['auto', 'explicit']),
+    skill_revisions: z.record(z.uuid(), z.int().positive()),
     purpose: z.string(),
     editable: z.boolean(),
     applied_revision: z.number().nullable(),
@@ -559,7 +557,7 @@ export async function authorizeConnection(
   name: string,
   locale: string,
   csrfToken: string,
-  returnTo: string | null,
+  handoff: string | null,
   asset?: Asset,
 ) {
   const response = await sendJson(
@@ -571,7 +569,7 @@ export async function authorizeConnection(
         provider_id,
         name,
         locale,
-        ...(returnTo && { return_to: returnTo }),
+        ...(handoff && { handoff_id: handoff }),
         ...(asset && { connection_id: asset.id, revision: asset.revision }),
       },
     },
@@ -582,7 +580,12 @@ export async function authorizeConnection(
 export const createConnection = (
   body: { request_id: string; name: string; url: string; account_label: string; token?: string },
   csrfToken: string,
-) => sendJson(assetSchema, `${base}/capabilities/connections`, { csrfToken, body })
+  handoff?: string | null,
+) =>
+  sendJson(assetSchema, withHandoff(`${base}/capabilities/connections`, handoff), {
+    csrfToken,
+    body,
+  })
 export const createSkill = (
   body: {
     request_id: string
@@ -594,7 +597,8 @@ export const createSkill = (
     tool_requirements?: ToolRequirement[]
   },
   csrfToken: string,
-) => sendJson(assetSchema, `${base}/capabilities/skills`, { csrfToken, body })
+  handoff?: string | null,
+) => sendJson(assetSchema, withHandoff(`${base}/capabilities/skills`, handoff), { csrfToken, body })
 export const assetAction = (id: string, revision: number, action: string, csrfToken: string) =>
   sendJson(assetSchema, `${base}/capabilities/${encodeURIComponent(id)}/actions`, {
     csrfToken,
@@ -612,7 +616,12 @@ export const createSkillPackage = (
     tool_requirements?: ToolRequirement[]
   },
   csrfToken: string,
-) => sendJson(assetSchema, `${base}/capabilities/skill-packages`, { csrfToken, body })
+  handoff?: string | null,
+) =>
+  sendJson(assetSchema, withHandoff(`${base}/capabilities/skill-packages`, handoff), {
+    csrfToken,
+    body,
+  })
 
 export async function readSkillUpload(file: File) {
   const zip = file.name.toLowerCase().endsWith('.zip')
@@ -777,11 +786,21 @@ export async function withdrawMaterialRead(
   return result
 }
 
-export const renewConnection = (id: string, revision: number, token: string, csrfToken: string) =>
-  sendJson(assetSchema, `${base}/capabilities/${encodeURIComponent(id)}/renew`, {
-    csrfToken,
-    body: { revision, ...(token ? { token } : {}) },
-  })
+export const renewConnection = (
+  id: string,
+  revision: number,
+  token: string,
+  csrfToken: string,
+  handoff?: string | null,
+) =>
+  sendJson(
+    assetSchema,
+    withHandoff(`${base}/capabilities/${encodeURIComponent(id)}/renew`, handoff),
+    {
+      csrfToken,
+      body: { revision, ...(token ? { token } : {}) },
+    },
+  )
 
 export const skillSourcePreviewSchema = z
   .object({
@@ -819,4 +838,9 @@ export const installSkillSource = (
     tool_requirements?: ToolRequirement[]
   },
   csrfToken: string,
-) => sendJson(assetSchema, `${base}/capabilities/skill-sources/install`, { csrfToken, body })
+  handoff?: string | null,
+) =>
+  sendJson(assetSchema, withHandoff(`${base}/capabilities/skill-sources/install`, handoff), {
+    csrfToken,
+    body,
+  })

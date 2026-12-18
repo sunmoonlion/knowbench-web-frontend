@@ -2195,6 +2195,7 @@
     "requiredConnection": "Required",
     "conditionalConnection": "Depends on the selected steps and candidates",
     "unresolvedConnections": "Some candidate versions could not be resolved. Check their connections when expanding the plan.",
+    "authorizationCheck": "Check the original authorization result. Do not resubmit.",
     "authorizationIncomplete": "Authorization was not completed. You can start it again here.",
     "oauthHint": "Authorize with the provider to verify the account and permissions.",
     "connectionHint": "Credentials are encrypted on the backend. Connection checks discover tools without sending mail or making business changes. OAuth requires a supported service adapter.",
@@ -2209,15 +2210,15 @@
     "packageFiles": "Package files ({count})",
     "packageReady": "Selected {filename}. Instructions and resources will be validated on import. Enter a name, description and version.",
     "skillScope": "Skill scope",
-    "skillAuto": "Automatic: all enabled Skills",
-    "skillExplicit": "Restricted: selected Skills only",
-    "skillDiscoveryHint": "Automatic mode exposes names and descriptions only. The model reads instructions and resources on demand. Newly enabled Skills become discoverable on the next turn without granting tool permissions.",
+    "skillAuto": "Automatic discovery at creation",
+    "skillExplicit": "Manual selection",
+    "skillDiscoveryHint": "Only this conversation’s original selection is checked. Choose new Skills or revisions explicitly. Clear and save to use none.",
     "skillHint": "Import instructions or a Skill ZIP with reference files. ZIP requires SKILL.md at its root: up to 256 files, 4 MiB total uncompressed, 512 KiB per file. The model reads selected package resources on demand; scripts are not executed automatically. Import updates as new versions.",
     "saving": "Saving…",
     "import": "Save skill",
     "thisRun": "Capabilities for this conversation",
     "reload": "Refresh status",
-    "selectionHint": "Select connection tools explicitly. Skills are discovered automatically unless you restrict this conversation. Changes apply next turn and do not start a task.",
+    "selectionHint": "Select the tools and Skills for this conversation. Changes apply on the next turn without starting work.",
     "methodFrozen": "Tool selection is locked for this conversation.",
     "preparation": "Turn preparation",
     "purpose": "Purpose for this conversation",
@@ -2378,7 +2379,8 @@
       "method_permission_unconfirmed": "Review and confirm the method permissions before saving bindings.",
       "method_permission_revoked": "Method permissions were revoked. Confirm again at an idle step.",
       "method_permission_expired": "Method permissions expired. Confirm again.",
-      "formal_method_unavailable": "A selected formal method is unavailable. Refresh the catalog and confirm its version and permissions."
+      "formal_method_unavailable": "A selected formal method is unavailable. Refresh the catalog and confirm its version and permissions.",
+      "scope_unverified": "The original Skill versions could not be verified. Review and select again."
     },
     "conversationCapabilitiesExcluded": "Affected capabilities are excluded from this turn. Chat and work that do not need them can continue.",
     "returnToConversation": "Return to conversation and recheck",
@@ -2422,7 +2424,12 @@
     "formalModelMethodCall": "Formal method invoked by the current model",
     "formalMethodOperation": "Underlying operation: {tool}",
     "formalMethodReference": "Exact method reference",
-    "formalMethodSource": "Source: {name} · revision {revision}"
+    "formalMethodSource": "Source: {name} · revision {revision}",
+    "selectionChanged": "The selection changed from revision {base} to {revision}. Compare before editing.",
+    "draftSkills": "Skills in your draft include {names}",
+    "savedSkills": "Saved Skills include {names}",
+    "reviewSelection": "Discard edits and review saved selection",
+    "changedSkills": "A selected Skill has changed. Uncheck it or clear the list and review again."
   },
   "formalMethods": {
     "v0VerifiedBadge": "Two-View & output contract verified",
@@ -2470,6 +2477,28 @@
     "expiry": "Valid until: {value}",
     "binding": "Accepted plan: {parent} → {child} ({version})",
     "clear": "Clear this delegation basis"
+  },
+  "maintenance": {
+    "cancel": "Cancel this request",
+    "check": "Check progress",
+    "choice": "Record this revision for review",
+    "inspect": "View request",
+    "view": "View current resource",
+    "version": "Resource revision at completion was {revision}.",
+    "invalid": "Unknown request. Check the original item.",
+    "status": {
+      "open": "Use the new window to manage resources. Review your choices when you return.",
+      "authorizing": "Waiting for the provider. Check progress before taking any further action.",
+      "unknown": "Authorization outcome is unknown. Check the original receipt. Do not submit again.",
+      "cancelled": "Request cancelled. Your original selection is unchanged.",
+      "completed": "Resource ready for review. No selection was changed or work resumed."
+    },
+    "source": {
+      "changed": "The original item has changed. Return to review it.",
+      "unavailable": "The original item is unavailable.",
+      "closed": "The original task has ended. It cannot resume here.",
+      "expired": "This request has expired. Previous results remain available."
+    }
   },
   "methodSkillCenter": {
     "title": "Method and skill center",
@@ -3207,5 +3236,17 @@
     "intakeModeDirect": "Direct structured input",
     "intakeModeSupply": "Automatic supply from materials",
     "askWithIntakeMode": "Start delegation via “{mode}”"
+  },
+  "skillDiscovery": {
+    "title": "Advanced · Automatic discovery",
+    "hint": "Only future conversations use these defaults. Versions are fixed at creation. Other resources still require permission.",
+    "chat": "Discover Skills in new chats",
+    "work": "Discover Skills in new work sessions",
+    "save": "Save preferences",
+    "reset": "Discard changes",
+    "saved": "Saved. Existing conversations keep their scope.",
+    "changed": "Another window saved these defaults. New chats are {chat} and new work sessions are {work}. Discard your edits to review.",
+    "yes": "on",
+    "no": "off"
   }
 }

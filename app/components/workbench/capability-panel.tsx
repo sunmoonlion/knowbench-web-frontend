@@ -1,13 +1,11 @@
 'use client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { MaintenanceLinks } from './maintenance-links'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
-import { routes } from '@/lib/workbench/routes'
 import * as api from '@/lib/workbench/capabilities'
 import { SkillConnections } from './skill-connections'
 import { CapabilityActionCard } from './capability-action-card'
@@ -26,10 +24,12 @@ export function CapabilityPanel({
   sessionId: string
   enableFormalInvocations?: boolean
 }) {
-  const t = useTranslations('capabilities'),
-    { locale } = useWorkbench()
-  const pathname = usePathname()
-  const [open, setOpen] = useState(false)
+  const t = useTranslations('capabilities')
+  const [open, setOpen] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).has('maintenance'),
+  )
   const selection = useQuery({
     queryKey: ['capability-selection', sessionId],
     queryFn: () => api.selection(sessionId),
@@ -58,18 +58,15 @@ export function CapabilityPanel({
         className="mx-auto mt-3 max-h-[60vh] max-w-3xl space-y-4 overflow-auto rounded-xl border p-2 sm:p-4"
       >
         <div className="flex flex-wrap gap-4">
-          <Link
-            className="underline"
-            href={`${routes.methods(locale)}?kind=mcp&returnTo=${encodeURIComponent(pathname)}`}
-          >
-            {t('connections')}
-          </Link>
-          <Link
-            className="underline"
-            href={`${routes.methods(locale)}?kind=skill&returnTo=${encodeURIComponent(pathname)}`}
-          >
-            {t('skills')}
-          </Link>
+          {open &&
+            (task ? (
+              <MaintenanceLinks origin={{ task_id: task }} />
+            ) : selection.data && !selection.data.method ? (
+              <MaintenanceLinks
+                origin={{ session_id: sessionId, selection_revision: selection.data.revision }}
+                disabled={selection.isError}
+              />
+            ) : null)}
           <Button
             size="sm"
             variant="outline"
@@ -87,7 +84,7 @@ export function CapabilityPanel({
           open && <ResourcePermissions task={selection.data.method.task_id} />
         ) : selection.data ? (
           <SelectionForm
-            key={`${selection.data.revision}:${selection.data.editable}`}
+            key={sessionId}
             value={selection.data}
             allowFormalSelection={enableFormalInvocations}
             visible={open}
@@ -132,25 +129,48 @@ function SelectionForm({
     { csrfToken } = useWorkbench(),
     client = useQueryClient()
   const [tools, setTools] = useState(value.tools),
-    [skills, setSkills] = useState(value.skills),
+    [pins, setPins] = useState(value.skill_revisions),
     [purpose, setPurpose] = useState(value.purpose)
-  const [skillMode, setSkillMode] = useState(value.skill_mode)
+  const [base, setBase] = useState(value.revision)
+  const changed = base !== value.revision
+  const stale = Object.entries(pins).some(
+    ([id, revision]) =>
+      !value.available_skills.some(
+        (a) => a.id === id && a.revision === revision && a.status === 'active',
+      ),
+  )
+  const names = (scope: Record<string, number>) =>
+    Object.entries(scope)
+      .map(
+        ([id, revision]) =>
+          (value.available_skills.find((s) => s.id === id)?.name ?? id.slice(0, 8)) +
+          ' · r' +
+          revision,
+      )
+      .join(' / ') || '—'
+  function load(next: api.Selection) {
+    setTools(next.tools)
+    setPins(next.skill_revisions)
+    setPurpose(next.purpose)
+    setFormalMethods(next.formal_methods ?? [])
+    setBase(next.revision)
+  }
   const [formalMethods, setFormalMethods] = useState(value.formal_methods ?? [])
   const save = useMutation({
     mutationFn: () =>
       api.saveSelection(
         value.session_id,
         {
-          revision: value.revision,
+          revision: base,
           tools,
-          skills: skillMode === 'auto' ? [] : skills,
+          skill_revisions: pins,
           purpose,
-          skill_mode: skillMode,
           formal_methods: formalMethods,
         },
         csrfToken,
       ),
     onSuccess: async (result) => {
+      load(result)
       client.setQueryData(['capability-selection', value.session_id], result)
     },
   })
@@ -161,10 +181,28 @@ function SelectionForm({
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (value.editable && !changed && !stale && !save.isPending) save.mutate()
       }}
     >
       <p className="text-muted-foreground">{t('selectionHint')}</p>
+      {changed && (
+        <div role="alert" className="space-y-2">
+          <p>{t('selectionChanged', { base, revision: value.revision })}</p>
+          <p>{t('draftSkills', { names: names(pins) })}</p>
+          <p>{t('savedSkills', { names: names(value.skill_revisions) })}</p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              load(value)
+              save.reset()
+            }}
+          >
+            {t('reviewSelection')}
+          </Button>
+        </div>
+      )}
+      {stale && <p role="alert">{t('changedSkills')}</p>}
       {!value.editable ? <p role="status">{t('methodFrozen')}</p> : null}
       <p>
         {t('preparation')}：
@@ -203,30 +241,23 @@ function SelectionForm({
       </fieldset>
       <fieldset disabled={!value.editable || save.isPending} className="space-y-2">
         <legend className="font-medium">{t('skills')}</legend>
-        <label className="block">
-          {t('skillScope')}
-          <select
-            className="mt-1 w-full rounded border px-3 py-2"
-            value={skillMode}
-            onChange={(e) => setSkillMode(e.target.value as 'auto' | 'explicit')}
-          >
-            <option value="auto">{t('skillAuto')}</option>
-            <option value="explicit">{t('skillExplicit')}</option>
-          </select>
-        </label>
+        <p>
+          {t('skillScope')} · {t(value.skill_mode === 'auto' ? 'skillAuto' : 'skillExplicit')}
+        </p>
         <p className="text-muted-foreground">{t('skillDiscoveryHint')}</p>
         {value.available_skills.map((skill) => (
           <div key={skill.id} className="space-y-2 rounded border p-2">
             <label className="flex items-start gap-2">
               <input
                 type="checkbox"
-                checked={
-                  skillMode === 'auto' ? skill.status === 'active' : skills.includes(skill.id)
-                }
-                disabled={
-                  skillMode === 'auto' || (skill.status !== 'active' && !skills.includes(skill.id))
-                }
-                onChange={(e) => setSkills(toggle(skills, skill.id, e.target.checked))}
+                checked={skill.id in pins}
+                disabled={skill.status !== 'active' && !(skill.id in pins)}
+                onChange={(e) => {
+                  const next = { ...pins }
+                  if (e.target.checked) next[skill.id] = skill.revision
+                  else delete next[skill.id]
+                  setPins(next)
+                }}
               />
               <span>
                 {skill.name} · {skill.detail.version}
@@ -271,14 +302,13 @@ function SelectionForm({
         disabled={!value.editable || save.isPending}
         onClick={() => {
           setTools([])
-          setSkills([])
-          setSkillMode('explicit')
+          setPins({})
           setFormalMethods([])
         }}
       >
         {t('clearSelection')}
       </Button>{' '}
-      <Button type="submit" disabled={!value.editable || save.isPending}>
+      <Button type="submit" disabled={!value.editable || changed || stale || save.isPending}>
         {t(save.isPending ? 'saving' : 'saveSelection')}
       </Button>
     </form>

@@ -19,11 +19,7 @@ import type { Selection, CapabilityCall } from '@/lib/workbench/capabilities'
 import { callSchema, selectionSchema } from '@/lib/workbench/capabilities'
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/zh-CN/workbench/chat/22222222-2222-4222-8222-222222222222',
-  useSearchParams: () =>
-    new URLSearchParams(
-      'returnTo=%2Fzh-CN%2Fworkbench%2Fchat%2F22222222-2222-4222-8222-222222222222',
-    ),
+  useSearchParams: () => new URLSearchParams(queryString),
 }))
 let modelItems = structuredClone(fixtures.FormalMethodCatalogResponse.items)
 function installationSamples() {
@@ -32,7 +28,26 @@ function installationSamples() {
     assets: [fixtures.Asset, fixtures.Selection.available_skills[0]] as const,
   })
 }
-const back = '/zh-CN/workbench/chat/22222222-2222-4222-8222-222222222222'
+const handoff = '21111111-1111-4111-8111-111111111111'
+let queryString = ''
+let returned = false
+const opened = {
+  reference: handoff,
+  kind: 'mcp',
+  source: 'current',
+  status: 'open',
+  expires_at: '2030-01-01T00:00:00Z',
+  result_revision: 0,
+  asset_id: null,
+  asset_revision: null,
+  location: {
+    session_id: '22222222-2222-4222-8222-222222222222',
+    project_id: null,
+    commission_id: null,
+    task_id: null,
+    request_id: null,
+  },
+}
 let catalog: ReturnType<typeof installationSamples>,
   selection: Selection,
   calls: { calls: CapabilityCall[] }
@@ -68,10 +83,39 @@ beforeEach(() => {
   withdrawn = null
   loseWithdrawal = false
   sessionStorage.clear()
+  queryString = ''
+  returned = false
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: string, init: RequestInit = {}) => {
       const path = String(input)
+      if (path.endsWith('/handoffs')) {
+        const body = JSON.parse(String(init.body))
+        writes.push({ path, body, headers: init.headers })
+        return Response.json({
+          ...opened,
+          kind: body.kind,
+          location: { ...opened.location, session_id: selection.session_id },
+        })
+      }
+      if (path.endsWith('/handoffs/' + handoff + '/cancel'))
+        return Response.json({ ...opened, status: 'cancelled', result_revision: 1 })
+      if (path.endsWith('/handoffs/' + handoff))
+        return Response.json({
+          ...opened,
+          location: {
+            ...opened.location,
+            ...(queryString ? {} : { session_id: selection.session_id }),
+          },
+          ...(returned
+            ? {
+                status: 'completed',
+                asset_id: catalog.assets[0].id,
+                asset_revision: 1,
+                result_revision: 1,
+              }
+            : {}),
+        })
       if (path === '/api/web/v1/cross-app/links')
         return Response.json({
           app: 'knowbench',
@@ -539,6 +583,7 @@ it('returns a script result with a real artifact download URL', async () => {
 })
 
 it('lists connection tools, confirms local disconnection, and keeps a return path', async () => {
+  queryString = 'handoff=' + handoff
   page(<MethodSkillCenterSection />)
   fireEvent.click(await screen.findByRole('button', { name: /Office mail/ }))
   await screen.findByRole('button', { name: zh.capabilities.disconnect })
@@ -547,7 +592,7 @@ it('lists connection tools, confirms local disconnection, and keeps a return pat
   ).toBeInTheDocument()
   expect(screen.getByRole('link', { name: zh.capabilities.returnToConversation })).toHaveAttribute(
     'href',
-    '/zh-CN/workbench/chat/22222222-2222-4222-8222-222222222222',
+    '/zh-CN/workbench/chat/22222222-2222-4222-8222-222222222222?maintenance=' + handoff,
   )
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.disconnect }))
   expect(writes).toHaveLength(0)
@@ -557,7 +602,7 @@ it('lists connection tools, confirms local disconnection, and keeps a return pat
 })
 
 it('fetches installed instructions only when their owner opens the disclosure', async () => {
-  page(<Installation kind="skill" pin={catalog.assets[1]} returnTo={back} done={vi.fn()} />)
+  page(<Installation kind="skill" pin={catalog.assets[1]} handoff={null} done={vi.fn()} />)
   const summary = await screen.findByText(zh.capabilities.instructions)
   const path = `/api/workbench/capabilities/skills/${catalog.assets[1].id}/instructions`
   expect(fetch).not.toHaveBeenCalledWith(path, expect.anything())
@@ -567,7 +612,7 @@ it('fetches installed instructions only when their owner opens the disclosure', 
 })
 
 it('imports a pure instruction skill with explicitly chosen connection dependencies', async () => {
-  page(<Installation kind="skill" returnTo={back} done={vi.fn()} />)
+  page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
   await screen.findByRole('button', { name: zh.capabilities.fromFile })
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.fromFile }))
   fireEvent.change(screen.getByLabelText(zh.capabilities.skillName), {
@@ -654,27 +699,32 @@ it('lets the user remove disabled selections and save a revision-bound empty sco
     expect(writes[0]?.body).toEqual({
       revision: 1,
       tools: [],
-      skills: [],
+      skill_revisions: {},
       purpose: 'Notify reader',
-      skill_mode: 'explicit',
       formal_methods: [],
     }),
   )
 })
 
-it('offers automatic discovery without selecting every skill and can restrict the scope', async () => {
-  // Fixture represents explicit scope; switching to automatic clears the pinned list.
-  page(<CapabilityPanel sessionId={fixtures.Selection.session_id} />)
+it('shows only the original discovery snapshot and requires explicit selection of later Skills', async () => {
+  selection.skill_mode = 'auto'
+  selection.skill_revisions = {}
+  selection.skills = []
+  page(<CapabilityPanel sessionId={selection.session_id} />)
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
-  const scope = await screen.findByRole('combobox', { name: zh.capabilities.skillScope })
-  fireEvent.change(scope, { target: { value: 'auto' } })
-  expect(screen.getByRole('checkbox', { name: /notice · 1/ })).toBeDisabled()
+  const choice = await screen.findByRole('checkbox', { name: /notice · 1/ })
+  expect(choice).not.toBeChecked()
+  fireEvent.click(choice)
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.saveSelection }))
-  await waitFor(() => expect(writes[0]?.body).toMatchObject({ skill_mode: 'auto', skills: [] }))
+  const asset = selection.available_skills[0]
+  await waitFor(() =>
+    expect(writes[0]?.body).toMatchObject({ skill_revisions: { [asset.id]: asset.revision } }),
+  )
+  expect(writes[0].body).not.toHaveProperty('skill_mode')
 })
 
 it('uploads a package instead of silently discarding its resources', async () => {
-  page(<Installation kind="skill" returnTo={back} done={vi.fn()} />)
+  page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
   await screen.findByRole('button', { name: zh.capabilities.fromFile })
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.fromFile }))
   fireEvent.change(screen.getByLabelText(zh.capabilities.skillName), {
@@ -701,7 +751,7 @@ it('uploads a package instead of silently discarding its resources', async () =>
 
 it('installs from a reviewed repository preview and pins the selected content automatically', async () => {
   const closed = vi.fn()
-  page(<Installation kind="skill" returnTo={back} done={closed} />)
+  page(<Installation kind="skill" handoff={null} done={closed} />)
   await screen.findByRole('button', { name: zh.capabilities.fromFile })
   fireEvent.change(screen.getByLabelText(zh.capabilities.repositoryUrl), {
     target: { value: 'https://github.com/owner/repo' },
@@ -723,7 +773,7 @@ it('installs from a reviewed repository preview and pins the selected content au
 })
 
 it('asks for confirmation before uninstalling and removes further use without deleting history', async () => {
-  page(<Installation kind="skill" pin={catalog.assets[1]} returnTo={back} done={vi.fn()} />)
+  page(<Installation kind="skill" pin={catalog.assets[1]} handoff={null} done={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.uninstall }))
   expect(screen.getByText(zh.capabilities.uninstallWarning)).toBeInTheDocument()
   expect(writes).toHaveLength(0)
@@ -842,9 +892,9 @@ it('submits the exact account revision and rejects an insecure authorization red
     protocol: 'mcp',
     authentication: ['oauth'],
   })
-  page(<Installation kind="connection" pin={catalog.assets[0]} returnTo={back} done={vi.fn()} />)
+  page(<Installation kind="connection" pin={catalog.assets[0]} handoff={handoff} done={vi.fn()} />)
   expect(await screen.findByText(/已验证账号 account-a/)).toBeInTheDocument()
-  page(<Installation kind="connection" returnTo={back} done={vi.fn()} />)
+  page(<Installation kind="connection" handoff={handoff} done={vi.fn()} />)
   await screen.findByText(zh.capabilities.oauthHint)
   expect(screen.queryByLabelText(zh.capabilities.token)).not.toBeInTheDocument()
   expect(screen.getByText(zh.capabilities.oauthHint)).toBeInTheDocument()
@@ -856,7 +906,7 @@ it('submits the exact account revision and rejects an insecure authorization red
       locale: 'zh-CN',
       connection_id: source.id,
       revision: source.revision,
-      return_to: '/zh-CN/workbench/chat/22222222-2222-4222-8222-222222222222',
+      handoff_id: handoff,
     }),
   )
   expect(await screen.findByRole('alert')).toBeInTheDocument()
@@ -1007,7 +1057,7 @@ it('discards purpose edits made while the previous revision is being saved', asy
 })
 
 it('retains the typed skill and permits manual recovery after an unreadable upload', async () => {
-  page(<Installation kind="skill" returnTo={back} done={vi.fn()} />)
+  page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
   await screen.findByRole('button', { name: zh.capabilities.fromFile })
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.fromFile }))
   const content = screen.getByRole('textbox', { name: zh.capabilities.instructions })
@@ -1029,7 +1079,7 @@ it('retains the typed skill and permits manual recovery after an unreadable uplo
   expect(screen.getByRole('button', { name: zh.capabilities.import })).toBeEnabled()
 })
 it('resets dependency selection from one repository to the next sole candidate', async () => {
-  page(<Installation kind="skill" returnTo={back} done={vi.fn()} />)
+  page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
   await screen.findByRole('button', { name: zh.capabilities.fromFile })
   const normal = globalThis.fetch
   vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
@@ -1066,7 +1116,7 @@ it('resets dependency selection from one repository to the next sole candidate',
 it('clears both credentials when switching to another service', async () => {
   const second = { ...catalog.services[0], url: 'https://second.example.test/mcp' }
   catalog.services.push(second)
-  page(<Installation kind="connection" returnTo={back} done={vi.fn()} />)
+  page(<Installation kind="connection" handoff={null} done={vi.fn()} />)
   await screen.findByLabelText(zh.capabilities.account)
   const account = screen.getByLabelText(zh.capabilities.account)
   const token = screen.getByLabelText(zh.capabilities.token)
@@ -1081,7 +1131,7 @@ it('clears both credentials when switching to another service', async () => {
 })
 
 it('requires a new uninstall confirmation when the asset revision changes', async () => {
-  page(<Installation kind="skill" pin={catalog.assets[1]} returnTo={back} done={vi.fn()} />)
+  page(<Installation kind="skill" pin={catalog.assets[1]} handoff={null} done={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.uninstall }))
   expect(screen.getByRole('button', { name: zh.capabilities.confirmUninstall })).toBeVisible()
   const next = structuredClone(catalog)
@@ -1127,7 +1177,7 @@ it('retains the external account and blocks tool approval and reauthorization', 
   Object.assign(call.detail, { execution_kind: 'formal_a2a' })
   page(
     <>
-      <Installation kind="connection" pin={catalog.assets[0]} returnTo={back} done={vi.fn()} />
+      <Installation kind="connection" pin={catalog.assets[0]} handoff={null} done={vi.fn()} />
       <CapabilityActionCard call={call} />
     </>,
   )
@@ -1341,3 +1391,53 @@ it.each(['once', 'expired', 'lateScope'] as const)(
     expect(writes).toHaveLength(0)
   },
 )
+
+it('keeps the original conversation when opening resource maintenance and sends only a reference', async () => {
+  const replace = vi.fn()
+  const blank = { opener: 'source', location: { replace }, closed: false }
+  vi.stubGlobal(
+    'open',
+    vi.fn(() => blank),
+  )
+  page(<CapabilityPanel sessionId={selection.session_id} />)
+  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
+  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.connections }))
+  await waitFor(() =>
+    expect(replace).toHaveBeenCalledWith('/zh-CN/workbench/methods?handoff=' + handoff),
+  )
+  expect(blank.opener).toBeNull()
+  await screen.findByText(zh.maintenance.status.open)
+  window.dispatchEvent(new Event('focus'))
+  await screen.findByText(zh.maintenance.status.open)
+  expect(screen.queryByText(zh.maintenance.status.completed)).toBeNull()
+  returned = true
+  window.dispatchEvent(new Event('focus'))
+  await screen.findByText(zh.maintenance.status.completed)
+  expect(writes.map((w) => w.body)).toEqual([
+    {
+      kind: 'mcp',
+      operation_id: expect.any(String),
+      selection_revision: selection.revision,
+      session_id: selection.session_id,
+    },
+  ])
+})
+
+it('drops path parameters, rejects ambiguous references and closes only the selected request', async () => {
+  queryString = 'returnTo=%2Fzh-CN%2Fworkbench%2Fchat%2F' + handoff
+  const view = page(<MethodSkillCenterSection />)
+  await screen.findByRole('button', { name: /Office mail/ })
+  expect(screen.queryByText(zh.capabilities.returnToConversation)).toBeNull()
+  view.unmount()
+  queryString = 'handoff=' + handoff + '&handoff=' + handoff
+  const invalid = page(<MethodSkillCenterSection />)
+  await screen.findByText(zh.maintenance.invalid)
+  expect(screen.queryByText(zh.capabilities.returnToConversation)).toBeNull()
+  invalid.unmount()
+  queryString = 'kind=skill&handoff=' + handoff
+  page(<MethodSkillCenterSection />)
+  fireEvent.click(await screen.findByRole('button', { name: zh.maintenance.cancel }))
+  await screen.findByText(zh.maintenance.status.cancelled)
+  expect(screen.queryByRole('button', { name: /Office mail/ })).toBeNull()
+  expect(writes).toEqual([])
+})
