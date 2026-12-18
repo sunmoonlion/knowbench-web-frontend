@@ -1,6 +1,6 @@
 'use client'
 
-import { BrowserTerms } from '@/components/workbench/browser-evidence'
+import { LookupTerms } from '@/components/workbench/lookup-evidence'
 import { Clock3, ShieldQuestion } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
@@ -77,7 +77,7 @@ export function ConnectorSummary({
           </p>
         )}
       </div>
-      <BrowserTerms scope={approval.browser} />
+      <LookupTerms scope={approval.browser ?? approval.local} paired={approval.paired} />
       <dl className="bg-muted/45 grid gap-2.5 rounded-lg p-3 text-sm leading-relaxed sm:gap-1.5 sm:px-4">
         <Fact label={t('usingAccount')}>{detail.account_label || t('unspecified')}</Fact>
         <Fact label={t('purpose')}>{detail.purpose || t('unspecified')}</Fact>

@@ -2258,6 +2258,7 @@
     "verifiedBearer": "服务方已核实账号。",
     "unverifiedBearer": "服务方无法核实账号。更换令牌时请另接账号，原授权不会转移。",
     "verifyHint": "平台加密保存令牌，只向服务方核对账号和操作，不执行业务。",
+    "localHint": "按所选位置核对工具。每次本机操作都要单独确认。",
     "browserHint": "每次查询使用新的云端浏览器，不使用本机登录状态。添加连接只核对工具版本，不访问目标网页。",
     "anonymousHint": "无需提供凭据。只核对允许的操作，不执行业务。",
     "connectionHint": "平台加密保存令牌。账号备注仅用于区分连接。更换令牌时请另接账号。",
@@ -3374,6 +3375,62 @@
     "policy": "{effect} · {operation} · 版本 {version}",
     "previous": "上一页操作",
     "next": "下一页操作"
+  },
+  "localOperation": {
+    "choose": "执行位置",
+    "computer": "已配对的电脑",
+    "select": "请选择电脑",
+    "loading": "正在核对设备",
+    "failed": "设备状态暂时无法核对",
+    "none": "暂无已连接且可核对的电脑",
+    "limited": "输入本机测试窗口内可见的账号标识。请勿输入密码或验证码。",
+    "account": "窗口内的账号标识",
+    "device": "本机设备尾号 {id}",
+    "steps": "在「{heading}」填写「{field}」，点击一次「{button}」，核对并返回「{result}」（{format}）。",
+    "driver": "Cua Driver {version} · 需本人在指定电脑上放行窗口。只返回核对结果和操作凭据。",
+    "verified": "本机结果已核对",
+    "pause": "请求暂停",
+    "resume": "解除远程暂停",
+    "stop": "请求停止",
+    "inspect": "只查原设备回执",
+    "uncertain": "暂时无法核对，请查看原设备和本次回执。不要重新发起操作。",
+    "reported": "{time} 记录 · {state}",
+    "expires": "最迟在 {time} 到期。需要立即接管时，请在本机操作。",
+    "trace": "查阅本机操作记录（{n} 条）",
+    "status": {
+      "submitted": "已登记，尚未收到设备回报",
+      "active": "设备正在办理",
+      "waiting": "等待步骤核准",
+      "paused": "设备已暂停",
+      "stopped": "设备已停止",
+      "unknown": "结果待核",
+      "completed": "设备已核对"
+    },
+    "reason": {
+      "cancelled": "已取消",
+      "disconnected": "连接已断开",
+      "expired": "授权已到期",
+      "refused": "本机拒绝了操作",
+      "changed": "窗口、账号或内容已变化",
+      "takeover": "本人已接管",
+      "unavailable": "操作工具或目标不可用",
+      "revoked": "授权已撤回"
+    },
+    "requested": {
+      "run": "远程未暂停。本机暂停需要本人在电脑上解除。",
+      "pause": "远程已请求暂停，请以上方设备回报为准。",
+      "stop": "远程已请求停止，等待设备回报。"
+    },
+    "events": {
+      "claimed": "设备已领取",
+      "launch_sent": "已请求启动独立浏览器",
+      "launched": "已启动独立浏览器",
+      "approved": "本人已放行窗口",
+      "fill_sent": "已发出填写指令",
+      "filled": "输入已核对",
+      "query_sent": "已发出查询",
+      "verified": "结果已核对"
+    }
   },
   "browserOperation": {
     "where": "云端浏览器 · 独立匿名会话",

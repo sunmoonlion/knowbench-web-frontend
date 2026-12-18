@@ -1,11 +1,47 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import type { BrowserScope, CapabilityCall } from '@/lib/workbench/capabilities'
+import { LocalTrace } from './local-trace'
+import type {
+  BrowserScope,
+  CapabilityCall,
+  LocalScope,
+  PairedTarget,
+} from '@/lib/workbench/capabilities'
 
-export function BrowserTerms({ scope }: { scope?: BrowserScope | null }) {
+type LookupScope = BrowserScope | LocalScope
+export function LookupTerms({
+  scope,
+  paired,
+}: {
+  scope?: LookupScope | null
+  paired?: PairedTarget | null
+}) {
+  const l = useTranslations('localOperation')
+  const where = useTranslations('skillImport')
   const t = useTranslations('browserOperation')
   if (!scope) return null
+  if (scope.location !== 'cloud_browser')
+    return (
+      <span className="block min-w-0 space-y-1 text-sm [overflow-wrap:anywhere]">
+        <strong className="block">
+          {where(scope.location)} · {scope.source} {scope.application_version}
+        </strong>
+        {paired && <span className="block">{l('device', { id: paired.device_id.slice(-8) })}</span>}
+        <span className="block">
+          {l('steps', {
+            heading: scope.heading,
+            field: scope.input_label,
+            button: scope.submit_label,
+            result: scope.result_label,
+            format: t(scope.format),
+          })}
+        </span>
+        <span className="text-muted-foreground block">
+          {l('driver', { version: scope.version })}
+        </span>
+      </span>
+    )
   return (
     <span className="block min-w-0 space-y-1 text-sm [overflow-wrap:anywhere]">
       <strong className="block">{t('where')}</strong>
@@ -24,7 +60,7 @@ export function BrowserTerms({ scope }: { scope?: BrowserScope | null }) {
   )
 }
 
-function resultFor(call: CapabilityCall, scope: BrowserScope) {
+function resultFor(call: CapabilityCall, scope: LookupScope) {
   const result = call.detail.result
   if (!result || typeof result !== 'object' || !('structuredContent' in result)) return
   if (!('isError' in result) || result.isError !== false) return
@@ -41,33 +77,52 @@ function resultFor(call: CapabilityCall, scope: BrowserScope) {
     return { key, value }
 }
 
-export function BrowserEvidence({ call, scope }: { call: CapabilityCall; scope: BrowserScope }) {
+export function LookupEvidence({
+  call,
+  scope,
+}: {
+  call: CapabilityCall
+  scope?: LookupScope | null
+}) {
+  const l = useTranslations('localOperation')
   const t = useTranslations('browserOperation')
   const locale = useLocale()
   const steps = call.browser_steps ?? []
   const last = steps.at(-1)
+  if (!scope) return null
+  const local = call.local_progress
   const result =
-    call.status === 'succeeded' &&
-    last?.event === 'verified' &&
-    last.proof &&
-    steps.some(
-      (step) =>
-        step.generation === last.generation && step.event === 'verify' && step.proof === last.proof,
-    ) &&
-    steps.some(
-      (step) =>
-        step.generation === last.generation &&
-        step.event === 'response' &&
-        step.step === 3 &&
-        step.proof,
-    )
-      ? resultFor(call, scope)
-      : undefined
+    scope.location !== 'cloud_browser'
+      ? call.status === 'succeeded' &&
+        local?.status === 'completed' &&
+        local.events.at(-1)?.stage === 'verified'
+        ? resultFor(call, scope)
+        : undefined
+      : call.status === 'succeeded' &&
+          last?.event === 'verified' &&
+          last.proof &&
+          steps.some(
+            (step) =>
+              step.generation === last.generation &&
+              step.event === 'verify' &&
+              step.proof === last.proof,
+          ) &&
+          steps.some(
+            (step) =>
+              step.generation === last.generation &&
+              step.event === 'response' &&
+              step.step === 3 &&
+              step.proof,
+          )
+        ? resultFor(call, scope)
+        : undefined
   return (
     <>
       {result && (
         <div className="bg-muted/50 space-y-1 rounded-md p-3">
-          <p className="font-medium">{t('verified')}</p>
+          <p className="font-medium">
+            {scope.location === 'cloud_browser' ? t('verified') : l('verified')}
+          </p>
           <p>
             {scope.input_label} · <bdi>{result.key}</bdi>
           </p>
@@ -78,7 +133,8 @@ export function BrowserEvidence({ call, scope }: { call: CapabilityCall; scope: 
       )}
       {call.status === 'unknown' && <p role="status">{t('unknown')}</p>}
       {call.status === 'succeeded' && !result && <p role="status">{t('check')}</p>}
-      {last && (
+      {local && scope.location !== 'cloud_browser' && <LocalTrace call={call} progress={local} />}
+      {last && scope.location === 'cloud_browser' && (
         <details className="min-w-0 text-sm [overflow-wrap:anywhere]">
           <summary className="min-h-11 cursor-pointer py-3">
             {t('trace', { n: steps.length })}

@@ -2023,3 +2023,24 @@ it.each(['unknown', 'mismatch', 'incomplete', 'otherGeneration', 'wrongProof', '
     ).toBeVisible()
   },
 )
+
+it.each(['resume', 'stop', 'inspect'] as const)(
+  'sends only %s for the original versioned Link action',
+  async (command) => {
+    const call = callSchema.parse(fixtures.LocalRead)
+    if (command === 'inspect') call.status = 'unknown'
+    page(<CapabilityActionCard call={call} />)
+    expect(screen.getByText(/44556677/)).toBeVisible()
+    expect(screen.getByText(/Delivery.exe/)).toBeVisible()
+    expect(screen.queryByText(zh.browserOperation.where)).toBeNull()
+    expect(screen.queryByText(zh.localOperation.verified)).toBeNull()
+    if (command === 'inspect')
+      expect(screen.queryByRole('button', { name: zh.localOperation.resume })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: zh.localOperation[command] }))
+    await waitFor(() =>
+      expect(writes[0]?.body).toEqual({ command, generation: 1, control_revision: 1 }),
+    )
+    expect(writes[0].path).toBe('/api/workbench/capability-calls/' + call.id + '/link')
+    expect(writes).toHaveLength(1)
+  },
+)

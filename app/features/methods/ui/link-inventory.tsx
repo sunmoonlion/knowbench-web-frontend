@@ -6,15 +6,14 @@ import { useState } from 'react'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
+import type { PairedTarget } from '@/lib/workbench/capabilities'
 import type { Machine } from '@/contracts/workbench-v2'
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { inspectLink } from '@/lib/workbench/local-agent'
 import { useMachines } from '@/lib/workbench/queries'
 
-function Device({ machine }: { machine: Machine }) {
-  const t = useTranslations('linkInventory')
-  const { csrfToken } = useWorkbench()
+function pairing(machine: Machine) {
   const device = z.uuidv4().safeParse(machine.device_id).data
   const state =
     machine.status !== 'online'
@@ -22,6 +21,26 @@ function Device({ machine }: { machine: Machine }) {
       : !device || (machine.first_host && machine.first_host !== machine.host)
         ? 'unpaired'
         : null
+  return { state, device }
+}
+
+export function usePairedChoices(location: PairedTarget['location'] | undefined) {
+  const machines = useMachines(location ? 10000 : false, !!location)
+  const choices =
+    location && !machines.isError
+      ? (machines.data ?? []).flatMap((machine) => {
+          const { device, state } = pairing(machine)
+          if (state || !device) return []
+          return [{ name: machine.name, location, environment_id: machine.id, device_id: device }]
+        })
+      : []
+  return { choices, loading: machines.isLoading, failed: machines.isError }
+}
+
+function Device({ machine }: { machine: Machine }) {
+  const t = useTranslations('linkInventory')
+  const { csrfToken } = useWorkbench()
+  const { device, state } = pairing(machine)
   const check = useMutation({
     mutationFn: () => inspectLink(machine.id, device, csrfToken),
     retry: false,

@@ -1,6 +1,6 @@
 'use client'
 
-import { BrowserTerms } from '@/components/workbench/browser-evidence'
+import { LookupTerms } from '@/components/workbench/lookup-evidence'
 import { useRef, useState } from 'react'
 import type { CallReview } from './capability-panel'
 import { useTranslations } from 'next-intl'
@@ -154,7 +154,7 @@ function RequestCard({
                 onChange={() => pick({ proof: o.proof, revision: item.revision })}
               />
               <span>
-                <BrowserTerms scope={o.browser} />
+                <LookupTerms scope={o.browser ?? o.local} />
                 {o.name} · {o.account} · {o.operation} · {t(o.effect)}
               </span>
             </label>
@@ -166,7 +166,7 @@ function RequestCard({
           <p className="font-medium">
             {chosen.name} · {chosen.account} · {chosen.operation} · {t(chosen.effect)} · {t('only')}
           </p>
-          <BrowserTerms scope={chosen.browser} />
+          <LookupTerms scope={chosen.browser ?? chosen.local} />
           {chosen.selected && open && <p>{t('already')}</p>}
           {advanced && (
             <div className="bg-muted space-y-1 rounded-md p-3">

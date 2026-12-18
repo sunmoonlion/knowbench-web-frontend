@@ -1,10 +1,11 @@
-import { browserScope } from './capabilities'
+import { browserScope, localScope } from './capabilities'
 import { z } from 'zod'
 import { turnBudget, turnLimit } from '@/contracts/turn-models'
 import { getJson, sendJson } from './http'
 
 const option = z.strictObject({
   browser: browserScope.nullish(),
+  local: localScope.nullish(),
   key: z.string(),
   connection_id: z.uuid(),
   revision: z.number().int().positive(),

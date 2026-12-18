@@ -1,5 +1,5 @@
 'use client'
-import { BrowserTerms } from '@/components/workbench/browser-evidence'
+import { LookupTerms } from '@/components/workbench/lookup-evidence'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { MaintenanceLinks } from './maintenance-links'
@@ -274,7 +274,7 @@ function SelectionForm({
               <small className="text-muted-foreground block">
                 {tool.connection_name} · {tool.account_label}
               </small>
-              <BrowserTerms scope={tool.browser} />
+              <LookupTerms scope={tool.browser ?? tool.local} />
               {tool.status === 'operation_unavailable' ? (
                 <small className="block text-amber-700">{t('issue.operation_unavailable')}</small>
               ) : null}

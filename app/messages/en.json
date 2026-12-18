@@ -2258,6 +2258,7 @@
     "verifiedBearer": "The provider verified this account.",
     "unverifiedBearer": "The provider cannot verify this account. Add another account to use a different token. Permissions will stay with the original connection.",
     "verifyHint": "The token is encrypted. Only identity and available operations are checked. No business actions will run.",
+    "localHint": "Tools are checked for the chosen location. Each local action needs separate approval.",
     "browserHint": "Each lookup starts in a fresh cloud browser without your local sign-in. Adding this connection checks tool versions without visiting the site.",
     "anonymousHint": "No credential is needed. Only available operations are checked. No business actions will run.",
     "connectionHint": "The token is encrypted. Your account label only identifies this connection to you. Add another account to change the token.",
@@ -3374,6 +3375,62 @@
     "policy": "{effect} · {operation} · Version {version}",
     "previous": "Previous operations",
     "next": "Next operations"
+  },
+  "localOperation": {
+    "choose": "Where to run",
+    "computer": "Paired computer",
+    "select": "Choose a computer",
+    "loading": "Checking devices",
+    "failed": "Could not verify devices",
+    "none": "No verified computer is online",
+    "limited": "Use the account label visible in the local test window. Never enter a password or verification code.",
+    "account": "Visible account label",
+    "device": "Device ending in {id}",
+    "steps": "Enter {field} in {heading}, select {button} once, then verify and return {result} ({format}).",
+    "driver": "Cua Driver {version} · Approve the window on the selected computer. Only the verified result and action evidence return.",
+    "verified": "Local result verified",
+    "pause": "Request pause",
+    "resume": "Release remote pause",
+    "stop": "Request stop",
+    "inspect": "Check original receipt only",
+    "uncertain": "Check this receipt and the original computer. Do not start another action.",
+    "reported": "Recorded at {time} · {state}",
+    "expires": "Expires by {time}. Take over directly on the computer if needed.",
+    "trace": "Review local activity ({n})",
+    "status": {
+      "submitted": "Recorded, awaiting device",
+      "active": "Active on device",
+      "waiting": "Awaiting step approval",
+      "paused": "Device paused",
+      "stopped": "Device stopped",
+      "unknown": "Outcome unknown",
+      "completed": "Verified on device"
+    },
+    "reason": {
+      "cancelled": "Cancelled",
+      "disconnected": "Disconnected",
+      "expired": "Permission expired",
+      "refused": "Refused on device",
+      "changed": "Window, account or content changed",
+      "takeover": "Taken over locally",
+      "unavailable": "Tool or target unavailable",
+      "revoked": "Permission withdrawn"
+    },
+    "requested": {
+      "run": "No remote pause. Release any local pause on the computer.",
+      "pause": "Pause requested. Check the device status above.",
+      "stop": "Stop requested. Awaiting device confirmation."
+    },
+    "events": {
+      "claimed": "Claimed on device",
+      "launch_sent": "Isolated browser requested",
+      "launched": "Isolated browser opened",
+      "approved": "Window approved locally",
+      "fill_sent": "Input sent",
+      "filled": "Input verified",
+      "query_sent": "Query sent",
+      "verified": "Result verified"
+    }
   },
   "browserOperation": {
     "where": "Cloud browser · New anonymous session",

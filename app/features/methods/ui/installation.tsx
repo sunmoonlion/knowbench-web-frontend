@@ -1,6 +1,7 @@
 'use client'
 
 import { ConnectionResults, type OpenAccount } from './connection-results'
+import { usePairedChoices } from './link-inventory'
 import { ServiceDirectory } from './service-requests'
 import { ConnectionRefresh } from './connection-refresh'
 import { ConnectionOperations } from './connection-operations'
@@ -406,7 +407,26 @@ function ConnectionForm({
   const [name, setName] = useState(''),
     [account, setAccount] = useState(''),
     [token, setToken] = useState('')
-  const cloud = service.execution === 'cloud_browser'
+  const places = service.locations ?? []
+  const where = useTranslations('skillImport')
+  const lt = useTranslations('localOperation')
+  const [choice, choose] = useState<api.ExecutionLocation>()
+  const [computer, pick] = useState('')
+  const location = places.length === 1 ? places[0] : places.find((k) => k === choice)
+  const cloud = location === 'cloud_browser'
+  const local = location && !cloud ? location : undefined
+  const { choices, loading, failed } = usePairedChoices(local)
+  const machine = choices.find((c) => c.environment_id + '/' + c.device_id === computer)
+  const target = cloud
+    ? { location: 'cloud_browser' as const }
+    : machine
+      ? {
+          location: machine.location,
+          device_id: machine.device_id,
+          environment_id: machine.environment_id,
+        }
+      : undefined
+  const missing = places.length > 0 && !target
   const provider = service.authentication.includes('oauth')
   const [auth, setAuth] = useState<'none' | 'bearer'>(
     service.authentication.includes('none') ? 'none' : 'bearer',
@@ -437,6 +457,7 @@ function ConnectionForm({
           {
             operation_id,
             name,
+            ...(target ? { target } : {}),
             ...(!verify && !cloud ? { account_label: account.trim() } : {}),
             ...binding,
             auth,
@@ -459,7 +480,7 @@ function ConnectionForm({
       className={card}
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate()
+        if (!missing) save.mutate()
       }}
     >
       <h3 className="font-medium">{t('addConnection')}</h3>
@@ -473,6 +494,56 @@ function ConnectionForm({
           onChange={(e) => setName(e.target.value)}
         />
       </label>
+      {places.length > 0 && (
+        <fieldset disabled={save.isPending} className="space-y-1 text-sm">
+          <legend className="font-medium">{lt('choose')}</legend>
+          {places.map((place) => (
+            <label key={place} className="flex min-h-11 items-center gap-2">
+              <input
+                type="radio"
+                required
+                name="location"
+                value={place}
+                checked={location === place}
+                onChange={() => {
+                  choose(place)
+                  pick('')
+                  setAccount('')
+                }}
+              />
+              {where(place)}
+            </label>
+          ))}
+          {local && (
+            <>
+              <label className="block">
+                {lt('computer')}
+                <select
+                  required
+                  className={input}
+                  value={machine ? computer : ''}
+                  onChange={(e) => {
+                    pick(e.target.value)
+                    setAccount('')
+                  }}
+                >
+                  <option value="">
+                    {lt(
+                      loading ? 'loading' : failed ? 'failed' : !choices.length ? 'none' : 'select',
+                    )}
+                  </option>
+                  {choices.map((c) => (
+                    <option key={c.environment_id} value={c.environment_id + '/' + c.device_id}>
+                      {c.name} · {c.device_id.slice(-8)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p>{lt('limited')}</p>
+            </>
+          )}
+        </fieldset>
+      )}
       {!provider && service.authentication.length > 1 && (
         <fieldset className="space-y-1" disabled={save.isPending}>
           <legend className="text-sm">{t('chooseAuth')}</legend>
@@ -495,13 +566,14 @@ function ConnectionForm({
           </div>
         </fieldset>
       )}
-      {!provider && !verify && !cloud && (
+      {!provider && !verify && !cloud && (!places.length || local) && (
         <label className="block text-sm">
-          {t('account')}
+          {local ? lt('account') : t('account')}
           <input
             className={input}
             value={account}
-            maxLength={100}
+            minLength={local ? 2 : 1}
+            maxLength={local ? 64 : 100}
             required
             onChange={(e) => setAccount(e.target.value)}
           />
@@ -524,15 +596,17 @@ function ConnectionForm({
       {provider && service.authorization && <Terms terms={service.authorization} />}
       <p className="text-muted-foreground text-sm">
         {t(
-          provider
-            ? 'oauthHint'
-            : auth === 'none'
-              ? cloud
-                ? 'browserHint'
-                : 'anonymousHint'
-              : verify
-                ? 'verifyHint'
-                : 'connectionHint',
+          local || missing
+            ? 'localHint'
+            : provider
+              ? 'oauthHint'
+              : auth === 'none'
+                ? cloud
+                  ? 'browserHint'
+                  : 'anonymousHint'
+                : verify
+                  ? 'verifyHint'
+                  : 'connectionHint',
         )}
       </p>
       {save.isError && !op.waiting ? (
@@ -547,7 +621,13 @@ function ConnectionForm({
       ) : null}
       <Button
         type="submit"
-        disabled={save.isPending || op.busy || !!op.waiting || (provider && !service.authorization)}
+        disabled={
+          missing ||
+          save.isPending ||
+          op.busy ||
+          !!op.waiting ||
+          (provider && !service.authorization)
+        }
       >
         {t(save.isPending ? 'checking' : provider ? 'authorizeNow' : 'connect')}
       </Button>

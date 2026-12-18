@@ -95,11 +95,19 @@ const platformPin = z.strictObject({
   release: z.int().positive(),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
 })
+const executionLocation = z.enum(['cloud_browser', 'local_browser', 'local_desktop'])
+export type ExecutionLocation = z.infer<typeof executionLocation>
+const pairedTarget = z.strictObject({
+  location: executionLocation.exclude(['cloud_browser']),
+  environment_id: z.uuid(),
+  device_id: z.uuidv4(),
+})
+export type PairedTarget = z.infer<typeof pairedTarget>
 const platformOffer = platformPin.extend({
   name: z.string(),
   description: z.string(),
   version: z.string(),
-  locations: z.array(z.enum(['cloud_browser', 'local_browser', 'local_desktop'])),
+  locations: z.array(executionLocation),
 })
 export type PlatformOffer = z.infer<typeof platformOffer>
 const skillFile = z.strictObject({
@@ -113,6 +121,7 @@ const detail = z
     service_id: z.uuid().nullish(),
     service_revision: z.number().int().positive().nullish(),
     service_unavailable: z.boolean().optional(),
+    paired: pairedTarget.nullish(),
     bearer_verified: z.boolean().optional(),
     url: z.string().optional(),
     account_label: z.string().optional(),
@@ -223,6 +232,61 @@ export const browserScope = z.strictObject({
   browser: z.string(),
 })
 export type BrowserScope = z.infer<typeof browserScope>
+export const localScope = browserScope
+  .pick({
+    input_label: true,
+    result_label: true,
+    sends: true,
+    returns: true,
+    format: true,
+    version: true,
+  })
+  .extend({
+    location: pairedTarget.shape.location,
+    source: z.string().min(1),
+    application_version: z.string().nullable(),
+    heading: z.string(),
+    submit_label: z.string(),
+    driver: z.literal('cua-driver'),
+  })
+export type LocalScope = z.infer<typeof localScope>
+const localProgress = z.strictObject({
+  generation: z.int().positive(),
+  expires: z.int().positive(),
+  revision: z.int().nonnegative(),
+  status: z.enum(['submitted', 'active', 'waiting', 'paused', 'stopped', 'unknown', 'completed']),
+  reason: z.enum([
+    'none',
+    'cancelled',
+    'disconnected',
+    'expired',
+    'refused',
+    'changed',
+    'takeover',
+    'unavailable',
+    'revoked',
+  ]),
+  events: z
+    .array(
+      z.strictObject({
+        stage: z.enum([
+          'claimed',
+          'launch_sent',
+          'launched',
+          'approved',
+          'fill_sent',
+          'filled',
+          'query_sent',
+          'verified',
+        ]),
+        proof: z.string().regex(/^[a-f0-9]{64}$/),
+      }),
+    )
+    .max(8),
+  control: z.enum(['run', 'pause', 'stop']),
+  control_revision: z.int().nonnegative(),
+  recorded_at: z.string(),
+})
 const browserStep = z.strictObject({
   generation: z.int().positive(),
   step: z.int().min(0).max(4),
@@ -255,6 +319,7 @@ export const publicOperationsSchema = z.strictObject({
         reviewed: z
           .strictObject({
             browser: browserScope.nullish(),
+            local: localScope.nullish(),
             operation: z.string(),
             version: z.string(),
             effect: z.enum(['read', 'write', 'send']),
@@ -317,6 +382,7 @@ export const installationSchema = z
         descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
         effect: z.enum(['read', 'write', 'send']).nullable(),
         browser: browserScope.nullish(),
+        local: localScope.nullish(),
         eligibility: z.enum(['active', 'inactive', 'unverified', 'held']),
       }),
     ),
@@ -331,7 +397,7 @@ export const installationSchema = z
         name: z.string(),
         provider: z.string(),
         purpose: z.string(),
-        execution: z.literal('cloud_browser').nullish(),
+        locations: z.array(executionLocation).optional(),
         authentication: z.array(z.enum(['bearer', 'none', 'oauth'])).min(1),
         public_listing: publicListing.nullable(),
         verifies_bearer: z.boolean(),
@@ -425,6 +491,7 @@ export const selectionSchema = z
         key: z.string(),
         connection_id: z.uuid(),
         browser: browserScope.nullish(),
+        local: localScope.nullish(),
         connection_name: z.string(),
         account_label: z.string(),
         status: z.string(),
@@ -446,7 +513,9 @@ export const approvalResources = z.array(
 export const connectorApproval = z
   .object({
     browser: browserScope.nullish(),
+    local: localScope.nullish(),
     effect: z.enum(['read', 'write', 'send']),
+    paired: pairedTarget.nullish(),
     verified_zero_cost: z.boolean(),
     operation: z.string(),
     destination: z.string(),
@@ -649,6 +718,7 @@ const businessDecision = z
 export const callSchema = z
   .object({
     browser_steps: z.array(browserStep).nullish(),
+    local_progress: localProgress.nullish(),
     id: z.uuid(),
     owner_actor_id: z.uuid(),
     session_id: z.uuid(),
@@ -697,6 +767,15 @@ export const callSchema = z
   })
   .strict()
 export type CapabilityCall = z.infer<typeof callSchema>
+export type LinkCommand = 'pause' | 'resume' | 'stop' | 'inspect'
+export const controlLocal = (call: CapabilityCall, command: LinkCommand, csrfToken: string) => {
+  if (!call.local_progress) throw new Error('Missing Link action')
+  const { generation, control_revision } = call.local_progress
+  return sendJson(callSchema, '/api/workbench/capability-calls/' + call.id + '/link', {
+    csrfToken,
+    body: { command, generation, control_revision },
+  })
+}
 export const cancelScript = (callId: string, csrfToken: string) =>
   sendJson(callSchema, `/api/workbench/capability-calls/${callId}/cancel`, { csrfToken, body: {} })
 export const scriptResultSchema = z.object({
@@ -798,6 +877,7 @@ export const createConnection = (
     name: string
     service_id: string
     service_revision: number
+    target?: PairedTarget | { location: 'cloud_browser' }
     account_label?: string
     auth: 'bearer' | 'none'
     token?: string
