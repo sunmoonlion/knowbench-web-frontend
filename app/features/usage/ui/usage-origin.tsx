@@ -1,0 +1,89 @@
+'use client'
+
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+
+import { ExecutionSummary } from '@/components/workbench/agent-details'
+import { useWorkbench } from '@/lib/workbench/context'
+import { conversationRoute, routes } from '@/lib/workbench/routes'
+import { BillingLinks } from '@/components/workbench/billing-links'
+import { useUsageOrigin } from '../api/usage-origin'
+
+export function UsageOrigin({ reference }: { reference: string }) {
+  const { locale } = useWorkbench()
+  const t = useTranslations('usageOrigin')
+  const { valid, data, result } = useUsageOrigin(reference)
+  const action = 'inline-flex min-h-11 items-center rounded-lg border px-3 py-2'
+  return (
+    <div className="h-full overflow-y-auto">
+      <section className="mx-auto max-w-2xl space-y-4 px-4 py-6 text-sm leading-6 wrap-anywhere">
+        <h1 className="text-xl font-semibold">{t('title')}</h1>
+        {data ? (
+          <>
+            <BillingLinks receipts={[data.receipt]} />
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+              <dt>{t('number')}</dt>
+              <dd>{data.receipt.reference}</dd>
+              <dt>{t('session')}</dt>
+              <dd>{data.session_id}</dd>
+              {data.task_id && (
+                <>
+                  <dt>{t('task')}</dt>
+                  <dd>{data.task_id}</dd>
+                </>
+              )}
+              {data.attempt_id && (
+                <>
+                  <dt>{t('attempt')}</dt>
+                  <dd>{data.attempt_id}</dd>
+                </>
+              )}
+              {data.step && (
+                <>
+                  <dt>{t('step')}</dt>
+                  <dd>{data.step}</dd>
+                </>
+              )}
+            </dl>
+            {data.execution && data.execution.path !== 'unknown' ? (
+              <div className="space-y-3 rounded-xl border p-4">
+                <h2 className="font-medium">{t(data.execution.path)}</h2>
+                <ExecutionSummary record={data.execution} />
+              </div>
+            ) : (
+              <p role="status">{t('pending')}</p>
+            )}
+            {data.archived && <p>{t('archived')}</p>}
+            <Link
+              className={action}
+              href={conversationRoute(locale, {
+                id: data.session_id,
+                kind: data.kind,
+                project_id: data.project_id,
+              })}
+            >
+              {t('open')}
+            </Link>
+          </>
+        ) : (
+          <p role="status">{t(valid && result.isFetching ? 'loading' : 'missing')}</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {valid && (
+            <button
+              type="button"
+              className={action}
+              onClick={() => void result.refetch()}
+              disabled={result.isFetching}
+            >
+              {t('refresh')}
+            </button>
+          )}
+          <Link className={action} href={routes.home(locale)}>
+            {t('home')}
+          </Link>
+        </div>
+      </section>
+    </div>
+  )
+}

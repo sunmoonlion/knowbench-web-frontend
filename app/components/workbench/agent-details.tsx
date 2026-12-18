@@ -1,5 +1,6 @@
 'use client'
 
+import { BillingLinks } from './billing-links'
 import { useEffect, useState } from 'react'
 import { executionEvidenceSchema, type ExecutionEvidence } from '@/contracts/workbench-v2'
 import { getJson, seg } from '@/lib/workbench/http'
@@ -134,13 +135,11 @@ function Evidence({ assignment }: { assignment: AttemptDispatch }) {
       controller.abort()
     }
   }, [session, event, ai_role, reload])
-  const pending = t('pending')
   const refresh = () => {
     setRecord(null)
     setReload((n) => n + 1)
   }
   if (record === null) return <p role="status">{t('loading')}</p>
-  const reported = record === 'error' ? null : record.reported_model
   return (
     <section className="mt-1 space-y-1 border-s ps-3 wrap-anywhere" aria-label={t('title')}>
       {record === 'error' ? (
@@ -148,86 +147,10 @@ function Evidence({ assignment }: { assignment: AttemptDispatch }) {
       ) : record.path === 'unknown' ? (
         <p>{t('unverified')}</p>
       ) : (
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
-          {record.path === 'agent' && (
-            <>
-              {record.member && (
-                <>
-                  <dt>{t('assigned')}</dt>
-                  <dd>{t(`member.${record.member}`)}</dd>
-                </>
-              )}
-              {record.isolation_check && (
-                <>
-                  <dt>{t('isolation')}</dt>
-                  <dd>{t(`isolationCheck.${record.isolation_check}`)}</dd>
-                </>
-              )}
-              <dt>{t('plan')}</dt>
-              <dd>
-                {record.planned ? `${record.planned.provider} / ${record.planned.model}` : pending}
-              </dd>
-              <dt>{t('actual')}</dt>
-              <dd>
-                {record.model_source === 'conflict' ? (
-                  t('conflict')
-                ) : reported ? (
-                  <>
-                    {record.reported_provider && `${record.reported_provider} / `}
-                    {reported} · {t(record.model_source === 'provider' ? 'provider' : 'executor')}
-                  </>
-                ) : (
-                  pending
-                )}
-              </dd>
-              <dt>{t('family')}</dt>
-              <dd>{record.reported_family ?? pending}</dd>
-              {record.family_check && (
-                <>
-                  <dt>{t('comparison')}</dt>
-                  <dd>{t(`familyCheck.${record.family_check}`)}</dd>
-                </>
-              )}
-              <dt>{t('enabled')}</dt>
-              <dd>
-                {record.enabled_tools === null
-                  ? pending
-                  : record.enabled_tools.length === 0
-                    ? t('none')
-                    : record.enabled_tools.map((tool) => <p key={tool}>{tool}</p>)}
-              </dd>
-              <dt>{t('tokens')}</dt>
-              <dd>{record.reported_tokens ?? pending}</dd>
-            </>
-          )}
-          {(record.path === 'program' || record.operation_status) && (
-            <>
-              <dt>{t('operation')}</dt>
-              <dd>{record.operation_status ? t(`status.${record.operation_status}`) : pending}</dd>
-            </>
-          )}
-          {record.path === 'agent' && (
-            <>
-              <dt>{t('calls')}</dt>
-              <dd>
-                {record.calls
-                  ? Object.entries(record.calls).map(([key, count]) => (
-                      <p key={key}>
-                        {t(`action.${key as keyof NonNullable<ExecutionEvidence['calls']>}`)} ×{' '}
-                        {count}
-                      </p>
-                    ))
-                  : pending}
-              </dd>
-            </>
-          )}
-          <dt>{t('fee')}</dt>
-          <dd>
-            {record.ledger_amount && record.ledger_currency
-              ? `${record.ledger_amount} ${record.ledger_currency}`
-              : pending}
-          </dd>
-        </dl>
+        <>
+          <ExecutionSummary record={record} />
+          {record.receipts.length > 0 && <BillingLinks receipts={record.receipts} />}
+        </>
       )}
       <button
         type="button"
@@ -237,5 +160,92 @@ function Evidence({ assignment }: { assignment: AttemptDispatch }) {
         {t('refresh')}
       </button>
     </section>
+  )
+}
+
+export function ExecutionSummary({ record }: { record: ExecutionEvidence }) {
+  const t = useTranslations('agentDispatch.evidence')
+  const pending = t('pending')
+  const reported = record.reported_model
+  return (
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+      {record.path === 'agent' && (
+        <>
+          {record.member && (
+            <>
+              <dt>{t('assigned')}</dt>
+              <dd>{t(`member.${record.member}`)}</dd>
+            </>
+          )}
+          {record.isolation_check && (
+            <>
+              <dt>{t('isolation')}</dt>
+              <dd>{t(`isolationCheck.${record.isolation_check}`)}</dd>
+            </>
+          )}
+          <dt>{t('plan')}</dt>
+          <dd>
+            {record.planned ? `${record.planned.provider} / ${record.planned.model}` : pending}
+          </dd>
+          <dt>{t('actual')}</dt>
+          <dd>
+            {record.model_source === 'conflict' ? (
+              t('conflict')
+            ) : reported ? (
+              <>
+                {record.reported_provider && `${record.reported_provider} / `}
+                {reported} · {t(record.model_source === 'provider' ? 'provider' : 'executor')}
+              </>
+            ) : (
+              pending
+            )}
+          </dd>
+          <dt>{t('family')}</dt>
+          <dd>{record.reported_family ?? pending}</dd>
+          {record.family_check && (
+            <>
+              <dt>{t('comparison')}</dt>
+              <dd>{t(`familyCheck.${record.family_check}`)}</dd>
+            </>
+          )}
+          <dt>{t('enabled')}</dt>
+          <dd>
+            {record.enabled_tools === null
+              ? pending
+              : record.enabled_tools.length === 0
+                ? t('none')
+                : record.enabled_tools.map((tool) => <p key={tool}>{tool}</p>)}
+          </dd>
+          <dt>{t('tokens')}</dt>
+          <dd>{record.reported_tokens ?? pending}</dd>
+        </>
+      )}
+      {(record.path === 'program' || record.operation_status) && (
+        <>
+          <dt>{t('operation')}</dt>
+          <dd>{record.operation_status ? t(`status.${record.operation_status}`) : pending}</dd>
+        </>
+      )}
+      {record.path === 'agent' && (
+        <>
+          <dt>{t('calls')}</dt>
+          <dd>
+            {record.calls
+              ? Object.entries(record.calls).map(([key, count]) => (
+                  <p key={key}>
+                    {t(`action.${key as keyof NonNullable<ExecutionEvidence['calls']>}`)} × {count}
+                  </p>
+                ))
+              : pending}
+          </dd>
+        </>
+      )}
+      <dt>{t('fee')}</dt>
+      <dd>
+        {record.ledger_amount && record.ledger_currency
+          ? `${record.ledger_amount} ${record.ledger_currency}`
+          : pending}
+      </dd>
+    </dl>
   )
 }

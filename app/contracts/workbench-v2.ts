@@ -241,7 +241,16 @@ export const fileVersionsSchema = z.strictObject({
   ),
 })
 
+const billingReceiptSchema = z.strictObject({
+  reference: uuid,
+  currency: z.enum(['CNY', 'USD']),
+  kind: z.enum(['conversation', 'instruction', 'script']),
+  occurred: z.iso.datetime({ offset: true }),
+})
+export type BillingReceipt = z.infer<typeof billingReceiptSchema>
+
 export const executionEvidenceSchema = z.strictObject({
+  receipts: z.array(billingReceiptSchema),
   source_id: uuid,
   session_id: uuid,
   path: z.enum(['agent', 'program', 'unknown']),
@@ -282,6 +291,31 @@ export const executionEvidenceSchema = z.strictObject({
   ledger_currency: z.string().min(1).max(12).nullable(),
 })
 export type ExecutionEvidence = z.infer<typeof executionEvidenceSchema>
+export const usageOriginSchema = z
+  .strictObject({
+    receipt: billingReceiptSchema,
+    session_id: uuid,
+    project_id: uuid.nullable(),
+    kind: conversationKindSchema,
+    archived: z.boolean(),
+    task_id: uuid.nullable(),
+    attempt_id: uuid.nullable(),
+    step: z.string().nullable(),
+    execution: executionEvidenceSchema.nullable(),
+  })
+  .refine(
+    ({ receipt, session_id, execution, kind, project_id }) =>
+      (kind === 'chat' || project_id !== null) &&
+      (!execution ||
+        (execution.session_id === session_id &&
+          execution.receipts.some(
+            (other) =>
+              other.reference === receipt.reference &&
+              other.kind === receipt.kind &&
+              other.currency === receipt.currency &&
+              other.occurred === receipt.occurred,
+          ))),
+  )
 
 export const eventsPageSchema = z
   .object({

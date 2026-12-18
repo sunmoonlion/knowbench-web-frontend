@@ -6,6 +6,11 @@ describe('where knowbench takes people', () => {
   it('registers formal-first KnowLab studio/methods, KnowMart catalog/formal, KnowService and KnowBase without demand text', () => {
     expect(destinations).not.toHaveProperty(['knowmart.demands'])
     expect(destinations).toEqual({
+      'knowservice.usage': {
+        target: 'knowservice',
+        segments: ['dashboard'],
+        params: ['section', 'currency', 'usage_ref'],
+      },
       'knowservice.center': { target: 'knowservice', segments: ['dashboard'], params: ['section'] },
       'knowbase.library': { target: 'knowbase', segments: ['library'] },
       'knowlab.studio': { target: 'knowlab', segments: ['studio'] },
@@ -27,7 +32,11 @@ describe('where knowbench takes people', () => {
         segments: ['methods'],
         params: ['method_id', 'version'],
       },
-      'knowlab.studioDraft': { target: 'knowlab', segments: ['studio', ':method'], params: ['version'] },
+      'knowlab.studioDraft': {
+        target: 'knowlab',
+        segments: ['studio', ':method'],
+        params: ['version'],
+      },
       'knowmart.shop': { target: 'knowmart', segments: ['shop'] },
       'knowmart.knowbots': { target: 'knowmart', segments: ['knowbots'] },
       'knowmart.formalDetail': {

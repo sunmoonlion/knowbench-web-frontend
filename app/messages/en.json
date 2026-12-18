@@ -817,6 +817,28 @@
     "account": "Data goes to {recipient}. The selected account covers model charges.",
     "platform": "Uses the sandbox account. Check the statement for actual charges."
   },
+  "usageOrigin": {
+    "title": "Review usage",
+    "conversation": "Conversation",
+    "instruction": "Instruction",
+    "script": "Program",
+    "account": "View account entry · {kind} · {time} · {number}",
+    "noLink": "Account unavailable",
+    "loading": "Checking original record…",
+    "number": "Metering receipt",
+    "session": "Conversation",
+    "task": "Task",
+    "attempt": "Attempt",
+    "step": "Step",
+    "agent": "Agent execution",
+    "program": "Direct program execution",
+    "pending": "The execution details could not be verified against a unique receipt.",
+    "archived": "This conversation is archived.",
+    "open": "View conversation",
+    "missing": "No accessible usage record found.",
+    "refresh": "Check again",
+    "home": "Back to workspace"
+  },
   "agentDispatch": {
     "turnLimit": "Confirmed cap for this turn · CNY {amount}. Direct provider charges are separate.",
     "noTurnSpend": "No platform charges authorized for this turn.",

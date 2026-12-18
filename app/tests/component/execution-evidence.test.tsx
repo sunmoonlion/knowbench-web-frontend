@@ -17,6 +17,7 @@ const source = {
   role_version: '1',
 } as const
 const record = {
+  receipts: [],
   source_id: source.event,
   session_id: source.session,
   path: 'agent',

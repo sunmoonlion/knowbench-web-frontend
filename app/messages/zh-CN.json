@@ -817,6 +817,28 @@
     "account": "资料发往 {recipient}，模型费用由所选账号承担。",
     "platform": "使用沙箱的默认账号，实际费用以账单为准。"
   },
+  "usageOrigin": {
+    "title": "核对本次用量",
+    "conversation": "会话",
+    "instruction": "指令",
+    "script": "程序",
+    "account": "查原账项 · {kind} · {time} · {number}",
+    "noLink": "暂时无法打开账户",
+    "loading": "正在核对原记录…",
+    "number": "计量凭据",
+    "session": "原会话",
+    "task": "任务",
+    "attempt": "执行尝试",
+    "step": "原步骤",
+    "agent": "智能体执行依据",
+    "program": "程序直调依据",
+    "pending": "这条用量缺少唯一可核的执行记录，执行详情待核。",
+    "archived": "原会话已归档。",
+    "open": "查看原会话",
+    "missing": "未找到本人可查看的用量记录。",
+    "refresh": "重新核对",
+    "home": "返回工作台"
+  },
   "agentDispatch": {
     "turnLimit": "本轮确认的平台预算上限 {amount} 元，供应商直收另列。",
     "noTurnSpend": "本轮未授权平台收费。",
