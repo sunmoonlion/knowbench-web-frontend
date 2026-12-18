@@ -311,6 +311,9 @@ export function ExecutionPreview({
                 {s.quote && ' · ¥' + s.quote.maximum}
                 {s.quote?.per_container_second && s.quote.maximum_seconds && (
                   <p>
+                    {s.quote.payment === 'simulation' && (
+                      <strong className="block">{t('simulationTerms')}</strong>
+                    )}
                     {t('scriptRate', {
                       rate: s.quote.per_container_second,
                       seconds: s.quote.maximum_seconds,

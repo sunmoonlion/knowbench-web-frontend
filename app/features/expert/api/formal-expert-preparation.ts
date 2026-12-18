@@ -204,6 +204,7 @@ const preview = z.object({
         .object({
           maximum: z.string(),
           currency: z.literal('CNY'),
+          payment: z.enum(['budget', 'simulation']).optional(),
           per_container_second: z.string().optional(),
           maximum_seconds: z.number().int().positive().optional(),
           provider: z.string().optional(),
@@ -213,6 +214,11 @@ const preview = z.object({
           destination: z.string().optional(),
           fields: z.array(z.string()).optional(),
         })
+        .refine((quote) =>
+          quote.per_container_second !== undefined
+            ? quote.payment !== undefined && quote.maximum_seconds !== undefined
+            : quote.payment === undefined && quote.maximum_seconds === undefined,
+        )
         .nullable(),
     }),
   ),

@@ -333,62 +333,65 @@ it('shows script artifacts as downloads and can stop a running script', async ()
   )
 })
 
-it.each(['formal_script', 'registry_script'] as const)(
-  'shows the quote and stops a running %s',
-  async (kind) => {
-    const call = calls.calls[0]
-    const detail: Record<string, unknown> = { ...call.detail }
-    for (const key of ['selection_revision', 'runtime', 'method']) delete detail[key]
-    calls.calls[0] = callSchema.parse({
-      ...call,
-      status: 'dispatching',
+it.each([
+  ['formal_script', 'budget'],
+  ['formal_script', 'recorded'],
+  ['registry_script', 'simulation'],
+] as const)('shows the quote and stops a running %s with %s terms', async (kind, payment) => {
+  const call = calls.calls[0]
+  const detail: Record<string, unknown> = { ...call.detail }
+  for (const key of ['selection_revision', 'runtime', 'method']) delete detail[key]
+  calls.calls[0] = callSchema.parse({
+    ...call,
+    status: 'dispatching',
+    connection_id: null,
+    detail: {
+      ...detail,
+      source_asset_id: kind === 'registry_script' ? null : call.id,
+      execution_kind: kind,
+      ...(kind === 'registry_script'
+        ? {
+            source: {
+              source_id: call.id,
+              version: 1,
+              digest: 'a'.repeat(64),
+              kind: 'script',
+              name: 'fixture',
+            },
+            approval_digest: 'b'.repeat(64),
+          }
+        : {}),
       connection_id: null,
-      detail: {
-        ...detail,
-        source_asset_id: kind === 'registry_script' ? null : call.id,
-        execution_kind: kind,
-        ...(kind === 'registry_script'
-          ? {
-              source: {
-                source_id: call.id,
-                version: 1,
-                digest: 'a'.repeat(64),
-                kind: 'script',
-                name: 'fixture',
-              },
-              approval_digest: 'b'.repeat(64),
-            }
-          : {}),
-        connection_id: null,
-        script_quote: {
-          environment: 'test-pool',
-          revision: 1,
-          currency: 'CNY',
-          per_container_second: '0.01',
-          maximum: '0.91',
-          maximum_seconds: 91,
-          tariff_digest: 'a'.repeat(64),
-          evidence_reference: 'test-only',
-          evidence_digest: 'sha256:' + 'b'.repeat(64),
-        },
+      script_quote: {
+        payment,
+        environment: 'test-pool',
+        revision: 1,
+        currency: 'CNY',
+        per_container_second: '0.01',
+        maximum: '0.91',
+        maximum_seconds: 91,
+        tariff_digest: 'a'.repeat(64),
+        evidence_reference: 'test-only',
+        evidence_digest: 'sha256:' + 'b'.repeat(64),
       },
-    })
-    page(<CapabilityPanel sessionId={selection.session_id} />)
-    fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
-    expect(
-      await screen.findByText(/test-pool.*每秒 0.01 CNY.*最多预留 0.91 CNY.*失败或取消/),
-    ).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.stopScript }))
-    await waitFor(() =>
-      expect(writes.some((w) => w.path.endsWith(`/${call.id}/cancel`))).toBe(true),
-    )
-    expect(await screen.findByText(zh.capabilities.scriptStopping)).toBeVisible()
-    expect(screen.getByRole('button', { name: zh.capabilities.stopScript })).toBeDisabled()
-    expect(screen.queryByText(/stop_requested/)).toBeNull()
-    if (kind === 'formal_script')
-      expect(screen.getByText(zh.capabilities.formalMethodCall)).toBeVisible()
-  },
-)
+    },
+  })
+  page(<CapabilityPanel sessionId={selection.session_id} />)
+  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
+  expect(
+    await screen.findByText(/test-pool.*每秒 0.01 CNY.*最多预留 0.91 CNY.*失败或取消/),
+  ).toBeVisible()
+  if (payment === 'recorded') expect(screen.getByText(zh.capabilities.recordedTerms)).toBeVisible()
+  if (payment === 'simulation')
+    expect(screen.getByText(zh.capabilities.simulationTerms)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.stopScript }))
+  await waitFor(() => expect(writes.some((w) => w.path.endsWith(`/${call.id}/cancel`))).toBe(true))
+  expect(await screen.findByText(zh.capabilities.scriptStopping)).toBeVisible()
+  expect(screen.getByRole('button', { name: zh.capabilities.stopScript })).toBeDisabled()
+  expect(screen.queryByText(/stop_requested/)).toBeNull()
+  if (kind === 'formal_script')
+    expect(screen.getByText(zh.capabilities.formalMethodCall)).toBeVisible()
+})
 
 it('shows the registered instruction, destination and maximum before approval', async () => {
   const call = calls.calls[0]

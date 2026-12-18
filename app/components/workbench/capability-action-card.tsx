@@ -257,6 +257,12 @@ export function CapabilityActionCard({
       {call.detail.execution_kind === 'formal_script' ||
       call.detail.execution_kind === 'registry_script' ? (
         <p>
+          {call.detail.script_quote.payment === 'recorded' && (
+            <strong className="block">{t('recordedTerms')}</strong>
+          )}
+          {call.detail.script_quote.payment === 'simulation' && (
+            <strong className="block">{t('simulationTerms')}</strong>
+          )}
           {t('scriptQuote', {
             environment: call.detail.script_quote.environment,
             rate: call.detail.script_quote.per_container_second,
@@ -265,6 +271,11 @@ export function CapabilityActionCard({
           })}
         </p>
       ) : null}
+      {call.script_funding && (
+        <p role="status" className="wrap-anywhere">
+          {t(`funding.${call.script_funding}`)}
+        </p>
+      )}
       {approval && !summary && (
         <ConnectorTerms approval={approval} revision={call.detail.revision} />
       )}
