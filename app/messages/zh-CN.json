@@ -3455,6 +3455,22 @@
       "verified": "已核对查询值和结果"
     }
   },
+  "operationLabels": {
+    "native": "服务原文",
+    "owner": "本人已纠正",
+    "reviewer": "平台已纠正",
+    "model": "AI 整理",
+    "ungrouped": "未分类",
+    "edit": "纠正说明",
+    "private": "私有操作 · 仅本人可见",
+    "title": "显示名称",
+    "category": "用途分组",
+    "purpose": "一句话用途",
+    "save": "保存说明",
+    "cancel": "取消",
+    "uncertain": "未确认保存结果，请先核对当前说明。",
+    "scope": "为 {name} 修改本账号的说明。原生定义和权限保持不变。"
+  },
   "connectionOperations": {
     "show": "查看操作 · 本账号可见 {visible} 项，可选 {eligible} 项",
     "account": "账号 {account} · 连接修订 {revision}",

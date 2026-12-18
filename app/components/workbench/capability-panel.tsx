@@ -1,4 +1,5 @@
 'use client'
+import { OperationCaption } from '@/components/workbench/operation-caption'
 import { LookupTerms } from '@/components/workbench/lookup-evidence'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -270,7 +271,7 @@ function SelectionForm({
               onChange={(e) => setTools(toggle(tools, tool.key, e.target.checked))}
             />
             <span>
-              {tool.name}
+              <OperationCaption name={tool.name} label={tool.label} />
               <small className="text-muted-foreground block">
                 {tool.connection_name} · {tool.account_label}
               </small>

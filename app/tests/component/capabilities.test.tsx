@@ -195,6 +195,23 @@ beforeEach(() => {
           }
           return Response.json(calls.calls[0])
         }
+        if (path.endsWith('/operations/labels')) {
+          const label = {
+            audience: 'personal',
+            revision: 1,
+            source: 'owner',
+            wording: body.wording,
+          }
+          Object.assign(catalog.operation_evidence, {
+            [catalog.assets[0].detail.tools[0].key]: {
+              effect: 'send',
+              eligibility: 'active',
+              descriptor_digest: 'c'.repeat(64),
+              label,
+            },
+          })
+          return Response.json(label)
+        }
         if (path.endsWith('/refresh')) {
           const asset = catalog.assets.find((a) => path.includes(a.id))!
           return Response.json({
@@ -2044,3 +2061,43 @@ it.each(['resume', 'stop', 'inspect'] as const)(
     expect(writes).toHaveLength(1)
   },
 )
+
+it('keeps the original operation and policy after correcting a private description in place', async () => {
+  const asset = catalog.assets[0],
+    tool = asset.detail.tools[0],
+    t = zh.operationLabels
+  Object.assign(catalog.operation_evidence, {
+    [tool.key]: {
+      effect: 'send',
+      eligibility: 'active',
+      descriptor_digest: 'c'.repeat(64),
+      label: { source: 'native', revision: 0, audience: 'personal', wording: null },
+    },
+  })
+  page(<Installation kind="connection" pin={asset} handoff={null} done={vi.fn()} />)
+  fireEvent.click(await screen.findByText(/查看操作 · 本账号可见 1 项，可选 1 项/))
+  fireEvent.click(screen.getByText(t.edit))
+  fireEvent.click(screen.getByText(t.cancel))
+  expect(writes).toHaveLength(0)
+  fireEvent.click(screen.getByText(t.edit))
+  fireEvent.change(screen.getByLabelText(t.title), { target: { value: '发出通知' } })
+  fireEvent.change(screen.getByLabelText(t.purpose), { target: { value: '给收件人发送一条通知' } })
+  fireEvent.change(screen.getByLabelText(t.category), { target: { value: '联络' } })
+  fireEvent.click(screen.getByText(t.save))
+  expect(await screen.findByText(/本人已纠正/)).toBeVisible()
+  expect(writes).toHaveLength(1)
+  expect(writes[0].body).toEqual({
+    name: tool.name,
+    operation_id: expect.any(String),
+    revision: asset.revision,
+    descriptor_digest: 'c'.repeat(64),
+    label_revision: 0,
+    wording: { title: '发出通知', purpose: '给收件人发送一条通知', category: '联络' },
+  })
+  const box = screen.getByRole('searchbox', { name: zh.connectionOperations.search })
+  for (const key of [tool.name, '发出通知', '收件人', '联络']) {
+    fireEvent.change(box, { target: { value: key } })
+    expect(screen.getByText(/外发 · 可选用/)).toBeVisible()
+    expect(screen.getByText('找到 1 项')).toBeVisible()
+  }
+})

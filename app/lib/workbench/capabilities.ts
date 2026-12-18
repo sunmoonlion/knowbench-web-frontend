@@ -306,6 +306,38 @@ const browserStep = z.strictObject({
     .nullable(),
   recorded_at: z.iso.datetime({ offset: true }),
 })
+const displayText = z.strictObject({
+  title: z.string().min(1).max(100),
+  purpose: z.string().max(280),
+  category: z.string().max(80),
+})
+export const operationLabel = z.strictObject({
+  audience: z.enum(['public', 'personal']),
+  revision: z.int().nonnegative(),
+  source: z.enum(['native', 'owner', 'reviewer', 'model']),
+  wording: displayText.nullable(),
+})
+export type OperationLabel = z.infer<typeof operationLabel>
+export type OperationText = z.infer<typeof displayText>
+
+export function correctPrivateLabel(
+  id: string,
+  body: {
+    operation_id: string
+    name: string
+    revision: number
+    descriptor_digest: string
+    label_revision: number
+    wording: OperationText
+  },
+  csrfToken: string,
+) {
+  return sendJson(
+    operationLabel,
+    base + '/method-skill-center/connections/' + encodeURIComponent(id) + '/operations/labels',
+    { csrfToken, body },
+  )
+}
 export const publicOperationsSchema = z.strictObject({
   service_id: z.uuid(),
   revision: z.int().positive(),
@@ -315,6 +347,7 @@ export const publicOperationsSchema = z.strictObject({
   items: z
     .array(
       tool.omit({ key: true }).extend({
+        label: operationLabel.nullish(),
         descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
         reviewed: z
           .strictObject({
@@ -379,6 +412,7 @@ export const installationSchema = z
     operation_evidence: z.record(
       z.string(),
       z.strictObject({
+        label: operationLabel.nullish(),
         descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
         effect: z.enum(['read', 'write', 'send']).nullable(),
         browser: browserScope.nullish(),
@@ -488,6 +522,7 @@ export const selectionSchema = z
     issues: z.array(z.object({ ref: z.string(), code: z.string() }).strict()),
     available_tools: z.array(
       tool.extend({
+        label: operationLabel.nullish(),
         key: z.string(),
         connection_id: z.uuid(),
         browser: browserScope.nullish(),

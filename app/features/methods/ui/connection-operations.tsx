@@ -1,5 +1,7 @@
 'use client'
 
+import { OperationCaption } from '@/components/workbench/operation-caption'
+import { PrivateLabel } from './private-label'
 import { LookupTerms } from '@/components/workbench/lookup-evidence'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -21,11 +23,23 @@ export function ConnectionOperations({
   const [search, setSearch] = useState('')
   const tools = asset.detail.tools ?? []
   const query = search.trim().toLocaleLowerCase()
+  const words = useTranslations('operationLabels')
   const matches = tools.filter(
     (tool) =>
       !query ||
-      [tool.name, tool.description].some((value) => value.toLocaleLowerCase().includes(query)),
+      [
+        tool.name,
+        tool.description,
+        ...Object.values((tool.key && evidence[tool.key]?.label?.wording) || {}),
+      ].some((value) => value.toLocaleLowerCase().includes(query)),
   )
+  const groups = new Map<string, typeof tools>()
+  for (const tool of matches) {
+    const label = tool.key ? evidence[tool.key]?.label : null
+    const category = tools.length > 10 ? label?.wording?.category || words('ungrouped') : ''
+    if (!groups.has(category)) groups.set(category, [])
+    groups.get(category)?.push(tool)
+  }
   const eligible = tools.filter((tool) => tool.key && evidence[tool.key]?.eligibility === 'active')
   return (
     <details className="min-w-0 text-sm [overflow-wrap:anywhere]">
@@ -59,24 +73,51 @@ export function ConnectionOperations({
         </div>
       )}
       {query && <p role="status">{t('matches', { count: matches.length })}</p>}
-      <ul className="divide-y">
-        {matches.map((tool) => {
-          const policy = tool.key ? evidence[tool.key] : undefined
-          return (
-            <li key={tool.name} className="space-y-2 py-3">
-              <h4 className="font-medium">
-                {tool.name}
-                {added?.includes(tool.name) && ' · ' + t('added')}
-              </h4>
-              <p>
-                {t(policy?.effect ?? 'unknown')} · {t(policy?.eligibility ?? 'unverified')}
-              </p>
-              <LookupTerms scope={policy?.browser ?? policy?.local} paired={asset.detail.paired} />
-              <OperationDefinition tool={tool} digest={policy?.descriptor_digest} />
-            </li>
-          )
-        })}
-      </ul>
+      {[...groups].map(([category, items]) => (
+        <section key={category}>
+          {category && (
+            <h3 className="mt-4 font-medium">
+              {category} · {items.length}
+            </h3>
+          )}
+          <ul className="divide-y">
+            {items.map((tool) => {
+              const policy = tool.key ? evidence[tool.key] : undefined
+              return (
+                <li key={tool.name} className="space-y-2 py-3">
+                  <h4 className="font-medium">
+                    <OperationCaption name={tool.name} label={policy?.label} />
+                    {added?.includes(tool.name) && ' · ' + t('added')}
+                  </h4>
+                  <p>
+                    {t(policy?.effect ?? 'unknown')} · {t(policy?.eligibility ?? 'unverified')}
+                  </p>
+                  <LookupTerms
+                    scope={policy?.browser ?? policy?.local}
+                    paired={asset.detail.paired}
+                  />
+                  <OperationDefinition tool={tool} digest={policy?.descriptor_digest} />
+                  {policy?.label?.audience === 'personal' && (
+                    <PrivateLabel
+                      key={[
+                        asset.id,
+                        asset.revision,
+                        policy.descriptor_digest,
+                        policy.label.revision,
+                      ].join('/')}
+                      id={asset.id}
+                      revision={asset.revision}
+                      label={policy.label}
+                      digest={policy.descriptor_digest}
+                      name={tool.name}
+                    />
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
     </details>
   )
 }

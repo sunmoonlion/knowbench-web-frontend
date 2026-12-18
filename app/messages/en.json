@@ -3455,6 +3455,22 @@
       "verified": "Lookup and result verified"
     }
   },
+  "operationLabels": {
+    "native": "Original",
+    "owner": "Edited by you",
+    "reviewer": "Edited by a reviewer",
+    "model": "Organized by AI",
+    "ungrouped": "Uncategorized",
+    "edit": "Edit description",
+    "private": "Private operation · Only you can see it",
+    "title": "Display name",
+    "category": "Group",
+    "purpose": "Purpose in one sentence",
+    "save": "Save description",
+    "cancel": "Cancel",
+    "uncertain": "Save unconfirmed. Check the current description first.",
+    "scope": "Edit {name} for this account. The native definition and access stay unchanged."
+  },
   "connectionOperations": {
     "show": "View operations · {visible} visible to this account, {eligible} selectable",
     "account": "Account {account} · Connection revision {revision}",

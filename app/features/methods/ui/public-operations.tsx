@@ -1,4 +1,5 @@
 'use client'
+import { OperationCaption } from '@/components/workbench/operation-caption'
 
 import { LookupTerms } from '@/components/workbench/lookup-evidence'
 import { useQuery } from '@tanstack/react-query'
@@ -127,7 +128,9 @@ function Listing({ service, reload }: { service: ConnectionService; reload: () =
           <ul className="divide-y">
             {result.items.map((tool) => (
               <li key={tool.name} className="space-y-2 py-3">
-                <h4 className="font-medium">{tool.name}</h4>
+                <h4 className="font-medium">
+                  <OperationCaption name={tool.name} label={tool.label} />
+                </h4>
                 <p>
                   {tool.reviewed
                     ? t('policy', {
