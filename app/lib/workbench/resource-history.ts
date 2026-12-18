@@ -18,6 +18,7 @@ export const statuses = [
   'cancelled',
   'unknown',
   'read',
+  'used',
 ] as const
 export const modes = ['direct', 'codex'] as const
 export const scenes = ['work', 'chat', 'expert'] as const
@@ -37,6 +38,7 @@ export type UsageFilters = {
   purpose?: string
   task_id?: string
   record_id?: string
+  skill_read_id?: string
   approval_id?: string
   decision_id?: string
   since?: string
@@ -96,6 +98,7 @@ export const detail = item.extend({
   decision_id: id.nullable(),
   approval: connectorApproval.nullable(),
   read_withdrawn: z.boolean(),
+  skill_read_id: id.nullable(),
   authorization_id: id.nullable(),
   authorization_revision: count.nullable(),
   authority: z.enum(['read', 'method', 'selection', 'version', 'platform', 'unknown']),

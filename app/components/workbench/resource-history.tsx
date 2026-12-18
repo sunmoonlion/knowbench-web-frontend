@@ -392,6 +392,24 @@ function RecordRow({
   )
 }
 
+function RelatedCalls({ row, owner }: { row: UsageDetail; owner: string }) {
+  const t = useTranslations('resourceHistory')
+  const [open, setOpen] = useState(false)
+  const fromSkill = row.resource === 'skill' && row.action === 'skill_read'
+  if (!fromSkill && !row.skill_read_id) return null
+  const filters: UsageFilters = fromSkill
+    ? { skill_read_id: row.record_id, visibility: 'all' }
+    : { record_id: row.skill_read_id!, visibility: 'all' }
+  return (
+    <section>
+      <button type="button" className={action} aria-expanded={open} onClick={() => setOpen(!open)}>
+        {t(fromSkill ? 'skillCalls' : 'skillSource')}
+      </button>
+      {open && <Results key={row.record_id} owner={owner} filters={filters} pinned inside />}
+    </section>
+  )
+}
+
 function RecordDetail({
   pinned,
   owner,
@@ -441,6 +459,7 @@ function RecordDetail({
   return (
     <div className="space-y-2 border-t pt-3">
       <UsageEvidence row={row} owner={owner} grants={grants} />
+      <RelatedCalls row={row} owner={owner} />
       <div className="flex flex-wrap items-center gap-x-4">
         {row.scene === 'expert' ? (
           row.task_id && (
@@ -499,6 +518,9 @@ export function UsageEvidence({
       {' '}
       {row.approval && row.version && (
         <ConnectorTerms approval={row.approval} revision={row.version} />
+      )}
+      {row.resource === 'skill' && row.action === 'skill_read' && (
+        <p>{t(row.status === 'used' ? 'usedEvidence' : 'readEvidence')}</p>
       )}
       {row.cancel_pending && <p role="status">{t('cancelPending')}</p>}
       {row.delivery && <p>{t('delivery.' + row.delivery)}</p>}

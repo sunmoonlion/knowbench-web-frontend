@@ -3139,8 +3139,13 @@
       "blocked": "Blocked",
       "cancelled": "Cancelled",
       "unknown": "Unconfirmed",
-      "read": "Read"
+      "read": "Read",
+      "used": "Used"
     },
+    "skillCalls": "Related calls, including hidden records",
+    "skillSource": "Source Skill read, including hidden records",
+    "readEvidence": "This version was read. Its use in an execution has not been confirmed.",
+    "usedEvidence": "A call applying this version has a successful receipt in this turn. Check each other call and charge separately.",
     "visibility": {
       "shown": "Visible",
       "hidden": "Hidden",

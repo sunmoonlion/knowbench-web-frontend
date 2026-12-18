@@ -70,6 +70,7 @@ const detail: api.UsageDetail = {
   decision_id: null,
   approval: null,
   read_withdrawn: false,
+  skill_read_id: null,
   authorization_revision: 1,
   authority: 'selection',
   decision: 'answered',
@@ -291,4 +292,50 @@ it('counts one decision covering two paths, opens its exact receipts and resets 
   view.rerender(wrapper(crypto.randomUUID(), true))
   expect(screen.queryByText(/Example mail/)).toBeNull()
   expect(screen.queryByText(new RegExp(grant))).toBeNull()
+})
+
+it.each(['read', 'used'] as const)(
+  'keeps the %s Skill and each downstream receipt distinct',
+  async (status) => {
+    const load = {
+      ...item,
+      action: 'skill_read',
+      resource: 'skill' as const,
+      status,
+      name: 'Guide',
+      account: null,
+    }
+    const search = vi
+      .spyOn(api, 'usagePage')
+      .mockResolvedValueOnce({ ...page, items: [load] })
+      .mockResolvedValue(page)
+    vi.spyOn(api, 'usageDetail').mockResolvedValue({ ...detail, ...load })
+    render(fixture()())
+    await click(t.detail)
+    expect(
+      await screen.findByText(status === 'read' ? t.readEvidence : t.usedEvidence),
+    ).toBeVisible()
+    expect(search).toHaveBeenCalledTimes(1)
+    await click(t.skillCalls)
+    await screen.findByText(t.status.unknown)
+    expect(search.mock.lastCall).toEqual([
+      expect.objectContaining({ skill_read_id: record, visibility: 'all' }),
+      'csrf',
+    ])
+  },
+)
+
+it('retrieves only the Skill read tied to this call', async () => {
+  const id = crypto.randomUUID()
+  const search = vi.spyOn(api, 'usagePage').mockResolvedValue(page)
+  vi.spyOn(api, 'usageDetail').mockResolvedValue({ ...detail, skill_read_id: id })
+  render(fixture()())
+  await click(t.detail)
+  await click(t.skillSource)
+  await waitFor(() =>
+    expect(search.mock.lastCall).toEqual([
+      expect.objectContaining({ record_id: id, visibility: 'all' }),
+      'csrf',
+    ]),
+  )
 })

@@ -3139,8 +3139,13 @@
       "blocked": "已阻止",
       "cancelled": "已取消",
       "unknown": "待核实",
-      "read": "已读取"
+      "read": "已读取",
+      "used": "已使用"
     },
+    "skillCalls": "查关联调用（含隐藏项）",
+    "skillSource": "查本次读取的 Skill（含隐藏项）",
+    "readEvidence": "已读取此版本。尚无依据确认这次读取已用于执行。",
+    "usedEvidence": "本回合按此版本执行的调用已有成功回执。其他调用和费用请逐项核对。",
     "visibility": {
       "shown": "正常显示",
       "hidden": "已隐藏",
