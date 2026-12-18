@@ -14,6 +14,7 @@ import { useImportOperation } from './import-operation'
 import { SkillImporter, Difference } from './skill-importer'
 
 type Props = {
+  offers?: api.PlatformOffer[]
   asset: api.Asset
   history?: api.SkillHistory | null
   options: api.DependencyOption[]
@@ -96,6 +97,7 @@ function Editor({
   options,
   scriptsEnabled,
   installed,
+  offers,
 }: Props & { history: api.SkillHistory }) {
   const { user } = useWorkbench()
   const mode = history.source_url
@@ -117,7 +119,9 @@ function Editor({
     )
   return (
     <SkillImporter
+      offers={offers}
       update={{
+        offer: offers?.find((o) => o.slug === asset.detail.platform?.slug),
         mode,
         pin: history.pin,
         url: history.source_url ?? undefined,
@@ -173,6 +177,9 @@ export function SkillDecisions(props: Props) {
   const busy = op.busy || !!op.waiting || save.isPending
   const active = asset.status === 'active'
   const source = asset.detail.imported_from
+  const platform = asset.detail.platform
+  const published = props.offers?.find((o) => o.slug === platform?.slug)
+  const newer = platform && published && published.release > platform.release
   function select(action: changes.Decision, id = asset.id) {
     save.reset()
     set({ action, target: id })
@@ -250,8 +257,15 @@ export function SkillDecisions(props: Props) {
               )}
             </div>
           )}
+          {platform && (
+            <p>
+              {t('release', { number: platform.release })} ·{' '}
+              {published ? (newer ? t('available') : t('current')) : t('withdrawn')}
+            </p>
+          )}
           {active &&
-            (history.source_url ||
+            (newer ||
+              history.source_url ||
               source === 'written' ||
               source === 'zip' ||
               source === 'markdown') && (
@@ -266,11 +280,13 @@ export function SkillDecisions(props: Props) {
                 >
                   {editing
                     ? c('cancel')
-                    : history.source_url
-                      ? t('inspect')
-                      : source === 'written'
-                        ? t('edit')
-                        : t('upload')}
+                    : newer
+                      ? t('compareRelease')
+                      : history.source_url
+                        ? t('inspect')
+                        : source === 'written'
+                          ? t('edit')
+                          : t('upload')}
                 </Button>
                 {editing && <Editor {...props} history={history} />}
               </>

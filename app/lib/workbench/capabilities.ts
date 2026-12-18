@@ -90,6 +90,18 @@ export const skillDependencySchema = z
   })
   .strict()
 export type SkillDependency = z.infer<typeof skillDependencySchema>
+const platformPin = z.strictObject({
+  slug: z.string(),
+  release: z.int().positive(),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+})
+const platformOffer = platformPin.extend({
+  name: z.string(),
+  description: z.string(),
+  version: z.string(),
+  locations: z.array(z.enum(['cloud_browser', 'local_browser', 'local_desktop'])),
+})
+export type PlatformOffer = z.infer<typeof platformOffer>
 const skillFile = z.strictObject({
   path: z.string(),
   size: z.int().nonnegative(),
@@ -122,7 +134,8 @@ const detail = z
     description: z.string().optional(),
     version: z.string().optional(),
     digest: z.string().optional(),
-    imported_from: z.enum(['repository', 'written', 'markdown', 'zip']).nullish(),
+    platform: platformPin.nullish(),
+    imported_from: z.enum(['repository', 'written', 'markdown', 'zip', 'platform']).nullish(),
     display_name: z.string().nullish(),
     tool_requirements: z
       .array(
@@ -266,7 +279,8 @@ const edition = z.strictObject({
   source: z
     .strictObject({ repository: z.string(), commit: z.string(), path: z.string() })
     .nullable(),
-  imported_from: z.enum(['repository', 'written', 'zip', 'markdown']).nullable(),
+  platform: platformPin.nullish(),
+  imported_from: z.enum(['repository', 'written', 'zip', 'markdown', 'platform']).nullable(),
   files: z.array(skillFile),
   tools: z.array(z.strictObject({ url: z.string(), name: z.string() })),
 })
@@ -295,6 +309,7 @@ export const installationSchema = z
     refresh: refreshReceipt.nullish(),
     connection_change: changeReceipt.nullish(),
     history: skillHistory.nullish(),
+    platform_offers: z.array(platformOffer).optional(),
     affected_sessions: affectedSessions.default([]),
     operation_evidence: z.record(
       z.string(),
@@ -1019,7 +1034,7 @@ export const renewConnection = (
 
 const previewSchema = z.strictObject({
   preview_id: z.uuidv4(),
-  kind: z.enum(['repository', 'written', 'markdown', 'zip']),
+  kind: z.enum(['repository', 'written', 'markdown', 'zip', 'platform']),
   repository: z.string().nullable(),
   commit: z.string().nullable(),
   expires_at: z.iso.datetime({ offset: true }),
@@ -1044,6 +1059,7 @@ const previewSchema = z.strictObject({
 
 export type SkillPage = z.infer<typeof previewSchema>
 export type SkillSource =
+  | ({ kind: 'platform' } & z.infer<typeof platformPin>)
   | { kind: 'repository'; url: string }
   | { kind: 'markdown' | 'written'; content: string }
   | { kind: 'zip'; archive_base64: string }

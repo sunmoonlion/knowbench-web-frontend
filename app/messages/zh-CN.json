@@ -3626,7 +3626,10 @@
       "invalid": "仓库内容无法核实，保留当前版本。",
       "missing": "原目录已找不到，保留当前版本。",
       "unavailable": "暂时无法读取仓库，保留当前版本。"
-    }
+    },
+    "release": "平台发布号 {number}",
+    "withdrawn": "平台当前未提供此项，原安装保留。",
+    "compareRelease": "对比平台新版"
   },
   "skillImport": {
     "switch": "确认保存并切换版本",
@@ -3663,6 +3666,14 @@
     "repositoryInvalid": "请核对 GitHub 公开地址、包目录和 SKILL.md 中的技能标识。",
     "fileInvalid": "请检查文件格式、包内路径和 SKILL.md 的开头信息。",
     "writtenInvalid": "请检查正文和开头信息，指令最多 64 KiB。",
-    "tracking": "首次安装后定期检查公开来源。发现更新时只提示，可在详情停止检查。"
+    "tracking": "首次安装后定期检查公开来源。发现更新时只提示，可在详情停止检查。",
+    "platform": "平台提供",
+    "platformChanged": "平台版本已变更，请重开核对。",
+    "guidance": "只安装操作指引。执行时另核工具、目标和授权。",
+    "cloud_browser": "云端网页",
+    "local_browser": "本机浏览器",
+    "local_desktop": "桌面应用",
+    "previewGuide": "预览「{name}」",
+    "publication": "发布号 {release}"
   }
 }

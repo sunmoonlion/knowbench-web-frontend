@@ -15,7 +15,14 @@ import { useImportOperation } from './import-operation'
 type Source = 'repository' | 'file' | 'written'
 type Candidate = api.SkillPage['candidates'][number]
 type Props = {
-  update?: { pin: api.SkillHistory['pin']; mode: Source; url?: string; instructions?: string }
+  offers?: api.PlatformOffer[]
+  update?: {
+    pin: api.SkillHistory['pin']
+    mode: Source
+    offer?: api.PlatformOffer
+    url?: string
+    instructions?: string
+  }
   options: api.DependencyOption[]
   scriptsEnabled: boolean
   handoff: string | null
@@ -24,7 +31,7 @@ type Props = {
 const input = 'mt-1 w-full min-w-0 rounded-lg border bg-background px-3 py-2 text-sm'
 const identity = (item: api.ToolRequirement) => JSON.stringify([item.url, item.name])
 
-export function SkillImporter({ options, scriptsEnabled, handoff, done, update }: Props) {
+export function SkillImporter({ options, scriptsEnabled, handoff, done, update, offers }: Props) {
   const t = useTranslations('skillImport')
   const c = useTranslations('capabilities')
   const op = useImportOperation('skill-import', handoff)
@@ -32,6 +39,7 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done, update }
   const client = useQueryClient()
   const check = useCheckResult(handoff)
   const [mode, choose] = useState<Source>(update?.mode ?? 'repository')
+  const [guide, setGuide] = useState<api.PlatformOffer | undefined>(update?.offer)
   const [url, setUrl] = useState(update?.url ?? '')
   const [text, setText] = useState(update?.instructions ?? '')
   const [file, setFile] = useState<File>()
@@ -93,6 +101,7 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done, update }
       setFile(undefined)
       setUrl('')
     }
+    setGuide(update?.offer)
     setPage(undefined)
     select(undefined)
     choose(next)
@@ -109,7 +118,7 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done, update }
     select(data.total === 1 ? data.candidates[0] : undefined)
     requestAnimationFrame(() => panel.current?.focus())
   }
-  async function preview() {
+  async function preview(published?: api.PlatformOffer) {
     if (pending.current || busy) return
     const id = crypto.randomUUID()
     pending.current = id
@@ -118,7 +127,15 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done, update }
     fail(undefined)
     try {
       let source: api.SkillSource
-      if (mode === 'file') {
+      setGuide(published)
+      if (published)
+        source = {
+          kind: 'platform',
+          slug: published.slug,
+          release: published.release,
+          sha256: published.sha256,
+        }
+      else if (mode === 'file') {
         if (!file) throw new Error('missing file')
         try {
           source = await api.readSkillUpload(file)
@@ -186,116 +203,156 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done, update }
         : problem === 'skill_repository_unavailable'
           ? 'unavailable'
           : failed instanceof WorkbenchError && [409, 422, 413].includes(failed.status ?? 0)
-            ? mode === 'repository'
-              ? 'repositoryInvalid'
-              : mode === 'file'
-                ? 'fileInvalid'
-                : 'writtenInvalid'
+            ? guide
+              ? 'platformChanged'
+              : mode === 'repository'
+                ? 'repositoryInvalid'
+                : mode === 'file'
+                  ? 'fileInvalid'
+                  : 'writtenInvalid'
             : null
   return (
     <div className="min-w-0 space-y-4 text-sm [overflow-wrap:anywhere]">
       <div className="flex flex-wrap gap-2">
-        {(['repository', 'file', 'written'] as const)
-          .filter((k) => !update || k === update.mode)
-          .map((key) => (
-            <Button
-              type="button"
-              key={key}
-              disabled={locked}
-              aria-pressed={key === mode}
-              variant={key === mode ? 'default' : 'outline'}
-              onClick={() => {
-                if (mode !== key) discard(key)
-              }}
-            >
-              {t(key)}
-            </Button>
-          ))}
+        {!update?.offer &&
+          (['repository', 'file', 'written'] as const)
+            .filter((k) => !update || k === update.mode)
+            .map((key) => (
+              <Button
+                type="button"
+                key={key}
+                disabled={locked}
+                aria-pressed={key === mode}
+                variant={key === mode ? 'default' : 'outline'}
+                onClick={() => {
+                  if (mode !== key) discard(key)
+                }}
+              >
+                {t(key)}
+              </Button>
+            ))}
       </div>
       {cancelError && <p role="status">{t('expire')}</p>}
-      {!page ? (
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void preview()
-          }}
-        >
-          <fieldset disabled={busy} className="min-w-0">
-            {mode === 'repository' ? (
-              <>
-                <label>
-                  {c('repositoryUrl')}
-                  <input
-                    className={input}
-                    required
-                    type="url"
-                    maxLength={1000}
-                    value={url}
-                    readOnly={!!update}
-                    onChange={(e) => {
-                      discard(mode)
-                      setUrl(e.target.value)
-                    }}
-                  />
-                </label>
-                <p className="text-muted-foreground mt-1">{c('repositoryHint')}</p>
-              </>
-            ) : mode === 'file' ? (
-              <>
-                <label>
-                  {c('importFile')}
-                  <input
-                    type="file"
-                    accept=".md,.zip,text/markdown,application/zip"
-                    className={input}
-                    onChange={(e) => {
-                      discard(mode)
-                      setFile(e.target.files?.[0])
-                    }}
-                  />
-                </label>
-                {file && <p>{file.name}</p>}
-              </>
-            ) : (
-              <label>
-                {t('write')}
-                <textarea
-                  className={input}
-                  rows={8}
-                  maxLength={65536}
-                  required
-                  value={text}
-                  onChange={(e) => {
-                    discard(mode)
-                    setText(e.target.value)
-                  }}
-                />
-              </label>
-            )}
-          </fieldset>
-          {fileError && <p role="alert">{c('fileError')}</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              disabled={busy || (mode === 'file' && !file) || (mode === 'written' && !text.trim())}
-              type="submit"
-            >
-              {busy ? c('checking') : c('previewSource')}
-            </Button>
-            {busy && (
-              <Button type="button" variant="outline" onClick={() => discard(mode)}>
-                {t('cancel')}
+      {!page && (!update || update.offer) && !!offers?.length && (
+        <section className="space-y-2">
+          <h4 className="font-medium">{t('platform')}</h4>
+          <p>{t('guidance')}</p>
+          {(update?.offer ? [update.offer] : offers).map((o) => (
+            <article key={o.slug} className="space-y-1 rounded-lg border p-3">
+              <p className="font-medium">
+                {o.name} · v{o.version}
+              </p>
+              <p>{o.description}</p>
+              <p className="text-muted-foreground">{o.locations.map((k) => t(k)).join(' · ')}</p>
+              <Button
+                size="sm"
+                disabled={locked || busy}
+                type="button"
+                variant="outline"
+                onClick={() => void preview(o)}
+              >
+                {t('previewGuide', { name: o.name })}
               </Button>
-            )}
-          </div>
-        </form>
+            </article>
+          ))}
+        </section>
+      )}
+      {!page ? (
+        update?.offer ? null : (
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void preview()
+            }}
+          >
+            <fieldset disabled={busy} className="min-w-0">
+              {mode === 'repository' ? (
+                <>
+                  <label>
+                    {c('repositoryUrl')}
+                    <input
+                      className={input}
+                      required
+                      type="url"
+                      maxLength={1000}
+                      value={url}
+                      readOnly={!!update}
+                      onChange={(e) => {
+                        discard(mode)
+                        setUrl(e.target.value)
+                      }}
+                    />
+                  </label>
+                  <p className="text-muted-foreground mt-1">{c('repositoryHint')}</p>
+                </>
+              ) : mode === 'file' ? (
+                <>
+                  <label>
+                    {c('importFile')}
+                    <input
+                      type="file"
+                      accept=".md,.zip,text/markdown,application/zip"
+                      className={input}
+                      onChange={(e) => {
+                        discard(mode)
+                        setFile(e.target.files?.[0])
+                      }}
+                    />
+                  </label>
+                  {file && <p>{file.name}</p>}
+                </>
+              ) : (
+                <label>
+                  {t('write')}
+                  <textarea
+                    className={input}
+                    rows={8}
+                    maxLength={65536}
+                    required
+                    value={text}
+                    onChange={(e) => {
+                      discard(mode)
+                      setText(e.target.value)
+                    }}
+                  />
+                </label>
+              )}
+            </fieldset>
+            {fileError && <p role="alert">{c('fileError')}</p>}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                disabled={
+                  busy || (mode === 'file' && !file) || (mode === 'written' && !text.trim())
+                }
+                type="submit"
+              >
+                {busy ? c('checking') : c('previewSource')}
+              </Button>
+              {busy && (
+                <Button type="button" variant="outline" onClick={() => discard(mode)}>
+                  {t('cancel')}
+                </Button>
+              )}
+            </div>
+          </form>
+        )
       ) : (
         <>
           <div className="space-y-2">
             <h3 className="font-medium" tabIndex={-1} ref={panel}>
               {c('chooseSkill')}
             </h3>
-            <p>{page.repository ?? file?.name ?? t('written')}</p>
+            {guide ? (
+              <>
+                <p>
+                  {t('platform')} · {guide.name} · {t('publication', { release: guide.release })}
+                </p>
+                <p>{t('guidance')}</p>
+              </>
+            ) : (
+              <p>{page.repository ?? file?.name ?? t('written')}</p>
+            )}
             {page.commit && (
               <p>
                 {t('commit')} <code>{page.commit}</code>
@@ -415,7 +472,10 @@ function Review({
   const t = useTranslations('skillImport')
   const [additional, set] = useState<string[]>([])
   const declared = item.requirements
-  const choices = options.filter((o) => !declared.some((r) => identity(r) === identity(o)))
+  const choices =
+    page.kind === 'platform'
+      ? []
+      : options.filter((o) => !declared.some((r) => identity(r) === identity(o)))
   const extra = choices.filter((o) => additional.includes(identity(o)))
   const version = item.version ?? page.commit
   return (

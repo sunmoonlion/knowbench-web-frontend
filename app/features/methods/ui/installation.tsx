@@ -175,6 +175,7 @@ export function Installation({
       ) : null}
       {!pin && (
         <SkillImporter
+          offers={query.data.platform_offers}
           handoff={handoff}
           options={query.data.requirements}
           scriptsEnabled={query.data.script_execution_enabled}
@@ -328,6 +329,7 @@ export function Installation({
             />
           ) : (
             <SkillDecisions
+              offers={query.data.platform_offers}
               key={[user?.actorId, asset.id, asset.revision, query.data.history?.pin.revision].join(
                 '-',
               )}
