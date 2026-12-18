@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { rules } from './collaboration-rules'
+import { turnBudget } from '@/contracts/turn-models'
 import { aiRoleSchema } from '@/contracts/workbench-settings'
 import type { ConversationEvent } from '@/contracts/workbench-v2'
 
@@ -18,6 +19,7 @@ const assignment = z
     planned_model: z
       .strictObject({ provider: z.string().min(1), model: z.string().min(1) })
       .optional(),
+    platform_budget: turnBudget.optional(),
     model_source: z.enum(['default', 'personal', 'turn', 'task']).optional(),
     model_connection: z
       .strictObject({
@@ -104,6 +106,8 @@ export function turnAssignments(events: readonly ConversationEvent[]) {
         prior.data.human_role !== result.data.human_role ||
         prior.data.ai_role !== result.data.ai_role ||
         prior.data.role_version !== result.data.role_version ||
+        JSON.stringify(prior.data.platform_budget) !==
+          JSON.stringify(result.data.platform_budget) ||
         prior.data.model_source !== result.data.model_source ||
         prior.data.model_basis !== result.data.model_basis ||
         prior.data.sandbox_revision !== result.data.sandbox_revision ||

@@ -4,7 +4,13 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { turnModelsSchema, type TurnChoice, type TurnModels } from '@/contracts/turn-models'
+import { useBudgetDefault } from '@/components/platform/budget-default'
+import {
+  turnLimit,
+  turnModelsSchema,
+  type TurnChoice,
+  type TurnModels,
+} from '@/contracts/turn-models'
 import { useWorkbench } from '@/lib/workbench/context'
 import { getJson } from '@/lib/workbench/http'
 import { routes } from '@/lib/workbench/routes'
@@ -56,9 +62,14 @@ export function useTurnModel(target: Target | null, sending: boolean) {
     gcTime: 0,
     staleTime: 0,
   })
-  const clear = () => {
+  const [round, nextRound] = useState(0)
+  const clearSelection = () => {
     setEdit(null)
     setOpen(null)
+  }
+  const clear = () => {
+    nextRound((n) => n + 1)
+    clearSelection()
   }
   const refresh = () => {
     void result.refetch()
@@ -69,10 +80,21 @@ export function useTurnModel(target: Target | null, sending: boolean) {
       ? data.options.find((o) => key(o) === current.value)
       : undefined
   const active = current ? chosen : data?.inherited
+  const budget = useBudgetDefault(
+    data?.budget_scene ?? 'chat',
+    JSON.stringify([scope, round]),
+    !!data,
+  )
+  const valid = !budget.amount || turnLimit.safeParse(budget.amount).success
   const choice: TurnChoice | undefined =
-    data && active && !result.isFetching
+    data && active && !result.isFetching && !budget.pending && valid
       ? {
           basis: data.basis,
+          platform_budget: {
+            currency: 'CNY',
+            scene: data.budget_scene,
+            ...(budget.amount ? { limit: budget.amount } : {}),
+          },
           selected: chosen ? { credential_id: chosen.credential_id, model: chosen.model } : null,
         }
       : undefined
@@ -119,6 +141,33 @@ export function useTurnModel(target: Target | null, sending: boolean) {
             : t('platform')}
         </p>
       )}
+      {active && data && (
+        <details className="min-w-0">
+          <summary className="text-foreground cursor-pointer py-1 leading-6">
+            {budget.pending
+              ? budget.notice
+              : !valid
+                ? t('invalidCap')
+                : budget.amount
+                  ? t('capSummary', { amount: budget.amount })
+                  : t('noCap')}
+          </summary>
+          <label className="flex flex-wrap items-center gap-2">
+            {t('capLabel')}
+            <input
+              className="bg-background text-foreground min-h-11 w-44 max-w-full rounded-lg border px-2 text-base"
+              name="turn_cap"
+              inputMode="decimal"
+              value={budget.amount}
+              disabled={sending}
+              aria-invalid={!valid}
+              onChange={(event) => budget.setAmount(event.target.value)}
+            />
+          </label>
+          {!valid ? <p role="alert">{t('capFormat')}</p> : <p>{budget.notice}</p>}
+          <p>{t('capScope')}</p>
+        </details>
+      )}
       {expanded && data && (
         <label className="block py-1">
           {t('role')}
@@ -157,7 +206,7 @@ export function useTurnModel(target: Target | null, sending: boolean) {
             {t('refresh')}
           </button>
           {current && !chosen && (
-            <button className={action} type="button" disabled={sending} onClick={clear}>
+            <button className={action} type="button" disabled={sending} onClick={clearSelection}>
               {t('clear')}
             </button>
           )}

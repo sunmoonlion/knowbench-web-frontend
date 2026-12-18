@@ -8,7 +8,7 @@ import { MenuOwner } from '@/components/platform/owner-boundary'
 
 const hint = z.strictObject({
   actor_id: z.uuid(),
-  scene: z.enum(['expert', 'scheduled']),
+  scene: z.enum(['chat', 'work', 'expert', 'scheduled']),
   currency: z.literal('CNY'),
   revision: z.int().nonnegative(),
   amount: z
@@ -71,5 +71,10 @@ export function useBudgetDefault(scene: Hint['scene'], key: string, active = tru
     notice = zh
       ? '已带入个人默认预算，请核对本次上限。'
       : 'Check the cap suggested by your personal settings.'
-  return { amount, notice, setAmount: (value: string) => change({ scope, amount: value }) }
+  return {
+    amount,
+    notice,
+    pending: !!actor && active && !manual && data === undefined,
+    setAmount: (value: string) => change({ scope, amount: value }),
+  }
 }

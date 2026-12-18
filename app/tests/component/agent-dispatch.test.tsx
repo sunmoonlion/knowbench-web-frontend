@@ -61,6 +61,39 @@ it('聊天和工作只从相应的回执展示身份，旧消息和用户输入�
   expect(rows[1].assignment).toBeUndefined()
 })
 
+it('只显示原请求与受理回执一致的本轮预算', () => {
+  const original = {
+    ...assignment,
+    platform_budget: { scene: 'chat', currency: 'CNY', limit: '0.003' },
+  }
+  const asked = event('turn/requested', {
+    request_id: 'r',
+    command_id: 'c',
+    text: 'hello',
+    agent_dispatch: original,
+  })
+  const answer = (limit: string) =>
+    event('turn/accepted', {
+      request_id: 'r',
+      command_id: 'c',
+      turn: { id: 't' },
+      agent_dispatch: {
+        ...original,
+        platform_budget: { ...original.platform_budget, limit },
+      },
+    })
+  expect(thread([asked, answer('2')])[0].assignment).toBeUndefined()
+  const receipt = thread([asked, answer('0.003')])[0].assignment
+  expect(receipt?.platform_budget).toEqual(original.platform_budget)
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      <AgentDetails assignment={receipt} />
+    </NextIntlClientProvider>,
+  )
+  fireEvent.click(screen.getByText(messages.agentDispatch.details))
+  expect(screen.getByText(/本轮确认的平台预算上限 0.003 元/)).toBeInTheDocument()
+})
+
 it('按原单、原尝试显示版本和职责，保留换版暂停与恢复的区别', () => {
   const step = runStepDetailSchema.parse(sample).step
   const id = step.attempts[0].attempt_id

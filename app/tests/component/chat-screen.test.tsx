@@ -147,6 +147,43 @@ function event(cursor: number, type: string, payload: Record<string, unknown>) {
 }
 
 describe('聊天页', () => {
+  it('清除已失效的模型选择时保留手填的本轮上限', async () => {
+    const inherited = {
+      provider: 'local',
+      model: 'one',
+      credential_id: crypto.randomUUID(),
+      connection_id: crypto.randomUUID(),
+      connection_name: '本机',
+      revision: 1,
+      destination: null,
+    }
+    let changed = false
+    workReplies = (path) =>
+      path === '/api/workbench/turn-models'
+        ? answer({
+            ...defaultTurnModels,
+            budget_scene: 'chat',
+            basis: (changed ? 'a' : 'b').repeat(64),
+            inherited,
+            source: 'personal',
+            options: [inherited, { ...inherited, model: 'two' }],
+          })
+        : undefined
+    page()
+    const section = within(await screen.findByRole('region', { name: '本次模型' }))
+    fireEvent.click(await section.findByRole('button', { name: '调整' }))
+    fireEvent.change(section.getByRole('combobox'), {
+      target: { value: inherited.credential_id + ' two' },
+    })
+    const label = '平台预算上限（元）'
+    fireEvent.change(section.getByLabelText(label), { target: { value: '0.0007' } })
+    changed = true
+    fireEvent.click(section.getByRole('button', { name: '重新核对' }))
+    fireEvent.click(await section.findByRole('button', { name: '清除本次指定' }))
+    expect(section.getByLabelText(label)).toHaveValue('0.0007')
+    expect(section.getByText(/沿用个人设置/)).toBeInTheDocument()
+  })
+
   it('项目里的聊天保留文件入口，只提供项目链接，不取得目录与本机凭据', async () => {
     page(IN_PROJECT)
     const rail = await screen.findByRole('complementary', { name: '结果' })
@@ -291,7 +328,11 @@ it('retains the unsent second draft when the first send is acknowledged', async 
       text: 'first question',
       request_id: expect.any(String),
       expected_revision: 0,
-      model_choice: { basis: defaultTurnModels.basis, selected: null },
+      model_choice: {
+        basis: defaultTurnModels.basis,
+        selected: null,
+        platform_budget: { scene: 'chat', currency: 'CNY' },
+      },
     },
   ])
 })

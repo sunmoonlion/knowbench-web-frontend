@@ -11,7 +11,11 @@ const input = {
   kind: 'work' as const,
   project: '00000000-0000-4000-8000-000000000001',
   text: 'private first question',
-  modelChoice: { basis: 'a'.repeat(64), selected: null },
+  modelChoice: {
+    basis: 'a'.repeat(64),
+    selected: null,
+    platform_budget: { scene: 'work' as const, currency: 'CNY' as const, limit: '1' },
+  },
 }
 const clients: QueryClient[] = []
 function mount(actor = 'user-a') {
@@ -367,7 +371,11 @@ it('查无回执时换本次模型仍只查原号，未确认请求不重投', a
     await expect(
       first.result.current.start.mutateAsync({
         ...input,
-        modelChoice: { basis: 'a'.repeat(64), selected: null },
+        modelChoice: {
+          basis: 'a'.repeat(64),
+          selected: null,
+          platform_budget: { scene: 'work' as const, currency: 'CNY' as const, limit: '1' },
+        },
       }),
     ).rejects.toMatchObject({ code: 'submission_unknown' })
   })
@@ -379,6 +387,7 @@ it('查无回执时换本次模型仍只查原号，未确认请求不重投', a
         ...input,
         modelChoice: {
           basis: 'b'.repeat(64),
+          platform_budget: { scene: 'work', currency: 'CNY', limit: '5' },
           selected: { credential_id: crypto.randomUUID(), model: 'test' },
         },
       }),

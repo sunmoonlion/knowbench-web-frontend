@@ -794,6 +794,12 @@
     "retired": "External agent tools have closed. Check pending requests in the original call history."
   },
   "turnModel": {
+    "capSummary": "Platform cap for this turn · CNY {amount}",
+    "noCap": "No platform charges authorized for this turn",
+    "capLabel": "Platform cap (CNY)",
+    "invalidCap": "Check the platform cap for this turn",
+    "capFormat": "Enter a nonnegative amount with up to 12 digits before the decimal and 6 after.",
+    "capScope": "Applies only to this turn. Leave blank or enter 0 to allow no platform charges. Paid actions need separate confirmation. The platform cannot cap provider charges billed directly.",
     "title": "Model for this turn",
     "edit": "Change",
     "close": "Collapse",
@@ -812,6 +818,8 @@
     "platform": "Uses the sandbox account. Check the statement for actual charges."
   },
   "agentDispatch": {
+    "turnLimit": "Confirmed cap for this turn · CNY {amount}. Direct provider charges are separate.",
+    "noTurnSpend": "No platform charges authorized for this turn.",
     "planned": "Assigned model {model} · {provider} · {source}",
     "connection": "Connection {id} · revision {revision}",
     "selection": {

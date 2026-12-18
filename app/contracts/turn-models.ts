@@ -18,10 +18,18 @@ const platform = z.strictObject({
   revision: z.null(),
   destination: z.null(),
 })
+const turnScene = z.enum(['chat', 'work', 'expert'])
+export const turnLimit = z.string().regex(/^(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/)
+export const turnBudget = z.strictObject({
+  currency: z.literal('CNY'),
+  scene: turnScene,
+  limit: turnLimit.optional(),
+})
 export const turnModelsSchema = z
   .strictObject({
     basis: z.string().regex(/^[0-9a-f]{64}$/),
     role: z.literal('interactor'),
+    budget_scene: turnScene,
     role_version: name,
     options: z.array(personal),
     inherited: z.union([platform, personal]).nullable(),
@@ -36,6 +44,7 @@ export const turnModelsSchema = z
   })
 export type TurnModels = z.infer<typeof turnModelsSchema>
 export type TurnChoice = {
+  platform_budget: z.infer<typeof turnBudget>
   basis: string
   selected: { credential_id: string; model: string } | null
 }

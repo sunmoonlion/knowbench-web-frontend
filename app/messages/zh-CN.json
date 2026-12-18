@@ -794,6 +794,12 @@
     "retired": "外部智能体工具已停用。请从原调用记录查证在途请求。"
   },
   "turnModel": {
+    "capSummary": "本轮平台预算 {amount} 元",
+    "noCap": "本轮未授权平台收费",
+    "capLabel": "平台预算上限（元）",
+    "invalidCap": "请核对本轮平台预算",
+    "capFormat": "请填写非负金额，整数最多 12 位，小数最多 6 位。",
+    "capScope": "只用于本轮平台收费，留空或填 0 均不授权收费。付费动作还须单独确认。供应商直收另列，平台不能限制其实际收费。",
     "title": "本次模型",
     "edit": "调整",
     "close": "收起",
@@ -812,6 +818,8 @@
     "platform": "使用沙箱的默认账号，实际费用以账单为准。"
   },
   "agentDispatch": {
+    "turnLimit": "本轮确认的平台预算上限 {amount} 元，供应商直收另列。",
+    "noTurnSpend": "本轮未授权平台收费。",
     "planned": "派工模型 {model} · {provider} · {source}",
     "connection": "连接 {id} · 第 {revision} 版",
     "selection": {

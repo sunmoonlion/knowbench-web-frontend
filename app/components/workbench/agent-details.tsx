@@ -35,6 +35,13 @@ export function AgentDetails({ assignment }: { assignment?: AttemptDispatch }) {
                 roleVersion: assignment.role_version,
               })}
             </p>
+            {assignment.platform_budget && (
+              <p>
+                {assignment.platform_budget.limit
+                  ? t('turnLimit', { amount: assignment.platform_budget.limit })
+                  : t('noTurnSpend')}
+              </p>
+            )}
             {assignment.planned_model && assignment.model_source && (
               <p className="break-words">
                 {t('planned', {
