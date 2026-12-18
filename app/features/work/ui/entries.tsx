@@ -32,7 +32,7 @@ function Phase({ entry }: { entry: Extract<Entry, { kind: 'phase' }> }) {
   const counted = phaseTally(entry.steps)
   const parts = [
     counted.commands ? t('phase.commands', { count: counted.commands }) : null,
-    counted.data ? t('phase.data', { count: counted.data }) : null,
+    counted.tools ? t('phase.tools', { count: counted.tools }) : null,
     counted.failed ? t('phase.failed', { count: counted.failed }) : null,
   ].filter(Boolean)
   return (

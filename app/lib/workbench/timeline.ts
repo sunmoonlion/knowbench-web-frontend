@@ -9,13 +9,13 @@ import type { ConversationEvent, TaskFileOrigin } from '@/contracts/workbench-v2
 import {
   changeStep,
   commandStep,
-  dataStep,
+  toolStep,
   text,
   turnIdOf,
   type ChangedFile,
   type ChangeStep,
   type CommandStep,
-  type DataStep,
+  type ToolStep,
   type Item,
 } from '@/lib/workbench/items'
 
@@ -107,7 +107,7 @@ export type Entry =
       kind: 'phase'
       key: string
       said: string | null
-      steps: (DataStep | CommandStep)[]
+      steps: (ToolStep | CommandStep)[]
       turn: string | null
     }
   | { kind: 'change'; key: string; step: ChangeStep }
@@ -163,7 +163,7 @@ export type Entry =
 export type Activity =
   | 'waiting'
   | 'thinking'
-  | 'data'
+  | 'tool'
   | 'command'
   | 'change'
   | 'writing'
@@ -254,7 +254,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
   let expert = false
   let stage: string | null = null
 
-  const attach = (step: DataStep | CommandStep, turn: string | null) => {
+  const attach = (step: ToolStep | CommandStep, turn: string | null) => {
     for (const entry of entries) {
       if (entry.kind !== 'phase' || entry.turn !== turn) continue
       const at = entry.steps.findIndex((each) => each.id === step.id && each.kind === step.kind)
@@ -338,16 +338,17 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         break
       }
       case 'turn/requested':
-        entries.push({
-          kind: 'user',
-          requestId: text(payload.request_id) || undefined,
-          key: `user:${event.cursor}`,
-          ...(lastChatCursor !== undefined && event.cursor < lastChatCursor
-            ? { wasChat: true as const }
-            : {}),
-          text: text(payload.text),
-          assignment: assignments.get(text(payload.request_id)),
-        })
+        if (!payload.operation_need)
+          entries.push({
+            kind: 'user',
+            requestId: text(payload.request_id) || undefined,
+            key: `user:${event.cursor}`,
+            ...(lastChatCursor !== undefined && event.cursor < lastChatCursor
+              ? { wasChat: true as const }
+              : {}),
+            text: text(payload.text),
+            assignment: assignments.get(text(payload.request_id)),
+          })
         currentRequest = text(payload.request_id)
         asked += 1
         live = 'waiting'
@@ -360,6 +361,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         ) {
           live = null
           last = 'stopped'
+          if (payload.reason === 'continuation_blocked') break
           entries.push({
             kind: 'notice',
             key: 'notice:' + event.cursor,
@@ -624,8 +626,8 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         if (item.type === 'reasoning') {
           if (running && busy) live = 'thinking'
         } else if (item.type === 'mcpToolCall') {
-          attach(dataStep(item, running), turn)
-          if (busy) live = running ? 'data' : 'thinking'
+          attach(toolStep(item, running), turn)
+          if (busy) live = running ? 'tool' : 'thinking'
         } else if (item.type === 'commandExecution') {
           attach(commandStep(item, running), turn)
           if (busy) live = running ? 'command' : 'thinking'
@@ -798,10 +800,10 @@ export function byFile(changes: readonly ChangedFile[]): FileChanges[] {
   return [...files.values()]
 }
 
-export function phaseTally(steps: readonly (DataStep | CommandStep)[]) {
+export function phaseTally(steps: readonly (ToolStep | CommandStep)[]) {
   return {
     commands: steps.filter((step) => step.kind === 'file').length,
-    data: steps.filter((step) => step.kind === 'data').length,
+    tools: steps.filter((step) => step.kind === 'tool').length,
     failed: steps.filter((step) => step.failed).length,
     running: steps.some((step) => step.running),
   }
@@ -809,7 +811,7 @@ export function phaseTally(steps: readonly (DataStep | CommandStep)[]) {
 
 // 活动行要的那一句细节：正在跑的命令、正在查的数据。找最后一段过程里还在跑的那一步
 export function liveDetail(line: Timeline): string | null {
-  if (line.live !== 'command' && line.live !== 'data') return null
+  if (line.live !== 'command' && line.live !== 'tool') return null
   for (let at = line.entries.length - 1; at >= 0; at -= 1) {
     const entry = line.entries[at]
     if (entry.kind !== 'phase') continue

@@ -2,23 +2,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { MaintenanceLinks } from './maintenance-links'
-import { useState } from 'react'
+import { useState, useRef, useImperativeHandle, useEffect, type Ref } from 'react'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
 import * as api from '@/lib/workbench/capabilities'
 import { SkillConnections } from './skill-connections'
-import { CapabilityActionCard } from './capability-action-card'
+import { CapabilityActionCard, PendingConnectorAction } from './capability-action-card'
 import { FormalMethodSelection } from './formal-method-selection'
 import { ResourcePermissions } from './resource-permissions'
 import { FormalMethodPanel } from './formal-method-panel'
 
+export type CallReview = { review: (callId: string) => void }
+
 export function CapabilityPanel({
+  ref,
   sessionId,
   enableFormalInvocations = false,
   held = [],
   task,
 }: {
+  ref?: Ref<CallReview>
   held?: string[]
   task?: string
   sessionId: string
@@ -31,6 +35,22 @@ export function CapabilityPanel({
       (new URLSearchParams(window.location.search).has('maintenance') ||
         new URLSearchParams(window.location.search).get('capabilities') === 'open'),
   )
+  const [review, setReview] = useState<{ sid: string; id: string }>()
+  const target = useRef<HTMLDivElement>(null)
+  const visible = open && !task && review?.sid === sessionId ? review : null
+  useImperativeHandle(
+    ref,
+    () => ({
+      review(id) {
+        setReview({ sid: sessionId, id })
+        setOpen(true)
+      },
+    }),
+    [sessionId],
+  )
+  useEffect(() => {
+    if (visible) target.current?.focus()
+  }, [visible])
   const selection = useQuery({
     queryKey: ['capability-selection', sessionId],
     queryFn: () => api.selection(sessionId),
@@ -44,9 +64,33 @@ export function CapabilityPanel({
     refetchInterval: 5000,
     refetchIntervalInBackground: false,
   })
+  const visibleCalls = calls.data?.calls.filter(
+    (call) =>
+      call.id !== visible?.id &&
+      (!enableFormalInvocations || call.detail.execution_kind !== 'formal_method_model'),
+  )
+  function actions(pending: boolean) {
+    return visibleCalls
+      ?.filter((call) => (call.status === 'awaiting_approval') === pending)
+      .map((call) => (
+        <CapabilityActionCard
+          key={call.id}
+          call={call}
+          held={held.includes(call.interaction_id ?? '')}
+        />
+      ))
+  }
   return (
     <section className="min-w-0 border-t px-2 py-2 text-sm sm:px-4">
-      <Button size="sm" variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button
+        size="sm"
+        variant="outline"
+        aria-expanded={open}
+        onClick={() => {
+          setReview(undefined)
+          setOpen(!open)
+        }}
+      >
         {t('thisRun')}{' '}
         {calls.data?.calls.some(
           (c) => c.status === 'awaiting_approval' && !held.includes(c.interaction_id ?? ''),
@@ -58,6 +102,11 @@ export function CapabilityPanel({
         hidden={!open}
         className="mx-auto mt-3 max-h-[60vh] max-w-3xl space-y-4 overflow-auto rounded-xl border p-2 sm:p-4"
       >
+        {visible && (
+          <div ref={target} tabIndex={-1} className="focus:outline-primary rounded-lg">
+            <PendingConnectorAction key={visible.id} sessionId={sessionId} callId={visible.id} />
+          </div>
+        )}
         <div className="flex flex-wrap gap-4">
           {open &&
             (task ? (
@@ -79,6 +128,11 @@ export function CapabilityPanel({
             {t('reload')}
           </Button>
         </div>
+        {calls.isError ? (
+          <RequestFailure error={calls.error} retry={() => void calls.refetch()} />
+        ) : (
+          actions(true)
+        )}
         {task ? null : selection.isError ? (
           <RequestFailure error={selection.error} retry={() => void selection.refetch()} />
         ) : selection.data?.method ? (
@@ -96,22 +150,7 @@ export function CapabilityPanel({
         {enableFormalInvocations ? (
           <FormalMethodPanel key={'formal:' + sessionId} sessionId={sessionId} visible={open} />
         ) : null}
-        {calls.isError ? (
-          <RequestFailure error={calls.error} retry={() => void calls.refetch()} />
-        ) : (
-          calls.data?.calls
-            .filter(
-              (call) =>
-                !enableFormalInvocations || call.detail.execution_kind !== 'formal_method_model',
-            )
-            .map((call) => (
-              <CapabilityActionCard
-                key={call.id}
-                call={call}
-                held={held.includes(call.interaction_id ?? '')}
-              />
-            ))
-        )}
+        {!calls.isError && actions(false)}
       </div>
     </section>
   )

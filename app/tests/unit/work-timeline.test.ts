@@ -149,7 +149,7 @@ describe('工作页的时间线', () => {
     expect(phases.map((phase) => phase.kind === 'phase' && phase.steps.length)).toEqual([2, 1, 1])
     expect(phaseTally(phases[0].kind === 'phase' ? phases[0].steps : [])).toEqual({
       commands: 2,
-      data: 0,
+      tools: 0,
       failed: 0,
       running: false,
     })

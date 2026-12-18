@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
+import { needsKey } from '@/lib/workbench/operation-needs'
 import { remember, recall } from '@/lib/workbench/operation-number'
 import {
   begin,
@@ -32,9 +33,11 @@ export function MaintenanceState({ receipt: r }: { receipt: Receipt }) {
 export function MaintenanceLinks({
   origin,
   disabled = false,
+  onlyMcp = false,
 }: {
   origin: Origin
   disabled?: boolean
+  onlyMcp?: boolean
 }) {
   const { user } = useWorkbench()
   const owner = user?.actorId
@@ -44,14 +47,18 @@ export function MaintenanceLinks({
     'session_id' in origin ? origin.session_id : origin.task_id,
     'request_id' in origin ? origin.request_id : null,
   ])
-  return <Launcher key={key} storageKey={key} origin={origin} disabled={disabled} />
+  return (
+    <Launcher onlyMcp={onlyMcp} key={key} storageKey={key} origin={origin} disabled={disabled} />
+  )
 }
 
 function Launcher({
+  onlyMcp,
   storageKey,
   origin,
   disabled,
 }: {
+  onlyMcp: boolean
   storageKey: string
   origin: Origin
   disabled: boolean
@@ -114,6 +121,7 @@ function Launcher({
       focused.current = true
     }
     if (revision) {
+      if (session) void client.invalidateQueries({ queryKey: needsKey(session, owner) })
       void client.invalidateQueries({
         queryKey: task
           ? ['workbench', 'resource-permissions', owner, task]
@@ -153,23 +161,27 @@ function Launcher({
   return (
     <div ref={target} tabIndex={-1} className="min-w-0 space-y-2">
       <div className="flex flex-wrap gap-2">
-        {(['mcp', 'skill'] as const).map((kind) => (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            key={kind}
-            disabled={
-              disabled ||
-              issue.isPending ||
-              (!!ref && receipt.isPending) ||
-              (shown && r?.kind === kind && (r.status === 'authorizing' || r.status === 'unknown'))
-            }
-            onClick={() => open(kind)}
-          >
-            {c(kind === 'mcp' ? 'connections' : 'skills')}
-          </Button>
-        ))}
+        {(['mcp', 'skill'] as const)
+          .filter((kind) => !onlyMcp || kind === 'mcp')
+          .map((kind) => (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              key={kind}
+              disabled={
+                disabled ||
+                issue.isPending ||
+                (!!ref && receipt.isPending) ||
+                (shown &&
+                  r?.kind === kind &&
+                  (r.status === 'authorizing' || r.status === 'unknown'))
+              }
+              onClick={() => open(kind)}
+            >
+              {c(kind === 'mcp' ? 'connections' : 'skills')}
+            </Button>
+          ))}
       </div>
       {issue.isError && (
         <RequestFailure error={issue.error} retry={() => open(issue.variables.kind)} />

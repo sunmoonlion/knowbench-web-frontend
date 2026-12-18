@@ -28,6 +28,7 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { useWaitingTurn } from '@/lib/workbench/turn-requests'
 import { turnControl } from '@/lib/workbench/turn-control'
 import { useConversation, useConversationActions, useWaiting } from '@/lib/workbench/conversation'
+import { useOperationCards } from '@/components/workbench/operation-needs'
 import { useConversationEvents } from '@/lib/workbench/conversation-events'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { useMachines, useProjects } from '@/lib/workbench/queries'
@@ -51,6 +52,7 @@ export function WorkScreen({
   const router = useRouter()
   const { locale } = useWorkbench()
   const { events, state } = useConversationEvents()
+  const { cards, panel } = useOperationCards(id, events)
   const conversation = useConversation(id)
   const waiting = useWaiting(id)
   const projects = useProjects()
@@ -256,6 +258,7 @@ export function WorkScreen({
                           })
                         }
                       />
+                      {entry.kind === 'user' && cards(entry.requestId)}
                     </MessageScrollerItem>
                   ))}
                   {activity !== null ? (
@@ -294,7 +297,7 @@ export function WorkScreen({
               {dispatchLabel('waitingVersion')}
             </p>
           )}
-          <CapabilityPanel sessionId={id} enableFormalInvocations />
+          <CapabilityPanel ref={panel} sessionId={id} enableFormalInvocations />
           <Composer
             conversationId={id}
             projectId={session?.project_id}

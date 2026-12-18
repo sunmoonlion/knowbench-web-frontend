@@ -22,7 +22,7 @@ function Process({ turn }: { turn: TurnView }) {
   const [open, setOpen] = useState(false)
   const counted = tally(turn.steps)
   const parts = [
-    counted.data ? t('tally.data', { count: counted.data }) : null,
+    counted.tools ? t('tally.tools', { count: counted.tools }) : null,
     counted.files ? t('tally.files', { count: counted.files }) : null,
     counted.commands ? t('tally.commands', { count: counted.commands }) : null,
   ].filter(Boolean)
@@ -68,18 +68,27 @@ function Process({ turn }: { turn: TurnView }) {
   )
 }
 
-export function Turn({ turn }: { turn: TurnView }) {
+export function Turn({
+  turn,
+  operationCards,
+}: {
+  turn: TurnView
+  operationCards?: React.ReactNode
+}) {
   const t = useTranslations('conversation')
   return (
     <div className="flex flex-col gap-3" id={'turn-' + turn.key} data-turn-status={turn.status}>
-      <Message align="end">
-        <MessageContent>
-          <Bubble variant="secondary" align="end">
-            <BubbleContent className="whitespace-pre-wrap">{turn.text}</BubbleContent>
-          </Bubble>
-          <ReportRuntimeIssue request={turn.key} />
-        </MessageContent>
-      </Message>
+      {!turn.continuation && (
+        <Message align="end">
+          <MessageContent>
+            <Bubble variant="secondary" align="end">
+              <BubbleContent className="whitespace-pre-wrap">{turn.text}</BubbleContent>
+            </Bubble>
+            <ReportRuntimeIssue request={turn.key} />
+          </MessageContent>
+        </Message>
+      )}
+      {operationCards}
       <Message>
         <MessageContent>
           <Process turn={turn} />

@@ -2,7 +2,7 @@
 
 import {
   ChevronRightIcon,
-  DatabaseIcon,
+  WrenchIcon,
   FilePenIcon,
   FileTextIcon,
   LoaderIcon,
@@ -11,7 +11,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
-import type { ChangedFile, CommandStep, DataStep } from '@/lib/workbench/items'
+import type { ChangedFile, CommandStep, ToolStep } from '@/lib/workbench/items'
 import { cn } from '@/lib/utils'
 
 function Detail({ blocks }: { blocks: string[] }) {
@@ -30,10 +30,10 @@ function Detail({ blocks }: { blocks: string[] }) {
 }
 
 // 一次查数据、一条命令：折成一行，点开看细节
-export function StepLine({ step }: { step: DataStep | CommandStep }) {
+export function StepLine({ step }: { step: ToolStep | CommandStep }) {
   const t = useTranslations('conversation')
   const [open, setOpen] = useState(false)
-  const Icon = step.kind === 'data' ? DatabaseIcon : step.reading ? FileTextIcon : TerminalIcon
+  const Icon = step.kind === 'tool' ? WrenchIcon : step.reading ? FileTextIcon : TerminalIcon
   return (
     <div className="text-[13px]">
       <button
@@ -48,9 +48,13 @@ export function StepLine({ step }: { step: DataStep | CommandStep }) {
           <Icon className="size-3.5 shrink-0" />
         )}
         <span className="min-w-0 flex-1 truncate">
-          {step.kind === 'data' ? (
+          {step.kind === 'tool' ? (
             <>
-              {t('step.data', { tool: step.tool })}
+              {step.server === 'sunmoon_capabilities' && step.tool === 'request_session_operation'
+                ? t('step.operationRequest')
+                : step.server === 'sunmoon_capabilities' && step.tool === 'action_result'
+                  ? t('step.actionResult')
+                  : t('step.tool', { tool: step.tool })}
               {step.dataset ? <span className="font-mono"> · {step.dataset}</span> : null}
               {step.version ? (
                 <span className="text-muted-foreground font-mono">
@@ -83,7 +87,7 @@ export function StepLine({ step }: { step: DataStep | CommandStep }) {
       </button>
       {open ? (
         <Detail
-          blocks={step.kind === 'data' ? [step.query, step.result] : [step.command, step.output]}
+          blocks={step.kind === 'tool' ? [step.query, step.result] : [step.command, step.output]}
         />
       ) : null}
     </div>

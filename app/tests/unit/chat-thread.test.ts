@@ -55,7 +55,7 @@ describe('聊天：事件变成一轮一轮', () => {
     const third = turns[2]
     expect(third.steps).toHaveLength(1)
     expect(third.steps[0]).toMatchObject({
-      kind: 'data',
+      kind: 'tool',
       server: 'sunmoon_knowbase',
       tool: 'describe_schema',
       dataset: 'sh600436-financials',
@@ -75,7 +75,7 @@ describe('聊天：事件变成一轮一轮', () => {
     expect(first.answer).not.toBeNull()
     const reads = turns.flatMap((turn) => turn.steps).filter((step) => step.kind === 'file')
     expect(reads.some((step) => step.reading && step.label === '年报要点.md')).toBe(true)
-    expect(tally(first.steps)).toEqual({ data: 0, files: 0, commands: 1, failed: 0 })
+    expect(tally(first.steps)).toEqual({ tools: 0, files: 0, commands: 1, failed: 0 })
   })
 
   it('还在跑的一轮：说得出它这会儿在干什么', () => {
@@ -89,8 +89,8 @@ describe('聊天：事件变成一轮一轮', () => {
       item: { type: 'mcpToolCall', id: 'c1', server: 's', tool: 'query', arguments: {} },
     })
     const now = thread([asked, accepted, started, calling])
-    expect(now[0].activity).toBe('data')
-    expect(now[0].steps[0]).toMatchObject({ kind: 'data', running: true, failed: false })
+    expect(now[0].activity).toBe('tool')
+    expect(now[0].steps[0]).toMatchObject({ kind: 'tool', running: true, failed: false })
     expect(running(now)?.turnId).toBe('t1')
     const called = event('item/completed', {
       turnId: 't1',

@@ -22,6 +22,7 @@ import {
   MessageScrollerProvider,
   MessageScrollerViewport,
 } from '@/components/ui/message-scroller'
+import { useOperationCards } from '@/components/workbench/operation-needs'
 import { useConversationEvents } from '@/lib/workbench/conversation-events'
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
@@ -51,6 +52,7 @@ export function ChatScreen({
   const router = useRouter()
   const { locale } = useWorkbench()
   const { events, state } = useConversationEvents()
+  const { cards, panel } = useOperationCards(id, events)
   const conversation = useConversation(id)
   const projects = useProjects()
   const act = useConversationActions(id)
@@ -153,7 +155,7 @@ export function ChatScreen({
                       key={turn.key}
                       scrollAnchor={live !== null && index === turns.length - 1}
                     >
-                      <Turn turn={turn} />
+                      <Turn turn={turn} operationCards={cards(turn.key)} />
                       {turn.delegations.map(({ project, task }) => (
                         <Link
                           key={task}
@@ -180,7 +182,7 @@ export function ChatScreen({
               {dispatchLabel('waitingVersion')}
             </p>
           )}
-          <CapabilityPanel sessionId={id} enableFormalInvocations />
+          <CapabilityPanel ref={panel} sessionId={id} enableFormalInvocations />
           <Composer
             conversationId={id}
             projectId={session?.project_id}

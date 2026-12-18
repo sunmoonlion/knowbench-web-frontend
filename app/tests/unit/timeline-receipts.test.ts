@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { splitArtifact, byFile } from '@/lib/workbench/timeline'
-import { changeStep, commandStep, dataStep, relativeTo } from '@/lib/workbench/items'
+import { changeStep, commandStep, toolStep, relativeTo } from '@/lib/workbench/items'
 it('preserves the second line of a qualified delivery before a JSON block', () => {
   const result = splitArtifact('对齐金额。\n缺两行数据，仅供自查。\n{"total":100}')
   expect(result).toEqual({ summary: '对齐金额。\n缺两行数据，仅供自查。', raw: '{"total":100}' })
@@ -15,7 +15,7 @@ it('retains failed command status without exit code', () => {
   expect(commandStep({ id: 'c', status: 'failed', exitCode: null }, false).failed).toBe(true)
 })
 it('keeps structured results and surfaces a tool-level error', () => {
-  const result = dataStep(
+  const result = toolStep(
     {
       id: 'r',
       status: 'completed',

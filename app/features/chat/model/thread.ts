@@ -6,17 +6,17 @@ import { turnAssignments, type AgentAssignment } from '@/lib/workbench/agent-dis
 import type { ConversationEvent } from '@/contracts/workbench-v2'
 import {
   commandStep,
-  dataStep,
+  toolStep,
   text,
   turnIdOf,
   type CommandStep,
-  type DataStep,
+  type ToolStep,
   type Item,
 } from '@/lib/workbench/items'
 
 export type SaidStep = { kind: 'said'; id: string; text: string }
 
-export type Step = DataStep | CommandStep | SaidStep
+export type Step = ToolStep | CommandStep | SaidStep
 
 export type TurnStatus =
   | 'queued'
@@ -27,9 +27,10 @@ export type TurnStatus =
   | 'modelWithheld'
 
 // 模型这会儿在干什么。只在这一轮还在跑的时候有
-export type Activity = 'waiting' | 'thinking' | 'data' | 'file' | 'writing'
+export type Activity = 'waiting' | 'thinking' | 'tool' | 'file' | 'writing'
 
 export type TurnView = {
+  continuation?: boolean
   assignment?: AgentAssignment
   key: string
   sourceEvent: string
@@ -81,7 +82,8 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
         delegations: [],
         turnId: receipt && key ? turnIdOf(receipt.payload) : null,
         assignment: assignments.get(text(payload.request_id)),
-        text: text(payload.text),
+        text: payload.operation_need ? '' : text(payload.text),
+        continuation: !!payload.operation_need,
         at: event.created_at,
         steps: [],
         answer: null,
@@ -148,8 +150,8 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
       if (item.type === 'reasoning') {
         if (running && live) turn.activity = 'thinking'
       } else if (item.type === 'mcpToolCall') {
-        put(turn, dataStep(item, running))
-        if (live) turn.activity = running ? 'data' : 'thinking'
+        put(turn, toolStep(item, running))
+        if (live) turn.activity = running ? 'tool' : 'thinking'
       } else if (item.type === 'commandExecution') {
         put(turn, commandStep(item, running))
         if (live) turn.activity = running ? 'file' : 'thinking'
@@ -173,10 +175,10 @@ export function running(turns: readonly TurnView[]): TurnView | null {
   return last && (last.status === 'queued' || last.status === 'running') ? last : null
 }
 
-// 过程收成一行：「查了 2 次数据 · 读了 1 个文件」。数出来，由页面去说
+// 过程收成一行：「调用了 2 次工具 · 读了 1 个文件」。数出来，由页面去说
 export function tally(steps: readonly Step[]) {
   return {
-    data: steps.filter((step) => step.kind === 'data').length,
+    tools: steps.filter((step) => step.kind === 'tool').length,
     files: steps.filter((step) => step.kind === 'file' && step.reading).length,
     commands: steps.filter((step) => step.kind === 'file' && !step.reading).length,
     failed: steps.filter((step) => step.kind !== 'said' && step.failed).length,

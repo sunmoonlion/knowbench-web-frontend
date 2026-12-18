@@ -1,8 +1,8 @@
 // Codex 的一件事（一次查数据、一条命令、一次改文件）→ 页面上的一行。纯函数。
 // 聊天页和工作页都要用，所以放在公共的地方。
 
-export type DataStep = {
-  kind: 'data'
+export type ToolStep = {
+  kind: 'tool'
   id: string
   server: string
   tool: string
@@ -94,11 +94,11 @@ function versionIn(result: string): string | null {
 }
 
 // 工具调用的通用样子：哪个服务、哪个工具、参数、结果。我们自己的数据工具再认出数据集与版本
-export function dataStep(item: Item, running: boolean): DataStep {
+export function toolStep(item: Item, running: boolean): ToolStep {
   const args = (item.arguments ?? {}) as Item
   const result = resultText(item.result)
   return {
-    kind: 'data',
+    kind: 'tool',
     id: text(item.id),
     server: text(item.server),
     tool: text(item.tool),

@@ -256,7 +256,7 @@ describe('聊天页', () => {
     // 「没有数据」卡片已删（decisions 10-29「发版前补齐」①）：查不到的照模型的回答说
     expect(screen.queryByText('600436 的数据还没有入库')).toBeNull()
     // 过程收成一行；模型的思考不出现
-    expect(screen.getByRole('button', { name: /查了 1 次数据/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /调用了 1 次工具/ })).toBeInTheDocument()
     expect(document.body.textContent).not.toContain('The user is asking')
     // 输入框下面的花费小字：三次调用相加，和后端的合计一样
     const usage = sample(`/api/workbench/sessions/${CHAT}/usage`) as { cost: string }
@@ -291,7 +291,7 @@ describe('聊天页', () => {
       }),
     ]
     page()
-    expect(await screen.findByText(/在查数据/)).toBeInTheDocument()
+    expect(await screen.findByText(/正在调用工具/)).toBeInTheDocument()
     const stop = screen.getByRole('button', { name: '停止' })
     expect(screen.queryByRole('button', { name: '发送' })).toBeNull()
     // 专家、转为工作在答的时候点不了
@@ -674,4 +674,167 @@ it.each([
       body: { request_id: request, turn_id: null },
     },
   ])
+})
+
+it.each(['chat', 'work'] as const)('在%s的原问题下先选账号，核对后只提交一次', async (kind) => {
+  const sid =
+    kind === 'chat'
+      ? CHAT
+      : manifest.pages
+          .find((p) => p.title.startsWith('工作（'))!
+          .path.split('/')
+          .pop()!
+  const id = crypto.randomUUID()
+  const choice = {
+    key: 'inspect',
+    connection_id: crypto.randomUUID(),
+    revision: 2,
+    name: '项目组',
+    account: '同事邮箱',
+    service: '信箱',
+    operation: '查收回执',
+    description: '仅查询回执',
+    effect: 'read',
+    proof: 'a'.repeat(64),
+    selected: false,
+  }
+  const matches = [
+    choice,
+    { ...choice, account: '工作邮箱', proof: 'b'.repeat(64), connection_id: crypto.randomUUID() },
+  ]
+  const item = {
+    id,
+    request_id: 'source',
+    turn_id: 'turn',
+    raised_at: '2026-12-18T04:00:00Z',
+    status: 'open',
+    demand: { operation: '查收回执', reason: '需要查询邮件是否送达', account: null, service: null },
+    choice: null,
+    reason: null,
+    decision_id: null,
+    revision: 4,
+    platform_budget: { currency: 'CNY', limit: '0.18', scene: kind },
+    options: matches,
+    continuation_turn: null,
+    call_ids: [],
+    continuation_id: null,
+  }
+  const root = '/api/workbench/sessions/' + sid + '/operation-needs'
+  let current: unknown = item
+  events = [
+    event(1, 'turn/requested', { request_id: 'source', text: '请查送达情况' }),
+    event(2, 'turn/accepted', { request_id: 'source', thread_id: 'thread', turn: { id: 'turn' } }),
+    event(3, 'turn/started', { threadId: 'thread', turn: { id: 'turn' } }),
+    event(4, 'item/started', {
+      threadId: 'thread',
+      turnId: 'turn',
+      item: {
+        id: 'helper',
+        type: 'mcpToolCall',
+        server: 'sunmoon_capabilities',
+        tool: 'request_session_operation',
+      },
+    }),
+    event(5, 'capability/operation_needed', { request_id: 'source', need_id: id }),
+    event(6, 'item/completed', {
+      threadId: 'thread',
+      turnId: 'turn',
+      item: {
+        id: 'helper',
+        type: 'mcpToolCall',
+        server: 'sunmoon_capabilities',
+        tool: 'request_session_operation',
+        status: 'completed',
+      },
+    }),
+    event(7, 'turn/completed', { threadId: 'thread', turn: { id: 'turn', status: 'completed' } }),
+  ].map((e) => ({ ...e, session_id: sid }))
+  workReplies = (path, method) => {
+    if (path === root) return answer({ session_id: sid, items: [current] })
+    if (method === 'POST' && path === root + '/' + id) {
+      current = {
+        ...item,
+        status: 'waiting',
+        choice: matches[1],
+        options: [],
+        decision_id: (calls.at(-1)!.body as { decision_id: string }).decision_id,
+      }
+      return answer(current)
+    }
+  }
+  function open() {
+    page(
+      sid,
+      <ConversationEventsProvider conversation={sid}>
+        {kind === 'chat' ? <ChatScreen conversation={sid} /> : <WorkScreen conversation={sid} />}
+      </ConversationEventsProvider>,
+    )
+  }
+  open()
+  const enable = await screen.findByRole('button', { name: '启用并继续' })
+  expect(enable).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: /调用了 1 次工具/ }))
+  expect(screen.getByText('申请启用操作')).toBeVisible()
+  expect(screen.queryByText(/次数据/)).toBeNull()
+  expect(screen.getByText(/0\.18 元/)).toBeVisible()
+  fireEvent.click(screen.getByRole('radio', { name: /工作邮箱/ }))
+  fireEvent.click(screen.getByRole('button', { name: '高级' }))
+  expect(screen.getByText('仅查询回执')).toBeVisible()
+  const submitted = () => calls.filter((c) => c.method === 'POST')
+  expect(submitted()).toEqual([])
+  fireEvent.click(enable)
+  fireEvent.click(enable)
+  expect(await screen.findByText('已选，等待上一轮结束')).toBeVisible()
+  expect(submitted()).toMatchObject([
+    {
+      path: root + '/' + id,
+      csrf: 'csrf-for-test',
+      body: {
+        action: 'enable',
+        platform_budget: item.platform_budget,
+        revision: 4,
+        proof: matches[1].proof,
+      },
+    },
+  ])
+  cleanup()
+  events.push({
+    ...event(8, 'turn/requested', {
+      request_id: 'next',
+      text: 'internal prompt',
+      operation_need: id,
+    }),
+    session_id: sid,
+  })
+  open()
+  expect(await screen.findByText('已选，等待上一轮结束')).toBeVisible()
+  expect(screen.getAllByText('请查送达情况')).toHaveLength(1)
+  expect(screen.queryByText('internal prompt')).toBeNull()
+  const result = {
+    ...item,
+    choice: matches[1],
+    status: 'completed',
+    options: [],
+    continuation_id: 'next',
+    continuation_turn: 'second',
+  }
+  current = result
+  fireEvent.click(screen.getByRole('button', { name: '核对进度' }))
+  expect(await screen.findByText(/未查到这项操作的调用记录/)).toBeVisible()
+  const callId = crypto.randomUUID()
+  current = { ...result, call_ids: [callId] }
+  fireEvent.click(screen.getByRole('button', { name: '核对进度' }))
+  fireEvent.click(await screen.findByRole('button', { name: '查看第 1 条操作记录' }))
+  await waitFor(() =>
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.some(
+          ([url]) =>
+            String(url) ===
+            '/api/workbench/sessions/' + sid + '/capability-calls?call_id=' + callId,
+        ),
+    ).toBe(true),
+  )
+  expect(submitted()).toHaveLength(1)
 })
