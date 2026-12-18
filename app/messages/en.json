@@ -2175,14 +2175,11 @@
     },
     "disable": "Disable",
     "enable": "Enable",
-    "removeDefault": "Remove new-chat default",
-    "makeDefault": "Select for new chats",
     "refreshTools": "Check and refresh tools",
     "disconnect": "Disconnect",
     "disconnectWarning": "Disconnecting blocks new calls across conversations and removes stored credentials. Requests already sent may still complete.",
     "confirmDisconnect": "Confirm disconnect",
     "cancel": "Cancel",
-    "defaultHint": "Defaults affect new conversations only. Disable blocks new calls; disconnect also removes credentials. Completed operations are not undone.",
     "addConnection": "Connect a service",
     "name": "Connection name",
     "account": "Account label (to distinguish accounts)",
@@ -2380,7 +2377,9 @@
       "method_permission_revoked": "Method permissions were revoked. Confirm again at an idle step.",
       "method_permission_expired": "Method permissions expired. Confirm again.",
       "formal_method_unavailable": "A selected formal method is unavailable. Refresh the catalog and confirm its version and permissions.",
-      "scope_unverified": "The original Skill versions could not be verified. Review and select again."
+      "scope_unverified": "The original Skill versions could not be verified. Review and select again.",
+      "default_operation_changed": "Some default operations changed or are unavailable. Review the connection.",
+      "default_limit": "Too many default operations. Review your selection."
     },
     "conversationCapabilitiesExcluded": "Affected capabilities are excluded from this turn. Chat and work that do not need them can continue.",
     "returnToConversation": "Return to conversation and recheck",
@@ -3248,5 +3247,27 @@
     "changed": "Another window saved these defaults. New chats are {chat} and new work sessions are {work}. Discard your edits to review.",
     "yes": "on",
     "no": "off"
+  },
+  "operationDefaults": {
+    "title": "Defaults for new conversations",
+    "hint": "Only future conversations use these choices. Authorization is checked for each request.",
+    "legacy": "The previous whole-connection setting was retired. Choose individual operations.",
+    "cleared": "Previous defaults were cleared. Review the current account.",
+    "saved": "{mode} selections include {names}",
+    "chat": "New chats",
+    "work": "New work",
+    "empty": "none",
+    "missing": "Removed, changed or unavailable operations were excluded. {names}",
+    "changed": "The connection or preferences changed. Discard edits and review again.",
+    "operation": "Operation",
+    "unset": "No operations are selected for new chats or new work.",
+    "inactive": "Check this inactive connection before choosing an operation.",
+    "unverified": "The current operation definition could not be verified. Contact an administrator.",
+    "limit": "{mode} has room for {limit} operations on this account. Review the excess choices {names}.",
+    "clear": "Clear both columns",
+    "cancel": "Discard changes",
+    "save": "Save defaults",
+    "done": "Saved. Existing conversations are unchanged.",
+    "loading": "Checking defaults…"
   }
 }

@@ -189,7 +189,6 @@ test('center account details redirect the browser for the selected account revis
     name: 'Agent workspace',
     revision: 2,
     status: 'reauth_required',
-    default_selected: false,
     created_at: '2026-11-19T12:00:00Z',
     updated_at: '2026-11-20T12:00:00Z',
     detail: {

@@ -1,5 +1,6 @@
 'use client'
 
+import { ConnectionDefaults } from './connection-defaults'
 import { useCheckResult } from './maintenance'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -207,25 +208,33 @@ export function Installation({
             </p>
           ) : null}
           {kind === 'connection' ? (
-            <details>
-              <summary className="cursor-pointer text-sm">
-                {t('toolsCount', { count: asset.detail.tools?.length ?? 0 })}
-              </summary>
-              <ul className="mt-3 space-y-3">
-                {asset.detail.tools?.map((tool) => (
-                  <li key={tool.name}>
-                    <strong className="text-sm">{tool.name}</strong>
-                    <p className="text-muted-foreground text-sm">{tool.description}</p>
-                    <details>
-                      <summary className="text-xs">{t('parameters')}</summary>
-                      <pre className="max-h-48 overflow-auto text-xs whitespace-pre-wrap">
-                        {JSON.stringify(tool.inputSchema, null, 2)}
-                      </pre>
-                    </details>
-                  </li>
-                ))}
-              </ul>
-            </details>
+            <>
+              <ConnectionDefaults
+                active={asset.status === 'active'}
+                id={asset.id}
+                revision={asset.revision}
+                key={asset.id}
+              />
+              <details>
+                <summary className="cursor-pointer text-sm">
+                  {t('toolsCount', { count: asset.detail.tools?.length ?? 0 })}
+                </summary>
+                <ul className="mt-3 space-y-3">
+                  {asset.detail.tools?.map((tool) => (
+                    <li key={tool.name}>
+                      <strong className="text-sm">{tool.name}</strong>
+                      <p className="text-muted-foreground text-sm">{tool.description}</p>
+                      <details>
+                        <summary className="text-xs">{t('parameters')}</summary>
+                        <pre className="max-h-48 overflow-auto text-xs whitespace-pre-wrap">
+                          {JSON.stringify(tool.inputSchema, null, 2)}
+                        </pre>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </>
           ) : (
             <>
               <p className="text-sm">
@@ -269,21 +278,6 @@ export function Installation({
             >
               {t(asset.status === 'active' ? 'disable' : 'enable')}
             </Button>
-            {kind === 'connection' ? (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={action.isPending || asset.status !== 'active'}
-                onClick={() =>
-                  action.mutate({
-                    asset,
-                    action: asset.default_selected ? 'default_off' : 'default_on',
-                  })
-                }
-              >
-                {t(asset.default_selected ? 'removeDefault' : 'makeDefault')}
-              </Button>
-            ) : null}
             {kind === 'skill' ? (
               <Button
                 size="sm"

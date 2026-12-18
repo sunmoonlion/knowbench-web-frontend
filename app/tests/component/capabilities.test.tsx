@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { ConnectionDefaults } from '@/features/methods/ui/connection-defaults'
 import { Installation } from '@/features/methods/ui/installation'
 import { MethodSkillCenterSection } from '@/features/methods'
 import { MethodConnectionPreview } from '@/components/workbench/method-connection-preview'
@@ -1440,4 +1441,80 @@ it('drops path parameters, rejects ambiguous references and closes only the sele
   await screen.findByText(zh.maintenance.status.cancelled)
   expect(screen.queryByRole('button', { name: /Office mail/ })).toBeNull()
   expect(writes).toEqual([])
+})
+
+it('keeps defaults scoped to the connection and mode, and never silently drops excess operations', async () => {
+  const id = fixtures.Call.id
+  const t = zh.operationDefaults
+  const path = '/api/workbench/method-skill-center/connections/' + id + '/defaults'
+  const options = ['one', 'two'].map((name, i) => ({
+    name,
+    available: true,
+    key: 'c_' + id.replaceAll('-', '') + '_' + String(i).repeat(16),
+  }))
+  const column = { remaining: 1, selected: [], unavailable: [] }
+  const view = {
+    connection_id: id,
+    revision: 0,
+    reason: 'unset',
+    asset_revision: 3,
+    basis: '1'.repeat(64),
+    options,
+    chat: column,
+    work: column,
+  }
+  const button = (name: string) => screen.getByRole('button', { name })
+  const box = (n: number, mode: string) =>
+    screen.getByRole('checkbox', { name: options[n].name + ' · ' + mode })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      expect(String(input)).toBe(path)
+      if (init.method === 'PUT') {
+        const body = JSON.parse(String(init.body))
+        writes.push({ path, body, headers: init.headers })
+        return Response.json({ connection_id: id, operation_id: body.operation_id, revision: 1 })
+      }
+      const current = writes[0]?.body
+      return Response.json(
+        current
+          ? {
+              ...view,
+              revision: 1,
+              reason: 'saved',
+              work: { ...column, selected: current.work },
+              chat: { ...column, selected: current.chat },
+            }
+          : view,
+      )
+    }),
+  )
+  page(<ConnectionDefaults active id={id} revision={3} />)
+  fireEvent.click(button(t.title))
+  await screen.findByText(t.hint)
+  fireEvent.click(box(0, t.work))
+  fireEvent.click(box(1, t.work))
+  expect(screen.getByRole('alert')).toHaveTextContent('two')
+  expect(button(t.save)).toBeDisabled()
+  fireEvent.click(button(t.cancel))
+  expect(box(0, t.work)).not.toBeChecked()
+  expect(writes).toHaveLength(0)
+  fireEvent.click(box(1, t.work))
+  fireEvent.click(box(0, t.chat))
+  await waitFor(() => expect(button(t.save)).toBeEnabled())
+  fireEvent.click(button(t.save))
+  expect(await screen.findByText(t.done)).toBeVisible()
+  expect(writes).toHaveLength(1)
+  expect(writes[0].body).toEqual({
+    revision: 0,
+    asset_revision: 3,
+    basis: view.basis,
+    chat: [options[0].key],
+    work: [options[1].key],
+    operation_id: expect.any(String),
+  })
+  expect(box(0, t.chat)).toBeChecked()
+  expect(box(1, t.chat)).not.toBeChecked()
+  expect(box(1, t.work)).toBeChecked()
+  expect(box(0, t.work)).not.toBeChecked()
 })

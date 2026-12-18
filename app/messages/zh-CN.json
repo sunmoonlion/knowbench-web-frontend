@@ -2175,14 +2175,11 @@
     },
     "disable": "停用",
     "enable": "启用",
-    "removeDefault": "取消新会话默认",
-    "makeDefault": "设为新会话默认",
     "refreshTools": "检查并刷新工具",
     "disconnect": "断开连接",
     "disconnectWarning": "断开将阻止所有会话的新调用并清除平台保存的凭据。已经发出的请求可能仍在执行。",
     "confirmDisconnect": "确认断开",
     "cancel": "取消",
-    "defaultHint": "默认选择只影响新会话。停用影响所有引用，断开还会清除凭据；均不会撤回已经完成的操作。",
     "addConnection": "连接服务",
     "name": "连接名称",
     "account": "账号备注（用于区分多个账号）",
@@ -2380,7 +2377,9 @@
       "method_permission_revoked": "方法授权已撤销，请在步骤暂停时重新确认。",
       "method_permission_expired": "方法授权已过期，请重新确认。",
       "formal_method_unavailable": "所选正式方法当前不可用，请刷新目录并重新确认版本与权限。",
-      "scope_unverified": "原会话缺少可核对的技能版本记录，请重新选择。"
+      "scope_unverified": "原会话缺少可核对的技能版本记录，请重新选择。",
+      "default_operation_changed": "原默认操作有变化或已不可用，请在连接详情重新核对。",
+      "default_limit": "默认操作数已超限，请调整后再选。"
     },
     "conversationCapabilitiesExcluded": "本轮将排除有问题的能力；不依赖它们的聊天和工作可以继续。",
     "returnToConversation": "返回原会话并重新检查",
@@ -3248,5 +3247,27 @@
     "changed": "其他窗口已保存。当前新聊天为{chat}，新工作为{work}。请放弃本地修改后重新核对。",
     "yes": "开启",
     "no": "关闭"
+  },
+  "operationDefaults": {
+    "title": "新会话默认",
+    "hint": "只影响随后创建的会话。预选操作仍需核对本次授权。",
+    "legacy": "以前按整个连接设置的默认已停用，请逐项选择。",
+    "cleared": "此连接的原默认已清除，请按当前账号重新核对。",
+    "saved": "{mode}已预选的操作为 {names}",
+    "chat": "新聊天",
+    "work": "新工作",
+    "empty": "无",
+    "missing": "以下原操作已移除、变更或暂不可用，未带入会话。{names}",
+    "changed": "连接或偏好已有变化，请放弃修改并重新核对。",
+    "operation": "操作",
+    "unset": "新聊天、新工作均不预选。",
+    "inactive": "连接未启用，请先核对连接状态。",
+    "unverified": "此操作的当前定义未通过核验，请联系管理员。",
+    "limit": "{mode}在此账号最多可选 {limit} 项，请调整超出范围的操作 {names}。",
+    "clear": "清空两列",
+    "cancel": "放弃修改",
+    "save": "保存默认",
+    "done": "已保存。已有会话未变。",
+    "loading": "正在核对默认操作…"
   }
 }

@@ -141,7 +141,6 @@ export const assetSchema = z
     name: z.string(),
     revision: z.number().int(),
     status: z.string(),
-    default_selected: z.boolean(),
     detail,
     created_at: z.string(),
     updated_at: z.string(),
