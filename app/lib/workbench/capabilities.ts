@@ -175,9 +175,18 @@ export const refreshReceipt = z.strictObject({
   ),
 })
 export type RefreshReceipt = z.infer<typeof refreshReceipt>
+const authorizationTerms = z.strictObject({
+  provider_id: z.string(),
+  scopes: z.array(z.string()).min(1),
+  required: z.array(z.string()),
+  basis_digest: z.string().regex(/^[a-f0-9]{64}$/),
+})
+export type AuthorizationTerms = z.infer<typeof authorizationTerms>
+
 export const installationSchema = z
   .object({
     asset: assetSchema.nullable(),
+    authorization: authorizationTerms.nullable(),
     refresh: refreshReceipt.nullish(),
     connection_change: changeReceipt.nullish(),
     affected_sessions: affectedSessions.default([]),
@@ -202,6 +211,7 @@ export const installationSchema = z
         purpose: z.string(),
         authentication: z.array(z.enum(['bearer', 'none', 'oauth'])).min(1),
         verifies_bearer: z.boolean(),
+        authorization: authorizationTerms.nullable(),
         protocol: z.literal('mcp'),
         accounts: z.array(
           z.strictObject({ id: z.uuid(), name: z.string(), account_label: z.string() }),
@@ -603,6 +613,8 @@ export const installedInstructions = (id: string) =>
   getJson(z.string(), `${base}/capabilities/skills/${encodeURIComponent(id)}/instructions`)
 export type ConnectionService = z.infer<typeof installationSchema>['services'][number]
 export async function authorizeConnection(
+  operation_id: string,
+  basis_digest: string,
   service: { service_id: string; service_revision: number },
   name: string,
   locale: string,
@@ -612,11 +624,13 @@ export async function authorizeConnection(
 ) {
   const response = await sendJson(
     z.object({ authorization_url: z.url({ protocol: /^https$/ }) }).strict(),
-    `${base}/capabilities/oauth/start`,
+    `${base}/method-skill-center/authorizations`,
     {
       csrfToken,
       body: {
         ...service,
+        operation_id,
+        basis_digest,
         name,
         locale,
         ...(handoff && { handoff_id: handoff }),

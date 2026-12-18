@@ -208,6 +208,7 @@ it('拒绝详情返回的其他账号和修订', async () => {
         services: [],
         requirements: [],
         operation_evidence: {},
+        authorization: null,
         runtime_enabled: true,
         script_execution_enabled: false,
       }),

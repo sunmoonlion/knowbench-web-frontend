@@ -20,9 +20,11 @@ import {
 
 export function Maintenance({
   reference,
+  authorization,
   children,
 }: {
   reference: string
+  authorization: (id: string, reference: string) => ReactNode
   children: (r: Receipt) => ReactNode
 }) {
   const t = useTranslations('maintenance'),
@@ -98,6 +100,7 @@ export function Maintenance({
         </div>
         {stop.isError && <RequestFailure error={stop.error} retry={() => void query.refetch()} />}
       </section>
+      {r.authorization_id && authorization(r.authorization_id, r.reference)}
       {active && children(r)}
     </div>
   )

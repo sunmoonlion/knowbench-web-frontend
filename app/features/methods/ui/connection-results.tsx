@@ -9,7 +9,12 @@ import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
-import { findResult, listResults, type SetupResult } from '@/lib/workbench/connection-results'
+import {
+  cancelAuthorization,
+  findResult,
+  listResults,
+  type SetupResult,
+} from '@/lib/workbench/connection-results'
 import { useCheckResult } from './maintenance'
 
 const storageKey = (owner: string, handoff: string | null) =>
@@ -64,8 +69,27 @@ export function useConnectionOperation(handoff: string | null) {
 export type ConnectionOperation = ReturnType<typeof useConnectionOperation>
 export type OpenAccount = (id: string) => void
 
-function ResultRow({ item, open }: { item: SetupResult; open?: OpenAccount }) {
-  const { locale } = useWorkbench()
+function ResultRow({
+  item,
+  open,
+  updated,
+}: {
+  item: SetupResult
+  open?: OpenAccount
+  updated?: (receipt: SetupResult) => void
+}) {
+  const { locale, csrfToken } = useWorkbench()
+  const client = useQueryClient()
+  const check = useCheckResult(item.handoff_id)
+  const cancel = useMutation({
+    mutationFn: () => cancelAuthorization(item.operation_id, csrfToken),
+    retry: false,
+    onSuccess: (result) => {
+      updated?.(result)
+      check()
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: methodSkillCenterKey }),
+  })
   const t = useTranslations('connectionResults')
   const id = item.connection_id ?? item.target_id
   return (
@@ -74,10 +98,33 @@ function ResultRow({ item, open }: { item: SetupResult; open?: OpenAccount }) {
         {item.service_name} · {item.connection_name}
       </p>
       <p>
-        {t(item.target_id ? 'renew' : 'create')} ·{' '}
-        {new Date(item.started_at).toLocaleString(locale)}
+        {t(
+          item.auth === 'oauth'
+            ? item.target_id
+              ? 'reauthorize'
+              : 'authorize'
+            : item.target_id
+              ? 'renew'
+              : 'create',
+        )}{' '}
+        · {new Date(item.started_at).toLocaleString(locale)}
       </p>
       <p>{t(item.status)}</p>
+      {item.provider_id && <p>{t('provider', { id: item.provider_id })}</p>}
+      {item.requested && <p>{t('requested', { scopes: item.requested.join(', ') })}</p>}
+      {item.granted && (
+        <p>{t('allowed', { scopes: item.granted.join(', ') || t('emptyScopes') })}</p>
+      )}
+      {item.revocation !== 'none' && <p>{t(item.revocation)}</p>}
+      {item.status === 'authorizing' && item.expires_at && (
+        <p>{t('until', { time: new Date(item.expires_at).toLocaleString(locale) })}</p>
+      )}
+      {(item.status === 'authorizing' || (item.status === 'expired' && !item.finished_at)) && (
+        <Button variant="outline" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+          {t(item.status === 'expired' ? 'closeExpired' : 'cancel')}
+        </Button>
+      )}
+      {cancel.isError && <RequestFailure error={cancel.error} />}
       {item.revision && <p>{t('revision', { n: item.revision })}</p>}
       <p className="text-muted-foreground text-xs">{t('number', { id: item.operation_id })}</p>
       {id && open && (
@@ -107,7 +154,7 @@ export function ConnectionResults({ op, open }: { op: ConnectionOperation; open?
     retry: false,
     onSuccess: (item) => {
       if (item.handoff_id !== op.handoff) return
-      if (item.finished_at) {
+      if (item.finished_at || item.status === 'expired') {
         op.clear(item.operation_id)
         check()
         void client.invalidateQueries({ queryKey: methodSkillCenterKey })
@@ -133,7 +180,11 @@ export function ConnectionResults({ op, open }: { op: ConnectionOperation; open?
       {lookup.data &&
         lookup.data.handoff_id === op.handoff &&
         (!op.waiting || lookup.data.operation_id === op.waiting) && (
-          <ResultRow item={lookup.data} open={open} />
+          <ResultRow
+            item={lookup.data}
+            open={open}
+            updated={(item) => lookup.mutate(item.operation_id)}
+          />
         )}
       {!op.handoff && (
         <Button
@@ -176,6 +227,42 @@ export function ConnectionResults({ op, open }: { op: ConnectionOperation; open?
           )}
         </div>
       )}
+    </section>
+  )
+}
+
+export function AuthorizationResult({
+  operation,
+  handoff,
+  open,
+}: {
+  operation: string
+  handoff: string | null
+  open?: OpenAccount
+}) {
+  const t = useTranslations('connectionResults')
+  const { user } = useWorkbench()
+  const query = useQuery({
+    queryKey: [...methodSkillCenterKey, user?.actorId, 'authorization', operation, handoff],
+    queryFn: async () => {
+      const item = await findResult(operation)
+      if (item.auth !== 'oauth' || item.handoff_id !== handoff)
+        throw new Error('Unexpected authorization')
+      return item
+    },
+    retry: false,
+    gcTime: 0,
+    enabled: !!user?.actorId,
+  })
+  if (query.isPending) return <p>{t('reading')}</p>
+  if (query.isError)
+    return <RequestFailure error={query.error} retry={() => void query.refetch()} />
+  return (
+    <section role="status" className="space-y-2">
+      <ResultRow item={query.data} open={open} />
+      <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
+        {t('lookup')}
+      </Button>
     </section>
   )
 }

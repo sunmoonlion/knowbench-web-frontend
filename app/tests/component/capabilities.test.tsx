@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ConnectionDefaults } from '@/features/methods/ui/connection-defaults'
+import { AuthorizationResult } from '@/features/methods/ui/connection-results'
 import { Installation } from '@/features/methods/ui/installation'
 import { MethodSkillCenterSection } from '@/features/methods'
 import { MethodConnectionPreview } from '@/components/workbench/method-connection-preview'
@@ -39,6 +40,7 @@ const opened = {
   status: 'open',
   expires_at: '2030-01-01T00:00:00Z',
   result_revision: 0,
+  authorization_id: null,
   asset_id: null,
   asset_revision: null,
   location: {
@@ -166,7 +168,7 @@ beforeEach(() => {
           })
         }
         writes.push({ path, body, headers: init.headers })
-        if (path.endsWith('/oauth/start'))
+        if (path.endsWith('/authorizations'))
           return Response.json({ authorization_url: 'http://accounts.example.test/approve' })
         if (path.endsWith('/withdrawals')) {
           const item = calls.calls[0]
@@ -965,16 +967,27 @@ it('submits the exact account revision and rejects an insecure authorization red
   Object.assign(catalog.services[0], {
     protocol: 'mcp',
     authentication: ['oauth'],
+    authorization: {
+      provider_id: 'office',
+      scopes: ['read', 'profile'],
+      required: ['read'],
+      basis_digest: 'b'.repeat(64),
+    },
   })
+  Object.assign(catalog, { authorization: catalog.services[0].authorization })
   page(<Installation kind="connection" pin={catalog.assets[0]} handoff={handoff} done={vi.fn()} />)
   expect(await screen.findByText(/已验证账号 account-a/)).toBeInTheDocument()
   page(<Installation kind="connection" handoff={handoff} done={vi.fn()} />)
   await screen.findByText(zh.capabilities.oauthHint)
+  expect(screen.getAllByText(/服务方要求一并申请 profile/)).toHaveLength(2)
+  expect(screen.getByRole('button', { name: zh.capabilities.authorizeNow })).toBeEnabled()
   expect(screen.queryByLabelText(zh.capabilities.token)).not.toBeInTheDocument()
   expect(screen.getByText(zh.capabilities.oauthHint)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.reauthorizeAccount }))
   await waitFor(() =>
     expect(writes[0]?.body).toEqual({
+      operation_id: expect.any(String),
+      basis_digest: 'b'.repeat(64),
       service_id: source.detail.service_id,
       service_revision: source.detail.service_revision,
       name: source.name,
@@ -1253,6 +1266,12 @@ it('retains the external account and blocks tool approval and reauthorization', 
     protocol: 'a2a',
     provider_id: 'agent',
     authentication: ['oauth'],
+    authorization: {
+      provider_id: 'office',
+      scopes: ['read', 'profile'],
+      required: ['read'],
+      basis_digest: 'b'.repeat(64),
+    },
   })
   const call = callSchema.parse(structuredClone(fixtures.HostCall))
   Object.assign(call.detail, { execution_kind: 'formal_a2a' })
@@ -1807,6 +1826,11 @@ it('recovers a lost setup response by number without retaining or resending the 
         calls.push('lookup')
         return Response.json({
           operation_id: op,
+          provider_id: null,
+          requested: null,
+          granted: null,
+          expires_at: null,
+          revocation: 'none',
           service_id: catalog.services[0].service_id,
           service_revision: 1,
           service_name: 'Office',
@@ -1847,3 +1871,58 @@ it('recovers a lost setup response by number without retaining or resending the 
   expect(calls).toEqual(['send', 'lookup'])
   expect(JSON.stringify(sessionStorage)).not.toContain(op)
 })
+
+it.each(['expired', 'authorizing'])(
+  'closes only the %s authorization and reads its original receipt',
+  async (initial) => {
+    const t = zh.connectionResults,
+      operation = crypto.randomUUID()
+    const calls: string[] = []
+    const root = '/api/workbench/method-skill-center/'
+    let cancelled = false
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string, init: RequestInit) => {
+        const mutate = init.method === 'POST'
+        expect(path).toBe(
+          root +
+            (mutate
+              ? 'authorizations/' + operation + '/cancel'
+              : 'connection-results/' + operation),
+        )
+        calls.push(init.method!)
+        if (mutate) cancelled = true
+        return Response.json({
+          operation_id: operation,
+          service_id: catalog.services[0].service_id,
+          service_revision: 1,
+          service_name: 'Office',
+          connection_name: 'Office account',
+          auth: 'oauth',
+          target_id: null,
+          target_revision: null,
+          handoff_id: handoff,
+          connection_id: null,
+          revision: null,
+          provider_id: 'example',
+          requested: ['use'],
+          granted: null,
+          revocation: 'none',
+          discovery_id: null,
+          status: cancelled ? (initial === 'expired' ? 'expired' : 'cancelled') : initial,
+          started_at: '2026-12-18T01:12:00Z',
+          expires_at: '2026-12-18T01:22:00Z',
+          finished_at: cancelled ? '2026-12-18T01:14:00Z' : null,
+        })
+      }),
+    )
+    page(<AuthorizationResult operation={operation} handoff={handoff} />)
+    const label = initial === 'expired' ? t.closeExpired : t.cancel
+    fireEvent.click(await screen.findByRole('button', { name: label }))
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument(),
+    )
+    expect(await screen.findByText(initial === 'expired' ? t.expired : t.cancelled)).toBeVisible()
+    expect(calls).toEqual(['GET', 'POST', 'GET'])
+  },
+)

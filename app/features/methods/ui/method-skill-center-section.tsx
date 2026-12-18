@@ -6,6 +6,7 @@ import { RefreshResult } from './connection-refresh'
 import type { RefreshReceipt } from '@/lib/workbench/capabilities'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { AuthorizationResult } from './connection-results'
 import { Maintenance, ConfirmVersion } from './maintenance'
 import { handoffKey } from '@/lib/workbench/resource-handoffs'
 import { useSearchParams } from 'next/navigation'
@@ -42,6 +43,7 @@ export function MethodSkillCenterSection() {
   if (refs.length)
     return (
       <Maintenance
+        authorization={(op, ref) => <AuthorizationResult operation={op} handoff={ref} />}
         key={user?.actorId + '-' + refs.join(',')}
         reference={refs.length === 1 ? refs[0] : ''}
       >
@@ -85,7 +87,11 @@ function Center({
     asset_id: id,
   })
   const [term, type] = useState('')
-  const [panel, open] = useState<Panel | null>(null)
+  const operation =
+    !handoff && kind === 'mcp' ? z.uuid().safeParse(params.get('operation')).data : undefined
+  const [panel, open] = useState<Panel | null>(
+    operation && id ? { kind: 'mcp', account: id } : null,
+  )
   const [scope, setScope] = useState<UsageFilters>({})
   const [grantScope, setGrants] = useState<GrantFilters>({})
   const [saved, report] = useState('')
@@ -178,10 +184,7 @@ function Center({
           {t('refresh')}
         </Button>
       </header>
-      {params.get('authorization') === 'check' && <p role="status">{c('authorizationCheck')}</p>}
-      {params.get('authorization') === 'incomplete' && (
-        <p role="status">{c('authorizationIncomplete')}</p>
-      )}
+      {operation && <AuthorizationResult operation={operation} handoff={null} open={connected} />}
       <div className="flex flex-wrap gap-2">
         {(['resources', 'grants', 'usage'] as const).map((k) => (
           <Button

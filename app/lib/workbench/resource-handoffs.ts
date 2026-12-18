@@ -6,6 +6,7 @@ const root = '/api/workbench/method-skill-center/handoffs'
 const receipt = z
   .object({
     reference: z.uuid(),
+    authorization_id: z.uuid().nullable(),
     kind: z.enum(['mcp', 'skill']),
     source: z.enum(['current', 'changed', 'closed', 'expired', 'unavailable']),
     status: z.enum(['open', 'authorizing', 'cancelled', 'unknown', 'completed']),

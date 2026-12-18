@@ -238,12 +238,18 @@ test('center account details redirect the browser for the selected account revis
         services: [],
         requirements: [],
         operation_evidence: {},
+        authorization: {
+          provider_id: 'office',
+          scopes: ['read', 'profile'],
+          required: ['read'],
+          basis_digest: 'b'.repeat(64),
+        },
         runtime_enabled: true,
         script_execution_enabled: false,
       },
     }),
   )
-  await page.route('**/api/workbench/capabilities/oauth/start', (route) =>
+  await page.route('**/api/workbench/method-skill-center/authorizations', (route) =>
     route.fulfill({ json: { authorization_url: provider } }),
   )
   await page.route('https://login.example.test/**', (route) =>
@@ -260,6 +266,7 @@ test('center account details redirect the browser for the selected account revis
         status: 'open',
         expires_at: '2030-01-01T00:00:00Z',
         result_revision: 0,
+        authorization_id: null,
         asset_id: null,
         asset_revision: null,
         location: {
@@ -285,9 +292,12 @@ test('center account details redirect the browser for the selected account revis
   ).toHaveAttribute('href', returnTo + '?maintenance=' + handoff)
   await page.getByRole('button', { name: /Agent workspace/ }).click()
   await expect(page.getByText('Reauthorization required', { exact: true })).toBeVisible()
-  const started = page.waitForRequest('**/api/workbench/capabilities/oauth/start')
+  await expect(page.getByText(/The provider also requires profile/)).toBeVisible()
+  const started = page.waitForRequest('**/api/workbench/method-skill-center/authorizations')
   await page.getByRole('button', { name: 'Reauthorize account' }).click()
   expect((await started).postDataJSON()).toEqual({
+    operation_id: expect.any(String),
+    basis_digest: 'b'.repeat(64),
     service_id: asset.detail.service_id,
     service_revision: asset.detail.service_revision,
     name: asset.name,

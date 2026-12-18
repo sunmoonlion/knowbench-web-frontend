@@ -127,13 +127,20 @@ export function Installation({
   const authorize = useMutation({
     onError: checkResult,
     mutationFn: (asset: api.Asset) =>
-      api.authorizeConnection(
-        { service_id: asset.detail.service_id!, service_revision: asset.detail.service_revision! },
-        asset.name,
-        locale,
-        csrfToken,
-        handoff,
-        asset,
+      op.run((operation) =>
+        api.authorizeConnection(
+          operation,
+          query.data!.authorization!.basis_digest,
+          {
+            service_id: asset.detail.service_id!,
+            service_revision: asset.detail.service_revision!,
+          },
+          asset.name,
+          locale,
+          csrfToken,
+          handoff,
+          asset,
+        ),
       ),
   })
   async function afterChange(asset: api.Asset) {
@@ -384,8 +391,12 @@ export function Installation({
               </Button>
             </div>
           )}
+          {asset.detail.oauth &&
+            query.data.authorization &&
+            asset.status !== 'disconnected' &&
+            asset.status !== 'disabled' && <Terms terms={query.data.authorization} />}
           {kind === 'connection' &&
-          (asset.detail.oauth || asset.detail.bearer_verified) &&
+          ((asset.detail.oauth && query.data.authorization) || asset.detail.bearer_verified) &&
           asset.status !== 'disconnected' &&
           asset.status !== 'disabled' ? (
             <Button
@@ -393,6 +404,8 @@ export function Installation({
               variant="outline"
               disabled={
                 authorize.isPending ||
+                op.busy ||
+                !!op.waiting ||
                 Boolean(
                   asset.detail.service_unavailable ||
                   !asset.detail.service_id ||
@@ -475,7 +488,18 @@ function ConnectionForm({
       checkResult()
     },
     mutationFn: async () => {
-      if (provider) return api.authorizeConnection(binding, name, locale, csrfToken, handoff)
+      if (provider)
+        return op.run((id) =>
+          api.authorizeConnection(
+            id,
+            service.authorization!.basis_digest,
+            binding,
+            name,
+            locale,
+            csrfToken,
+            handoff,
+          ),
+        )
       return op.run((operation_id) =>
         api.createConnection(
           {
@@ -565,6 +589,7 @@ function ConnectionForm({
           />
         </label>
       )}
+      {provider && service.authorization && <Terms terms={service.authorization} />}
       <p className="text-muted-foreground text-sm">
         {t(
           provider
@@ -586,8 +611,11 @@ function ConnectionForm({
           }
         />
       ) : null}
-      <Button type="submit" disabled={save.isPending || op.busy || !!op.waiting}>
-        {t(save.isPending ? 'checking' : 'connect')}
+      <Button
+        type="submit"
+        disabled={save.isPending || op.busy || !!op.waiting || (provider && !service.authorization)}
+      >
+        {t(save.isPending ? 'checking' : provider ? 'authorizeNow' : 'connect')}
       </Button>
     </form>
   )
@@ -816,5 +844,18 @@ function RenewForm({
         {t(save.isPending ? 'checking' : 'connect')}
       </Button>
     </form>
+  )
+}
+
+function Terms({ terms }: { terms: api.AuthorizationTerms }) {
+  const t = useTranslations('connectionResults')
+  const extra = terms.scopes.filter((scope) => !terms.required.includes(scope))
+  return (
+    <div className="space-y-2 rounded-md border p-3 text-sm [overflow-wrap:anywhere]">
+      <p>{t('provider', { id: terms.provider_id })}</p>
+      <p>{t('requested', { scopes: terms.scopes.join(', ') })}</p>
+      <p>{t('required', { scopes: terms.required.join(', ') || t('emptyScopes') })}</p>
+      {extra.length > 0 && <p>{t('inseparable', { scopes: extra.join(', ') })}</p>}
+    </div>
   )
 }
