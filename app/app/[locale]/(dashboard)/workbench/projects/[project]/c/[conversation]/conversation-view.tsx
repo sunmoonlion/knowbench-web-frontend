@@ -75,6 +75,7 @@ function ProjectConversation({ conversation }: { conversation: string }) {
   if (found.data?.kind === 'expert' && found.data.project_id) {
     return (
       <CommissionView
+        cost={cost}
         key={conversation}
         project={found.data.project_id}
         conversation={conversation}

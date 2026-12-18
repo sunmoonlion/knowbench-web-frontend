@@ -1,5 +1,7 @@
 {
  "contract_version": 2,
+ "receipts": [],
+ "pending_receipts": 4,
  "currency": "CNY",
  "price": {
   "model": "kimi-k3",

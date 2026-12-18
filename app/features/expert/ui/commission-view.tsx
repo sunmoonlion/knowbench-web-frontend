@@ -95,7 +95,8 @@ function Delivered({ item, children }: { item: CommissionDetail; children: React
   )
 }
 
-export function CommissionView(props: { project: string; conversation: string }) {
+type CommissionProps = { project: string; conversation: string; cost?: React.ReactNode }
+export function CommissionView(props: CommissionProps) {
   const params = useSearchParams()
   const { user } = useWorkbench()
   const owner = user?.actorId ?? ''
@@ -128,7 +129,7 @@ export function CommissionView(props: { project: string; conversation: string })
   return <Commission key={owner} {...props} />
 }
 
-function Commission({ project, conversation }: { project: string; conversation: string }) {
+function Commission({ project, conversation, cost }: CommissionProps) {
   const { locale } = useWorkbench()
   const t = useTranslations('commission')
   const params = useSearchParams()
@@ -189,6 +190,7 @@ function Commission({ project, conversation }: { project: string; conversation: 
           <h2 className="truncate font-medium">{name}</h2>
         )}
         <CommissionFacts item={item} />
+        {current && !query.denied && cost}
         {open && multiple ? (
           <div
             role="menu"

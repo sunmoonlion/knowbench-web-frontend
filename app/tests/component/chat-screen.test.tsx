@@ -147,6 +147,39 @@ function event(cursor: number, type: string, payload: Record<string, unknown>) {
 }
 
 describe('聊天页', () => {
+  it('尚无模型用量也能核对程序原账项，待核笔数不当成模型次数', async () => {
+    const reference = crypto.randomUUID()
+    events = []
+    const first = manifest.responses.find((row) => row.path.endsWith('/usage'))!
+    const empty = sample(first.path) as { calls: number }
+    expect(empty.calls).toBe(0)
+    workReplies = (path) => {
+      if (path === '/api/web/v1/cross-app/links')
+        return answer({
+          app: 'knowbench',
+          targets: { knowservice: { web_base_url: 'https://account.example.test' } },
+        })
+      if (path.endsWith('/usage'))
+        return answer({
+          ...empty,
+          pending_receipts: 2,
+          receipts: [
+            { reference, currency: 'CNY', kind: 'script', occurred: '2026-12-17T12:00:00Z' },
+          ],
+        })
+    }
+    page()
+    const button = await screen.findByRole('button', { name: messages.usage.button })
+    expect(button).toHaveTextContent(messages.usage.check)
+    expect(screen.queryByTestId('cost-amount')).toBeNull()
+    fireEvent.click(button)
+    expect(await screen.findByText(messages.usage.none)).toBeVisible()
+    expect(screen.getByText(/2 笔计量待核/)).toBeVisible()
+    const link = await screen.findByRole('link', { name: /查原账项 · 程序/ })
+    expect(new URL(link.getAttribute('href')!).searchParams.get('usage_ref')).toBe(reference)
+    expect(calls.every((c) => c.method === 'GET')).toBeTruthy()
+  })
+
   it('清除已失效的模型选择时保留手填的本轮上限', async () => {
     const inherited = {
       provider: 'local',

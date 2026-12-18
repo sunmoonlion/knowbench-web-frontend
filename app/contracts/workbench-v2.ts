@@ -356,6 +356,8 @@ export type CallCost = z.infer<typeof callCostSchema>
 
 export const usageSchema = z
   .object({
+    receipts: z.array(billingReceiptSchema),
+    pending_receipts: z.number().int().nonnegative(),
     price: z
       .object({
         model: z.string().nullable(),
