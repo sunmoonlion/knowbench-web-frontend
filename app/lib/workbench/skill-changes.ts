@@ -3,7 +3,7 @@ import { skillPin } from './capabilities'
 import { getJson, sendJson } from './http'
 
 const base = '/api/workbench/method-skill-center/skills/'
-const action = z.enum(['enable', 'disable', 'switch', 'remove'])
+const action = z.enum(['enable', 'disable', 'switch', 'remove', 'follow', 'unfollow'])
 const reference = z.strictObject({ asset_id: z.uuid(), version: z.string() })
 const use = reference.extend({
   task_id: z.uuid().nullable(),

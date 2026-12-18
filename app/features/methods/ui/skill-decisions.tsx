@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useFormatter } from 'next-intl'
 import { useState } from 'react'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
@@ -166,6 +166,8 @@ export function SkillDecisions(props: Props) {
       finished(saved)
     },
   })
+  const format = useFormatter()
+  const observed = history?.observation
   const current = history?.editions.find((r) => r.id === asset.id)
   const target = history?.editions.find((r) => r.id === choice?.target)
   const busy = op.busy || !!op.waiting || save.isPending
@@ -190,7 +192,7 @@ export function SkillDecisions(props: Props) {
               </p>
               <p>{r.description}</p>
               <small className="block font-mono">{r.source?.commit ?? r.digest}</small>
-              {asset.id !== r.id && active && (
+              {asset.id !== r.id && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -202,6 +204,52 @@ export function SkillDecisions(props: Props) {
               )}
             </div>
           ))}
+          {observed && (
+            <div className="space-y-1 rounded-lg border p-3">
+              <p>
+                {!observed.tracking
+                  ? t('untracked')
+                  : !active
+                    ? t('suspended')
+                    : observed.issue
+                      ? t('issue.' + observed.issue)
+                      : !observed.checked_at
+                        ? t('awaitingCheck')
+                        : observed.digest !== current?.digest
+                          ? t('available')
+                          : t('upToDate')}
+              </p>
+              {observed.checked_at && (
+                <p>
+                  {t('lastCheck')}{' '}
+                  {format.dateTime(new Date(observed.checked_at), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                </p>
+              )}
+              {observed.last_success && (
+                <p>
+                  {t('lastSuccess')}{' '}
+                  {format.dateTime(new Date(observed.last_success), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}{' '}
+                  · {observed.commit?.slice(0, 12)}
+                </p>
+              )}
+              {(active || observed.tracking) && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => select(observed.tracking ? 'unfollow' : 'follow')}
+                >
+                  {observed.tracking ? t('stopCheck') : t('startCheck')}
+                </Button>
+              )}
+            </div>
+          )}
           {active &&
             (history.source_url ||
               source === 'written' ||
@@ -261,6 +309,7 @@ export function SkillDecisions(props: Props) {
             <p>
               {asset.detail.display_name ?? asset.name} · {asset.detail.version}
             </p>
+            {choice.action === 'switch' && !active && <p>{t('remainsDisabled')}</p>}
             {choice.action === 'switch' && current && target && (
               <Difference
                 current={current}

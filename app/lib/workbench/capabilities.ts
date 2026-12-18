@@ -271,6 +271,16 @@ const edition = z.strictObject({
   tools: z.array(z.strictObject({ url: z.string(), name: z.string() })),
 })
 const skillHistory = z.strictObject({
+  observation: z
+    .strictObject({
+      tracking: z.boolean(),
+      checked_at: z.iso.datetime({ offset: true }).nullable(),
+      last_success: z.iso.datetime({ offset: true }).nullable(),
+      issue: z.enum(['missing', 'invalid', 'unavailable']).nullable(),
+      commit: z.string().nullable(),
+      digest: z.string().nullable(),
+    })
+    .nullable(),
   pin: skillPin,
   source_url: z.string().nullable(),
   editions: z.array(edition),

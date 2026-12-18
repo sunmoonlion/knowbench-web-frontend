@@ -2629,7 +2629,8 @@
     "builtin": "Built in",
     "builtinScope": "Provided by the platform. Choose documents or data in the task. Access is checked before use.",
     "back": "Back to resources",
-    "imported": "Installation verified. Check the version and requirements below."
+    "imported": "Installation verified. Check the version and requirements below.",
+    "updateAvailable": "Update available"
   },
   "directRegistry": {
     "openStudio": "Create a tool method in KnowLab",
@@ -3558,6 +3559,7 @@
     "unconfirmed": "Revocation is unconfirmed. Check with the provider."
   },
   "skillVersions": {
+    "remainsDisabled": "Switching back keeps this installation disabled and restores no permissions.",
     "compare": "Version {before} → {after}",
     "missing": "To complete",
     "added": "New operation and destination",
@@ -3572,7 +3574,9 @@
       "remove": "Uninstalled. History retained",
       "enable": "Enabled. Check required permissions",
       "disable": "Disabled. New calls are blocked",
-      "switch": "Current version changed"
+      "switch": "Current version changed",
+      "follow": "Checks enabled",
+      "unfollow": "Checks stopped"
     },
     "progress": {
       "selected": "Selected, pending dispatch",
@@ -3592,7 +3596,9 @@
     "review": {
       "enable": "Files will be checked before enabling. Existing work will stay paused.",
       "disable": "Disable all versions of this installation.",
-      "switch": "Review the retained version and files."
+      "switch": "Review the retained version and files.",
+      "follow": "Only read public repository metadata and files. Never switch automatically.",
+      "unfollow": "Stop checks and keep the current version and history."
     },
     "unverified": "Impact unverified. Check again.",
     "sessions": "Session selections and discovery ({count})",
@@ -3603,7 +3609,23 @@
     "confirm": {
       "enable": "Confirm enable",
       "disable": "Confirm disable",
-      "switch": "Confirm switch"
+      "switch": "Confirm switch",
+      "follow": "Confirm checks",
+      "unfollow": "Stop checks"
+    },
+    "awaitingCheck": "Waiting for the first check",
+    "upToDate": "No changes found at the last check",
+    "untracked": "Automatic checks are off",
+    "suspended": "Automatic checks paused while disabled",
+    "available": "Update available. Compare versions before switching.",
+    "lastCheck": "Last checked",
+    "lastSuccess": "Last verified",
+    "stopCheck": "Stop checking for updates",
+    "startCheck": "Turn on checks",
+    "issue": {
+      "invalid": "Package verification failed. Current version retained.",
+      "missing": "Directory missing. Current version retained.",
+      "unavailable": "Repository unavailable. Current version retained."
     }
   },
   "skillImport": {
@@ -3640,6 +3662,7 @@
     "unavailable": "The public repository is unavailable. Check the link, try again later or import a file.",
     "repositoryInvalid": "Check the public GitHub URL, directory and Skill identifier in SKILL.md.",
     "fileInvalid": "Check the file format, package paths and SKILL.md metadata.",
-    "writtenInvalid": "Check the instructions and their metadata. The limit is 64 KiB."
+    "writtenInvalid": "Check the instructions and their metadata. The limit is 64 KiB.",
+    "tracking": "New installations check the public source for updates. You can stop checks in details. Updates require confirmation."
   }
 }

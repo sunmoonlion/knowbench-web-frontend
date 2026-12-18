@@ -539,6 +539,7 @@ function Review({
             </label>
           ))}
           <p>{t('scope')}</p>
+          {page.kind === 'repository' && !item.comparison && <p>{t('tracking')}</p>}
           <Button
             disabled={
               locked || extra.length !== additional.length || declared.length + extra.length > 30

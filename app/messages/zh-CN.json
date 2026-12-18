@@ -2629,7 +2629,8 @@
     "builtin": "平台内置",
     "builtinScope": "由平台提供。在原任务选择资料或数据范围，实际使用前核验权限。",
     "back": "返回资源列表",
-    "imported": "已核实安装记录，可在下方查看版本和依赖。"
+    "imported": "已核实安装记录，可在下方查看版本和依赖。",
+    "updateAvailable": "有更新"
   },
   "directRegistry": {
     "openStudio": "去工坊新建工具方法",
@@ -3558,6 +3559,7 @@
     "unconfirmed": "服务方撤销尚未确认。请到服务方核对。"
   },
   "skillVersions": {
+    "remainsDisabled": "切回后仍保持停用，不会恢复授权。",
     "compare": "版本 {before} → {after}",
     "missing": "待补充",
     "added": "新增操作及目标服务",
@@ -3572,7 +3574,9 @@
       "remove": "已卸载，历史记录保留",
       "enable": "已启用，请重新核对需要的授权",
       "disable": "已停用，不再发出新调用",
-      "switch": "已切换当前版本"
+      "switch": "已切换当前版本",
+      "follow": "已开启自动检查",
+      "unfollow": "已停止检查"
     },
     "progress": {
       "selected": "已选用，尚未发出",
@@ -3592,7 +3596,9 @@
     "review": {
       "enable": "重新启用前将核对文件。已有工作不会自动恢复。",
       "disable": "停用将阻止这次安装的所有版本继续使用。",
-      "switch": "请核对即将切回的版本及文件。"
+      "switch": "请核对即将切回的版本及文件。",
+      "follow": "只定期读取公开仓库，不会自动切换。",
+      "unfollow": "停止自动检查，保留当前版本和原记录。"
     },
     "unverified": "影响尚未核实，请重新查询。",
     "sessions": "会话选择与发现范围（{count}）",
@@ -3603,7 +3609,23 @@
     "confirm": {
       "enable": "确认启用",
       "disable": "确认停用",
-      "switch": "确认切回"
+      "switch": "确认切回",
+      "follow": "确认开启",
+      "unfollow": "确认停止检查"
+    },
+    "awaitingCheck": "等待首次检查",
+    "upToDate": "最近检查未发现内容变化",
+    "untracked": "未自动检查更新",
+    "suspended": "已停用，自动检查暂停",
+    "available": "有更新，请对照版本后决定是否切换。",
+    "lastCheck": "最近检查",
+    "lastSuccess": "最近成功核对",
+    "stopCheck": "停止检查更新",
+    "startCheck": "开启自动检查",
+    "issue": {
+      "invalid": "仓库内容无法核实，保留当前版本。",
+      "missing": "原目录已找不到，保留当前版本。",
+      "unavailable": "暂时无法读取仓库，保留当前版本。"
     }
   },
   "skillImport": {
@@ -3640,6 +3662,7 @@
     "unavailable": "当前无法读取该公开仓库。请检查链接，稍后再试或从文件导入。",
     "repositoryInvalid": "请核对 GitHub 公开地址、包目录和 SKILL.md 中的技能标识。",
     "fileInvalid": "请检查文件格式、包内路径和 SKILL.md 的开头信息。",
-    "writtenInvalid": "请检查正文和开头信息，指令最多 64 KiB。"
+    "writtenInvalid": "请检查正文和开头信息，指令最多 64 KiB。",
+    "tracking": "首次安装后定期检查公开来源。发现更新时只提示，可在详情停止检查。"
   }
 }

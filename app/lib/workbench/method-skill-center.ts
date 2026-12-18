@@ -13,6 +13,7 @@ const resource = z.strictObject({
   revision: z.number().int().positive().nullable(),
   changed_at: z.iso.datetime({ offset: true }).nullable(),
   attention: z.boolean(),
+  has_update: z.boolean().optional(),
   status: z.enum([
     'active',
     'disabled',

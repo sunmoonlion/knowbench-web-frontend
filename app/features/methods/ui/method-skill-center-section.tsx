@@ -371,6 +371,9 @@ function Center({
                             {t('kind.' + item.kind)} ·{' '}
                             {item.account ?? (item.version ? 'v' + item.version : t('builtin'))}
                           </span>
+                          {item.has_update && (
+                            <span className="block text-amber-700">{t('updateAvailable')}</span>
+                          )}
                           {item.origin && (
                             <span className="text-muted-foreground block text-xs [overflow-wrap:anywhere]">
                               {item.origin}
