@@ -70,6 +70,17 @@ test('the sidebar and expert answer share the viewport after refreshing a comple
   await expect(answer).toBeInViewport()
   const refreshed = await page.reload()
   expect(refreshed?.headers()['content-security-policy']).toMatch(/style-src 'self' 'nonce-/)
+  // The authenticated workspace must stay bounded with the production nonce policy.
+  const checkShell = async () => {
+    const shell = page.locator('[data-route-class="authenticated-workspace"]')
+    await expect(shell.locator('..')).toHaveCSS('display', 'contents')
+    await expect
+      .poll(() =>
+        shell.evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight + 1),
+      )
+      .toBe(true)
+  }
+  await checkShell()
   const sidebar = page.locator('aside[data-state]')
   const collapse = sidebar.getByRole('button', { name: '折叠侧边栏' })
   const expand = sidebar.getByRole('button', { name: '展开侧边栏' })
@@ -88,6 +99,7 @@ test('the sidebar and expert answer share the viewport after refreshing a comple
   await expect(sidebar).toHaveCSS('width', '256px')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
+  await checkShell()
   await expect(expand).toBeInViewport()
   await expect(answer).toBeInViewport()
   if (hasTouch) await expand.tap()

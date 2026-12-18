@@ -100,7 +100,7 @@ export function OwnerBoundary({
     <>
       {!changed && (
         <div
-          style={{ display: locked ? 'none' : 'contents' }}
+          className={locked ? 'hidden' : 'contents'}
           hidden={locked}
           inert={locked || undefined}
         >
