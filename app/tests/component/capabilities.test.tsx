@@ -183,7 +183,9 @@ beforeEach(() => {
         }
         if (path.endsWith('/actions')) {
           const asset = catalog.assets.find((a) => path.includes(a.id))!
-          asset.status = 'disconnected'
+          if (body.action === 'remove' || body.action === 'disconnect')
+            asset.status = 'disconnected'
+          asset.revision += 1
           return Response.json(asset)
         }
         if (path.endsWith('/skill-sources/preview'))
@@ -774,12 +776,20 @@ it('installs from a reviewed repository preview and pins the selected content au
 })
 
 it('asks for confirmation before uninstalling and removes further use without deleting history', async () => {
-  page(<Installation kind="skill" pin={catalog.assets[1]} handoff={null} done={vi.fn()} />)
+  const done = vi.fn()
+  const initial = catalog.assets[1].revision
+  const form = page(
+    <Installation kind="skill" pin={catalog.assets[1]} handoff={null} done={done} />,
+  )
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.uninstall }))
   expect(screen.getByText(zh.capabilities.uninstallWarning)).toBeInTheDocument()
   expect(writes).toHaveLength(0)
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.confirmUninstall }))
   await waitFor(() => expect(writes[0]?.body.action).toBe('remove'))
+  await waitFor(() => expect(done).toHaveBeenCalledOnce())
+  form.unmount()
+  expect(catalog.assets[1].revision).toBe(initial + 1)
+  page(<Installation kind="skill" pin={catalog.assets[1]} handoff={null} done={vi.fn()} />)
   expect(await screen.findByText(zh.capabilities.uninstalled)).toBeInTheDocument()
 })
 
@@ -1146,7 +1156,7 @@ it('requires a new uninstall confirmation when the asset revision changes', asyn
         fixtures.Call.owner_actor_id,
         'form',
         'skill',
-        catalog.assets[1],
+        { id: catalog.assets[1].id, revision: catalog.assets[1].revision },
       ],
       { ...fixtures.InstallationView, asset: next.assets[1] },
     )
@@ -1517,4 +1527,38 @@ it('keeps defaults scoped to the connection and mode, and never silently drops e
   expect(box(1, t.chat)).not.toBeChecked()
   expect(box(1, t.work)).toBeChecked()
   expect(box(0, t.work)).not.toBeChecked()
+})
+
+it('keeps native input and response contracts separate from the reviewed operation effect', async () => {
+  const t = zh.connectionOperations
+  const asset = catalog.assets[0]
+  const key = asset.detail.tools[0].key
+  Object.assign(catalog.operation_evidence, {
+    [key]: { effect: 'send', eligibility: 'active', descriptor_digest: 'c'.repeat(64) },
+  })
+  page(<Installation kind="connection" pin={asset} handoff={null} done={vi.fn()} />)
+  fireEvent.click(await screen.findByText(/查看操作 · 本账号可见 1 项，可选 1 项/))
+  expect(screen.getByText(/外发 · 可选用/)).toBeVisible()
+  fireEvent.click(screen.getByText(t.contract))
+  expect(screen.getByText(/"receipt"/)).toBeVisible()
+  const search = screen.getByRole('searchbox', { name: t.search })
+  fireEvent.change(search, { target: { value: 'missing' } })
+  expect(screen.getByText('找到 0 项')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: t.clear }))
+  fireEvent.change(search, { target: { value: 'ONE NOTICE' } })
+  expect(screen.getByText('找到 1 项')).toBeVisible()
+  expect(writes).toHaveLength(0)
+})
+
+it('does not request an obsolete detail revision after a successful refresh', async () => {
+  const done = vi.fn()
+  const { id, revision } = catalog.assets[0]
+  const pin = { id, revision }
+  page(<Installation kind="connection" pin={pin} handoff={null} done={done} />)
+  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.refreshTools }))
+  await waitFor(() => expect(done).toHaveBeenCalledOnce())
+  const reads = vi
+    .mocked(fetch)
+    .mock.calls.filter(([path]) => String(path).includes('/installations/connection?'))
+  expect(reads).toHaveLength(1)
 })

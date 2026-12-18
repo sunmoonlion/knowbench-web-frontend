@@ -1,8 +1,15 @@
 'use client'
 
+import { ConnectionOperations } from './connection-operations'
 import { ConnectionDefaults } from './connection-defaults'
 import { useCheckResult } from './maintenance'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  matchQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -15,6 +22,30 @@ import * as api from '@/lib/workbench/capabilities'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import { SkillSourceInstaller, SkillDependencies, toolRequirements } from './skill-source-installer'
 import { SkillConnections } from '@/components/workbench/skill-connections'
+
+function installationKey(
+  owner: string | undefined,
+  kind: api.Asset['kind'],
+  pin?: api.InstallationPin,
+) {
+  return [
+    ...methodSkillCenterKey,
+    owner,
+    'form',
+    kind,
+    pin && { id: pin.id, revision: pin.revision },
+  ]
+}
+
+// The action returns a new revision. A refetch of the closing form would
+// request the obsolete revision while the resource list is being refreshed.
+function refreshAfterChange(client: QueryClient, owner: string | undefined, asset: api.Asset) {
+  const previous = installationKey(owner, asset.kind, asset)
+  return client.invalidateQueries({
+    queryKey: methodSkillCenterKey,
+    predicate: (query) => !matchQuery({ queryKey: previous, exact: true }, query),
+  })
+}
 
 const input = 'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm'
 const card = 'rounded-xl border p-5 space-y-3'
@@ -58,7 +89,7 @@ export function Installation({
   const t = useTranslations('capabilities')
   const { csrfToken, locale, user } = useWorkbench()
   const query = useQuery({
-    queryKey: [...methodSkillCenterKey, user?.actorId, 'form', kind, pin],
+    queryKey: installationKey(user?.actorId, kind, pin),
     queryFn: () => api.openInstallation(kind, pin),
     retry: false,
     gcTime: 0,
@@ -88,14 +119,14 @@ export function Installation({
   const action = useMutation({
     mutationFn: ({ asset, action }: { asset: api.Asset; action: string }) =>
       api.assetAction(asset.id, asset.revision, action, csrfToken),
-    onSuccess: async () => {
+    onSuccess: async (_, { asset }) => {
       setChange(null)
       done()
       await Promise.all([
         ...['resource-grants', 'resource-history', 'resource-permissions', 'resource-return'].map(
           (name) => client.invalidateQueries({ queryKey: ['workbench', name, user?.actorId] }),
         ),
-        client.invalidateQueries({ queryKey: methodSkillCenterKey }),
+        refreshAfterChange(client, user?.actorId, asset),
       ])
       await client.invalidateQueries({ queryKey: ['capability-selection'] })
     },
@@ -215,25 +246,7 @@ export function Installation({
                 revision={asset.revision}
                 key={asset.id}
               />
-              <details>
-                <summary className="cursor-pointer text-sm">
-                  {t('toolsCount', { count: asset.detail.tools?.length ?? 0 })}
-                </summary>
-                <ul className="mt-3 space-y-3">
-                  {asset.detail.tools?.map((tool) => (
-                    <li key={tool.name}>
-                      <strong className="text-sm">{tool.name}</strong>
-                      <p className="text-muted-foreground text-sm">{tool.description}</p>
-                      <details>
-                        <summary className="text-xs">{t('parameters')}</summary>
-                        <pre className="max-h-48 overflow-auto text-xs whitespace-pre-wrap">
-                          {JSON.stringify(tool.inputSchema, null, 2)}
-                        </pre>
-                      </details>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+              <ConnectionOperations asset={asset} evidence={query.data.operation_evidence} />
             </>
           ) : (
             <>
@@ -338,16 +351,7 @@ export function Installation({
               {t(asset.detail.oauth ? 'reauthorizeAccount' : 'renew')}
             </Button>
           ) : null}
-          {renewing === asset.id ? (
-            <RenewForm
-              handoff={handoff}
-              asset={asset}
-              done={() => {
-                setRenewing(null)
-                if (handoff) done()
-              }}
-            />
-          ) : null}
+          {renewing === asset.id ? <RenewForm handoff={handoff} asset={asset} done={done} /> : null}
           {change && disconnecting?.id === asset.id && disconnecting.revision === asset.revision ? (
             <div role="alert" className="rounded-lg border p-3">
               <p className="mb-3 text-sm">
@@ -673,7 +677,7 @@ function RenewForm({
   done: () => void
 }) {
   const t = useTranslations('capabilities'),
-    { csrfToken } = useWorkbench(),
+    { csrfToken, user } = useWorkbench(),
     client = useQueryClient()
   const [token, setToken] = useState('')
   const checkResult = useCheckResult(handoff)
@@ -682,9 +686,9 @@ function RenewForm({
     mutationFn: () => api.renewConnection(asset.id, asset.revision, token, csrfToken, handoff),
     onSuccess: async () => {
       setToken('')
-      await Promise.all([client.invalidateQueries({ queryKey: methodSkillCenterKey })])
-      await client.invalidateQueries({ queryKey: ['capability-selection'] })
       done()
+      await refreshAfterChange(client, user?.actorId, asset)
+      await client.invalidateQueries({ queryKey: ['capability-selection'] })
     },
   })
   return (

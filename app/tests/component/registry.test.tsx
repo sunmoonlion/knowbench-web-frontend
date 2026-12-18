@@ -93,9 +93,7 @@ it('只取本人资源，切换筛选重置翻页，返回后恢复焦点', asyn
   expect(screen.queryByRole('button', { name: t.add.mcp })).toBeNull()
   const row = await screen.findByRole('button', { name: /回执/ })
   fireEvent.click(row)
-  fireEvent.click(
-    screen.getByRole('button', { name: t.tabs.usage, pressed: false }),
-  )
+  fireEvent.click(screen.getByRole('button', { name: t.tabs.usage, pressed: false }))
   fireEvent.click(screen.getByRole('button', { name: t.tabs.resources }))
   fireEvent.click(screen.getByRole('button', { name: t.back }))
   await waitFor(() => expect(row).toHaveFocus())
@@ -209,6 +207,7 @@ it('拒绝详情返回的其他账号和修订', async () => {
         asset: null,
         services: [],
         requirements: [],
+        operation_evidence: {},
         runtime_enabled: true,
         script_execution_enabled: false,
       }),

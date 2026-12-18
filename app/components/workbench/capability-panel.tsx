@@ -84,7 +84,7 @@ export function CapabilityPanel({
           open && <ResourcePermissions task={selection.data.method.task_id} />
         ) : selection.data ? (
           <SelectionForm
-            key={sessionId}
+            key={'selection:' + sessionId}
             value={selection.data}
             allowFormalSelection={enableFormalInvocations}
             visible={open}
@@ -93,7 +93,7 @@ export function CapabilityPanel({
           <p>{t('loading')}</p>
         )}
         {enableFormalInvocations ? (
-          <FormalMethodPanel key={sessionId} sessionId={sessionId} visible={open} />
+          <FormalMethodPanel key={'formal:' + sessionId} sessionId={sessionId} visible={open} />
         ) : null}
         {calls.isError ? (
           <RequestFailure error={calls.error} retry={() => void calls.refetch()} />

@@ -1,0 +1,96 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import type { Asset, openInstallation } from '@/lib/workbench/capabilities'
+
+type Evidence = Awaited<ReturnType<typeof openInstallation>>['operation_evidence']
+
+export function ConnectionOperations({ asset, evidence }: { asset: Asset; evidence: Evidence }) {
+  const t = useTranslations('connectionOperations')
+  const [search, setSearch] = useState('')
+  const tools = asset.detail.tools ?? []
+  const query = search.trim().toLocaleLowerCase()
+  const matches = tools.filter(
+    (tool) =>
+      !query ||
+      [tool.name, tool.description].some((value) => value.toLocaleLowerCase().includes(query)),
+  )
+  const eligible = tools.filter((tool) => tool.key && evidence[tool.key]?.eligibility === 'active')
+  return (
+    <details className="min-w-0 text-sm [overflow-wrap:anywhere]">
+      <summary className="min-h-11 cursor-pointer py-3 font-medium">
+        {t('show', { visible: tools.length, eligible: eligible.length })}
+      </summary>
+      <p className="text-muted-foreground">
+        {t('account', { account: asset.detail.account_label ?? '', revision: asset.revision })}
+      </p>
+      <p className="text-muted-foreground">{t('destination', { url: asset.detail.url ?? '' })}</p>
+      {tools.length > 0 && (
+        <div className="my-3 flex flex-wrap items-end gap-2">
+          <label className="min-w-0 grow">
+            {t('search')}
+            <input
+              type="search"
+              className="block min-h-11 w-full rounded-md border px-3 text-base"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => setSearch('')}
+            disabled={!search}
+          >
+            {t('clear')}
+          </Button>
+        </div>
+      )}
+      {query && <p role="status">{t('matches', { count: matches.length })}</p>}
+      <ul className="divide-y">
+        {matches.map((tool) => {
+          const policy = tool.key ? evidence[tool.key] : undefined
+          return (
+            <li key={tool.name} className="space-y-2 py-3">
+              <h4 className="font-medium">{tool.name}</h4>
+              <p>
+                {t(policy?.effect ?? 'unknown')} · {t(policy?.eligibility ?? 'unverified')}
+              </p>
+              {tool.description && (
+                <details>
+                  <summary className="cursor-pointer py-2">{t('original')}</summary>
+                  <p className="whitespace-pre-wrap">{tool.description}</p>
+                </details>
+              )}
+              <details>
+                <summary className="cursor-pointer py-2">{t('contract')}</summary>
+                {policy && (
+                  <p className="text-muted-foreground">
+                    {t('digest', { digest: policy.descriptor_digest })}
+                  </p>
+                )}
+                <p>{t('input')}</p>
+                <pre className="max-h-60 overflow-auto text-xs whitespace-pre-wrap">
+                  {JSON.stringify(tool.inputSchema, null, 2)}
+                </pre>
+                {tool.outputSchema ? (
+                  <>
+                    <p>{t('output')}</p>
+                    <pre className="max-h-60 overflow-auto text-xs whitespace-pre-wrap">
+                      {JSON.stringify(tool.outputSchema, null, 2)}
+                    </pre>
+                  </>
+                ) : (
+                  <p>{t('noOutput')}</p>
+                )}
+              </details>
+            </li>
+          )
+        })}
+      </ul>
+    </details>
+  )
+}

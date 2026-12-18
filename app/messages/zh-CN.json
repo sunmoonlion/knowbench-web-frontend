@@ -2159,8 +2159,6 @@
     "empty": "还没有可用能力，请先添加连接或导入技能。",
     "revision": "配置版本 {revision}",
     "checked": "最近检查",
-    "toolsCount": "查看 {count} 个工具",
-    "parameters": "参数结构",
     "dependenciesCount": "依赖 {count} 个工具",
     "instructions": "技能正文",
     "manageDependencies": "管理依赖连接",
@@ -3269,5 +3267,26 @@
     "save": "保存默认",
     "done": "已保存。已有会话未变。",
     "loading": "正在核对默认操作…"
+  },
+  "connectionOperations": {
+    "show": "查看操作 · 本账号可见 {visible} 项，可选 {eligible} 项",
+    "account": "账号 {account} · 连接修订 {revision}",
+    "destination": "调用时将参数发送至 {url}",
+    "search": "查找操作名称或说明",
+    "clear": "清空搜索",
+    "matches": "找到 {count} 项",
+    "read": "读取",
+    "write": "写入",
+    "send": "外发",
+    "unknown": "影响待核实",
+    "active": "可选用，使用前仍需核对本次授权",
+    "inactive": "连接未启用",
+    "unverified": "当前定义未通过核验，暂不可选",
+    "original": "查看服务方原文",
+    "contract": "参数和返回约定",
+    "digest": "定义摘要 {digest}",
+    "input": "输入参数",
+    "output": "服务声明的返回结构",
+    "noOutput": "当前记录未包含返回结构。"
   }
 }

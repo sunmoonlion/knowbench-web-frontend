@@ -60,6 +60,7 @@ const tool = z
     name: z.string(),
     description: z.string(),
     inputSchema: z.record(z.string(), z.unknown()),
+    outputSchema: z.record(z.string(), z.unknown()).nullish(),
   })
   .strict()
 export type ToolRequirement = { url: string; name: string }
@@ -150,6 +151,14 @@ export type Asset = z.infer<typeof assetSchema>
 export const installationSchema = z
   .object({
     asset: assetSchema.nullable(),
+    operation_evidence: z.record(
+      z.string(),
+      z.strictObject({
+        descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
+        effect: z.enum(['read', 'write', 'send']).nullable(),
+        eligibility: z.enum(['active', 'inactive', 'unverified']),
+      }),
+    ),
     requirements: z.array(
       z.strictObject({ url: z.string(), name: z.string(), service: z.string() }),
     ),

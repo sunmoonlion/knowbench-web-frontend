@@ -235,6 +235,7 @@ test('center account details redirect the browser for the selected account revis
         asset,
         services: [],
         requirements: [],
+        operation_evidence: {},
         runtime_enabled: true,
         script_execution_enabled: false,
       },

@@ -2159,8 +2159,6 @@
     "empty": "No capabilities yet. Add a connection or import a skill.",
     "revision": "Configuration revision {revision}",
     "checked": "Last checked",
-    "toolsCount": "View {count} tools",
-    "parameters": "Input schema",
     "dependenciesCount": "Requires {count} tools",
     "instructions": "Skill instructions",
     "manageDependencies": "Manage dependency connections",
@@ -3269,5 +3267,26 @@
     "save": "Save defaults",
     "done": "Saved. Existing conversations are unchanged.",
     "loading": "Checking defaults…"
+  },
+  "connectionOperations": {
+    "show": "View operations · {visible} visible to this account, {eligible} selectable",
+    "account": "Account {account} · Connection revision {revision}",
+    "destination": "Operation arguments are sent to {url}",
+    "search": "Search operation names or descriptions",
+    "clear": "Clear search",
+    "matches": "Matches found · {count}",
+    "read": "Read",
+    "write": "Write",
+    "send": "Send",
+    "unknown": "Effect unverified",
+    "active": "Selectable, subject to authorization at use",
+    "inactive": "Connection inactive",
+    "unverified": "Unavailable until the current definition is verified",
+    "original": "Original provider description",
+    "contract": "Parameters and response contract",
+    "digest": "Definition digest {digest}",
+    "input": "Input parameters",
+    "output": "Declared output schema",
+    "noOutput": "No output schema in this record."
   }
 }
