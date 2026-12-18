@@ -96,6 +96,7 @@ const detail = z
     service_id: z.uuid().nullish(),
     service_revision: z.number().int().positive().nullish(),
     service_unavailable: z.boolean().optional(),
+    bearer_verified: z.boolean().optional(),
     url: z.string().optional(),
     account_label: z.string().optional(),
     auth: z.string().optional(),
@@ -200,6 +201,7 @@ export const installationSchema = z
         provider: z.string(),
         purpose: z.string(),
         authentication: z.array(z.enum(['bearer', 'none', 'oauth'])).min(1),
+        verifies_bearer: z.boolean(),
         protocol: z.literal('mcp'),
         accounts: z.array(
           z.strictObject({ id: z.uuid(), name: z.string(), account_label: z.string() }),
@@ -631,7 +633,8 @@ export const createConnection = (
     name: string
     service_id: string
     service_revision: number
-    account_label: string
+    account_label?: string
+    auth: 'bearer' | 'none'
     token?: string
   },
   csrfToken: string,
@@ -890,7 +893,7 @@ export const renewConnection = (
     withHandoff(`${base}/capabilities/${encodeURIComponent(id)}/renew`, handoff),
     {
       csrfToken,
-      body: { revision, ...(token ? { token } : {}) },
+      body: { revision, token },
     },
   )
 

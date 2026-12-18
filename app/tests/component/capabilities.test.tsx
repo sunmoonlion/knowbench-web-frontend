@@ -1193,14 +1193,20 @@ it('clears both credentials when switching to another service', async () => {
   catalog.services.push(second)
   page(<Installation kind="connection" handoff={null} done={vi.fn()} />)
   await screen.findByLabelText(zh.capabilities.account)
+  expect(screen.getByRole('radio', { name: zh.capabilities.authNone })).toBeChecked()
+  expect(screen.queryByLabelText(zh.capabilities.token)).toBeNull()
+  fireEvent.click(screen.getByRole('radio', { name: zh.capabilities.authToken }))
   const account = screen.getByLabelText(zh.capabilities.account)
   const token = screen.getByLabelText(zh.capabilities.token)
+  expect(token).toBeRequired()
   fireEvent.change(account, { target: { value: 'first account' } })
   fireEvent.change(token, { target: { value: 'fixture' } })
   fireEvent.change(screen.getByLabelText(zh.capabilities.service), {
     target: { value: second.service_id },
   })
   expect(screen.getByLabelText(zh.capabilities.account)).toHaveValue('')
+  expect(screen.queryByLabelText(zh.capabilities.token)).toBeNull()
+  fireEvent.click(screen.getByRole('radio', { name: zh.capabilities.authToken }))
   expect(screen.getByLabelText(zh.capabilities.token)).toHaveValue('')
   expect(writes).toHaveLength(0)
 })
@@ -1760,5 +1766,22 @@ it('keeps a disconnected account as history and offers no credential replacement
   expect(screen.getByText(zh.capabilities.revokeBearer)).toBeVisible()
   expect(screen.getByText(zh.capabilities.newIdentity)).toBeVisible()
   expect(screen.queryByRole('button', { name: zh.capabilities.renew })).toBeNull()
+  expect(writes).toHaveLength(0)
+})
+
+it('keeps an unverified bearer account separate when the token changes', async () => {
+  page(<Installation kind="connection" pin={catalog.assets[0]} handoff={null} done={vi.fn()} />)
+  expect(await screen.findByText(zh.capabilities.unverifiedBearer)).toBeVisible()
+  expect(screen.queryByRole('button', { name: zh.capabilities.renew })).toBeNull()
+  expect(writes).toHaveLength(0)
+})
+
+it('requires a new token to verify the original account before replacement', async () => {
+  Object.assign(catalog.assets[0].detail, { bearer_verified: true })
+  page(<Installation kind="connection" pin={catalog.assets[0]} handoff={null} done={vi.fn()} />)
+  expect(await screen.findByText(zh.capabilities.verifiedBearer)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.renew }))
+  expect(screen.getByLabelText(zh.capabilities.token)).toBeRequired()
+  expect(screen.getByLabelText(zh.capabilities.token)).toHaveValue('')
   expect(writes).toHaveLength(0)
 })

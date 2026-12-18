@@ -227,6 +227,11 @@ export function Installation({
               {t('installedFrom')} {asset.detail.source.repository} · {asset.detail.source.path}
             </p>
           ) : null}
+          {asset.detail.auth === 'bearer' && asset.status !== 'disconnected' && (
+            <p className="text-muted-foreground text-sm break-all">
+              {t(asset.detail.bearer_verified ? 'verifiedBearer' : 'unverifiedBearer')}
+            </p>
+          )}
           {asset.detail.oauth ? (
             <p className="text-sm break-all">
               {t('verifiedIdentity', {
@@ -366,6 +371,7 @@ export function Installation({
             </div>
           )}
           {kind === 'connection' &&
+          (asset.detail.oauth || asset.detail.bearer_verified) &&
           asset.status !== 'disconnected' &&
           asset.status !== 'disabled' ? (
             <Button
@@ -389,6 +395,7 @@ export function Installation({
             </Button>
           ) : null}
           {renewing === asset.id &&
+          asset.detail.bearer_verified &&
           asset.status !== 'disabled' &&
           asset.status !== 'disconnected' &&
           !asset.detail.service_unavailable ? (
@@ -439,19 +446,27 @@ function ConnectionForm({
     [token, setToken] = useState('')
   const [requestId] = useState(() => crypto.randomUUID())
   const provider = service.authentication.includes('oauth')
+  const [auth, setAuth] = useState<'none' | 'bearer'>(
+    service.authentication.includes('none') ? 'none' : 'bearer',
+  )
+  const verify = auth === 'bearer' && service.verifies_bearer
   const binding = { service_id: service.service_id, service_revision: service.revision }
   const checkResult = useCheckResult(handoff)
   const save = useMutation({
-    onError: checkResult,
+    onError: () => {
+      setToken('')
+      checkResult()
+    },
     mutationFn: async () => {
       if (provider) return api.authorizeConnection(binding, name, locale, csrfToken, handoff)
       await api.createConnection(
         {
           request_id: requestId,
           name,
-          account_label: account,
+          ...(!verify ? { account_label: account.trim() } : {}),
           ...binding,
-          ...(token ? { token } : {}),
+          auth,
+          ...(auth === 'bearer' ? { token } : {}),
         },
         csrfToken,
         handoff,
@@ -482,7 +497,29 @@ function ConnectionForm({
           onChange={(e) => setName(e.target.value)}
         />
       </label>
-      {!provider && (
+      {!provider && service.authentication.length > 1 && (
+        <fieldset className="space-y-1" disabled={save.isPending}>
+          <legend className="text-sm">{t('chooseAuth')}</legend>
+          <div className="flex flex-wrap gap-x-5">
+            {(['none', 'bearer'] as const).map((item) => (
+              <label key={item} className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="connection-auth"
+                  value={item}
+                  checked={item === auth}
+                  onChange={() => {
+                    setAuth(item)
+                    setToken('')
+                  }}
+                />
+                {t(item === 'none' ? 'authNone' : 'authToken')}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {!provider && !verify && (
         <label className="block text-sm">
           {t('account')}
           <input
@@ -494,14 +531,14 @@ function ConnectionForm({
           />
         </label>
       )}
-      {service.authentication.includes('bearer') && (
+      {!provider && auth === 'bearer' && (
         <label className="block text-sm">
           {t('token')}
           <input
             type="password"
             autoComplete="off"
             className={input}
-            required={!service.authentication.includes('none')}
+            required
             value={token}
             maxLength={4096}
             onChange={(e) => setToken(e.target.value)}
@@ -509,7 +546,15 @@ function ConnectionForm({
         </label>
       )}
       <p className="text-muted-foreground text-sm">
-        {t(provider ? 'oauthHint' : 'connectionHint')}
+        {t(
+          provider
+            ? 'oauthHint'
+            : auth === 'none'
+              ? 'anonymousHint'
+              : verify
+                ? 'verifyHint'
+                : 'connectionHint',
+        )}
       </p>
       {save.isError ? (
         <RequestFailure
@@ -699,7 +744,10 @@ function RenewForm({
   const [token, setToken] = useState('')
   const checkResult = useCheckResult(handoff)
   const save = useMutation({
-    onError: checkResult,
+    onError: () => {
+      setToken('')
+      checkResult()
+    },
     mutationFn: () => api.renewConnection(asset.id, asset.revision, token, csrfToken, handoff),
     onSuccess: async () => {
       setToken('')
@@ -723,6 +771,7 @@ function RenewForm({
           type="password"
           autoComplete="off"
           maxLength={4096}
+          required
           className={input}
           value={token}
           onChange={(e) => setToken(e.target.value)}
