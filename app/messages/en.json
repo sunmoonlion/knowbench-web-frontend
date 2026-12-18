@@ -3337,6 +3337,20 @@
     "done": "Saved. Existing conversations are unchanged.",
     "loading": "Checking defaults…"
   },
+  "publicOperations": {
+    "unavailable": "A complete public list is unavailable.",
+    "login": "Connect an account to see the operations this service offers.",
+    "show": "Public operations · {count}",
+    "scope": "These operations are public. After connecting, check what your account can see and select.",
+    "search": "Search public operations",
+    "checking": "Checking public operations…",
+    "checked": "Service revision {revision} · Checked {at}",
+    "range": "{first}–{last} of {total}",
+    "none": "No matching public operations.",
+    "policy": "{effect} · {operation} · Version {version}",
+    "previous": "Previous operations",
+    "next": "Next operations"
+  },
   "connectionOperations": {
     "show": "View operations · {visible} visible to this account, {eligible} selectable",
     "account": "Account {account} · Connection revision {revision}",

@@ -303,6 +303,17 @@ beforeEach(() => {
           affected: [],
         })
       }
+      if (path.includes('/method-skill-center/services/')) {
+        const url = new URL(path, 'http://localhost')
+        const sample = fixtures.PublicOperations
+        expect(url.pathname).toBe(
+          '/api/workbench/method-skill-center/services/' + sample.service_id + '/operations',
+        )
+        expect(url.searchParams.get('basis')).toBe(sample.listing.digest)
+        return Response.json(
+          url.searchParams.get('q') === 'missing' ? { ...sample, total: 0, items: [] } : sample,
+        )
+      }
       if (path.includes('/method-skill-center/installations/')) {
         const id = new URL(path, 'http://localhost').searchParams.get('asset_id')
         const { assets, ...form } = catalog
@@ -1927,3 +1938,23 @@ it.each(['expired', 'authorizing'])(
     expect(calls).toEqual(['GET', 'POST', 'GET'])
   },
 )
+
+it('checks public definitions on demand before entering account credentials', async () => {
+  const t = zh.publicOperations,
+    c = zh.connectionOperations
+  page(<Installation kind="connection" handoff={null} done={vi.fn()} />)
+  const show = await screen.findByRole('button', { name: t.show.replace('{count}', '1') })
+  expect(screen.queryByText(t.scope)).toBeNull()
+  fireEvent.click(show)
+  const op = fixtures.PublicOperations.items[0]
+  expect(await screen.findByText(op.name)).toBeVisible()
+  fireEvent.click(screen.getByText(c.original))
+  expect(screen.getByText(op.description)).toBeVisible()
+  fireEvent.click(screen.getByText(c.contract))
+  expect(screen.getByText(c.digest.replace('{digest}', op.descriptor_digest))).toBeVisible()
+  fireEvent.change(screen.getByLabelText(c.search), { target: { value: 'missing' } })
+  fireEvent.click(screen.getByRole('button', { name: t.search }))
+  expect(await screen.findByText(t.none)).toBeVisible()
+  expect(screen.queryByText(op.name)).toBeNull()
+  expect(writes).toHaveLength(0)
+})

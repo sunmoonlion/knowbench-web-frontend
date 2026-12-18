@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import {
   assetSchema,
   installationSchema,
+  publicOperationsSchema,
   selectionSchema,
   selectionPutSchema,
   resourceAuthorityRefSchema,
@@ -33,6 +34,14 @@ describe('provider-owned capability v1', () => {
       false,
     )
     expect(assetSchema.parse(samples.Asset).detail.account_label).toBe('office@example.test')
+    const [service] = installationSchema.parse(samples.InstallationView).services
+    const page = publicOperationsSchema.parse(samples.PublicOperations)
+    expect(page.listing).toEqual(service.public_listing)
+    expect(page.service_id).toBe(service.service_id)
+    expect(page.items[0].reviewed?.effect).toBe('send')
+    expect(() =>
+      publicOperationsSchema.parse({ ...page, items: [{ ...page.items[0], key: 'private' }] }),
+    ).toThrow()
     expect(installationSchema.parse(samples.InstallationView).asset).toBeNull()
     expect(selectionSchema.parse(samples.Selection).preparation).toBe('not_prepared')
     expect(callSchema.parse(samples.Call).detail.arguments.to).toBe('reader@example.test')

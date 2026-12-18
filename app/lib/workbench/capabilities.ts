@@ -183,6 +183,42 @@ const authorizationTerms = z.strictObject({
 })
 export type AuthorizationTerms = z.infer<typeof authorizationTerms>
 
+const publicListing = z.discriminatedUnion('status', [
+  z.strictObject({
+    status: z.literal('complete'),
+    checked_at: z.iso.datetime({ offset: true }),
+    count: z.int().nonnegative(),
+    digest: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
+  z.strictObject({
+    status: z.literal('login'),
+    checked_at: z.iso.datetime({ offset: true }),
+    count: z.null(),
+    digest: z.null(),
+  }),
+])
+export const publicOperationsSchema = z.strictObject({
+  service_id: z.uuid(),
+  revision: z.int().positive(),
+  listing: publicListing,
+  total: z.int().nonnegative(),
+  offset: z.int().nonnegative(),
+  items: z
+    .array(
+      tool.omit({ key: true }).extend({
+        descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
+        reviewed: z
+          .strictObject({
+            operation: z.string(),
+            version: z.string(),
+            effect: z.enum(['read', 'write', 'send']),
+          })
+          .nullable(),
+      }),
+    )
+    .max(10),
+})
+
 export const installationSchema = z
   .object({
     asset: assetSchema.nullable(),
@@ -210,6 +246,7 @@ export const installationSchema = z
         provider: z.string(),
         purpose: z.string(),
         authentication: z.array(z.enum(['bearer', 'none', 'oauth'])).min(1),
+        public_listing: publicListing.nullable(),
         verifies_bearer: z.boolean(),
         authorization: authorizationTerms.nullable(),
         protocol: z.literal('mcp'),
@@ -611,6 +648,30 @@ export async function openInstallation(
 }
 export const installedInstructions = (id: string) =>
   getJson(z.string(), `${base}/capabilities/skills/${encodeURIComponent(id)}/instructions`)
+export async function getPublicOperations(service: ConnectionService, q: string, offset: number) {
+  const listing = service.public_listing
+  if (listing?.status !== 'complete') throw new Error('Public listing unavailable')
+  const params = new URLSearchParams({
+    revision: String(service.revision),
+    basis: listing.digest,
+    q,
+    offset: String(offset),
+  })
+  const page = await getJson(
+    publicOperationsSchema,
+    base + '/method-skill-center/services/' + service.service_id + '/operations?' + params,
+  )
+  if (
+    page.service_id !== service.service_id ||
+    page.revision !== service.revision ||
+    page.listing.digest !== listing.digest ||
+    page.listing.count !== listing.count ||
+    page.offset !== offset ||
+    page.total > listing.count
+  )
+    throw new Error('Public listing changed')
+  return page
+}
 export type ConnectionService = z.infer<typeof installationSchema>['services'][number]
 export async function authorizeConnection(
   operation_id: string,

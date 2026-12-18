@@ -70,38 +70,49 @@ export function ConnectionOperations({
               <p>
                 {t(policy?.effect ?? 'unknown')} · {t(policy?.eligibility ?? 'unverified')}
               </p>
-              {tool.description && (
-                <details>
-                  <summary className="cursor-pointer py-2">{t('original')}</summary>
-                  <p className="whitespace-pre-wrap">{tool.description}</p>
-                </details>
-              )}
-              <details>
-                <summary className="cursor-pointer py-2">{t('contract')}</summary>
-                {policy && (
-                  <p className="text-muted-foreground">
-                    {t('digest', { digest: policy.descriptor_digest })}
-                  </p>
-                )}
-                <p>{t('input')}</p>
-                <pre className="max-h-60 overflow-auto text-xs whitespace-pre-wrap">
-                  {JSON.stringify(tool.inputSchema, null, 2)}
-                </pre>
-                {tool.outputSchema ? (
-                  <>
-                    <p>{t('output')}</p>
-                    <pre className="max-h-60 overflow-auto text-xs whitespace-pre-wrap">
-                      {JSON.stringify(tool.outputSchema, null, 2)}
-                    </pre>
-                  </>
-                ) : (
-                  <p>{t('noOutput')}</p>
-                )}
-              </details>
+              <OperationDefinition tool={tool} digest={policy?.descriptor_digest} />
             </li>
           )
         })}
       </ul>
     </details>
+  )
+}
+
+export function OperationDefinition({
+  tool,
+  digest,
+}: {
+  tool: NonNullable<Asset['detail']['tools']>[number]
+  digest?: string
+}) {
+  const t = useTranslations('connectionOperations')
+  return (
+    <>
+      {tool.description && (
+        <details>
+          <summary className="cursor-pointer py-2">{t('original')}</summary>
+          <p className="whitespace-pre-wrap">{tool.description}</p>
+        </details>
+      )}
+      <details>
+        <summary className="cursor-pointer py-2">{t('contract')}</summary>
+        {digest && <p className="text-muted-foreground">{t('digest', { digest })}</p>}
+        <p>{t('input')}</p>
+        <pre className="max-h-60 overflow-auto text-xs whitespace-pre-wrap">
+          {JSON.stringify(tool.inputSchema, null, 2)}
+        </pre>
+        {tool.outputSchema ? (
+          <>
+            <p>{t('output')}</p>
+            <pre className="max-h-60 overflow-auto text-xs whitespace-pre-wrap">
+              {JSON.stringify(tool.outputSchema, null, 2)}
+            </pre>
+          </>
+        ) : (
+          <p>{t('noOutput')}</p>
+        )}
+      </details>
+    </>
   )
 }

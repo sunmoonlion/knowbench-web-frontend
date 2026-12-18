@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
+import { PublicOperations } from './public-operations'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
@@ -175,6 +176,7 @@ export function ServiceDirectory({ form }: { form: (service: ConnectionService) 
               {selected && (
                 <div className="space-y-3" key={selected.service_id + ':' + selected.revision}>
                   <p className="text-sm">{selected.purpose}</p>
+                  <PublicOperations service={selected} reload={() => void directory.refetch()} />
                   {selected.accounts.length > 0 && (
                     <div className={card}>
                       <p className="font-medium">{t('existing')}</p>

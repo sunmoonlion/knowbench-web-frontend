@@ -3337,6 +3337,20 @@
     "done": "已保存。已有会话未变。",
     "loading": "正在核对默认操作…"
   },
+  "publicOperations": {
+    "unavailable": "当前查不到完整的公开清单。",
+    "login": "该服务需要连接账号后才能查看操作。",
+    "show": "公开操作 · {count} 项",
+    "scope": "这里显示服务公开的操作。连接后还需核对本账号可见和可选的范围。",
+    "search": "搜索公开操作",
+    "checking": "正在核对公开清单…",
+    "checked": "服务修订 {revision} · 核对时间 {at}",
+    "range": "第 {first}～{last} 项，共 {total} 项",
+    "none": "没有符合条件的公开操作。",
+    "policy": "{effect} · {operation} · 版本 {version}",
+    "previous": "上一页操作",
+    "next": "下一页操作"
+  },
   "connectionOperations": {
     "show": "查看操作 · 本账号可见 {visible} 项，可选 {eligible} 项",
     "account": "账号 {account} · 连接修订 {revision}",
