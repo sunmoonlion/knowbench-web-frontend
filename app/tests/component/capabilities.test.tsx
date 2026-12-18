@@ -235,25 +235,38 @@ beforeEach(() => {
           asset.revision += 1
           return Response.json(asset)
         }
-        if (path.endsWith('/skill-sources/preview'))
+        if (path.endsWith('/skill-imports')) {
+          const repo = body.source.kind === 'repository'
+          const write = body.source.kind === 'written'
           return Response.json({
-            repository: 'https://github.com/owner/repo',
-            commit: 'a'.repeat(40),
+            preview_id: body.preview_id,
+            kind: body.source.kind,
+            expires_at: '2026-12-18T09:00:00Z',
+            count: 1,
+            total: 1,
+            repository: repo ? 'https://github.com/owner/repo' : null,
+            commit: repo ? 'a'.repeat(40) : null,
             candidates: [
               {
-                path: 'skills/notice',
-                name: 'notice',
-                description: 'Notice guidance',
+                path: repo ? 'skills/notice' : '',
+                name: write ? null : 'notice',
+                version: body.source.kind === 'zip' ? '1' : null,
+                description: write ? null : 'Notice guidance',
                 digest: 'b'.repeat(64),
-                files: 3,
-                has_scripts: true,
-                instructions: 'Review recipients before use.',
+                requirements: [],
+                files: [
+                  { path: 'SKILL.md', size: 2, sha256: '1'.repeat(64), media_type: 'text/plain' },
+                ],
+                scripts: repo ? ['scripts/helper.py'] : [],
+                nested: [],
+                instructions: write ? body.source.content : 'Review recipients before use.',
               },
             ],
           })
-        if (path.endsWith('/skill-sources/install'))
-          return Response.json(catalog.assets[1], { status: 201 })
-        if (path.endsWith('/skills') || path.endsWith('/skill-packages'))
+        }
+        if (path.includes('/skill-imports/') && init.method === 'DELETE')
+          return new Response(null, { status: 204 })
+        if (path.includes('/skill-imports/') && path.endsWith('/confirm'))
           return Response.json(catalog.assets[1], { status: 201 })
         if (path.endsWith('/capabilities')) {
           const fields = { ...body }
@@ -685,7 +698,7 @@ it('lists connection tools, confirms local disconnection, and keeps a return pat
 it('fetches installed instructions only when their owner opens the disclosure', async () => {
   page(<Installation kind="skill" pin={catalog.assets[1]} handoff={null} done={vi.fn()} />)
   const summary = await screen.findByText(zh.capabilities.instructions)
-  const path = `/api/workbench/capabilities/skills/${catalog.assets[1].id}/instructions`
+  const path = `/api/workbench/method-skill-center/skills/${catalog.assets[1].id}/instructions`
   expect(fetch).not.toHaveBeenCalledWith(path, expect.anything())
   fireEvent.click(summary)
   expect(await screen.findByText('Stored instruction text')).toBeVisible()
@@ -694,25 +707,31 @@ it('fetches installed instructions only when their owner opens the disclosure', 
 
 it('imports a pure instruction skill with explicitly chosen connection dependencies', async () => {
   page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
-  await screen.findByRole('button', { name: zh.capabilities.fromFile })
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.fromFile }))
-  fireEvent.change(screen.getByLabelText(zh.capabilities.skillName), {
-    target: { value: 'new-notice' },
+  fireEvent.click(await screen.findByRole('button', { name: zh.skillImport.written }))
+  fireEvent.change(screen.getByLabelText(zh.skillImport.write), {
+    target: { value: 'Validate the recipient before sending.' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
+  fireEvent.change(await screen.findByLabelText(zh.skillImport.name), {
+    target: { value: '中文名称' },
   })
   fireEvent.change(screen.getByLabelText(zh.capabilities.description), {
     target: { value: 'Draft notice' },
   })
-  fireEvent.change(screen.getByLabelText(zh.capabilities.instructions), {
-    target: { value: 'Validate the recipient before sending.' },
-  })
+  fireEvent.change(screen.getByLabelText(zh.capabilities.version), { target: { value: '1' } })
   fireEvent.click(screen.getByRole('checkbox', { name: /Office mail/ }))
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.import }))
-  await waitFor(() => expect(writes).toHaveLength(1))
-  expect(writes[0].body.tool_requirements).toEqual([
-    { url: fixtures.Asset.detail.url, name: 'send' },
-  ])
-  expect(writes[0].body.dependencies).toBeUndefined()
-  expect(writes[0].body.content).toBe('Validate the recipient before sending.')
+  fireEvent.click(screen.getByRole('button', { name: zh.skillImport.confirm }))
+  await waitFor(() => expect(writes).toHaveLength(2))
+  expect(writes[1].body).toMatchObject({
+    name: '中文名称',
+    tool_requirements: [{ url: fixtures.Asset.detail.url, name: 'send' }],
+  })
+  expect(writes[1].body.dependencies).toBeUndefined()
+  expect(writes[1].body.content).toBeUndefined()
+  expect(writes[0].body.source).toEqual({
+    kind: 'written',
+    content: 'Validate the recipient before sending.',
+  })
 })
 
 it('shows the account requirement without automatically selecting its tool', async () => {
@@ -806,34 +825,25 @@ it('shows only the original discovery snapshot and requires explicit selection o
 
 it('uploads a package instead of silently discarding its resources', async () => {
   page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
-  await screen.findByRole('button', { name: zh.capabilities.fromFile })
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.fromFile }))
-  fireEvent.change(screen.getByLabelText(zh.capabilities.skillName), {
-    target: { value: 'agently-suite' },
-  })
-  fireEvent.change(screen.getByLabelText(zh.capabilities.description), {
-    target: { value: 'Agently guidance' },
-  })
+  await screen.findByRole('button', { name: zh.skillImport.file })
+  fireEvent.click(screen.getByRole('button', { name: zh.skillImport.file }))
   const file = new File(['PK-synthetic'], 'skills.zip', { type: 'application/zip' })
   Object.defineProperty(file, 'arrayBuffer', {
     value: async () => new TextEncoder().encode('PK-synthetic').buffer,
   })
   fireEvent.change(screen.getByLabelText(zh.capabilities.importFile), { target: { files: [file] } })
-  await screen.findByRole('status')
-  expect(
-    screen.queryByRole('textbox', { name: zh.capabilities.instructions }),
-  ).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.import }))
-  await waitFor(() => expect(writes).toHaveLength(1))
-  expect(writes[0].path).toMatch(/\/skill-packages$/)
-  expect(writes[0].body.archive_base64).toBe(btoa('PK-synthetic'))
-  expect(writes[0].body).not.toHaveProperty('content')
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
+  fireEvent.click(await screen.findByRole('button', { name: zh.skillImport.confirm }))
+  await waitFor(() => expect(writes).toHaveLength(2))
+  expect(writes[0].body.source).toEqual({ kind: 'zip', archive_base64: btoa('PK-synthetic') })
+  expect(writes[1].body).not.toHaveProperty('content')
+  expect(writes[1].body).not.toHaveProperty('archive_base64')
 })
 
 it('installs from a reviewed repository preview and pins the selected content automatically', async () => {
   const closed = vi.fn()
   page(<Installation kind="skill" handoff={null} done={closed} />)
-  await screen.findByRole('button', { name: zh.capabilities.fromFile })
+  await screen.findByRole('button', { name: zh.skillImport.file })
   fireEvent.change(screen.getByLabelText(zh.capabilities.repositoryUrl), {
     target: { value: 'https://github.com/owner/repo' },
   })
@@ -841,11 +851,10 @@ it('installs from a reviewed repository preview and pins the selected content au
   expect(await screen.findByRole('radio', { name: /notice/ })).toBeChecked()
   expect(screen.getByText(zh.capabilities.scriptsNotSupported)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('checkbox', { name: /Office mail/ }))
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.installEnable }))
+  fireEvent.click(screen.getByRole('button', { name: zh.skillImport.confirm }))
   await waitFor(() => expect(writes).toHaveLength(2))
   expect(writes[1].body).toMatchObject({
-    url: 'https://github.com/owner/repo',
-    commit: 'a'.repeat(40),
+    kind: 'repository',
     path: 'skills/notice',
     digest: 'b'.repeat(64),
     tool_requirements: [{ url: fixtures.Asset.detail.url, name: 'send' }],
@@ -1158,33 +1167,30 @@ it('discards purpose edits made while the previous revision is being saved', asy
 
 it('retains the typed skill and permits manual recovery after an unreadable upload', async () => {
   page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
-  await screen.findByRole('button', { name: zh.capabilities.fromFile })
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.fromFile }))
-  const content = screen.getByRole('textbox', { name: zh.capabilities.instructions })
-  fireEvent.change(content, { target: { value: '已审核指令' } })
+  fireEvent.click(await screen.findByRole('button', { name: zh.skillImport.written }))
+  fireEvent.change(screen.getByLabelText(zh.skillImport.write), { target: { value: '已审核指令' } })
+  fireEvent.click(screen.getByRole('button', { name: zh.skillImport.file }))
   fireEvent.change(screen.getByLabelText(zh.capabilities.importFile), {
-    target: {
-      files: [new File(['invalid'], 'unsupported.txt')],
-    },
+    target: { files: [new File(['invalid'], 'unsupported.txt')] },
   })
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
   await screen.findByRole('alert')
-  expect(content).toHaveValue('已审核指令')
-  fireEvent.change(content, { target: { value: '重新手填的指令' } })
-  fireEvent.change(screen.getByLabelText(zh.capabilities.skillName), {
-    target: { value: 'valid-skill' },
+  fireEvent.click(screen.getByRole('button', { name: zh.skillImport.written }))
+  expect(screen.getByLabelText(zh.skillImport.write)).toHaveValue('已审核指令')
+  fireEvent.change(screen.getByLabelText(zh.skillImport.write), {
+    target: { value: '重新手填的指令' },
   })
-  fireEvent.change(screen.getByLabelText(zh.capabilities.description), {
-    target: { value: 'purpose' },
-  })
-  expect(screen.getByRole('button', { name: zh.capabilities.import })).toBeEnabled()
+  expect(screen.getByRole('button', { name: zh.capabilities.previewSource })).toBeEnabled()
+  expect(writes).toHaveLength(0)
 })
+
 it('resets dependency selection from one repository to the next sole candidate', async () => {
   page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
-  await screen.findByRole('button', { name: zh.capabilities.fromFile })
+  await screen.findByRole('button', { name: zh.skillImport.file })
   const normal = globalThis.fetch
   vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
     const response = await normal(path, init)
-    if (!path.endsWith('/preview') || !String(init.body).includes('/second')) return response
+    if (!path.endsWith('/skill-imports') || !String(init.body).includes('/second')) return response
     const data = await response.json()
     return Response.json({
       ...data,
@@ -1204,12 +1210,15 @@ it('resets dependency selection from one repository to the next sole candidate',
   fireEvent.change(url, { target: { value: 'https://github.com/owner/first' } })
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
   fireEvent.click(await screen.findByRole('checkbox', { name: /Office mail/ }))
-  fireEvent.change(url, { target: { value: 'https://github.com/owner/second' } })
+  fireEvent.click(screen.getByRole('button', { name: zh.skillImport.back }))
+  fireEvent.change(screen.getByLabelText(zh.capabilities.repositoryUrl), {
+    target: { value: 'https://github.com/owner/second' },
+  })
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
   expect(await screen.findByRole('radio', { name: /other-skill/ })).toBeChecked()
   expect(await screen.findByRole('checkbox', { name: /Office mail/ })).not.toBeChecked()
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.installEnable }))
-  await waitFor(() => expect(writes.at(-1)?.body.url).toBe('https://github.com/owner/second'))
+  fireEvent.click(screen.getByRole('button', { name: zh.skillImport.confirm }))
+  await waitFor(() => expect(writes.at(-1)?.body.path).toBe('second-skill'))
   await waitFor(() => expect(writes.at(-1)?.body.tool_requirements).toHaveLength(0))
 })
 

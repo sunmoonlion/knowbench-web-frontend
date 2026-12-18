@@ -111,6 +111,12 @@ function Center({
   const row = panel?.account
     ? data?.items.find((item) => item.id === panel.account && item.kind === 'mcp')
     : panel?.item
+  function imported(id: string) {
+    type('')
+    change({ kind: 'skill', asset_id: id, attention: false, term: '' })
+    report(t('imported'))
+    requestAnimationFrame(() => heading.current?.focus())
+  }
   function connected(id: string) {
     type('')
     change({ kind: 'mcp', asset_id: id, attention: false, term: '' })
@@ -291,7 +297,7 @@ function Center({
             {!handoff && filters.kind === 'skill' && <SkillDiscovery key={owner} />}
             {connectionResult && <ChangeResult receipt={connectionResult} />}
             {receipt && <RefreshResult receipt={receipt} />}
-            {saved && <p role="status">{t('saved', { name: saved })}</p>}
+            {saved && <p role="status">{saved}</p>}
             {filters.asset_id && (
               <Button size="sm" variant="outline" onClick={() => change({})}>
                 {t('showAll')} ×
@@ -341,6 +347,11 @@ function Center({
                             {t('kind.' + item.kind)} ·{' '}
                             {item.account ?? (item.version ? 'v' + item.version : t('builtin'))}
                           </span>
+                          {item.origin && (
+                            <span className="text-muted-foreground block text-xs [overflow-wrap:anywhere]">
+                              {item.origin}
+                            </span>
+                          )}
                           {item.purpose && <span className="line-clamp-2">{item.purpose}</span>}
                         </span>
                         <span
@@ -444,11 +455,12 @@ function Center({
                           asset_id: source.source_id,
                           attention: false,
                         })
-                        report(source.name + ' · v' + source.version)
+                        report(t('saved', { name: source.name + ' · v' + source.version }))
                       }}
                     />
                   ) : (
                     <Installation
+                      imported={handoff ? undefined : imported}
                       connected={handoff ? undefined : connected}
                       refreshed={refreshed}
                       connectionChanged={connectionChanged}

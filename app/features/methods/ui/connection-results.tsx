@@ -3,11 +3,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { z } from 'zod'
+import type { ImportOperation } from './import-operation'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
-import { WorkbenchError } from '@/lib/workbench/http'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import {
   cancelAuthorization,
@@ -17,56 +16,6 @@ import {
 } from '@/lib/workbench/connection-results'
 import { useCheckResult } from './maintenance'
 
-const storageKey = (owner: string, handoff: string | null) =>
-  'mcp-connection:' + owner + ':' + (handoff ?? 'center')
-
-function read(key: string) {
-  try {
-    return z.uuid().safeParse(sessionStorage.getItem(key)).data
-  } catch {
-    return undefined
-  }
-}
-
-export function useConnectionOperation(handoff: string | null) {
-  const { user } = useWorkbench()
-  const owner = user?.actorId ?? ''
-  const key = storageKey(owner, handoff)
-  const [waiting, setWaiting] = useState(() => read(key))
-  const [busy, setBusy] = useState(false)
-  function clear(id: string) {
-    if (read(key) === id) sessionStorage.removeItem(key)
-    setWaiting((value) => (value === id ? undefined : value))
-  }
-  async function run<T>(submit: (operation: string) => Promise<T>) {
-    const prior = read(key) ?? waiting
-    if (prior || !owner || busy) {
-      setWaiting(prior)
-      throw new WorkbenchError('check_original_result')
-    }
-    const id = crypto.randomUUID()
-    sessionStorage.setItem(key, id)
-    setBusy(true)
-    try {
-      const saved = await submit(id)
-      clear(id)
-      return saved
-    } catch (error) {
-      if (
-        error instanceof WorkbenchError &&
-        error.status &&
-        [400, 403, 404, 409, 422].includes(error.status)
-      ) {
-        clear(id)
-      } else setWaiting(id)
-      throw error
-    } finally {
-      setBusy(false)
-    }
-  }
-  return { owner, waiting, busy, clear, run, handoff }
-}
-export type ConnectionOperation = ReturnType<typeof useConnectionOperation>
 export type OpenAccount = (id: string) => void
 
 function ResultRow({
@@ -136,7 +85,7 @@ function ResultRow({
   )
 }
 
-export function ConnectionResults({ op, open }: { op: ConnectionOperation; open?: OpenAccount }) {
+export function ConnectionResults({ op, open }: { op: ImportOperation; open?: OpenAccount }) {
   const t = useTranslations('connectionResults')
   const client = useQueryClient()
   const check = useCheckResult(op.handoff)

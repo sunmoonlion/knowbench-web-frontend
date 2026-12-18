@@ -67,9 +67,8 @@ const tool = z
 export type ToolRequirement = { url: string; name: string }
 export const skillDependencySchema = z
   .object({
-    service_url: z.string().nullable(),
+    service_url: z.string(),
     tool_name: z.string(),
-    legacy_tool_key: z.string().nullable().optional(),
     status: z.enum([
       'available',
       'selected',
@@ -91,6 +90,12 @@ export const skillDependencySchema = z
   })
   .strict()
 export type SkillDependency = z.infer<typeof skillDependencySchema>
+const skillFile = z.strictObject({
+  path: z.string(),
+  size: z.int().nonnegative(),
+  sha256: z.string(),
+  media_type: z.string(),
+})
 const detail = z
   .object({
     service_id: z.uuid().nullish(),
@@ -117,8 +122,13 @@ const detail = z
     description: z.string().optional(),
     version: z.string().optional(),
     digest: z.string().optional(),
-    dependencies: z.array(z.string()).optional(),
-    tool_requirements: z.array(z.object({ url: z.string(), name: z.string() }).strict()).optional(),
+    imported_from: z.enum(['repository', 'written', 'markdown', 'zip']).nullish(),
+    display_name: z.string().nullish(),
+    tool_requirements: z
+      .array(
+        z.strictObject({ url: z.string(), name: z.string(), connection_id: z.uuid().nullish() }),
+      )
+      .optional(),
     dependency_status: z.array(skillDependencySchema).optional(),
     format: z.string().optional(),
     source: z
@@ -126,18 +136,7 @@ const detail = z
       .strict()
       .nullable()
       .optional(),
-    files: z
-      .array(
-        z
-          .object({
-            path: z.string(),
-            size: z.number().int(),
-            sha256: z.string(),
-            media_type: z.string(),
-          })
-          .strict(),
-      )
-      .optional(),
+    files: z.array(skillFile).optional(),
   })
   .strict()
 export const assetSchema = z
@@ -686,7 +685,7 @@ export async function openInstallation(
   return view
 }
 export const installedInstructions = (id: string) =>
-  getJson(z.string(), `${base}/capabilities/skills/${encodeURIComponent(id)}/instructions`)
+  getJson(z.string(), `${base}/method-skill-center/skills/${encodeURIComponent(id)}/instructions`)
 export async function getPublicOperations(service: ConnectionService, q: string, offset: number) {
   const listing = service.public_listing
   if (listing?.status !== 'complete') throw new Error('Public listing unavailable')
@@ -758,19 +757,6 @@ export const createConnection = (
     csrfToken,
     body,
   })
-export const createSkill = (
-  body: {
-    request_id: string
-    name: string
-    description: string
-    version: string
-    content: string
-    dependencies?: string[]
-    tool_requirements?: ToolRequirement[]
-  },
-  csrfToken: string,
-  handoff?: string | null,
-) => sendJson(assetSchema, withHandoff(`${base}/capabilities/skills`, handoff), { csrfToken, body })
 const refreshRecords = (id: string) =>
   base + '/method-skill-center/connections/' + encodeURIComponent(id) + '/refreshes'
 export async function refreshHistory(id: string, before?: string) {
@@ -814,25 +800,7 @@ export const skillAction = (id: string, revision: number, action: SkillAction, c
     body: { revision, action },
   })
 
-export const createSkillPackage = (
-  body: {
-    request_id: string
-    name: string
-    description: string
-    version: string
-    archive_base64: string
-    dependencies?: string[]
-    tool_requirements?: ToolRequirement[]
-  },
-  csrfToken: string,
-  handoff?: string | null,
-) =>
-  sendJson(assetSchema, withHandoff(`${base}/capabilities/skill-packages`, handoff), {
-    csrfToken,
-    body,
-  })
-
-export async function readSkillUpload(file: File) {
+export async function readSkillUpload(file: File): Promise<SkillSource> {
   const zip = file.name.toLowerCase().endsWith('.zip')
   if (
     (!zip && !file.name.toLowerCase().endsWith('.md')) ||
@@ -840,11 +808,15 @@ export async function readSkillUpload(file: File) {
   )
     throw new Error('invalid_skill_file')
   const bytes = new Uint8Array(await file.arrayBuffer())
-  if (!zip) return { content: new TextDecoder('utf-8', { fatal: true }).decode(bytes), archive: '' }
+  if (!zip)
+    return {
+      kind: 'markdown',
+      content: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes),
+    }
   let binary = ''
   for (let i = 0; i < bytes.length; i += 8192)
     binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
-  return { content: '', archive: btoa(binary) }
+  return { kind: 'zip', archive_base64: btoa(binary) }
 }
 export const selection = (id: string) =>
   getJson(selectionSchema, `${base}/sessions/${encodeURIComponent(id)}/capabilities`)
@@ -1015,45 +987,65 @@ export const renewConnection = (
     },
   )
 
-export const skillSourcePreviewSchema = z
-  .object({
-    repository: z.string(),
-    commit: z.string(),
-    candidates: z.array(
-      z
-        .object({
-          path: z.string(),
-          name: z.string(),
-          description: z.string(),
-          digest: z.string(),
-          files: z.number().int(),
-          has_scripts: z.boolean(),
-          instructions: z.string(),
-        })
-        .strict(),
-    ),
-  })
-  .strict()
-export type SkillSourcePreview = z.infer<typeof skillSourcePreviewSchema>
-export const previewSkillSource = (url: string, csrfToken: string) =>
-  sendJson(skillSourcePreviewSchema, `${base}/capabilities/skill-sources/preview`, {
-    csrfToken,
-    body: { url },
-  })
-export const installSkillSource = (
-  body: {
-    request_id: string
-    url: string
-    commit: string
-    path: string
-    digest: string
-    dependencies?: string[]
-    tool_requirements?: ToolRequirement[]
-  },
+const previewSchema = z.strictObject({
+  preview_id: z.uuidv4(),
+  kind: z.enum(['repository', 'written', 'markdown', 'zip']),
+  repository: z.string().nullable(),
+  commit: z.string().nullable(),
+  expires_at: z.iso.datetime({ offset: true }),
+  count: z.int().nonnegative(),
+  total: z.int().nonnegative(),
+  candidates: z.array(
+    z.strictObject({
+      path: z.string(),
+      name: z.string().nullable(),
+      version: z.string().nullable(),
+      description: z.string().nullable(),
+      instructions: z.string(),
+      digest: z.string().regex(/^[0-9a-f]{64}$/),
+      files: z.array(skillFile),
+      scripts: z.array(z.string()),
+      nested: z.array(z.string()),
+      requirements: z.array(z.strictObject({ url: z.string(), name: z.string() })),
+    }),
+  ),
+})
+
+export type SkillPage = z.infer<typeof previewSchema>
+export type SkillSource =
+  | { kind: 'repository'; url: string }
+  | { kind: 'markdown' | 'written'; content: string }
+  | { kind: 'zip'; archive_base64: string }
+export type SkillConfirmation = {
+  kind: SkillPage['kind']
+  path: string
+  digest: string
+  name?: string
+  description?: string
+  version?: string
+  tool_requirements: ToolRequirement[]
+}
+const skillImports = base + '/method-skill-center/skill-imports'
+const importPath = (id: string) => skillImports + '/' + encodeURIComponent(id)
+export const previewSkill = (preview_id: string, source: SkillSource, csrfToken: string) =>
+  sendJson(previewSchema, skillImports, { csrfToken, body: { preview_id, source } })
+export const skillPage = (id: string, search: string, offset: number) =>
+  getJson(
+    previewSchema,
+    importPath(id) + '?' + new URLSearchParams({ search, offset: String(offset) }),
+  )
+export const cancelPreview = (id: string, csrfToken: string) =>
+  sendJson(z.strictObject({}), importPath(id), { csrfToken, method: 'DELETE' })
+export const confirmSkill = (
+  id: string,
+  operation_id: string,
+  body: SkillConfirmation,
   csrfToken: string,
-  handoff?: string | null,
+  handoff: string | null,
 ) =>
-  sendJson(assetSchema, withHandoff(`${base}/capabilities/skill-sources/install`, handoff), {
+  sendJson(assetSchema, withHandoff(importPath(id) + '/confirm', handoff), {
     csrfToken,
-    body,
+    body: { ...body, operation_id },
   })
+export const skillImportReceipt = (operation: string) =>
+  getJson(assetSchema, skillImports + '/results/' + encodeURIComponent(operation))

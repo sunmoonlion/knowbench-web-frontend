@@ -7,6 +7,7 @@ const resource = z.strictObject({
   id: z.union([z.uuid(), z.enum(['materials', 'data'])]),
   name: z.string(),
   purpose: z.string(),
+  origin: z.string().nullish(),
   account: z.string().nullable(),
   version: z.string().nullable(),
   revision: z.number().int().positive().nullable(),

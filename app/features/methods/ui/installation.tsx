@@ -1,11 +1,6 @@
 'use client'
 
-import {
-  ConnectionResults,
-  useConnectionOperation,
-  type ConnectionOperation,
-  type OpenAccount,
-} from './connection-results'
+import { ConnectionResults, type OpenAccount } from './connection-results'
 import { ServiceDirectory } from './service-requests'
 import { ConnectionRefresh } from './connection-refresh'
 import { ConnectionOperations } from './connection-operations'
@@ -30,7 +25,8 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
 import * as api from '@/lib/workbench/capabilities'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
-import { SkillSourceInstaller, SkillDependencies, toolRequirements } from './skill-source-installer'
+import { useImportOperation, type ImportOperation } from './import-operation'
+import { SkillImporter } from './skill-importer'
 import { SkillConnections } from '@/components/workbench/skill-connections'
 
 function installationKey(
@@ -92,8 +88,10 @@ export function Installation({
   done,
   refreshed,
   connectionChanged,
+  imported,
   handoff,
 }: {
+  imported?: (id: string) => void
   connected?: OpenAccount
   connectionChanged?: (result: ChangeReceipt) => void
   refreshed?: (receipt: api.RefreshReceipt) => void
@@ -103,6 +101,7 @@ export function Installation({
   handoff: string | null
 }) {
   const t = useTranslations('capabilities')
+  const sourceLabel = useTranslations('skillImport')
   const unavailable = useTranslations('mcpRequests')
   const { csrfToken, locale, user } = useWorkbench()
   const query = useQuery({
@@ -113,8 +112,7 @@ export function Installation({
     gcTime: 0,
   })
   const client = useQueryClient()
-  const [installSource, setInstallSource] = useState<'repository' | 'file'>('repository')
-  const op = useConnectionOperation(handoff)
+  const op = useImportOperation('mcp-connection', handoff)
   const go: OpenAccount = (id) => (connected && !handoff ? connected(id) : done())
   const [renewing, setRenewing] = useState<string | null>(null)
   const [change, setChange] = useState<{
@@ -182,36 +180,14 @@ export function Installation({
           {t('runtimeUnavailable')}
         </p>
       ) : null}
-      {!pin ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant={installSource === 'repository' ? 'default' : 'outline'}
-              aria-pressed={installSource === 'repository'}
-              onClick={() => setInstallSource('repository')}
-            >
-              {t('fromRepository')}
-            </Button>
-            <Button
-              variant={installSource === 'file' ? 'default' : 'outline'}
-              aria-pressed={installSource === 'file'}
-              onClick={() => setInstallSource('file')}
-            >
-              {t('fromFile')}
-            </Button>
-          </div>
-          {installSource === 'repository' ? (
-            <SkillSourceInstaller
-              handoff={handoff}
-              options={query.data.requirements}
-              scriptsEnabled={query.data.script_execution_enabled}
-              done={done}
-            />
-          ) : (
-            <SkillForm handoff={handoff} options={query.data.requirements} done={done} />
-          )}
-        </div>
-      ) : null}
+      {!pin && (
+        <SkillImporter
+          handoff={handoff}
+          options={query.data.requirements}
+          scriptsEnabled={query.data.script_execution_enabled}
+          done={imported ?? done}
+        />
+      )}
       {authorize.isError ? (
         <RequestFailure
           error={authorize.error}
@@ -224,7 +200,7 @@ export function Installation({
       {asset && (
         <section id={`installation-${asset.id}`} key={asset.id} className={card}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-medium">{asset.name}</h3>
+            <h3 className="font-medium">{asset.detail.display_name ?? asset.name}</h3>
             <span className="bg-muted rounded-full px-2 py-1 text-xs">
               {kind === 'skill' && asset.status === 'disconnected'
                 ? t('uninstalled')
@@ -242,6 +218,11 @@ export function Installation({
             {t('revision', { revision: asset.revision })}
             {asset.detail.checked_at ? ` · ${t('checked')} ${asset.detail.checked_at}` : ''}
           </p>
+          {asset.detail.imported_from && !asset.detail.source && (
+            <p>
+              {t('installedFrom')} {sourceLabel(asset.detail.imported_from)}
+            </p>
+          )}
           {asset.detail.source ? (
             <p className="text-muted-foreground text-xs break-all">
               {t('installedFrom')} {asset.detail.source.repository} · {asset.detail.source.path}
@@ -319,9 +300,7 @@ export function Installation({
             <>
               <p className="text-sm">
                 {t('dependenciesCount', {
-                  count:
-                    (asset.detail.dependencies?.length ?? 0) +
-                    (asset.detail.tool_requirements?.length ?? 0),
+                  count: asset.detail.tool_requirements?.length ?? 0,
                 })}
               </p>
               <SkillConnections dependencies={asset.detail.dependency_status} />
@@ -465,7 +444,7 @@ function ConnectionForm({
 }: {
   handoff: string | null
   service: api.ConnectionService
-  op: ConnectionOperation
+  op: ImportOperation
   go: OpenAccount
   done: () => void
 }) {
@@ -624,162 +603,6 @@ function ConnectionForm({
   )
 }
 
-function SkillForm({
-  done,
-  options,
-  handoff,
-}: {
-  handoff: string | null
-  done: () => void
-  options: api.DependencyOption[]
-}) {
-  const t = useTranslations('capabilities'),
-    { csrfToken } = useWorkbench(),
-    client = useQueryClient()
-  const [name, setName] = useState(''),
-    [description, setDescription] = useState(''),
-    [version, setVersion] = useState('1'),
-    [content, setContent] = useState(''),
-    [error, setError] = useState('')
-  const [dependencies, setDependencies] = useState<string[]>([])
-  const [archive, setArchive] = useState('')
-  const [filename, setFilename] = useState('')
-  const [reading, setReading] = useState(false)
-  const [requestId] = useState(() => crypto.randomUUID())
-  const submission = () => ({
-    request_id: requestId,
-    name,
-    description,
-    version,
-    tool_requirements: toolRequirements(options, dependencies),
-    ...(archive ? { archive_base64: archive } : { content }),
-  })
-  const checkResult = useCheckResult(handoff)
-  const save = useMutation({
-    onError: checkResult,
-    mutationFn: (body: ReturnType<typeof submission>) =>
-      'archive_base64' in body
-        ? api.createSkillPackage(body, csrfToken, handoff)
-        : api.createSkill(body, csrfToken, handoff),
-    onSuccess: async () => {
-      await Promise.all([client.invalidateQueries({ queryKey: methodSkillCenterKey })])
-      done()
-    },
-  })
-  return (
-    <form
-      className={card}
-      onSubmit={(e) => {
-        e.preventDefault()
-        save.mutate(submission())
-      }}
-    >
-      <h3 className="font-medium">{t('addSkill')}</h3>
-      <label className="block text-sm">
-        {t('skillName')}
-        <input
-          className={input}
-          required
-          pattern="[a-zA-Z0-9][a-zA-Z0-9_-]*"
-          maxLength={64}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </label>
-      <label className="block text-sm">
-        {t('description')}
-        <input
-          className={input}
-          required
-          maxLength={1000}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-      </label>
-      <label className="block text-sm">
-        {t('version')}
-        <input
-          className={input}
-          required
-          maxLength={50}
-          value={version}
-          onChange={(e) => setVersion(e.target.value)}
-        />
-      </label>
-      <label className="block text-sm">
-        {t('importFile')}
-        <input
-          type="file"
-          accept=".md,.zip,text/markdown,application/zip"
-          disabled={reading || save.isPending}
-          className={input}
-          onChange={async (e) => {
-            const file = e.target.files?.[0]
-            if (!file) return
-            setReading(true)
-            try {
-              const upload = await api.readSkillUpload(file)
-              setContent(upload.content)
-              setArchive(upload.archive)
-              setFilename(file.name)
-              setError('')
-            } catch {
-              setError(t('fileError'))
-            } finally {
-              setReading(false)
-            }
-          }}
-        />
-      </label>
-      {archive ? (
-        <p role="status" className="text-sm">
-          {t('packageReady', { filename })}
-        </p>
-      ) : (
-        <label className="block text-sm">
-          {t('instructions')}
-          <textarea
-            className={input}
-            rows={10}
-            required
-            value={content}
-            maxLength={64000}
-            disabled={reading || save.isPending}
-            onChange={(e) => {
-              setContent(e.target.value)
-              setError('')
-            }}
-          />
-        </label>
-      )}
-      <SkillDependencies
-        options={options}
-        value={dependencies}
-        onChange={setDependencies}
-        disabled={save.isPending}
-      />
-      <p className="text-muted-foreground text-sm">{t('skillHint')}</p>
-      {error ? <p role="alert">{error}</p> : null}
-      {save.isError ? (
-        <RequestFailure
-          error={save.error}
-          retry={
-            handoff
-              ? checkResult
-              : () => void client.invalidateQueries({ queryKey: methodSkillCenterKey })
-          }
-        />
-      ) : null}
-      <Button
-        type="submit"
-        disabled={save.isPending || reading || (!archive && !content.trim()) || !!error}
-      >
-        {t(save.isPending ? 'saving' : 'import')}
-      </Button>
-    </form>
-  )
-}
-
 function RenewForm({
   asset,
   op,
@@ -788,7 +611,7 @@ function RenewForm({
 }: {
   handoff: string | null
   asset: api.Asset
-  op: ConnectionOperation
+  op: ImportOperation
   go: OpenAccount
 }) {
   const t = useTranslations('capabilities'),
