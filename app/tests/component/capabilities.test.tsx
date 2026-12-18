@@ -1785,3 +1785,65 @@ it('requires a new token to verify the original account before replacement', asy
   expect(screen.getByLabelText(zh.capabilities.token)).toHaveValue('')
   expect(writes).toHaveLength(0)
 })
+
+it('recovers a lost setup response by number without retaining or resending the token', async () => {
+  const t = zh.connectionResults,
+    c = zh.capabilities
+  const original = globalThis.fetch
+  const root = '/api/workbench/method-skill-center/'
+  const calls: string[] = []
+  let op = ''
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      if (input === root + 'connections') {
+        const data = JSON.parse(String(init.body))
+        expect(data.auth).toBe('bearer')
+        op = data.operation_id
+        calls.push('send')
+        throw new Error('Lost response')
+      }
+      if (input === root + 'connection-results/' + op) {
+        calls.push('lookup')
+        return Response.json({
+          operation_id: op,
+          service_id: catalog.services[0].service_id,
+          service_revision: 1,
+          service_name: 'Office',
+          connection_name: 'My account',
+          auth: 'bearer',
+          target_id: null,
+          target_revision: null,
+          handoff_id: null,
+          status: 'connected',
+          connection_id: catalog.assets[0].id,
+          revision: 1,
+          discovery_id: null,
+          started_at: '2026-12-18T01:12:00Z',
+          finished_at: '2026-12-18T01:12:05Z',
+        })
+      }
+      return original(input, init)
+    }),
+  )
+  const open = vi.fn()
+  const form = <Installation kind="connection" handoff={null} done={vi.fn()} connected={open} />
+  const first = page(form)
+  fireEvent.click(await screen.findByRole('radio', { name: c.authToken }))
+  fireEvent.change(screen.getByLabelText(c.name), { target: { value: 'My account' } })
+  fireEvent.change(screen.getByLabelText(c.account), { target: { value: 'Office' } })
+  fireEvent.change(screen.getByLabelText(c.token), { target: { value: 'no-storage-123' } })
+  fireEvent.click(screen.getByRole('button', { name: c.connect }))
+  await screen.findByText(t.lost)
+  expect(screen.getByLabelText(c.token)).toHaveValue('')
+  expect(screen.getByRole('button', { name: c.connect })).toBeDisabled()
+  expect(JSON.stringify(sessionStorage)).not.toContain('no-storage-123')
+  expect(JSON.stringify(sessionStorage)).toContain(op)
+  first.unmount()
+  page(form)
+  fireEvent.click(await screen.findByRole('button', { name: t.lookup }))
+  fireEvent.click(await screen.findByRole('button', { name: t.account }))
+  expect(open).toHaveBeenCalledWith(catalog.assets[0].id)
+  expect(calls).toEqual(['send', 'lookup'])
+  expect(JSON.stringify(sessionStorage)).not.toContain(op)
+})

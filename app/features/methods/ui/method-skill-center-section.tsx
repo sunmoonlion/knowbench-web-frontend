@@ -33,7 +33,7 @@ import { Program } from './method-skill-center-sources'
 
 const kinds = ['mcp', 'skill', 'program'] as const
 type Tab = 'resources' | 'grants' | 'usage'
-type Panel = { kind: ResourceKind; item?: Resource }
+type Panel = { kind: ResourceKind; item?: Resource; account?: string }
 
 export function MethodSkillCenterSection() {
   const { user } = useWorkbench()
@@ -101,7 +101,15 @@ function Center({
     gcTime: 0,
   })
   const data = query.isError ? undefined : query.data
-  const row = panel?.item
+  const row = panel?.account
+    ? data?.items.find((item) => item.id === panel.account && item.kind === 'mcp')
+    : panel?.item
+  function connected(id: string) {
+    type('')
+    change({ kind: 'mcp', asset_id: id, attention: false, term: '' })
+    open({ kind: 'mcp', account: id })
+    requestAnimationFrame(() => detail.current?.focus())
+  }
   const current = row && data?.items.find((r) => r.kind === row.kind && r.id === row.id)
   const missing = row && (!current || current.revision !== row.revision)
   const pin = row?.revision ? { id: row.id, revision: row.revision } : undefined
@@ -376,7 +384,9 @@ function Center({
                 {t('back')}
               </Button>
               <h2 className="font-semibold">{row?.name ?? t('add.' + panel.kind)}</h2>
-              {missing ? (
+              {panel.account && !row && query.isPending ? (
+                <p role="status">{c('loading')}</p>
+              ) : missing || (panel.account && !row) ? (
                 <p role="alert">{t('changed')}</p>
               ) : (
                 <>
@@ -434,6 +444,7 @@ function Center({
                     />
                   ) : (
                     <Installation
+                      connected={handoff ? undefined : connected}
                       refreshed={refreshed}
                       connectionChanged={connectionChanged}
                       kind={panel.kind === 'skill' ? 'skill' : 'connection'}

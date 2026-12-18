@@ -629,7 +629,7 @@ export async function authorizeConnection(
 
 export const createConnection = (
   body: {
-    request_id: string
+    operation_id: string
     name: string
     service_id: string
     service_revision: number
@@ -640,7 +640,7 @@ export const createConnection = (
   csrfToken: string,
   handoff?: string | null,
 ) =>
-  sendJson(assetSchema, withHandoff(`${base}/capabilities/connections`, handoff), {
+  sendJson(assetSchema, withHandoff(`${base}/method-skill-center/connections`, handoff), {
     csrfToken,
     body,
   })
@@ -882,6 +882,7 @@ export async function withdrawMaterialRead(
 }
 
 export const renewConnection = (
+  operation_id: string,
   id: string,
   revision: number,
   token: string,
@@ -890,10 +891,13 @@ export const renewConnection = (
 ) =>
   sendJson(
     assetSchema,
-    withHandoff(`${base}/capabilities/${encodeURIComponent(id)}/renew`, handoff),
+    withHandoff(
+      `${base}/method-skill-center/connections/${encodeURIComponent(id)}/credential`,
+      handoff,
+    ),
     {
       csrfToken,
-      body: { revision, token },
+      body: { operation_id, revision, token },
     },
   )
 

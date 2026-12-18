@@ -1,5 +1,11 @@
 'use client'
 
+import {
+  ConnectionResults,
+  useConnectionOperation,
+  type ConnectionOperation,
+  type OpenAccount,
+} from './connection-results'
 import { ServiceDirectory } from './service-requests'
 import { ConnectionRefresh } from './connection-refresh'
 import { ConnectionOperations } from './connection-operations'
@@ -80,6 +86,7 @@ function InstructionText({ id }: { id: string }) {
 }
 
 export function Installation({
+  connected,
   kind,
   pin,
   done,
@@ -87,6 +94,7 @@ export function Installation({
   connectionChanged,
   handoff,
 }: {
+  connected?: OpenAccount
   connectionChanged?: (result: ChangeReceipt) => void
   refreshed?: (receipt: api.RefreshReceipt) => void
   kind: 'connection' | 'skill'
@@ -106,6 +114,8 @@ export function Installation({
   })
   const client = useQueryClient()
   const [installSource, setInstallSource] = useState<'repository' | 'file'>('repository')
+  const op = useConnectionOperation(handoff)
+  const go: OpenAccount = (id) => (connected && !handoff ? connected(id) : done())
   const [renewing, setRenewing] = useState<string | null>(null)
   const [change, setChange] = useState<{
     asset: api.Asset
@@ -145,9 +155,12 @@ export function Installation({
   if (kind === 'connection' && !pin)
     return (
       <div className="min-w-0 [overflow-wrap:anywhere]">
+        <ConnectionResults op={op} open={connected} />
         <ServiceDirectory
           key={user?.actorId}
-          form={(service) => <ConnectionForm handoff={handoff} service={service} done={done} />}
+          form={(service) => (
+            <ConnectionForm handoff={handoff} service={service} done={done} op={op} go={go} />
+          )}
         />
       </div>
     )
@@ -227,6 +240,7 @@ export function Installation({
               {t('installedFrom')} {asset.detail.source.repository} · {asset.detail.source.path}
             </p>
           ) : null}
+          {kind === 'connection' && <ConnectionResults op={op} open={connected} />}
           {asset.detail.auth === 'bearer' && asset.status !== 'disconnected' && (
             <p className="text-muted-foreground text-sm break-all">
               {t(asset.detail.bearer_verified ? 'verifiedBearer' : 'unverifiedBearer')}
@@ -399,7 +413,7 @@ export function Installation({
           asset.status !== 'disabled' &&
           asset.status !== 'disconnected' &&
           !asset.detail.service_unavailable ? (
-            <RenewForm handoff={handoff} asset={asset} done={done} />
+            <RenewForm handoff={handoff} asset={asset} op={op} go={go} />
           ) : null}
           {change && disconnecting?.id === asset.id && disconnecting.revision === asset.revision ? (
             <div role="alert" className="rounded-lg border p-3">
@@ -430,12 +444,16 @@ export function Installation({
 }
 
 function ConnectionForm({
+  op,
+  go,
   handoff,
   service,
   done,
 }: {
   handoff: string | null
   service: api.ConnectionService
+  op: ConnectionOperation
+  go: OpenAccount
   done: () => void
 }) {
   const t = useTranslations('capabilities'),
@@ -444,7 +462,6 @@ function ConnectionForm({
   const [name, setName] = useState(''),
     [account, setAccount] = useState(''),
     [token, setToken] = useState('')
-  const [requestId] = useState(() => crypto.randomUUID())
   const provider = service.authentication.includes('oauth')
   const [auth, setAuth] = useState<'none' | 'bearer'>(
     service.authentication.includes('none') ? 'none' : 'bearer',
@@ -459,23 +476,26 @@ function ConnectionForm({
     },
     mutationFn: async () => {
       if (provider) return api.authorizeConnection(binding, name, locale, csrfToken, handoff)
-      await api.createConnection(
-        {
-          request_id: requestId,
-          name,
-          ...(!verify ? { account_label: account.trim() } : {}),
-          ...binding,
-          auth,
-          ...(auth === 'bearer' ? { token } : {}),
-        },
-        csrfToken,
-        handoff,
+      return op.run((operation_id) =>
+        api.createConnection(
+          {
+            operation_id,
+            name,
+            ...(!verify ? { account_label: account.trim() } : {}),
+            ...binding,
+            auth,
+            ...(auth === 'bearer' ? { token } : {}),
+          },
+          csrfToken,
+          handoff,
+        ),
       )
     },
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       setToken('')
-      await Promise.all([client.invalidateQueries({ queryKey: methodSkillCenterKey })])
-      done()
+      await client.invalidateQueries({ queryKey: methodSkillCenterKey })
+      if (result) go(result.id)
+      else done()
     },
   })
   return (
@@ -556,7 +576,7 @@ function ConnectionForm({
                 : 'connectionHint',
         )}
       </p>
-      {save.isError ? (
+      {save.isError && !op.waiting ? (
         <RequestFailure
           error={save.error}
           retry={
@@ -566,7 +586,7 @@ function ConnectionForm({
           }
         />
       ) : null}
-      <Button type="submit" disabled={save.isPending}>
+      <Button type="submit" disabled={save.isPending || op.busy || !!op.waiting}>
         {t(save.isPending ? 'checking' : 'connect')}
       </Button>
     </form>
@@ -731,12 +751,14 @@ function SkillForm({
 
 function RenewForm({
   asset,
-  done,
+  op,
+  go,
   handoff,
 }: {
   handoff: string | null
   asset: api.Asset
-  done: () => void
+  op: ConnectionOperation
+  go: OpenAccount
 }) {
   const t = useTranslations('capabilities'),
     { csrfToken, user } = useWorkbench(),
@@ -748,10 +770,13 @@ function RenewForm({
       setToken('')
       checkResult()
     },
-    mutationFn: () => api.renewConnection(asset.id, asset.revision, token, csrfToken, handoff),
+    mutationFn: () =>
+      op.run((operation) =>
+        api.renewConnection(operation, asset.id, asset.revision, token, csrfToken, handoff),
+      ),
     onSuccess: async () => {
       setToken('')
-      done()
+      go(asset.id)
       await refreshAfterChange(client, user?.actorId, asset)
       await client.invalidateQueries({ queryKey: ['capability-selection'] })
     },
@@ -777,7 +802,7 @@ function RenewForm({
           onChange={(e) => setToken(e.target.value)}
         />
       </label>
-      {save.isError ? (
+      {save.isError && !op.waiting ? (
         <RequestFailure
           error={save.error}
           retry={
@@ -787,7 +812,7 @@ function RenewForm({
           }
         />
       ) : null}
-      <Button type="submit" disabled={save.isPending}>
+      <Button type="submit" disabled={save.isPending || op.busy || !!op.waiting}>
         {t(save.isPending ? 'checking' : 'connect')}
       </Button>
     </form>
