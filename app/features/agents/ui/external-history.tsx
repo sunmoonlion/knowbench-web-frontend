@@ -8,7 +8,7 @@ import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
-import { assetAction } from '@/lib/workbench/capabilities'
+import { ConnectionChanges } from '@/components/workbench/connection-changes'
 import * as api from '@/lib/workbench/external-history'
 
 const historyKey = ['external-accounts']
@@ -150,19 +150,10 @@ function Submissions({ item }: { item: api.HistoricalAccount }) {
 }
 
 function Account({ item, expanded }: { item: api.HistoricalAccount; expanded: boolean }) {
-  const { csrfToken, locale } = useWorkbench()
+  const { locale } = useWorkbench()
   const t = useTranslations('externalHistory')
   const [open, setOpen] = useState(expanded)
-  const [confirm, setConfirm] = useState(false)
   const refresh = useRefreshHistory()
-  const revoke = useMutation({
-    mutationFn: () => assetAction(item.id, item.revision, 'disconnect', csrfToken),
-    retry: false,
-    onSettled: async () => {
-      setConfirm(false)
-      await refresh()
-    },
-  })
   return (
     <article className="space-y-3 rounded-xl border p-4 text-sm">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
@@ -188,27 +179,15 @@ function Account({ item, expanded }: { item: api.HistoricalAccount; expanded: bo
         ) : (
           <p>{t('noCalls')}</p>
         )}
-        {item.status !== 'disconnected' && !confirm ? (
-          <Button variant="ghost" onClick={() => setConfirm(true)}>
-            {t('revoke')}
-          </Button>
-        ) : null}
       </div>
-      {confirm ? (
-        <div className="bg-muted space-y-2 rounded-lg p-3">
-          <p>{t('revokeHint', { account: item.account })}</p>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={revoke.isPending} onClick={() => revoke.mutate()}>
-              {t('confirmRevoke')}
-            </Button>
-            <Button variant="outline" disabled={revoke.isPending} onClick={() => setConfirm(false)}>
-              {t('back')}
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      <ConnectionChanges
+        account={item}
+        history={item.account}
+        finished={async () => {
+          await refresh()
+        }}
+      />
       {item.status === 'disconnected' ? <p>{t('removed')}</p> : null}
-      {revoke.isError ? <p role="alert">{t('actionError')}</p> : null}
       {open && item.calls > 0 ? <Submissions item={item} /> : null}
     </article>
   )

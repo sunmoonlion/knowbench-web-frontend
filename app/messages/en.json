@@ -3365,5 +3365,31 @@
     "seen": "Mark as read",
     "older": "Older results",
     "latest": "Return to latest"
+  },
+  "connectionChanges": {
+    "pause": "Pause access",
+    "resume": "Resume access",
+    "confirmPause": "Confirm pause",
+    "confirmResume": "Verify and resume",
+    "pauseHint": "Keep the configuration and clear both sets of defaults. Submitted requests may still be running.",
+    "resumeHint": "Verify the account and full operation list. Previous defaults, approvals and tasks will stay inactive.",
+    "choices": "New chats {chat} · New work sessions {work}",
+    "calls": "Awaiting approval {approvals} · In progress {flight} · Unknown outcomes {unknown} · Active read grants {reads}",
+    "listing": "A listing is in progress or its outcome is unknown. Late results cannot restore access.",
+    "record": "Original revision {revision} · Change {id}",
+    "recheck": "The change was not accepted. Review the connection and its impact again.",
+    "lost": "No result received yet. Check the original operation.",
+    "lookup": "Check this change",
+    "checking": "Checking account and operations.",
+    "unknown": "Outcome unknown. The operation will not be resent.",
+    "active": "Access resumed. Previous defaults, approvals and tasks remain inactive.",
+    "disabled": "Access paused. Both sets of defaults have been cleared.",
+    "disconnected": "Disconnected locally. Stored credentials were removed.",
+    "reauth_required": "Account verification is required. Authorize this connection again.",
+    "stale": "The connection or service changed. Access was not restored.",
+    "incomplete": "The list was incomplete. Access remains paused.",
+    "revoked": "The provider confirmed revocation.",
+    "self": "Disable the original token at the provider.",
+    "unconfirmed": "Revocation is unconfirmed. Check with the provider."
   }
 }

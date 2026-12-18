@@ -2,6 +2,7 @@ import {
   formalMethodSelectionsSchema,
   formalMethodReferenceSchema,
 } from './formal-method-reference'
+import { changeReceipt, affectedSessions } from './connection-changes'
 import { withHandoff } from './resource-handoffs'
 import { z } from 'zod'
 import { getJson, sendJson } from '@/lib/workbench/http'
@@ -177,18 +178,8 @@ export const installationSchema = z
   .object({
     asset: assetSchema.nullable(),
     refresh: refreshReceipt.nullish(),
-    affected_sessions: z
-      .array(
-        z.strictObject({
-          id: z.uuid(),
-          project_id: z.uuid().nullable(),
-          title: z.string().nullable(),
-          kind: z.enum(['chat', 'work', 'expert']),
-          task_id: z.uuid().nullable(),
-          operations: z.array(z.string()),
-        }),
-      )
-      .default([]),
+    connection_change: changeReceipt.nullish(),
+    affected_sessions: affectedSessions.default([]),
     operation_evidence: z.record(
       z.string(),
       z.strictObject({
@@ -699,9 +690,9 @@ export async function checkOperations(
   return receipt
 }
 
-export type AssetAction = 'enable' | 'disable' | 'disconnect' | 'remove'
-export const assetAction = (id: string, revision: number, action: AssetAction, csrfToken: string) =>
-  sendJson(assetSchema, `${base}/capabilities/${encodeURIComponent(id)}/actions`, {
+export type SkillAction = 'enable' | 'disable' | 'remove'
+export const skillAction = (id: string, revision: number, action: SkillAction, csrfToken: string) =>
+  sendJson(assetSchema, `${base}/method-skill-center/skills/${encodeURIComponent(id)}/actions`, {
     csrfToken,
     body: { revision, action },
   })

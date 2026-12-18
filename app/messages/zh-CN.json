@@ -3365,5 +3365,31 @@
     "seen": "标记已读",
     "older": "更早记录",
     "latest": "回到最新"
+  },
+  "connectionChanges": {
+    "pause": "暂停使用",
+    "resume": "恢复使用",
+    "confirmPause": "确认暂停",
+    "confirmResume": "核验并恢复",
+    "pauseHint": "保留连接配置，清除两类新会话默认项。已经发出的请求可能仍在执行。",
+    "resumeHint": "重新核对账号和完整操作清单。不会恢复以前的默认项、批准或任务。",
+    "choices": "新聊天默认 {chat} 项，新工作默认 {work} 项",
+    "calls": "待批准 {approvals} 项，正在执行 {flight} 项，结果待核 {unknown} 项，有效读取授权 {reads} 项",
+    "listing": "仍有清单正在核验或结果待核。迟到的结果不会恢复连接。",
+    "record": "原修订 {revision} · 变更记录 {id}",
+    "recheck": "变更未提交成功，请重新核对连接与影响。",
+    "lost": "尚未收到变更结果，请查回原操作。",
+    "lookup": "查回本次变更",
+    "checking": "正在核对账号和操作。",
+    "unknown": "结果待核，原操作不会重发。",
+    "active": "已恢复使用，原默认项、批准和任务未恢复。",
+    "disabled": "已暂停使用，已清除两类新会话默认项。",
+    "disconnected": "本平台已断开并清除所存凭据。",
+    "reauth_required": "账号或授权需要重新核验，请重新授权。",
+    "stale": "连接或服务已变化，恢复结果未应用。",
+    "incomplete": "未取得完整清单，连接仍暂停。",
+    "revoked": "服务方已确认撤销。",
+    "self": "请到服务方停用原令牌。",
+    "unconfirmed": "服务方撤销尚未确认。请到服务方核对。"
   }
 }

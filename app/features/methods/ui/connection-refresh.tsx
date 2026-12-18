@@ -1,7 +1,6 @@
 'use client'
 
-import Link from 'next/link'
-import { conversationRoute, commissionRoute } from '@/lib/workbench/routes'
+import { AffectedSessions } from '@/components/workbench/connection-changes'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import { refreshHistory, receiveRefresh, type openInstallation } from '@/lib/workbench/capabilities'
 import { RequestFailure } from '@/components/common/request-failure'
@@ -69,7 +68,7 @@ export function ConnectionRefresh({
   affected: Awaited<ReturnType<typeof openInstallation>>['affected_sessions']
   finished: (receipt: RefreshReceipt) => Promise<void>
 }) {
-  const { csrfToken, user, locale } = useWorkbench()
+  const { csrfToken, user } = useWorkbench()
   const [history, setHistory] = useState(false)
   const t = useTranslations('connectionRefresh')
   const c = useTranslations('capabilities')
@@ -112,29 +111,7 @@ export function ConnectionRefresh({
   return (
     <>
       {receipt && <RefreshResult receipt={receipt} />}
-      {affected.length > 0 && (
-        <div className="space-y-2 text-sm">
-          <p>{t('affected')}</p>
-          {affected.map((s) => (
-            <Link
-              className="block min-h-11 py-2 underline"
-              key={s.id + '-' + s.task_id}
-              href={
-                s.task_id && s.project_id
-                  ? commissionRoute(locale, {
-                      project_id: s.project_id,
-                      id: s.task_id,
-                      session_id: s.id,
-                    })
-                  : conversationRoute(locale, s) + '?capabilities=open'
-              }
-            >
-              {t(s.task_id ? 'task' : 'session')} · {s.title || s.id.slice(0, 8)} ·{' '}
-              {s.operations.join(', ')}
-            </Link>
-          ))}
-        </div>
-      )}
+      <AffectedSessions items={affected} />
       <details onToggle={(e) => setHistory(e.currentTarget.open)}>
         <summary className="min-h-11 cursor-pointer py-3 text-sm">{t('history')}</summary>
         {history && <RefreshHistory id={asset.id} />}

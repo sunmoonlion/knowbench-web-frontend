@@ -53,6 +53,17 @@ let catalog: ReturnType<typeof installationSamples>,
   selection: Selection,
   calls: { calls: CapabilityCall[] }
 const writes: { path: string; body: Record<string, unknown>; headers: unknown }[] = []
+const impact = {
+  chat: 1,
+  work: 2,
+  sessions: 0,
+  tasks: 0,
+  approvals: 0,
+  in_flight: 0,
+  unknown: 0,
+  read_grants: 0,
+  listing: false,
+}
 const clients: QueryClient[] = []
 let withdrawn: Record<string, unknown> | null = null
 let loseWithdrawal = false
@@ -196,10 +207,28 @@ beforeEach(() => {
             unread: false,
           })
         }
-        if (path.endsWith('/actions')) {
+        if (path.endsWith('/changes')) {
           const asset = catalog.assets.find((a) => path.includes(a.id))!
-          if (body.action === 'remove' || body.action === 'disconnect')
-            asset.status = 'disconnected'
+          const revision = asset.revision
+          asset.status = 'disconnected'
+          asset.revision += 1
+          return Response.json({
+            impact,
+            connection_id: asset.id,
+            revision,
+            action: body.action,
+            operation_id: body.operation_id,
+            status: 'disconnected',
+            external: 'self',
+            publication_revision: asset.revision,
+            discovery_id: null,
+            started_at: '2026-12-18T08:00:00Z',
+            finished_at: '2026-12-18T08:00:01Z',
+          })
+        }
+        if (path.includes('/method-skill-center/skills/') && path.endsWith('/actions')) {
+          const asset = catalog.assets.find((a) => path.includes(a.id))!
+          if (body.action === 'remove') asset.status = 'disconnected'
           asset.revision += 1
           return Response.json(asset)
         }
@@ -260,6 +289,17 @@ beforeEach(() => {
       }
       if (path.endsWith('/capability-calls')) return Response.json(calls)
       if (path.includes('/sessions/')) return Response.json(selection)
+      if (path.includes('/impact?action=')) {
+        const asset = catalog.assets.find((a) => path.includes(a.id))!
+        return Response.json({
+          impact,
+          connection_id: asset.id,
+          action: new URL(path, 'http://localhost').searchParams.get('action'),
+          revision: asset.revision,
+          basis: 'a'.repeat(64),
+          affected: [],
+        })
+      }
       if (path.includes('/method-skill-center/installations/')) {
         const id = new URL(path, 'http://localhost').searchParams.get('asset_id')
         const { assets, ...form } = catalog
@@ -616,7 +656,16 @@ it('lists connection tools, confirms local disconnection, and keeps a return pat
   expect(writes).toHaveLength(0)
   expect(await screen.findByText(zh.resourceGrants.impact.replace('{count}', '0'))).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.confirmDisconnect }))
-  await waitFor(() => expect(writes[0]?.body).toEqual({ revision: 1, action: 'disconnect' }))
+  await waitFor(() =>
+    expect(writes[0]?.body).toEqual({
+      revision: 1,
+      action: 'disconnect',
+      basis: 'a'.repeat(64),
+      operation_id: expect.any(String),
+    }),
+  )
+  expect(writes[0].path).toContain('/method-skill-center/connections/')
+  expect(await screen.findByText(zh.connectionChanges.disconnected)).toBeVisible()
 })
 
 it('fetches installed instructions only when their owner opens the disclosure', async () => {

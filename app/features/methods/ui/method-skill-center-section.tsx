@@ -1,5 +1,7 @@
 'use client'
 
+import { ChangeResult } from '@/components/workbench/connection-changes'
+import type { ChangeReceipt } from '@/lib/workbench/connection-changes'
 import { RefreshResult } from './connection-refresh'
 import type { RefreshReceipt } from '@/lib/workbench/capabilities'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -87,6 +89,7 @@ function Center({
   const [scope, setScope] = useState<UsageFilters>({})
   const [grantScope, setGrants] = useState<GrantFilters>({})
   const [saved, report] = useState('')
+  const [connectionResult, connectionChanged] = useState<ChangeReceipt | null>(null)
   const [receipt, refreshed] = useState<RefreshReceipt | null>(null)
   const trigger = useRef<HTMLElement | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -106,6 +109,7 @@ function Center({
     trigger.current = button
     report('')
     refreshed(null)
+    connectionChanged(null)
     open(next)
     requestAnimationFrame(() => detail.current?.focus())
   }
@@ -129,6 +133,7 @@ function Center({
     open(null)
     report('')
     refreshed(null)
+    connectionChanged(null)
   }
   function refresh() {
     if (handoff) void client.invalidateQueries({ queryKey: handoffKey(owner, handoff) })
@@ -271,6 +276,7 @@ function Center({
               ))}
             </div>
             {!handoff && filters.kind === 'skill' && <SkillDiscovery key={owner} />}
+            {connectionResult && <ChangeResult receipt={connectionResult} />}
             {receipt && <RefreshResult receipt={receipt} />}
             {saved && <p role="status">{t('saved', { name: saved })}</p>}
             {filters.asset_id && (
@@ -429,6 +435,7 @@ function Center({
                   ) : (
                     <Installation
                       refreshed={refreshed}
+                      connectionChanged={connectionChanged}
                       kind={panel.kind === 'skill' ? 'skill' : 'connection'}
                       pin={pin}
                       done={close}

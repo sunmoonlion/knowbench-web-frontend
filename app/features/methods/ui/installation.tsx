@@ -17,6 +17,8 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
+import { ConnectionChanges } from '@/components/workbench/connection-changes'
+import type { ChangeReceipt } from '@/lib/workbench/connection-changes'
 import { GrantImpact } from '@/components/workbench/resource-grants'
 import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
@@ -82,8 +84,10 @@ export function Installation({
   pin,
   done,
   refreshed,
+  connectionChanged,
   handoff,
 }: {
+  connectionChanged?: (result: ChangeReceipt) => void
   refreshed?: (receipt: api.RefreshReceipt) => void
   kind: 'connection' | 'skill'
   pin?: api.InstallationPin
@@ -105,7 +109,7 @@ export function Installation({
   const [renewing, setRenewing] = useState<string | null>(null)
   const [change, setChange] = useState<{
     asset: api.Asset
-    action: 'disable' | 'disconnect' | 'remove'
+    action: 'disable' | 'remove'
     owner: string | undefined
   } | null>(null)
   const disconnecting = change?.owner === user?.actorId ? change?.asset : null
@@ -122,20 +126,21 @@ export function Installation({
         asset,
       ),
   })
+  async function afterChange(asset: api.Asset) {
+    setChange(null)
+    done()
+    await Promise.all([
+      ...['resource-grants', 'resource-history', 'resource-permissions', 'resource-return'].map(
+        (name) => client.invalidateQueries({ queryKey: ['workbench', name, user?.actorId] }),
+      ),
+      refreshAfterChange(client, user?.actorId, asset),
+    ])
+    await client.invalidateQueries({ queryKey: ['capability-selection'] })
+  }
   const action = useMutation({
-    mutationFn: ({ asset, action }: { asset: api.Asset; action: api.AssetAction }) =>
-      api.assetAction(asset.id, asset.revision, action, csrfToken),
-    onSuccess: async (_, { asset }) => {
-      setChange(null)
-      done()
-      await Promise.all([
-        ...['resource-grants', 'resource-history', 'resource-permissions', 'resource-return'].map(
-          (name) => client.invalidateQueries({ queryKey: ['workbench', name, user?.actorId] }),
-        ),
-        refreshAfterChange(client, user?.actorId, asset),
-      ])
-      await client.invalidateQueries({ queryKey: ['capability-selection'] })
-    },
+    mutationFn: ({ asset, action }: { asset: api.Asset; action: api.SkillAction }) =>
+      api.skillAction(asset.id, asset.revision, action, csrfToken),
+    onSuccess: (_, { asset }) => afterChange(asset),
   })
   if (kind === 'connection' && !pin)
     return (
@@ -230,22 +235,24 @@ export function Installation({
               })}
             </p>
           ) : null}
-          {kind === 'connection' && asset.status === 'disconnected' && (
-            <div className="bg-muted space-y-2 rounded-lg p-3 text-sm" role="status">
-              <p>{t('localRemoved')}</p>
-              {asset.detail.auth === 'oauth' && (
-                <p>
-                  {t(
-                    asset.detail.revocation === 'provider_revoked'
-                      ? 'revokedAtProvider'
-                      : 'revokeAtProvider',
-                  )}
-                </p>
-              )}
-              {asset.detail.auth === 'bearer' && <p>{t('revokeBearer')}</p>}
-              <p>{t('newIdentity')}</p>
-            </div>
-          )}
+          {kind === 'connection' &&
+            asset.status === 'disconnected' &&
+            !query.data.connection_change && (
+              <div className="bg-muted space-y-2 rounded-lg p-3 text-sm" role="status">
+                <p>{t('localRemoved')}</p>
+                {asset.detail.auth === 'oauth' && (
+                  <p>
+                    {t(
+                      asset.detail.revocation === 'provider_revoked'
+                        ? 'revokedAtProvider'
+                        : 'revokeAtProvider',
+                    )}
+                  </p>
+                )}
+                {asset.detail.auth === 'bearer' && <p>{t('revokeBearer')}</p>}
+                <p>{t('newIdentity')}</p>
+              </div>
+            )}
           {kind === 'skill' &&
           asset.detail.files?.some((file) => /\.(py|sh|js|mjs|cjs)$/.test(file.path)) ? (
             <p className="text-sm">
@@ -313,24 +320,35 @@ export function Installation({
             </>
           )}
           {asset.detail.service_unavailable && <p role="status">{unavailable('unavailable')}</p>}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={
-                action.isPending ||
-                asset.detail.service_unavailable ||
-                !['active', 'disabled'].includes(asset.status)
-              }
-              onClick={() =>
-                asset.status === 'active'
-                  ? setChange({ asset, action: 'disable', owner: user?.actorId })
-                  : action.mutate({ asset, action: 'enable' })
-              }
-            >
-              {t(asset.status === 'active' ? 'disable' : 'enable')}
-            </Button>
-            {kind === 'skill' ? (
+          {kind === 'connection' ? (
+            <ConnectionChanges
+              key={user?.actorId + '-' + asset.id}
+              account={asset}
+              unavailable={asset.detail.service_unavailable}
+              latest={query.data.connection_change}
+              finished={async (receipt) => {
+                connectionChanged?.(receipt)
+                await afterChange(asset)
+              }}
+            />
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={
+                  action.isPending ||
+                  asset.detail.service_unavailable ||
+                  !['active', 'disabled'].includes(asset.status)
+                }
+                onClick={() =>
+                  asset.status === 'active'
+                    ? setChange({ asset, action: 'disable', owner: user?.actorId })
+                    : action.mutate({ asset, action: 'enable' })
+                }
+              >
+                {t(asset.status === 'active' ? 'disable' : 'enable')}
+              </Button>
               <Button
                 size="sm"
                 variant="outline"
@@ -345,27 +363,11 @@ export function Installation({
               >
                 {t('uninstall')}
               </Button>
-            ) : null}
-            {kind === 'connection' ? (
-              <>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={action.isPending || asset.status === 'disconnected'}
-                  onClick={() =>
-                    setChange({
-                      asset,
-                      action: 'disconnect',
-                      owner: user?.actorId,
-                    })
-                  }
-                >
-                  {t('disconnect')}
-                </Button>
-              </>
-            ) : null}
-          </div>
-          {kind === 'connection' && asset.status !== 'disconnected' ? (
+            </div>
+          )}
+          {kind === 'connection' &&
+          asset.status !== 'disconnected' &&
+          asset.status !== 'disabled' ? (
             <Button
               size="sm"
               variant="outline"
@@ -387,6 +389,7 @@ export function Installation({
             </Button>
           ) : null}
           {renewing === asset.id &&
+          asset.status !== 'disabled' &&
           asset.status !== 'disconnected' &&
           !asset.detail.service_unavailable ? (
             <RenewForm handoff={handoff} asset={asset} done={done} />
@@ -394,9 +397,7 @@ export function Installation({
           {change && disconnecting?.id === asset.id && disconnecting.revision === asset.revision ? (
             <div role="alert" className="rounded-lg border p-3">
               <p className="mb-3 text-sm">
-                {change.action === 'disable'
-                  ? asset.name
-                  : t(kind === 'skill' ? 'uninstallWarning' : 'disconnectWarning')}
+                {change.action === 'disable' ? asset.name : t('uninstallWarning')}
               </p>
               {user?.actorId && <GrantImpact owner={user.actorId} asset={asset.id} />}
               <Button
@@ -408,13 +409,7 @@ export function Installation({
                   })
                 }
               >
-                {t(
-                  change.action === 'disable'
-                    ? 'disable'
-                    : kind === 'skill'
-                      ? 'confirmUninstall'
-                      : 'confirmDisconnect',
-                )}
+                {t(change.action === 'disable' ? 'disable' : 'confirmUninstall')}
               </Button>{' '}
               <Button variant="outline" onClick={() => setChange(null)}>
                 {t('cancel')}
