@@ -11,7 +11,10 @@ import * as api from '@/lib/workbench/resource-history'
 import zh from '@/messages/zh-CN.json'
 
 const push = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ push }),
+}))
 const owner = crypto.randomUUID(),
   task = crypto.randomUUID(),
   record = crypto.randomUUID()
@@ -192,10 +195,11 @@ it('reuses the exact operation after a lost response without changing the eviden
 })
 it('drops detail, previous pages and return targets on account changes', async () => {
   const wrapper = fixture()
-  vi.spyOn(registry, 'methodSkillCenterInventory').mockResolvedValue({
-    installed: [],
-    formal: [],
-    native: [],
+  vi.spyOn(registry, 'searchResources').mockResolvedValue({
+    items: [],
+    total: 0,
+    revision: 'a'.repeat(64),
+    checked_at: '2026-12-15T12:00:00Z',
   })
   const lookup = vi
     .spyOn(api, 'usagePage')
@@ -219,10 +223,11 @@ it('drops detail, previous pages and return targets on account changes', async (
 it('counts one decision covering two paths, opens its exact receipts and resets on account switch', async () => {
   const wrapper = fixture()
   const grant = crypto.randomUUID()
-  vi.spyOn(registry, 'methodSkillCenterInventory').mockResolvedValue({
-    installed: [],
-    formal: [],
-    native: [],
+  vi.spyOn(registry, 'searchResources').mockResolvedValue({
+    items: [],
+    total: 0,
+    revision: 'a'.repeat(64),
+    checked_at: '2026-12-15T12:00:00Z',
   })
   const path: access.Grant['paths'][number] = {
     state: 'active',

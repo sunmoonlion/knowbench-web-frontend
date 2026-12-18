@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { CapabilitySettings } from '@/features/settings/ui/capabilities-section'
+import { Installation } from '@/features/methods/ui/installation'
+import { MethodSkillCenterSection } from '@/features/methods'
 import { MethodConnectionPreview } from '@/components/workbench/method-connection-preview'
 import { ExternalHistory } from '@/features/agents'
 import {
@@ -25,7 +26,16 @@ vi.mock('next/navigation', () => ({
     ),
 }))
 let modelItems = structuredClone(fixtures.FormalMethodCatalogResponse.items)
-let catalog: typeof fixtures.Catalog, selection: Selection, calls: { calls: CapabilityCall[] }
+function installationSamples() {
+  return structuredClone({
+    ...fixtures.InstallationView,
+    assets: [fixtures.Asset, fixtures.Selection.available_skills[0]] as const,
+  })
+}
+const back = '/zh-CN/workbench/chat/22222222-2222-4222-8222-222222222222'
+let catalog: ReturnType<typeof installationSamples>,
+  selection: Selection,
+  calls: { calls: CapabilityCall[] }
 const writes: { path: string; body: Record<string, unknown>; headers: unknown }[] = []
 const clients: QueryClient[] = []
 let withdrawn: Record<string, unknown> | null = null
@@ -51,7 +61,7 @@ function page(child: React.ReactNode) {
 }
 beforeEach(() => {
   modelItems = structuredClone(fixtures.FormalMethodCatalogResponse.items)
-  catalog = structuredClone(fixtures.Catalog)
+  catalog = installationSamples()
   selection = selectionSchema.parse(structuredClone(fixtures.Selection))
   calls = { calls: [callSchema.parse(structuredClone(fixtures.Call))] }
   writes.length = 0
@@ -69,6 +79,26 @@ beforeEach(() => {
         })
       if (init.method && init.method !== 'GET') {
         const body = JSON.parse(String(init.body))
+        if (path.endsWith('/resources/search'))
+          return Response.json({
+            items: [
+              {
+                kind: 'mcp',
+                id: catalog.assets[0].id,
+                revision: 1,
+                name: 'Office mail',
+                attention: false,
+                version: null,
+                account: 'office@example.test',
+                purpose: '',
+                status: 'active',
+                changed_at: null,
+              },
+            ],
+            total: 1,
+            revision: 'f'.repeat(64),
+            checked_at: '2026-12-16T04:00:00Z',
+          })
         if (path.endsWith('/grants/search')) {
           return Response.json({
             checked_at: '2026-12-16T04:00:00Z',
@@ -168,7 +198,15 @@ beforeEach(() => {
       }
       if (path.endsWith('/capability-calls')) return Response.json(calls)
       if (path.includes('/sessions/')) return Response.json(selection)
-      if (path.endsWith('/capabilities')) return Response.json(catalog)
+      if (path.includes('/method-skill-center/installations/')) {
+        const id = new URL(path, 'http://localhost').searchParams.get('asset_id')
+        const { assets, ...form } = catalog
+        return Response.json({
+          ...form,
+          asset: assets.find((a) => a.id === id) ?? null,
+          requirements: [{ name: 'send', url: fixtures.Asset.detail.url, service: 'Office mail' }],
+        })
+      }
       throw new Error(`Unexpected request ${path}`)
     }),
   )
@@ -501,8 +539,9 @@ it('returns a script result with a real artifact download URL', async () => {
 })
 
 it('lists connection tools, confirms local disconnection, and keeps a return path', async () => {
-  page(<CapabilitySettings kind="connection" />)
-  expect(await screen.findByText('Office mail')).toBeInTheDocument()
+  page(<MethodSkillCenterSection />)
+  fireEvent.click(await screen.findByRole('button', { name: /Office mail/ }))
+  await screen.findByRole('button', { name: zh.capabilities.disconnect })
   expect(
     screen.getByText('office@example.test · https://tools.example.test/mcp'),
   ).toBeInTheDocument()
@@ -518,7 +557,7 @@ it('lists connection tools, confirms local disconnection, and keeps a return pat
 })
 
 it('fetches installed instructions only when their owner opens the disclosure', async () => {
-  page(<CapabilitySettings kind="skill" />)
+  page(<Installation kind="skill" pin={catalog.assets[1]} returnTo={back} done={vi.fn()} />)
   const summary = await screen.findByText(zh.capabilities.instructions)
   const path = `/api/workbench/capabilities/skills/${catalog.assets[1].id}/instructions`
   expect(fetch).not.toHaveBeenCalledWith(path, expect.anything())
@@ -528,8 +567,8 @@ it('fetches installed instructions only when their owner opens the disclosure', 
 })
 
 it('imports a pure instruction skill with explicitly chosen connection dependencies', async () => {
-  page(<CapabilitySettings kind="skill" />)
-  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.installSkill }))
+  page(<Installation kind="skill" returnTo={back} done={vi.fn()} />)
+  await screen.findByRole('button', { name: zh.capabilities.fromFile })
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.fromFile }))
   fireEvent.change(screen.getByLabelText(zh.capabilities.skillName), {
     target: { value: 'new-notice' },
@@ -635,8 +674,8 @@ it('offers automatic discovery without selecting every skill and can restrict th
 })
 
 it('uploads a package instead of silently discarding its resources', async () => {
-  page(<CapabilitySettings kind="skill" />)
-  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.installSkill }))
+  page(<Installation kind="skill" returnTo={back} done={vi.fn()} />)
+  await screen.findByRole('button', { name: zh.capabilities.fromFile })
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.fromFile }))
   fireEvent.change(screen.getByLabelText(zh.capabilities.skillName), {
     target: { value: 'agently-suite' },
@@ -661,8 +700,9 @@ it('uploads a package instead of silently discarding its resources', async () =>
 })
 
 it('installs from a reviewed repository preview and pins the selected content automatically', async () => {
-  page(<CapabilitySettings kind="skill" />)
-  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.installSkill }))
+  const closed = vi.fn()
+  page(<Installation kind="skill" returnTo={back} done={closed} />)
+  await screen.findByRole('button', { name: zh.capabilities.fromFile })
   fireEvent.change(screen.getByLabelText(zh.capabilities.repositoryUrl), {
     target: { value: 'https://github.com/owner/repo' },
   })
@@ -679,13 +719,11 @@ it('installs from a reviewed repository preview and pins the selected content au
     digest: 'b'.repeat(64),
     tool_requirements: [{ url: fixtures.Asset.detail.url, name: 'send' }],
   })
-  await waitFor(() =>
-    expect(screen.queryByLabelText(zh.capabilities.repositoryUrl)).not.toBeInTheDocument(),
-  )
+  await waitFor(() => expect(closed).toHaveBeenCalledOnce())
 })
 
 it('asks for confirmation before uninstalling and removes further use without deleting history', async () => {
-  page(<CapabilitySettings kind="skill" />)
+  page(<Installation kind="skill" pin={catalog.assets[1]} returnTo={back} done={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.uninstall }))
   expect(screen.getByText(zh.capabilities.uninstallWarning)).toBeInTheDocument()
   expect(writes).toHaveLength(0)
@@ -804,9 +842,10 @@ it('submits the exact account revision and rejects an insecure authorization red
     protocol: 'mcp',
     authentication: ['oauth'],
   })
-  page(<CapabilitySettings kind="connection" />)
+  page(<Installation kind="connection" pin={catalog.assets[0]} returnTo={back} done={vi.fn()} />)
   expect(await screen.findByText(/已验证账号 account-a/)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.add }))
+  page(<Installation kind="connection" returnTo={back} done={vi.fn()} />)
+  await screen.findByText(zh.capabilities.oauthHint)
   expect(screen.queryByLabelText(zh.capabilities.token)).not.toBeInTheDocument()
   expect(screen.getByText(zh.capabilities.oauthHint)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.reauthorizeAccount }))
@@ -968,8 +1007,8 @@ it('discards purpose edits made while the previous revision is being saved', asy
 })
 
 it('retains the typed skill and permits manual recovery after an unreadable upload', async () => {
-  page(<CapabilitySettings kind="skill" />)
-  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.installSkill }))
+  page(<Installation kind="skill" returnTo={back} done={vi.fn()} />)
+  await screen.findByRole('button', { name: zh.capabilities.fromFile })
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.fromFile }))
   const content = screen.getByRole('textbox', { name: zh.capabilities.instructions })
   fireEvent.change(content, { target: { value: '已审核指令' } })
@@ -990,8 +1029,8 @@ it('retains the typed skill and permits manual recovery after an unreadable uplo
   expect(screen.getByRole('button', { name: zh.capabilities.import })).toBeEnabled()
 })
 it('resets dependency selection from one repository to the next sole candidate', async () => {
-  page(<CapabilitySettings kind="skill" />)
-  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.installSkill }))
+  page(<Installation kind="skill" returnTo={back} done={vi.fn()} />)
+  await screen.findByRole('button', { name: zh.capabilities.fromFile })
   const normal = globalThis.fetch
   vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
     const response = await normal(path, init)
@@ -1027,8 +1066,8 @@ it('resets dependency selection from one repository to the next sole candidate',
 it('clears both credentials when switching to another service', async () => {
   const second = { ...catalog.services[0], url: 'https://second.example.test/mcp' }
   catalog.services.push(second)
-  page(<CapabilitySettings kind="connection" />)
-  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.add }))
+  page(<Installation kind="connection" returnTo={back} done={vi.fn()} />)
+  await screen.findByLabelText(zh.capabilities.account)
   const account = screen.getByLabelText(zh.capabilities.account)
   const token = screen.getByLabelText(zh.capabilities.token)
   fireEvent.change(account, { target: { value: 'first account' } })
@@ -1042,7 +1081,7 @@ it('clears both credentials when switching to another service', async () => {
 })
 
 it('requires a new uninstall confirmation when the asset revision changes', async () => {
-  page(<CapabilitySettings kind="skill" />)
+  page(<Installation kind="skill" pin={catalog.assets[1]} returnTo={back} done={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.uninstall }))
   expect(screen.getByRole('button', { name: zh.capabilities.confirmUninstall })).toBeVisible()
   const next = structuredClone(catalog)
@@ -1050,7 +1089,16 @@ it('requires a new uninstall confirmation when the asset revision changes', asyn
     asset.revision += 1
   })
   act(() => {
-    clients[0].setQueryData(['capability-catalog'], next)
+    clients[0].setQueryData(
+      [
+        'workbench-method-skill-center',
+        fixtures.Call.owner_actor_id,
+        'form',
+        'skill',
+        catalog.assets[1],
+      ],
+      { ...fixtures.InstallationView, asset: next.assets[1] },
+    )
   })
   await waitFor(() =>
     expect(screen.queryByRole('button', { name: zh.capabilities.confirmUninstall })).toBeNull(),
@@ -1079,11 +1127,11 @@ it('retains the external account and blocks tool approval and reauthorization', 
   Object.assign(call.detail, { execution_kind: 'formal_a2a' })
   page(
     <>
-      <CapabilitySettings kind="connection" />
+      <Installation kind="connection" pin={catalog.assets[0]} returnTo={back} done={vi.fn()} />
       <CapabilityActionCard call={call} />
     </>,
   )
-  await waitFor(() => expect(screen.getAllByText(zh.externalHistory.title)).toHaveLength(2))
+  await waitFor(() => expect(screen.getAllByText(zh.externalHistory.title)).toHaveLength(1))
   expect(screen.queryByRole('button', { name: zh.capabilities.reauthorizeAccount })).toBeNull()
   expect(screen.queryByRole('button', { name: zh.capabilities.allowOnce })).toBeNull()
   expect(screen.getByRole('button', { name: zh.capabilities.decline })).toBeVisible()

@@ -17,6 +17,8 @@ export default async function WorkbenchSettingsSectionPage({
   params: Promise<{ locale: string; section: string }>
 }) {
   const { locale, section } = await params
+  if (section === 'connections' || section === 'skills')
+    redirect(routes.methods(locale) + '?kind=' + (section === 'connections' ? 'mcp' : 'skill'))
   if (section === 'method-skill-center') redirect(routes.methods(locale))
   if (!(SETTINGS_SECTIONS as readonly string[]).includes(section)) notFound()
   return <SettingsScreen section={section as SettingsSection} />

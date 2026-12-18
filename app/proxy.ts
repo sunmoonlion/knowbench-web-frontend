@@ -18,7 +18,9 @@ export default function proxy(request: NextRequest) {
   const center = routing.locales.some(
     (locale) =>
       path === routes.methods(locale) ||
-      path === `/${locale}/workbench/settings/method-skill-center`,
+      ['connections', 'skills', 'method-skill-center'].some(
+        (section) => path === `/${locale}/workbench/settings/${section}`,
+      ),
   )
   request.headers.set('x-workbench-center', center ? '1' : '0')
   request.headers.set('x-nonce', nonce)

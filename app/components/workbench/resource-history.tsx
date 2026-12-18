@@ -44,12 +44,14 @@ const uuidPattern = '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}
 
 type Scope = { pinned?: boolean; owner: string; filters: UsageFilters; grants?: GrantLink }
 export function ResourceHistory({
+  onClear,
   owner,
   initial = {},
   grants,
 }: {
   owner: string
   initial?: UsageFilters
+  onClear?: () => void
   grants?: GrantLink
 }) {
   const t = useTranslations('resourceHistory')
@@ -214,6 +216,7 @@ export function ResourceHistory({
           onClick={() => {
             show(false)
             apply({})
+            onClear?.()
           }}
         >
           {t('clear')}

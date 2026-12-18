@@ -6,80 +6,67 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
+import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import * as api from '@/lib/workbench/capabilities'
 
 const input = 'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm'
 
-export function toolRequirements(assets: api.Asset[], keys: string[]): api.ToolRequirement[] {
-  const unique = new Map<string, api.ToolRequirement>()
-  for (const asset of assets) {
-    if (asset.kind !== 'connection' || !asset.detail.url) continue
-    for (const tool of asset.detail.tools ?? []) {
-      if (!tool.key || !keys.includes(tool.key)) continue
-      const requirement = { url: asset.detail.url, name: tool.name }
-      unique.set(JSON.stringify(requirement), requirement)
-    }
-  }
-  return [...unique.values()]
+function identity(tool: api.DependencyOption) {
+  return JSON.stringify([tool.url, tool.name])
+}
+export function toolRequirements(
+  options: api.DependencyOption[],
+  keys: string[],
+): api.ToolRequirement[] {
+  const selected = options.filter((item) => keys.includes(identity(item)))
+  if (selected.length !== keys.length) throw new Error('A dependency changed')
+  return selected.map(({ url, name }) => ({ url, name }))
 }
 
 export function SkillDependencies({
-  assets,
+  options,
   value,
   onChange,
   disabled = false,
 }: {
-  assets: api.Asset[]
+  options: api.DependencyOption[]
   value: string[]
   onChange: (keys: string[]) => void
   disabled?: boolean
 }) {
   const t = useTranslations('capabilities')
-  const seen = new Set<string>()
   return (
     <fieldset className="space-y-2" disabled={disabled}>
       <legend>{t('manageDependencies')}</legend>
       <p className="text-muted-foreground text-sm">{t('dependencyDeclarationHint')}</p>
-      {assets
-        .filter((a) => a.kind === 'connection' && a.status === 'active')
-        .flatMap((a) =>
-          (a.detail.tools ?? [])
-            .filter((tool) => {
-              const identity = JSON.stringify([a.detail.url, tool.name])
-              if (!tool.key || seen.has(identity)) return false
-              seen.add(identity)
-              return true
-            })
-            .map((tool) => (
-              <label key={tool.key} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={value.includes(tool.key!)}
-                  onChange={(event) =>
-                    onChange(
-                      event.target.checked
-                        ? [...value, tool.key!]
-                        : value.filter((key) => key !== tool.key),
-                    )
-                  }
-                />
-                <span className="break-all">
-                  {a.name} · {tool.name}
-                  <small className="text-muted-foreground block">{a.detail.url}</small>
-                </span>
-              </label>
-            )),
-        )}
+      {options.map((tool) => {
+        const key = identity(tool)
+        return (
+          <label key={key} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={value.includes(key)}
+              onChange={(event) =>
+                onChange(event.target.checked ? [...value, key] : value.filter((k) => k !== key))
+              }
+            />
+            <span className="break-all">
+              {tool.service} · {tool.name}
+              <small className="text-muted-foreground block">{tool.url}</small>
+            </span>
+          </label>
+        )
+      })}
     </fieldset>
   )
 }
 
 export function SkillSourceInstaller({
-  assets,
+  options,
   done,
   scriptsEnabled = false,
 }: {
-  assets: api.Asset[]
+  options: api.DependencyOption[]
   done: () => void
   scriptsEnabled?: boolean
 }) {
@@ -109,13 +96,13 @@ export function SkillSourceInstaller({
           commit: preview.data.commit,
           path: candidate.path,
           digest: candidate.digest,
-          tool_requirements: toolRequirements(assets, dependencies),
+          tool_requirements: toolRequirements(options, dependencies),
         },
         csrfToken,
       )
     },
     onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ['capability-catalog'] })
+      await client.invalidateQueries({ queryKey: methodSkillCenterKey })
       done()
     },
   })
@@ -202,7 +189,7 @@ export function SkillSourceInstaller({
                 </p>
               ) : null}
               <SkillDependencies
-                assets={assets}
+                options={options}
                 value={dependencies}
                 onChange={setDependencies}
                 disabled={install.isPending}

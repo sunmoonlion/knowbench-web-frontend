@@ -12,7 +12,7 @@ import { pendingRoute, commissionRoute } from '@/lib/workbench/routes'
 import { cn } from '@/lib/utils'
 
 import { buttonVariants } from '@/components/ui/button'
-import { FormalExpertDirectory } from './formal-expert-directory'
+import { PlanningMethods } from '@/components/workbench/planning-methods'
 import { useOverview } from '../api/desk'
 import { CommissionFacts } from '@/components/workbench/commission-facts'
 
@@ -131,7 +131,7 @@ export function ExpertHomeScreen() {
               {t('summonKnowbot')}
             </CrossAppLink>
           </div>
-          <FormalExpertDirectory />
+          <PlanningMethods initiallyExperts />
         </section>
 
         <section className={section} aria-label={t('returned')}>

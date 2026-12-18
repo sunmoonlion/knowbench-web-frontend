@@ -147,9 +147,12 @@ export const assetSchema = z
   })
   .strict()
 export type Asset = z.infer<typeof assetSchema>
-export const catalogSchema = z
+export const installationSchema = z
   .object({
-    assets: z.array(assetSchema),
+    asset: assetSchema.nullable(),
+    requirements: z.array(
+      z.strictObject({ url: z.string(), name: z.string(), service: z.string() }),
+    ),
     services: z.array(
       z
         .object({
@@ -160,9 +163,8 @@ export const catalogSchema = z
         })
         .strict(),
     ),
-    skill_formats: z.array(z.string()),
     runtime_enabled: z.boolean(),
-    script_execution_enabled: z.boolean().optional(),
+    script_execution_enabled: z.boolean(),
   })
   .strict()
 export const resourceAuthorityRefSchema = z
@@ -528,10 +530,30 @@ export const scriptResultSchema = z.object({
   artifact_error: z.string().nullable().optional(),
 })
 const base = '/api/workbench'
-export const catalog = () => getJson(catalogSchema, `${base}/capabilities`)
+export type DependencyOption = z.infer<typeof installationSchema>['requirements'][number]
+export type InstallationPin = { id: string; revision: number }
+export async function openInstallation(kind: 'connection' | 'skill', pin?: InstallationPin) {
+  const params = pin
+    ? '?' + new URLSearchParams({ asset_id: pin.id, revision: String(pin.revision) })
+    : ''
+  const view = await getJson(
+    installationSchema,
+    `${base}/method-skill-center/installations/${kind}${params}`,
+  )
+  if (
+    pin
+      ? view.asset?.id !== pin.id ||
+        view.asset.revision !== pin.revision ||
+        view.asset.kind !== kind ||
+        view.asset.detail.oauth?.protocol === 'a2a'
+      : view.asset !== null
+  )
+    throw new Error('Unexpected installation')
+  return view
+}
 export const installedInstructions = (id: string) =>
   getJson(z.string(), `${base}/capabilities/skills/${encodeURIComponent(id)}/instructions`)
-export type ConnectionService = z.infer<typeof catalogSchema>['services'][number]
+export type ConnectionService = z.infer<typeof installationSchema>['services'][number]
 export async function authorizeConnection(
   provider_id: string,
   name: string,

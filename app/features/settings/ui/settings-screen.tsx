@@ -11,7 +11,6 @@ import { useSearchParams } from 'next/navigation'
 import { WorkbenchError } from '@/lib/workbench/http'
 
 import { ServiceProblem } from '@/components/workbench/file-tree'
-import { CapabilitySettings } from './capabilities-section'
 
 import type { Prefs, ModelPin } from '@/contracts/workbench-settings'
 import { settingsFrom, taskDestination } from '@/lib/workbench/settings-return'
@@ -68,8 +67,6 @@ export function SettingsScreen({ section }: { section: SettingsSection }) {
           </ul>
         </nav>
         <div className="min-w-0 flex-1 space-y-6">
-          {section === 'connections' ? <CapabilitySettings kind="connection" /> : null}
-          {section === 'skills' ? <CapabilitySettings kind="skill" /> : null}
           {section === 'preferences' ? <PreferencesSection /> : null}
           {section === 'cloud' ? <CloudSection csrfToken={csrfToken} /> : null}
           {section === 'computer' ? <ComputerSection csrfToken={csrfToken} /> : null}

@@ -60,13 +60,13 @@ export function CapabilityPanel({
         <div className="flex flex-wrap gap-4">
           <Link
             className="underline"
-            href={`${routes.settings(locale, 'connections')}?returnTo=${encodeURIComponent(pathname)}`}
+            href={`${routes.methods(locale)}?kind=mcp&returnTo=${encodeURIComponent(pathname)}`}
           >
             {t('connections')}
           </Link>
           <Link
             className="underline"
-            href={`${routes.settings(locale, 'skills')}?returnTo=${encodeURIComponent(pathname)}`}
+            href={`${routes.methods(locale)}?kind=skill&returnTo=${encodeURIComponent(pathname)}`}
           >
             {t('skills')}
           </Link>

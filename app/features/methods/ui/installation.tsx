@@ -3,7 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
@@ -17,7 +16,6 @@ import { SkillConnections } from '@/components/workbench/skill-connections'
 
 const input = 'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm'
 const card = 'rounded-xl border p-5 space-y-3'
-const queryKey = ['capability-catalog']
 
 function InstalledInstructions({ id }: { id: string }) {
   const t = useTranslations('capabilities')
@@ -32,8 +30,9 @@ function InstalledInstructions({ id }: { id: string }) {
 
 function InstructionText({ id }: { id: string }) {
   const t = useTranslations('capabilities')
+  const { user } = useWorkbench()
   const query = useQuery({
-    queryKey: ['installed-skill-instructions', id],
+    queryKey: [...methodSkillCenterKey, user?.actorId, 'installed-skill-instructions', id],
     queryFn: () => api.installedInstructions(id),
     gcTime: 0,
   })
@@ -43,21 +42,26 @@ function InstructionText({ id }: { id: string }) {
   return <pre className="mt-2 max-h-72 overflow-auto text-sm whitespace-pre-wrap">{query.data}</pre>
 }
 
-export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
+export function Installation({
+  kind,
+  pin,
+  done,
+  returnTo,
+}: {
+  kind: 'connection' | 'skill'
+  pin?: api.InstallationPin
+  done: () => void
+  returnTo: string | null
+}) {
   const t = useTranslations('capabilities')
-  const history = useTranslations('externalHistory')
   const { csrfToken, locale, user } = useWorkbench()
-  const params = useSearchParams()
-  const target = params.get('returnTo') ?? ''
-  const returnTo =
-    /^\/(zh-CN|en)\/workbench\/(chat\/[a-zA-Z0-9-]+|projects\/[a-zA-Z0-9-]+\/c\/[a-zA-Z0-9-]+)$/.test(
-      target,
-    )
-      ? target
-      : null
-  const query = useQuery({ queryKey, queryFn: api.catalog })
+  const query = useQuery({
+    queryKey: [...methodSkillCenterKey, user?.actorId, 'form', kind, pin],
+    queryFn: () => api.openInstallation(kind, pin),
+    retry: false,
+    gcTime: 0,
+  })
   const client = useQueryClient()
-  const [creating, setCreating] = useState(false)
   const [installSource, setInstallSource] = useState<'repository' | 'file'>('repository')
   const [renewing, setRenewing] = useState<string | null>(null)
   const [change, setChange] = useState<{
@@ -82,11 +86,11 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
       api.assetAction(asset.id, asset.revision, action, csrfToken),
     onSuccess: async () => {
       setChange(null)
+      done()
       await Promise.all([
         ...['resource-grants', 'resource-history', 'resource-permissions', 'resource-return'].map(
           (name) => client.invalidateQueries({ queryKey: ['workbench', name, user?.actorId] }),
         ),
-        client.invalidateQueries({ queryKey }),
         client.invalidateQueries({ queryKey: methodSkillCenterKey }),
       ])
       await client.invalidateQueries({ queryKey: ['capability-selection'] })
@@ -95,53 +99,20 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
   if (query.isError)
     return <RequestFailure error={query.error} retry={() => void query.refetch()} />
   if (!query.data) return <p>{t('loading')}</p>
-  const assets = query.data.assets.filter(
-    (a) => a.kind === kind && a.detail.oauth?.protocol !== 'a2a',
-  )
-  const retired =
-    kind === 'connection' && query.data.assets.some((a) => a.detail.oauth?.protocol === 'a2a')
+  const asset = query.data.asset
   return (
-    <div className="space-y-5">
-      {kind === 'connection' && params.get('authorization') === 'incomplete' && (
-        <p role="status">{t('authorizationIncomplete')}</p>
-      )}
-      {returnTo ? (
-        <Link className="text-sm underline" href={returnTo}>
-          {t('returnToConversation')}
-        </Link>
-      ) : null}
-      <header className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">
-            {t(kind === 'connection' ? 'connections' : 'skills')}
-          </h2>
-          <p className="text-muted-foreground mt-2 text-sm">
-            {t(kind === 'connection' ? 'connectionsLead' : 'skillsLead')}
-          </p>
-        </div>
-        <Button onClick={() => setCreating(!creating)}>
-          {t(creating ? 'close' : kind === 'skill' ? 'installSkill' : 'add')}
-        </Button>
-      </header>
+    <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
       {kind === 'connection' && !query.data.runtime_enabled ? (
         <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
           {t('runtimeUnavailable')}
         </p>
       ) : null}
-      {retired ? (
-        <p className="text-sm">
-          {history('retired')}{' '}
-          <Link className="underline" href={routes.agents(locale) + '?tab=external'}>
-            {history('title')}
-          </Link>
-        </p>
-      ) : null}
-      {creating ? (
+      {!pin ? (
         kind === 'connection' ? (
           <ConnectionForm
             returnTo={returnTo}
             services={query.data.services.filter((service) => service.protocol !== 'a2a')}
-            done={() => setCreating(false)}
+            done={done}
           />
         ) : (
           <div className="space-y-3">
@@ -163,12 +134,12 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
             </div>
             {installSource === 'repository' ? (
               <SkillSourceInstaller
-                assets={query.data.assets}
+                options={query.data.requirements}
                 scriptsEnabled={query.data.script_execution_enabled}
-                done={() => setCreating(false)}
+                done={done}
               />
             ) : (
-              <SkillForm assets={query.data.assets} done={() => setCreating(false)} />
+              <SkillForm options={query.data.requirements} done={done} />
             )}
           </div>
         )
@@ -182,8 +153,7 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
       {action.isError ? (
         <RequestFailure error={action.error} retry={() => void query.refetch()} />
       ) : null}
-      {!assets.length ? <p className={card}>{t('empty')}</p> : null}
-      {assets.map((asset) => (
+      {asset && (
         <section id={`installation-${asset.id}`} key={asset.id} className={card}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-medium">{asset.name}</h3>
@@ -277,7 +247,7 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
                 </details>
               ) : null}
               {asset.status !== 'disconnected' ? <InstalledInstructions id={asset.id} /> : null}
-              <Link className="text-sm underline" href={routes.settings(locale, 'connections')}>
+              <Link className="text-sm underline" href={routes.methods(locale) + '?kind=mcp'}>
                 {t('manageDependencies')}
               </Link>
             </>
@@ -404,8 +374,7 @@ export function CapabilitySettings({ kind }: { kind: 'connection' | 'skill' }) {
             </div>
           ) : null}
         </section>
-      ))}
-      <p className="text-muted-foreground text-sm">{t('defaultHint')}</p>
+      )}
     </div>
   )
 }
@@ -438,10 +407,7 @@ function ConnectionForm({
     },
     onSuccess: async () => {
       setToken('')
-      await Promise.all([
-        client.invalidateQueries({ queryKey }),
-        client.invalidateQueries({ queryKey: methodSkillCenterKey }),
-      ])
+      await Promise.all([client.invalidateQueries({ queryKey: methodSkillCenterKey })])
       done()
     },
   })
@@ -524,7 +490,7 @@ function ConnectionForm({
   )
 }
 
-function SkillForm({ done, assets }: { done: () => void; assets: api.Asset[] }) {
+function SkillForm({ done, options }: { done: () => void; options: api.DependencyOption[] }) {
   const t = useTranslations('capabilities'),
     { csrfToken } = useWorkbench(),
     client = useQueryClient()
@@ -543,7 +509,7 @@ function SkillForm({ done, assets }: { done: () => void; assets: api.Asset[] }) 
     name,
     description,
     version,
-    tool_requirements: toolRequirements(assets, dependencies),
+    tool_requirements: toolRequirements(options, dependencies),
     ...(archive ? { archive_base64: archive } : { content }),
   })
   const save = useMutation({
@@ -552,10 +518,7 @@ function SkillForm({ done, assets }: { done: () => void; assets: api.Asset[] }) 
         ? api.createSkillPackage(body, csrfToken)
         : api.createSkill(body, csrfToken),
     onSuccess: async () => {
-      await Promise.all([
-        client.invalidateQueries({ queryKey }),
-        client.invalidateQueries({ queryKey: methodSkillCenterKey }),
-      ])
+      await Promise.all([client.invalidateQueries({ queryKey: methodSkillCenterKey })])
       done()
     },
   })
@@ -646,7 +609,7 @@ function SkillForm({ done, assets }: { done: () => void; assets: api.Asset[] }) 
         </label>
       )}
       <SkillDependencies
-        assets={assets}
+        options={options}
         value={dependencies}
         onChange={setDependencies}
         disabled={save.isPending}
@@ -675,10 +638,7 @@ function RenewForm({ asset, done }: { asset: api.Asset; done: () => void }) {
     mutationFn: () => api.renewConnection(asset.id, asset.revision, token, csrfToken),
     onSuccess: async () => {
       setToken('')
-      await Promise.all([
-        client.invalidateQueries({ queryKey }),
-        client.invalidateQueries({ queryKey: methodSkillCenterKey }),
-      ])
+      await Promise.all([client.invalidateQueries({ queryKey: methodSkillCenterKey })])
       await client.invalidateQueries({ queryKey: ['capability-selection'] })
       done()
     },

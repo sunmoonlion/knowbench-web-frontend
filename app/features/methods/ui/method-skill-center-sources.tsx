@@ -9,7 +9,7 @@ import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
 import { type UsageFilters } from '@/lib/workbench/resource-history'
 import {
-  listSources,
+  programVersions,
   loadSource,
   saveSource,
   withdrawSource,
@@ -23,10 +23,12 @@ const sourceKey = [...methodSkillCenterKey, 'sources']
 type Edit = SourceInput & { id: string; version: number }
 function SourceDetail({
   source,
+  close,
   latest,
   onEdit,
 }: {
   source: DirectSource
+  close: () => void
   latest: boolean
   onEdit: (d: Edit) => void
 }) {
@@ -35,11 +37,13 @@ function SourceDetail({
   const client = useQueryClient()
   const withdraw = useMutation({
     mutationFn: () => withdrawSource(source, csrfToken),
+    onSuccess: close,
     onSettled: () => client.invalidateQueries({ queryKey: methodSkillCenterKey }),
   })
   const query = useQuery({
     queryKey: [...sourceKey, user?.actorId, source.source_id, source.version, source.digest],
     queryFn: () => loadSource(source),
+    gcTime: 0,
   })
   if (query.isError)
     return <RequestFailure error={query.error} retry={() => void query.refetch()} />
@@ -83,20 +87,34 @@ function SourceDetail({
   )
 }
 
-export function MethodSkillCenterSources({
+export function Program({
+  pin,
   records,
   grants,
+  saved,
+  close,
 }: {
-  grants?: import('@/lib/workbench/resource-grants').GrantLink
-  records?: (scope: UsageFilters) => void
+  pin?: { id: string; revision: number }
+  grants: import('@/lib/workbench/resource-grants').GrantLink
+  records: (scope: UsageFilters) => void
+  saved: (source: DirectSource) => void
+  close: () => void
 }) {
   const tabs = useTranslations('methodSkillCenter.tabs')
   const t = useTranslations('directRegistry')
   const { csrfToken, user } = useWorkbench()
   const client = useQueryClient()
-  const query = useQuery({ queryKey: [...sourceKey, user?.actorId], queryFn: listSources })
-  const [edit, setEdit] = useState<Edit | null>(null)
-  const [selected, select] = useState('')
+  const query = useQuery({
+    queryKey: [...sourceKey, user?.actorId, pin],
+    queryFn: () => programVersions(pin!.id, pin!.revision),
+    enabled: !!pin,
+    retry: false,
+    gcTime: 0,
+  })
+  const [edit, setEdit] = useState<Edit | null>(() =>
+    pin ? null : { id: crypto.randomUUID(), version: 1, name: '', content: '', kind: 'script' },
+  )
+  const [selected, select] = useState(pin ? pin.id + '/' + pin.revision : '')
   const [fileError, setFileError] = useState(false)
   const [loadingFile, setLoadingFile] = useState(false)
   const action = useMutation({
@@ -104,8 +122,8 @@ export function MethodSkillCenterSources({
       saveSource(id, version, { kind, name, content }, csrfToken),
     onSuccess: async (row) => {
       setEdit(null)
-      select(row.source_id + '/' + row.version)
-      await client.invalidateQueries({ queryKey: sourceKey })
+      saved(row)
+      await client.invalidateQueries({ queryKey: methodSkillCenterKey })
     },
   })
   const contentTooLarge =
@@ -123,9 +141,6 @@ export function MethodSkillCenterSources({
     setFileError(false)
     setEdit(d)
   }
-  const latest = new Map<string, number>()
-  for (const row of query.data ?? [])
-    latest.set(row.source_id, Math.max(latest.get(row.source_id) ?? 0, row.version))
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground text-sm">
@@ -134,15 +149,6 @@ export function MethodSkillCenterSources({
           {t('openStudio')}
         </CrossAppLink>
       </p>
-      {!edit && (
-        <Button
-          onClick={() =>
-            start({ id: crypto.randomUUID(), version: 1, name: '', content: '', kind: 'script' })
-          }
-        >
-          {t('create')}
-        </Button>
-      )}
       {edit && (
         <form
           className="space-y-3 rounded-lg border p-4"
@@ -152,17 +158,6 @@ export function MethodSkillCenterSources({
           }}
         >
           <fieldset disabled={action.isPending || loadingFile} className="grid gap-3">
-            <label>
-              {t('kind')}{' '}
-              <select
-                disabled={edit.version > 1}
-                value={edit.kind}
-                onChange={(e) => setEdit({ ...edit, kind: e.target.value as Edit['kind'] })}
-              >
-                <option value="script">{t('script')}</option>
-                <option value="instruction">{t('instruction')}</option>
-              </select>
-            </label>
             <label>
               {t('name')}{' '}
               <input
@@ -215,7 +210,11 @@ export function MethodSkillCenterSources({
               <Button type="submit" disabled={!canSave}>
                 {t('save', { version: edit.version })}
               </Button>
-              <Button type="button" variant="outline" onClick={() => setEdit(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => (pin ? setEdit(null) : close())}
+              >
                 {t('cancel')}
               </Button>
             </div>
@@ -228,7 +227,7 @@ export function MethodSkillCenterSources({
           )}
         </form>
       )}
-      {query.isError ? (
+      {!pin ? null : query.isError ? (
         <RequestFailure error={query.error} retry={() => void query.refetch()} />
       ) : !query.data ? (
         <p>{t('loading')}</p>
@@ -267,7 +266,8 @@ export function MethodSkillCenterSources({
               {key === selected && (
                 <SourceDetail
                   source={row}
-                  latest={!edit && latest.get(row.source_id) === row.version}
+                  close={close}
+                  latest={!edit && pin.revision === row.version}
                   onEdit={start}
                 />
               )}

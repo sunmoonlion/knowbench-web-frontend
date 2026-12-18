@@ -6,37 +6,41 @@ import { PlanningMethods } from '@/components/workbench/planning-methods'
 import { MethodSkillCenterSection } from '@/features/methods'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
+import * as planning from '@/lib/workbench/planning-methods'
 import * as registry from '@/lib/workbench/method-skill-center'
 import * as api from '@/lib/workbench/capabilities'
 import * as records from '@/lib/workbench/resource-history'
 
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 const asset_id = '088208b5-a2b2-4f7b-a2b8-b5abdedff75d'
-const asset: registry.MethodSkillCenterAsset = {
-  asset_id,
-  revision: 3,
-  name: '工作邮件',
-  account_label: 'mail@example.test',
-  status: 'active',
-  kind: 'connection',
-}
-const methods: registry.RegisteredMethod[] = ['发送成稿', '发送对账通知'].map((title, i) => ({
-  path: 'formal',
-  method_kind: 'tool',
-  runner_route: 'formal_mcp',
-  allowed_callers: ['host', 'model'],
-  title,
-  reference: {
-    method_id: 'b5ae2229-dfbc-46ac-9c30-895e75571c0' + i,
-    version: 1,
-    digest: 'sha256:' + 'f'.repeat(64),
+const methods = [
+  {
+    title: '发送成稿',
+    reference: {
+      method_id: 'fd8e0108-dfbc-46ac-9c30-895e75571c00',
+      version: 1,
+      digest: 'sha256:' + 'f'.repeat(64),
+    },
   },
-  source_asset_id: asset_id,
-  source_revision: 3,
-  source_kind: 'mcp',
-  source_digest: 'sha256:' + 'd'.repeat(64),
-  source_entry: 'send',
-  dependencies: [],
-}))
+]
+const item: registry.Resource = {
+  id: asset_id,
+  kind: 'program',
+  name: '回执',
+  purpose: '核对',
+  version: '2',
+  revision: 2,
+  account: null,
+  status: 'active',
+  attention: false,
+  changed_at: null,
+}
+const resources = (items: registry.Resource[]) => ({
+  items,
+  revision: 'b'.repeat(64),
+  total: items.length,
+  checked_at: '2026-12-16T11:00:00Z',
+})
 function renderPage(view = <MethodSkillCenterSection />) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -57,148 +61,59 @@ function renderPage(view = <MethodSkillCenterSection />) {
 }
 afterEach(() => vi.restoreAllMocks())
 
-it('keeps native protocol diagnostics with the inventory and separates use from management', async () => {
-  let status = asset.status
-  vi.spyOn(registry, 'methodSkillCenterInventory').mockImplementation(async () => ({
-    installed: [{ ...asset, status }],
-    formal: methods,
-    native: [
-      {
-        name: 'permissions',
-        request: 'item/permissions/requestApproval',
-        item_type: null,
-        interaction: 'approval',
-      },
-    ],
-  }))
-  vi.spyOn(registry, 'listSources').mockResolvedValue([])
-  vi.spyOn(registry, 'methodSkillCenterInstallation').mockResolvedValue({
-    path: 'installed',
-    ...asset,
-    entries: [{ kind: 'mcp', entry: 'send', tool_key: 'opaque' }],
-  })
-  const usage = vi.spyOn(records, 'usagePage').mockResolvedValue({
+it('只取本人资源，切换筛选重置翻页，返回后恢复焦点', async () => {
+  const list = vi
+    .spyOn(registry, 'searchResources')
+    .mockImplementation(async (q) => ({ ...resources([item]), total: q.kind ? 1 : 21 }))
+  vi.spyOn(records, 'usagePage').mockResolvedValue({
     items: [],
     total: 0,
-    matched: 0,
-    visible: 0,
     groups: 0,
+    visible: 0,
+    matched: 0,
+    as_of: '2026-12-16T11:00:00Z',
     cursor: null,
-    as_of: '2026-12-15T12:00:00Z',
   })
-  const change = vi.spyOn(api, 'assetAction').mockImplementation(async () => {
-    status = 'disabled'
-    return {
-      ...asset,
-      id: asset_id,
-      status,
-      default_selected: false,
-      detail: {},
-      created_at: '',
-      updated_at: '',
-    }
-  })
+  const plan = vi.spyOn(planning, 'listPlanningMethods')
+  vi.spyOn(registry, 'programVersions').mockResolvedValue([])
   renderPage()
-  expect(await screen.findByRole('heading', { name: /发送成稿/ })).toBeVisible()
-  expect(screen.getAllByText(/工具方法 · MCP/)).toHaveLength(2)
-
-  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.installed }))
-  expect(await screen.findByText('工作邮件')).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: '查看安装入口' }))
-  expect(await screen.findByText('send')).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.disable }))
-  expect(screen.getByText(/直接引用它的已登记版本有 2 个/)).toBeVisible()
-  expect(change).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.disable }))
-  await waitFor(() => expect(change).toHaveBeenCalledWith(asset_id, 3, 'disable', 'csrf'))
-
-  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.formal }))
-  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '发送成稿' } })
-  expect(screen.getByRole('heading', { name: /发送成稿/ })).toBeVisible()
-  expect(screen.queryByRole('heading', { name: /对账通知/ })).toBeNull()
-  expect(await screen.findByText(/当前安装已停用/)).toBeVisible()
-
-  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.usage }))
-  expect(await screen.findByText(zh.resourceHistory.empty)).toBeVisible()
-  expect(usage).toHaveBeenCalledOnce()
-  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.installed }))
-  fireEvent.click(screen.getByText(zh.methodSkillCenter.protocolDiagnostics))
-  expect(screen.getByText('item/permissions/requestApproval')).toBeVisible()
-})
-
-it('lists an expert with direct summon link and shows who runs each of its leaves', async () => {
-  const leaves: registry.RegisteredMethod[] = methods.map((m, i) => ({
-    ...m,
-    title: i ? '复核指令' : '汇总脚本',
-    source_kind: i ? 'skill_instruction' : 'skill_script',
-    runner_route: i ? 'formal_instruction' : 'formal_script',
-    allowed_callers: ['host'],
-  }))
-  vi.spyOn(registry, 'methodSkillCenterInventory').mockResolvedValue({
-    installed: [],
-    native: [],
-    formal: [
-      ...leaves,
-      {
-        ...methods[0],
-        title: '月末专家',
-        method_kind: 'expert',
-        runner_route: 'orchestration',
-        reference: { ...methods[0].reference, version: 2 },
-        source_kind: null,
-        source_asset_id: null,
-        source_entry: null,
-        source_revision: null,
-        source_digest: null,
-        dependencies: leaves.map((m) => m.reference),
-      },
-    ],
-  })
-  renderPage()
-  expect(await screen.findByRole('heading', { name: /月末专家/ })).toBeVisible()
-  expect(screen.getByRole('link', { name: zh.methodSkillCenter.askVersion })).toHaveAttribute(
-    'href',
-    expect.stringContaining('/zh-CN/workbench?mode=expert&formal_method='),
+  const t = zh.methodSkillCenter
+  fireEvent.click(await screen.findByRole('button', { name: t.nextPage }))
+  await waitFor(() =>
+    expect(list.mock.calls.at(-1)?.[0]).toMatchObject({ page: 2, revision: 'b'.repeat(64) }),
   )
-  expect(screen.getByText(/专家方法 · runtime/)).toBeVisible()
-  expect(screen.getByText(/工具方法 · 隔离脚本/)).toBeVisible()
-  expect(screen.getByText(/工具方法 · 隔离模型/)).toBeVisible()
-  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '专家方法' } })
-  expect(screen.getByRole('heading', { name: /月末专家/ })).toBeVisible()
-  expect(screen.queryByRole('heading', { name: /汇总脚本/ })).toBeNull()
-})
-
-it('shows an empty registry with working installation links', async () => {
-  vi.spyOn(registry, 'methodSkillCenterInventory').mockResolvedValue({
-    installed: [],
-    formal: [],
-    native: [],
-  })
-  vi.spyOn(registry, 'listSources').mockResolvedValue([])
-  renderPage()
-  expect(await screen.findByText(zh.methodSkillCenter.empty)).toBeVisible()
-  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.installed }))
-  expect(screen.getByRole('link', { name: '安装技能' })).toHaveAttribute(
-    'href',
-    '/zh-CN/workbench/settings/skills',
+  fireEvent.click(screen.getByRole('button', { name: t.kind.program }))
+  await waitFor(() =>
+    expect(list.mock.calls.at(-1)?.[0]).toMatchObject({
+      kind: 'program',
+      page: 1,
+      revision: undefined,
+    }),
   )
+  expect(screen.queryByRole('button', { name: t.add.mcp })).toBeNull()
+  const row = await screen.findByRole('button', { name: /回执/ })
+  fireEvent.click(row)
+  fireEvent.click(
+    screen.getByRole('button', { name: t.tabs.usage, pressed: false }),
+  )
+  fireEvent.click(screen.getByRole('button', { name: t.tabs.resources }))
+  fireEvent.click(screen.getByRole('button', { name: t.back }))
+  await waitFor(() => expect(row).toHaveFocus())
+  expect(plan).not.toHaveBeenCalled()
 })
-
-it('withdraws a direct source from its latest revision inside the unified local skills tab', async () => {
-  vi.spyOn(registry, 'methodSkillCenterInventory').mockResolvedValue({
-    installed: [],
-    formal: [],
-    native: [],
-  })
+it('仅从当前程序的最新版本撤回并保留旧版只读', async () => {
   const row: registry.DirectSource = {
     source_id: asset_id,
     version: 2,
     digest: 'sha256:' + 'b'.repeat(64),
-    kind: 'instruction',
+    kind: 'script',
     name: '回执',
   }
   let rows = [row, { ...row, version: 1 }]
-  vi.spyOn(registry, 'listSources').mockImplementation(async () => rows)
+  vi.spyOn(registry, 'searchResources').mockImplementation(async () =>
+    resources(rows.length ? [item] : []),
+  )
+  vi.spyOn(registry, 'programVersions').mockImplementation(async () => rows)
   vi.spyOn(registry, 'loadSource').mockImplementation(async (r) => ({ ...r, content: 'test' }))
   vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
   const withdraw = vi.spyOn(registry, 'withdrawSource').mockImplementation(async () => {
@@ -206,7 +121,7 @@ it('withdraws a direct source from its latest revision inside the unified local 
     return { withdrawn: true }
   })
   renderPage()
-  fireEvent.click(await screen.findByRole('button', { name: zh.methodSkillCenter.tabs.installed }))
+  fireEvent.click(await screen.findByRole('button', { name: /回执/ }))
   fireEvent.click(await screen.findByRole('button', { name: /回执 · v1/ }))
   await screen.findByText('test')
   expect(screen.queryByRole('button', { name: zh.directRegistry.withdraw })).not.toBeInTheDocument()
@@ -215,14 +130,14 @@ it('withdraws a direct source from its latest revision inside the unified local 
   fireEvent.click(button)
   expect(withdraw).not.toHaveBeenCalled()
   fireEvent.click(button)
-  await screen.findByText(zh.directRegistry.empty)
+  await screen.findByText(zh.methodSkillCenter.empty)
   expect(withdraw).toHaveBeenCalledWith(row, 'csrf')
 })
 
 it('uses the current question and hands its exact version to the planning draft on selection', async () => {
   const pick = vi.fn()
   const { reference, title } = methods[0]
-  const query = vi.spyOn(registry, 'methodSkillCenterPlanningMethods').mockResolvedValue({
+  const query = vi.spyOn(planning, 'listPlanningMethods').mockResolvedValue({
     items: [
       {
         method_id: reference.method_id,
@@ -261,9 +176,9 @@ it('uses the current question and hands its exact version to the planning draft 
       },
     ],
   }
-  const browse = vi.spyOn(registry, 'browsePlanningDirectory').mockResolvedValue(response)
+  const browse = vi.spyOn(planning, 'browsePlanningDirectory').mockResolvedValue(response)
   renderPage(<PlanningMethods forQuestion="核对原行" onPick={pick} />)
-  const choose = await screen.findByRole('button', { name: zh.methodSkillCenter.chooseVersion })
+  const choose = await screen.findByRole('button', { name: zh.planningMethods.chooseVersion })
   expect(query).toHaveBeenCalledWith(0, { stage: 'composition', question: '核对原行' }, 'csrf')
   expect(pick).not.toHaveBeenCalled()
   fireEvent.click(choose)
@@ -286,28 +201,30 @@ it('uses the current question and hands its exact version to the planning draft 
   )
 })
 
-it('安装修订不一致时要求刷新，隐藏新版入口', async () => {
-  vi.spyOn(registry, 'methodSkillCenterInventory').mockResolvedValue({
-    installed: [asset],
-    formal: methods,
-    native: [],
-  })
-  vi.spyOn(registry, 'methodSkillCenterInstallation').mockResolvedValue({
-    path: 'installed',
-    asset_id,
-    revision: 4,
-    status: 'active',
-    entries: [{ kind: 'mcp', entry: 'revision-four-only', tool_key: null }],
-  })
-  renderPage()
-  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.installed }))
-  fireEvent.click(await screen.findByRole('button', { name: '查看安装入口' }))
-  expect(await screen.findByText(zh.methodSkillCenter.installationChanged)).toBeVisible()
-  expect(screen.queryByText('revision-four-only')).toBeNull()
+it('拒绝详情返回的其他账号和修订', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      Response.json({
+        asset: null,
+        services: [],
+        requirements: [],
+        runtime_enabled: true,
+        script_execution_enabled: false,
+      }),
+    ),
+  )
+  try {
+    await expect(api.openInstallation('connection', { id: asset_id, revision: 1 })).rejects.toThrow(
+      'Unexpected installation',
+    )
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 it('清单请求失败时仍能单独查询使用记录', async () => {
-  vi.spyOn(registry, 'methodSkillCenterInventory').mockRejectedValue(new Error('inventory offline'))
+  vi.spyOn(registry, 'searchResources').mockRejectedValue(new Error('inventory offline'))
   const usage = vi.spyOn(records, 'usagePage').mockResolvedValue({
     items: [],
     total: 0,
@@ -318,8 +235,8 @@ it('清单请求失败时仍能单独查询使用记录', async () => {
     cursor: null,
   })
   renderPage()
-  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.usage }))
   await screen.findByRole('alert')
+  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.usage }))
   expect(await screen.findByText(zh.resourceHistory.empty)).toBeVisible()
   expect(usage).toHaveBeenCalledOnce()
 })
@@ -327,7 +244,7 @@ it('清单请求失败时仍能单独查询使用记录', async () => {
 it('按问题找到专家后将冻结的检索问题随版本带到首页', async () => {
   const { reference, title } = methods[0]
   const question = '核对当前季度与去年同期的收入'
-  vi.spyOn(registry, 'methodSkillCenterPlanningMethods').mockImplementation(async (_, basis) => ({
+  vi.spyOn(planning, 'listPlanningMethods').mockImplementation(async (_, basis) => ({
     items:
       basis.stage === 'directory'
         ? []
@@ -345,8 +262,8 @@ it('按问题找到专家后将冻结的检索问题随版本带到首页', asyn
   }))
   renderPage(<PlanningMethods />)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: question } })
-  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.searchExperts }))
-  const link = await screen.findByRole('link', { name: zh.methodSkillCenter.askVersion })
+  fireEvent.click(screen.getByRole('button', { name: zh.planningMethods.searchExperts }))
+  const link = await screen.findByRole('link', { name: zh.planningMethods.askVersion })
   const params = new URL(link.getAttribute('href')!, 'https://example.test').searchParams
   expect(JSON.parse(params.get('formal_method')!)).toEqual(reference)
   expect(

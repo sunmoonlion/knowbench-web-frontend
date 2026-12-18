@@ -208,8 +208,10 @@ export function GrantEvidence({
             <Link
               className={action}
               href={
-                routes.settings(locale, first.account != null ? 'connections' : 'skills') +
-                '#installation-' +
+                routes.methods(locale) +
+                '?kind=' +
+                (first.account != null ? 'mcp' : 'skill') +
+                '&asset=' +
                 item.grant_id
               }
             >
@@ -323,12 +325,14 @@ function Results({
 }
 
 export function ResourceGrants({
+  onClear,
   owner,
   initial,
   records,
 }: {
   owner: string
   initial: GrantFilters
+  onClear?: () => void
   records: Records
 }) {
   const t = useTranslations('resourceGrants')
@@ -408,6 +412,7 @@ export function ResourceGrants({
               error(false)
               clear(revision + 1)
               set({})
+              onClear?.()
             }}
           >
             {t('clear')}

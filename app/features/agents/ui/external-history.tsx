@@ -17,8 +17,8 @@ function useRefreshHistory() {
   const client = useQueryClient()
   return () =>
     Promise.all(
-      [historyKey, ['capability-catalog'], ['capability-selection'], ['capability-calls']].map(
-        (queryKey) => client.invalidateQueries({ queryKey }),
+      [historyKey, ['capability-selection'], ['capability-calls']].map((queryKey) =>
+        client.invalidateQueries({ queryKey }),
       ),
     )
 }

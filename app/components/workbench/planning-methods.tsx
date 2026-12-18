@@ -11,23 +11,22 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
 import type { MethodReference } from '@/lib/workbench/formal-method-reference'
 import {
-  methodSkillCenterKey,
   browsePlanningDirectory,
-  methodSkillCenterPlanningMethods,
+  listPlanningMethods,
   planningDeclaration,
   type PlanningQuery,
-} from '@/lib/workbench/method-skill-center'
+} from '@/lib/workbench/planning-methods'
 const panel = 'space-y-3 rounded-xl border p-4'
 function CandidateDeclaration({
   reference,
 }: {
   reference: Parameters<typeof planningDeclaration>[0]
 }) {
-  const t = useTranslations('methodSkillCenter')
-  const { csrfToken } = useWorkbench()
+  const t = useTranslations('planningMethods')
+  const { csrfToken, user } = useWorkbench()
   const [open, setOpen] = useState(false)
   const query = useQuery({
-    queryKey: [...methodSkillCenterKey, 'declaration', reference],
+    queryKey: ['planning-methods', user?.actorId, 'declaration', reference],
     queryFn: () => planningDeclaration(reference, csrfToken),
     enabled: open,
     retry: false,
@@ -85,19 +84,23 @@ function CandidateDeclaration({
 }
 
 export function PlanningMethods({
+  initiallyExperts = false,
   forQuestion,
   onPick,
 }: {
+  initiallyExperts?: boolean
   forQuestion?: string
   onPick?: (item: { reference: MethodReference; title: string }) => void
 }) {
-  const t = useTranslations('methodSkillCenter')
-  const { csrfToken, locale } = useWorkbench()
+  const t = useTranslations('planningMethods')
+  const { csrfToken, locale, user } = useWorkbench()
   const [question, setQuestion] = useState('')
   const [searchBasis, setBasis] = useState<PlanningQuery>({ stage: 'directory' })
   const basis: PlanningQuery =
     forQuestion === undefined ? searchBasis : { stage: 'composition', question: forQuestion }
-  const [facet, setFacet] = useState(allMethods)
+  const [facet, setFacet] = useState(
+    initiallyExperts ? { ...allMethods, kind: 'expert' as const } : allMethods,
+  )
   const [pages, setPages] = useState([0])
   const [selectedModeByTool, setSelectedModeByTool] = useState<Record<string, string>>({})
   const offset = pages[pages.length - 1]
@@ -108,11 +111,11 @@ export function PlanningMethods({
   }
   const regular = useQuery({
     enabled: !facet.kind,
-    queryKey: [...methodSkillCenterKey, 'planning', offset, basis],
-    queryFn: () => methodSkillCenterPlanningMethods(offset, basis, csrfToken),
+    queryKey: ['planning-methods', user?.actorId, 'planning', offset, basis],
+    queryFn: () => listPlanningMethods(offset, basis, csrfToken),
   })
   const filtered = useQuery({
-    queryKey: [...methodSkillCenterKey, 'browse', facet, offset, basis],
+    queryKey: ['planning-methods', user?.actorId, 'browse', facet, offset, basis],
     enabled: !!facet.kind,
     queryFn: () => browsePlanningDirectory(facet, offset, basis, csrfToken),
   })
@@ -185,6 +188,7 @@ export function PlanningMethods({
       ) : (
         <>
           {query.data.items.map((m) => {
+            const usable = !('usable' in m) || m.usable === true
             const toolKey = `${m.method_id}:${m.latest_version}`
             const intakeModes = m.intake_modes ?? []
             const activeMode =
@@ -201,7 +205,7 @@ export function PlanningMethods({
                 <p>
                   {t('methodKind.' + m.method_kind)} · {m.summary}
                 </p>
-                {forQuestion === undefined && m.method_kind === 'expert' && (
+                {usable && forQuestion === undefined && m.method_kind === 'expert' && (
                   <Link
                     className="underline"
                     href={
@@ -223,7 +227,7 @@ export function PlanningMethods({
                     {t('askVersion')}
                   </Link>
                 )}
-                {forQuestion === undefined && m.method_kind === 'tool' && activeMode && (
+                {usable && forQuestion === undefined && m.method_kind === 'tool' && activeMode && (
                   <div className="bg-muted/40 space-y-2 rounded-lg border p-3 text-sm">
                     <div className="font-medium">{t('intakeModesTitle')}</div>
                     <div className="flex flex-wrap gap-2">
@@ -271,7 +275,7 @@ export function PlanningMethods({
                     </Link>
                   </div>
                 )}
-                {onPick && (
+                {usable && onPick && (
                   <Button
                     type="button"
                     variant="outline"
@@ -289,13 +293,15 @@ export function PlanningMethods({
                     {t('chooseVersion')}
                   </Button>
                 )}
-                <CandidateDeclaration
-                  reference={{
-                    method_id: m.method_id,
-                    version: m.latest_version,
-                    digest: m.digest,
-                  }}
-                />
+                {usable && (
+                  <CandidateDeclaration
+                    reference={{
+                      method_id: m.method_id,
+                      version: m.latest_version,
+                      digest: m.digest,
+                    }}
+                  />
+                )}
                 <details>
                   <summary>{t('identity')}</summary>
                   <code className="break-all">

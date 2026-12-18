@@ -169,7 +169,13 @@ export function ResourceRequestCard(props: Props) {
                 <Link
                   className="py-2 underline"
                   key={tab}
-                  href={routes.settings(locale, tab) + '?returnTo=' + encodeURIComponent(pathname)}
+                  href={
+                    routes.methods(locale) +
+                    '?kind=' +
+                    (tab === 'connections' ? 'mcp' : 'skill') +
+                    '&returnTo=' +
+                    encodeURIComponent(pathname)
+                  }
                 >
                   {c(tab)}
                 </Link>

@@ -168,7 +168,7 @@ test('sitemap uses the runtime application origin', async ({ request, baseURL })
   expect(await response.text()).toContain(`${baseURL}/en`)
 })
 
-test('connection settings redirect the browser for the selected account revision', async ({
+test('center account details redirect the browser for the selected account revision', async ({
   context,
   page,
 }) => {
@@ -207,20 +207,37 @@ test('connection settings redirect the browser for the selected account revision
       checked_at: '2026-11-19T12:00:00Z',
     },
   }
-  await page.route('**/api/workbench/capabilities', (route) =>
+  await page.route('**/api/workbench/method-skill-center/resources/search', (route) =>
     route.fulfill({
       json: {
-        assets: [asset],
-        services: [
+        items: [
           {
-            url: asset.detail.url,
-            authentication: ['oauth'],
-            provider_id: 'agent',
-            protocol: 'mcp',
+            id: asset.id,
+            kind: 'mcp',
+            revision: 2,
+            name: asset.name,
+            account: asset.detail.account_label,
+            purpose: '',
+            attention: true,
+            status: 'reauth_required',
+            version: null,
+            changed_at: null,
           },
         ],
-        skill_formats: [],
+        total: 1,
+        revision: 'b'.repeat(64),
+        checked_at: asset.updated_at,
+      },
+    }),
+  )
+  await page.route('**/api/workbench/method-skill-center/installations/connection?**', (route) =>
+    route.fulfill({
+      json: {
+        asset,
+        services: [],
+        requirements: [],
         runtime_enabled: true,
+        script_execution_enabled: false,
       },
     }),
   )
@@ -232,6 +249,9 @@ test('connection settings redirect the browser for the selected account revision
   )
   const returnTo = '/en/workbench/chat/22222222-2222-4222-8222-222222222222'
   await page.goto('/en/workbench/settings/connections?returnTo=' + encodeURIComponent(returnTo))
+  await expect(page).toHaveURL(/\/en\/workbench\/methods\?kind=mcp$/)
+  await page.goto('/en/workbench/methods?kind=mcp&returnTo=' + encodeURIComponent(returnTo))
+  await page.getByRole('button', { name: /Agent workspace/ }).click()
   await expect(page.getByText('Reauthorization required', { exact: true })).toBeVisible()
   const started = page.waitForRequest('**/api/workbench/capabilities/oauth/start')
   await page.getByRole('button', { name: 'Reauthorize account' }).click()
@@ -414,7 +434,7 @@ test('live isolated script card approves, downloads, resumes and stops the origi
   await expect(finish.getByRole('link', { name: 'Download answer.txt' })).toBeVisible()
 })
 
-test('registry management follows an installed source to its two frozen versions', async ({
+test('the resource page leaves method selection and declaration checks to the expert workspace', async ({
   context,
   page,
 }) => {
@@ -429,55 +449,33 @@ test('registry management follows an installed source to its two frozen versions
     },
   ])
   const id = '088208b5-a2b2-4f7b-a2b8-b5abdedff75d'
-  await page.route('**/api/workbench/method-skill-center', (route) =>
+  const requested: string[] = []
+  page.on('request', (req) => {
+    if (req.url().includes('/api/workbench/')) requested.push(new URL(req.url()).pathname)
+  })
+  await page.route('**/api/workbench/method-skill-center/resources/search', (route) =>
     route.fulfill({
       json: {
-        installed: [
-          {
-            asset_id: id,
-            name: 'Office mail',
-            kind: 'connection',
-            revision: 1,
-            status: 'active',
-            account_label: 'office@example.test',
-          },
-        ],
-        formal: ['Monthly report', 'Notify auditor'].map((title, i) => ({
-          path: 'formal',
-          method_kind: 'tool',
-          runner_route: 'formal_mcp',
-          allowed_callers: ['host'],
-          title,
-          reference: {
-            method_id: 'b5ae2229-dfbc-46ac-9c30-895e75571c0' + i,
-            version: 1,
-            digest: 'sha256:' + 'a'.repeat(64),
-          },
-          source_asset_id: id,
-          source_revision: 1,
-          source_kind: 'mcp',
-          source_entry: 'send',
-          source_digest: 'sha256:' + 'b'.repeat(64),
-          dependencies: [],
-        })),
-        native: [],
+        items: [],
+        total: 0,
+        revision: 'b'.repeat(64),
+        checked_at: '2026-12-16T04:00:00Z',
       },
     }),
   )
   await page.goto('/en/workbench/settings/method-skill-center')
   await expect(page).toHaveURL(/\/en\/workbench\/methods$/)
-  await expect(
-    page.getByRole('heading', { name: 'Method and skill center', exact: true }),
-  ).toBeVisible()
-  await expect(page.getByRole('heading', { name: /Monthly report/ })).toBeVisible()
-  await page.getByRole('button', { name: 'Local skills and connectors', exact: true }).click()
-  await expect(page.getByText('Office mail', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Available experts and tools' }).click()
-  await page.getByRole('searchbox').fill('auditor')
-  await expect(page.getByRole('heading', { name: /Notify auditor/ })).toBeVisible()
-  await expect(page.getByRole('heading', { name: /Monthly report/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Resources', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.getByRole('button', { name: 'New program' })).toBeVisible()
+  await expect(page.getByLabel('What question are you working on?')).toHaveCount(0)
+  expect(
+    requested.some((p) => p.endsWith('/method-skill-center') || p.includes('/planning/methods')),
+  ).toBe(false)
   const queries: unknown[] = []
-  await page.route('**/api/workbench/method-skill-center/planning-methods?**', (route) => {
+  await page.route('**/api/workbench/planning/methods?**', (route) => {
     expect(route.request().method()).toBe('POST')
     queries.push(route.request().postDataJSON())
     return route.fulfill({
@@ -496,16 +494,18 @@ test('registry management follows an installed source to its two frozen versions
       },
     })
   })
-  await page.getByRole('button', { name: 'Planning candidates' }).click()
-  await expect(page.getByRole('heading', { name: 'Acquired reviewer · v2' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: /Notify auditor/ })).toBeVisible()
+  await page.route('**/api/workbench/planning/methods/browse', (route) =>
+    route.fulfill({ json: { items: [], next: null, total: 0, categories: [] } }),
+  )
+  await page.goto('/en/workbench/expert')
   const question = 'Check the November report'
   await page.getByLabel('What question are you working on?').fill(question)
   await page.getByRole('button', { name: 'Find available experts' }).click()
   await expect.poll(() => queries.at(-1)).toEqual({ stage: 'expert', question })
   await page.getByRole('button', { name: 'Show tools and experts for composition' }).click()
   await expect.poll(() => queries.at(-1)).toEqual({ stage: 'composition', question })
-  await page.route('**/planning-methods/declaration', (route) => {
+  await expect(page.getByRole('heading', { name: 'Acquired reviewer · v2' })).toBeVisible()
+  await page.route('**/planning/methods/declaration', (route) => {
     const ref = route.request().postDataJSON()
     expect(ref).toEqual({ method_id: id, version: 2, digest: 'sha256:' + 'c'.repeat(64) })
     return route.fulfill({
@@ -534,7 +534,7 @@ test('registry management follows an installed source to its two frozen versions
   await page.getByRole('button', { name: 'Browse all available versions' }).click()
   await expect(page.getByLabel('What question are you working on?')).toHaveValue('')
   const categoriesSeen: (string | null)[] = []
-  await page.route('**/api/workbench/method-skill-center/directory-browse', (route) => {
+  await page.route('**/api/workbench/planning/methods/browse', (route) => {
     categoriesSeen.push(route.request().postDataJSON().category)
     return route.fulfill({
       json: {
@@ -585,20 +585,46 @@ test('author registers a standalone script and publishes a second text revision'
     content: string
     digest: string
   }[] = []
-  await page.route('**/api/workbench/method-skill-center', (route) =>
-    route.fulfill({ json: { formal: [], installed: [], native: [] } }),
-  )
+  await page.route('**/api/workbench/method-skill-center/resources/search', (route) => {
+    const latest = records.at(-1)
+    return route.fulfill({
+      json: {
+        items: latest
+          ? [
+              {
+                id: latest.source_id,
+                name: latest.name,
+                revision: latest.version,
+                version: String(latest.version),
+                kind: 'program',
+                status: 'active',
+                account: null,
+                attention: false,
+                changed_at: null,
+                purpose: '',
+              },
+            ]
+          : [],
+        total: latest ? 1 : 0,
+        revision: 'b'.repeat(64),
+        checked_at: '2026-12-16T04:00:00Z',
+      },
+    })
+  })
   await page.route('**/api/workbench/method-skill-center/sources**', async (route) => {
     const url = new URL(route.request().url())
-    if (url.pathname.endsWith('/sources'))
+    if (url.searchParams.has('revision'))
       return route.fulfill({
-        json: records.map(({ source_id, version, name, kind, digest }) => ({
-          source_id,
-          version,
-          name,
-          kind,
-          digest,
-        })),
+        json: records
+          .slice()
+          .reverse()
+          .map(({ source_id, version, name, kind, digest }) => ({
+            source_id,
+            version,
+            name,
+            kind,
+            digest,
+          })),
       })
     const parts = url.pathname.split('/')
     const version = Number(parts.pop()),
@@ -622,8 +648,7 @@ test('author registers a standalone script and publishes a second text revision'
     return route.fulfill({ status: row ? 200 : 404, json: row ?? {} })
   })
   await page.goto('/en/workbench/methods')
-  await page.getByRole('button', { name: 'Local skills and connectors' }).click()
-  await page.getByRole('button', { name: 'New registration' }).click()
+  await page.getByRole('button', { name: 'New program' }).click()
   await page.getByLabel('Load from file').setInputFiles({
     name: 'reconcile.py',
     mimeType: 'text/plain',
@@ -633,10 +658,11 @@ test('author registers a standalone script and publishes a second text revision'
     'print(1)\n',
   )
   await page.getByRole('button', { name: 'Register v1' }).click()
+  await page.getByRole('button', { name: /reconcile.py.*v1/ }).click()
   await page.getByRole('button', { name: 'Create new version' }).click()
   await page.getByRole('textbox', { name: 'Content', exact: true }).fill('print(2)')
   await page.getByRole('button', { name: 'Register v2' }).click()
-  await expect(page.getByRole('button', { name: 'reconcile.py · v2 · Script' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /reconcile.py.*v2/ })).toBeVisible()
   expect(records.map((r) => [r.version, r.content])).toEqual([
     [1, 'print(1)\n'],
     [2, 'print(2)'],
