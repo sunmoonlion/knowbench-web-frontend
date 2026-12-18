@@ -15,6 +15,7 @@ import { useImportOperation } from './import-operation'
 type Source = 'repository' | 'file' | 'written'
 type Candidate = api.SkillPage['candidates'][number]
 type Props = {
+  update?: { pin: api.SkillHistory['pin']; mode: Source; url?: string; instructions?: string }
   options: api.DependencyOption[]
   scriptsEnabled: boolean
   handoff: string | null
@@ -23,16 +24,16 @@ type Props = {
 const input = 'mt-1 w-full min-w-0 rounded-lg border bg-background px-3 py-2 text-sm'
 const identity = (item: api.ToolRequirement) => JSON.stringify([item.url, item.name])
 
-export function SkillImporter({ options, scriptsEnabled, handoff, done }: Props) {
+export function SkillImporter({ options, scriptsEnabled, handoff, done, update }: Props) {
   const t = useTranslations('skillImport')
   const c = useTranslations('capabilities')
   const op = useImportOperation('skill-import', handoff)
   const { csrfToken } = useWorkbench()
   const client = useQueryClient()
   const check = useCheckResult(handoff)
-  const [mode, choose] = useState<Source>('repository')
-  const [url, setUrl] = useState('')
-  const [text, setText] = useState('')
+  const [mode, choose] = useState<Source>(update?.mode ?? 'repository')
+  const [url, setUrl] = useState(update?.url ?? '')
+  const [text, setText] = useState(update?.instructions ?? '')
   const [file, setFile] = useState<File>()
   const [page, setPage] = useState<api.SkillPage>()
   const [selected, select] = useState<Candidate>()
@@ -57,8 +58,11 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done }: Props)
 
   async function installed(asset: api.Asset) {
     pending.current = null
-    await client.invalidateQueries({ queryKey: methodSkillCenterKey })
     done(asset.id)
+    await Promise.all([
+      client.invalidateQueries({ queryKey: [...methodSkillCenterKey, op.owner, 'page'] }),
+      client.invalidateQueries({ queryKey: ['capability-selection'] }),
+    ])
   }
   const result = useMutation({
     mutationFn: api.skillImportReceipt,
@@ -132,7 +136,7 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done }: Props)
             ? { kind: 'written', content: text }
             : { kind: 'repository', url: url.trim() }
       if (pending.current !== id) return
-      const data = await api.previewSkill(id, source, csrfToken)
+      const data = await api.previewSkill(id, source, csrfToken, update?.pin)
       if (pending.current !== id) return
       if (data.preview_id !== id || data.kind !== source.kind) throw new Error('unexpected preview')
       show(data, 0)
@@ -191,20 +195,22 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done }: Props)
   return (
     <div className="min-w-0 space-y-4 text-sm [overflow-wrap:anywhere]">
       <div className="flex flex-wrap gap-2">
-        {(['repository', 'file', 'written'] as const).map((key) => (
-          <Button
-            type="button"
-            key={key}
-            disabled={locked}
-            aria-pressed={key === mode}
-            variant={key === mode ? 'default' : 'outline'}
-            onClick={() => {
-              if (mode !== key) discard(key)
-            }}
-          >
-            {t(key)}
-          </Button>
-        ))}
+        {(['repository', 'file', 'written'] as const)
+          .filter((k) => !update || k === update.mode)
+          .map((key) => (
+            <Button
+              type="button"
+              key={key}
+              disabled={locked}
+              aria-pressed={key === mode}
+              variant={key === mode ? 'default' : 'outline'}
+              onClick={() => {
+                if (mode !== key) discard(key)
+              }}
+            >
+              {t(key)}
+            </Button>
+          ))}
       </div>
       {cancelError && <p role="status">{t('expire')}</p>}
       {!page ? (
@@ -226,6 +232,7 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done }: Props)
                     type="url"
                     maxLength={1000}
                     value={url}
+                    readOnly={!!update}
                     onChange={(e) => {
                       discard(mode)
                       setUrl(e.target.value)
@@ -421,6 +428,7 @@ function Review({
         const missing = (key: string) => String(form.get(key) ?? '').trim()
         confirm({
           kind: page.kind,
+          switch: item.comparison?.switch,
           path: item.path,
           digest: item.digest,
           ...(!item.name && { name: missing('name') }),
@@ -430,6 +438,12 @@ function Review({
         })
       }}
     >
+      {item.comparison && (
+        <Difference
+          current={item.comparison.current}
+          candidate={{ ...item, version: version ?? '' }}
+        />
+      )}
       <details open>
         <summary className="cursor-pointer">{c('previewInstructions')}</summary>
         <pre
@@ -531,10 +545,75 @@ function Review({
             }
             type="submit"
           >
-            {locked ? c('installing') : t('confirm')}
+            {locked ? c('installing') : item.comparison ? t('switch') : t('confirm')}
           </Button>
         </fieldset>
       )}
     </form>
+  )
+}
+
+export function Difference({
+  current,
+  candidate,
+}: {
+  current: api.Edition
+  candidate: Pick<Candidate, 'files' | 'requirements' | 'scripts' | 'version' | 'description'>
+}) {
+  const t = useTranslations('skillVersions')
+  const before = new Map(current.files.map((f) => [f.path, f.sha256]))
+  const after = new Map(candidate.files.map((f) => [f.path, f.sha256]))
+  const files = [...new Set([...before.keys(), ...after.keys()])].filter(
+    (k) => before.get(k) !== after.get(k),
+  )
+  const added = candidate.requirements.filter(
+    (r) => !current.tools.some((a) => identity(r) === identity(a)),
+  )
+  const removed = current.tools.filter(
+    (r) => !candidate.requirements.some((a) => identity(r) === identity(a)),
+  )
+  return (
+    <section className="bg-muted space-y-2 rounded-lg p-3 text-sm [overflow-wrap:anywhere]">
+      <h4 className="font-medium">
+        {t('compare', { before: current.version, after: candidate.version || t('missing') })}
+      </h4>
+      <p>
+        {current.description} → {candidate.description || t('missing')}
+      </p>
+      {current.source && (
+        <p>
+          {current.source.repository}/{current.source.path} · {current.source.commit}
+        </p>
+      )}
+      {added.map((r) => (
+        <p key={identity(r)}>
+          {t('added')} {r.name} · {r.url}
+        </p>
+      ))}
+      {removed.map((r) => (
+        <p key={identity(r)}>
+          {t('removed')} {r.name} · {r.url}
+        </p>
+      ))}
+      {candidate.scripts
+        .filter((k) => files.includes(k))
+        .map((k) => (
+          <p key={k}>
+            {t('script')} {k}
+          </p>
+        ))}
+      <p>{t('boundary')}</p>
+      <details>
+        <summary className="cursor-pointer">{t('files', { count: files.length })}</summary>
+        {files.map((k) => (
+          <p key={k}>
+            {!before.has(k) ? '+' : !after.has(k) ? '−' : 'Δ'} {k}
+            <small className="block font-mono">
+              {before.get(k) ?? '—'} → {after.get(k) ?? '—'}
+            </small>
+          </p>
+        ))}
+      </details>
+    </section>
   )
 }

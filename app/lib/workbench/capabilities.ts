@@ -252,12 +252,39 @@ export const publicOperationsSchema = z.strictObject({
     .max(10),
 })
 
+export const skillPin = z.strictObject({
+  installation_id: z.uuid(),
+  revision: z.int().positive(),
+  asset_id: z.uuid(),
+})
+const edition = z.strictObject({
+  id: z.uuid(),
+  name: z.string(),
+  description: z.string(),
+  version: z.string(),
+  digest: z.string(),
+  source: z
+    .strictObject({ repository: z.string(), commit: z.string(), path: z.string() })
+    .nullable(),
+  imported_from: z.enum(['repository', 'written', 'zip', 'markdown']).nullable(),
+  files: z.array(skillFile),
+  tools: z.array(z.strictObject({ url: z.string(), name: z.string() })),
+})
+const skillHistory = z.strictObject({
+  pin: skillPin,
+  source_url: z.string().nullable(),
+  editions: z.array(edition),
+})
+export type SkillHistory = z.infer<typeof skillHistory>
+export type Edition = z.infer<typeof edition>
+const switchSchema = z.strictObject({ pin: skillPin, difference: z.string() })
 export const installationSchema = z
   .object({
     asset: assetSchema.nullable(),
     authorization: authorizationTerms.nullable(),
     refresh: refreshReceipt.nullish(),
     connection_change: changeReceipt.nullish(),
+    history: skillHistory.nullish(),
     affected_sessions: affectedSessions.default([]),
     operation_evidence: z.record(
       z.string(),
@@ -793,13 +820,6 @@ export async function checkOperations(
   return receipt
 }
 
-export type SkillAction = 'enable' | 'disable' | 'remove'
-export const skillAction = (id: string, revision: number, action: SkillAction, csrfToken: string) =>
-  sendJson(assetSchema, `${base}/method-skill-center/skills/${encodeURIComponent(id)}/actions`, {
-    csrfToken,
-    body: { revision, action },
-  })
-
 export async function readSkillUpload(file: File): Promise<SkillSource> {
   const zip = file.name.toLowerCase().endsWith('.zip')
   if (
@@ -1006,6 +1026,7 @@ const previewSchema = z.strictObject({
       files: z.array(skillFile),
       scripts: z.array(z.string()),
       nested: z.array(z.string()),
+      comparison: z.strictObject({ current: edition, switch: switchSchema }).nullish(),
       requirements: z.array(z.strictObject({ url: z.string(), name: z.string() })),
     }),
   ),
@@ -1017,6 +1038,7 @@ export type SkillSource =
   | { kind: 'markdown' | 'written'; content: string }
   | { kind: 'zip'; archive_base64: string }
 export type SkillConfirmation = {
+  switch?: z.infer<typeof switchSchema>
   kind: SkillPage['kind']
   path: string
   digest: string
@@ -1027,8 +1049,12 @@ export type SkillConfirmation = {
 }
 const skillImports = base + '/method-skill-center/skill-imports'
 const importPath = (id: string) => skillImports + '/' + encodeURIComponent(id)
-export const previewSkill = (preview_id: string, source: SkillSource, csrfToken: string) =>
-  sendJson(previewSchema, skillImports, { csrfToken, body: { preview_id, source } })
+export const previewSkill = (
+  preview_id: string,
+  source: SkillSource,
+  csrfToken: string,
+  update?: SkillHistory['pin'],
+) => sendJson(previewSchema, skillImports, { csrfToken, body: { preview_id, source, update } })
 export const skillPage = (id: string, search: string, offset: number) =>
   getJson(
     previewSchema,

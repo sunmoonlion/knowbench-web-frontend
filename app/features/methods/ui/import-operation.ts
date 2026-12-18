@@ -14,7 +14,7 @@ function read(key: string) {
 }
 
 export function useImportOperation(
-  kind: 'mcp-connection' | 'skill-import',
+  kind: 'mcp-connection' | 'skill-import' | 'skill-decision',
   handoff: string | null,
 ) {
   const { user } = useWorkbench()

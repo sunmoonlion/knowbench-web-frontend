@@ -20,7 +20,8 @@ import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { ConnectionChanges } from '@/components/workbench/connection-changes'
 import type { ChangeReceipt } from '@/lib/workbench/connection-changes'
-import { GrantImpact } from '@/components/workbench/resource-grants'
+import { SkillDecisions } from './skill-decisions'
+import type { DecisionReceipt } from '@/lib/workbench/skill-changes'
 import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
 import * as api from '@/lib/workbench/capabilities'
@@ -46,6 +47,8 @@ function installationKey(
 // The action returns a new revision. A refetch of the closing form would
 // request the obsolete revision while the resource list is being refreshed.
 function refreshAfterChange(client: QueryClient, owner: string | undefined, asset: api.Asset) {
+  if (asset.kind === 'skill')
+    return client.invalidateQueries({ queryKey: [...methodSkillCenterKey, owner, 'page'] })
   const previous = installationKey(owner, asset.kind, asset)
   return client.invalidateQueries({
     queryKey: methodSkillCenterKey,
@@ -88,9 +91,11 @@ export function Installation({
   done,
   refreshed,
   connectionChanged,
+  skillChanged,
   imported,
   handoff,
 }: {
+  skillChanged?: (saved: DecisionReceipt) => void
   imported?: (id: string) => void
   connected?: OpenAccount
   connectionChanged?: (result: ChangeReceipt) => void
@@ -115,12 +120,6 @@ export function Installation({
   const op = useImportOperation('mcp-connection', handoff)
   const go: OpenAccount = (id) => (connected && !handoff ? connected(id) : done())
   const [renewing, setRenewing] = useState<string | null>(null)
-  const [change, setChange] = useState<{
-    asset: api.Asset
-    action: 'disable' | 'remove'
-    owner: string | undefined
-  } | null>(null)
-  const disconnecting = change?.owner === user?.actorId ? change?.asset : null
   const checkResult = useCheckResult(handoff)
   const authorize = useMutation({
     onError: checkResult,
@@ -142,7 +141,6 @@ export function Installation({
       ),
   })
   async function afterChange(asset: api.Asset) {
-    setChange(null)
     done()
     await Promise.all([
       ...['resource-grants', 'resource-history', 'resource-permissions', 'resource-return'].map(
@@ -152,11 +150,6 @@ export function Installation({
     ])
     await client.invalidateQueries({ queryKey: ['capability-selection'] })
   }
-  const action = useMutation({
-    mutationFn: ({ asset, action }: { asset: api.Asset; action: api.SkillAction }) =>
-      api.skillAction(asset.id, asset.revision, action, csrfToken),
-    onSuccess: (_, { asset }) => afterChange(asset),
-  })
   if (kind === 'connection' && !pin)
     return (
       <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -193,9 +186,6 @@ export function Installation({
           error={authorize.error}
           retry={handoff ? checkResult : () => void query.refetch()}
         />
-      ) : null}
-      {action.isError ? (
-        <RequestFailure error={action.error} retry={() => void query.refetch()} />
       ) : null}
       {asset && (
         <section id={`installation-${asset.id}`} key={asset.id} className={card}>
@@ -337,38 +327,20 @@ export function Installation({
               }}
             />
           ) : (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={
-                  action.isPending ||
-                  asset.detail.service_unavailable ||
-                  !['active', 'disabled'].includes(asset.status)
-                }
-                onClick={() =>
-                  asset.status === 'active'
-                    ? setChange({ asset, action: 'disable', owner: user?.actorId })
-                    : action.mutate({ asset, action: 'enable' })
-                }
-              >
-                {t(asset.status === 'active' ? 'disable' : 'enable')}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={action.isPending || asset.status === 'disconnected'}
-                onClick={() =>
-                  setChange({
-                    asset,
-                    action: 'remove',
-                    owner: user?.actorId,
-                  })
-                }
-              >
-                {t('uninstall')}
-              </Button>
-            </div>
+            <SkillDecisions
+              key={[user?.actorId, asset.id, asset.revision, query.data.history?.pin.revision].join(
+                '-',
+              )}
+              asset={asset}
+              history={query.data.history}
+              installed={imported ?? done}
+              finished={async (saved) => {
+                skillChanged?.(saved)
+                await afterChange(asset)
+              }}
+              options={query.data.requirements}
+              scriptsEnabled={query.data.script_execution_enabled}
+            />
           )}
           {asset.detail.oauth &&
             query.data.authorization &&
@@ -406,28 +378,6 @@ export function Installation({
           asset.status !== 'disconnected' &&
           !asset.detail.service_unavailable ? (
             <RenewForm handoff={handoff} asset={asset} op={op} go={go} />
-          ) : null}
-          {change && disconnecting?.id === asset.id && disconnecting.revision === asset.revision ? (
-            <div role="alert" className="rounded-lg border p-3">
-              <p className="mb-3 text-sm">
-                {change.action === 'disable' ? asset.name : t('uninstallWarning')}
-              </p>
-              {user?.actorId && <GrantImpact owner={user.actorId} asset={asset.id} />}
-              <Button
-                disabled={action.isPending}
-                onClick={() =>
-                  action.mutate({
-                    asset: disconnecting,
-                    action: change.action,
-                  })
-                }
-              >
-                {t(change.action === 'disable' ? 'disable' : 'confirmUninstall')}
-              </Button>{' '}
-              <Button variant="outline" onClick={() => setChange(null)}>
-                {t('cancel')}
-              </Button>
-            </div>
           ) : null}
         </section>
       )}

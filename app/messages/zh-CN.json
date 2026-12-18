@@ -3557,7 +3557,57 @@
     "self": "请到服务方停用原令牌。",
     "unconfirmed": "服务方撤销尚未确认。请到服务方核对。"
   },
+  "skillVersions": {
+    "compare": "版本 {before} → {after}",
+    "missing": "待补充",
+    "added": "新增操作及目标服务",
+    "removed": "不再依赖",
+    "script": "新增或修改的脚本",
+    "boundary": "切换仅影响今后的选择。原会话和已绑定的方法仍用原版本。切换不会运行程序、授权账号或发送数据。",
+    "files": "查看文件差异（{count}）",
+    "pending": "上次操作结果待核实。请查回原结果。",
+    "lookup": "查回原结果",
+    "inflight": "下列记录按调用分别核对。停用或卸载不能撤回已发出的操作。",
+    "completed": {
+      "remove": "已卸载，历史记录保留",
+      "enable": "已启用，请重新核对需要的授权",
+      "disable": "已停用，不再发出新调用",
+      "switch": "已切换当前版本"
+    },
+    "progress": {
+      "selected": "已选用，尚未发出",
+      "awaiting_approval": "等待审批",
+      "dispatching": "已发出，等待结果",
+      "unknown": "结果待核实",
+      "succeeded": "已成功",
+      "declined": "未获批准",
+      "failed": "执行失败"
+    },
+    "versions": "安装版本（{count}）",
+    "current": "当前版本",
+    "restore": "对比并切回",
+    "inspect": "检查仓库更新",
+    "edit": "编辑指令",
+    "upload": "上传新版本",
+    "review": {
+      "enable": "重新启用前将核对文件。已有工作不会自动恢复。",
+      "disable": "停用将阻止这次安装的所有版本继续使用。",
+      "switch": "请核对即将切回的版本及文件。"
+    },
+    "unverified": "影响尚未核实，请重新查询。",
+    "sessions": "会话选择与发现范围（{count}）",
+    "methods": "正式方法引用（{count}）",
+    "uses": "进行中的步骤与调用（{count}）",
+    "auto": "自动发现范围，未必使用",
+    "explicit": "已明确选用",
+    "confirm": {
+      "enable": "确认启用",
+      "disable": "确认停用",
+      "switch": "确认切回"
+    }
+  },
   "skillImport": {
+    "switch": "确认保存并切换版本",
     "repository": "从仓库导入",
     "file": "从文件导入",
     "written": "直接编写",

@@ -31,6 +31,8 @@ import {
 import { SkillDiscovery } from './skill-discovery'
 import { LinkInventory } from './link-inventory'
 import { Installation } from './installation'
+import { SkillNotice } from './skill-decisions'
+import type { DecisionReceipt } from '@/lib/workbench/skill-changes'
 import { Program } from './method-skill-center-sources'
 
 const kinds = ['mcp', 'skill', 'program'] as const
@@ -96,6 +98,7 @@ function Center({
   const [scope, setScope] = useState<UsageFilters>({})
   const [grantScope, setGrants] = useState<GrantFilters>({})
   const [saved, report] = useState('')
+  const [skillResult, setSkillResult] = useState<DecisionReceipt | null>(null)
   const [connectionResult, connectionChanged] = useState<ChangeReceipt | null>(null)
   const [receipt, refreshed] = useState<RefreshReceipt | null>(null)
   const trigger = useRef<HTMLElement | null>(null)
@@ -111,6 +114,20 @@ function Center({
   const row = panel?.account
     ? data?.items.find((item) => item.id === panel.account && item.kind === 'mcp')
     : panel?.item
+  function skillChanged(saved: DecisionReceipt) {
+    setSkillResult(saved)
+    filter((current) => ({
+      ...current,
+      asset_id:
+        current.asset_id === saved.previous_id
+          ? saved.action === 'remove'
+            ? undefined
+            : saved.asset_id
+          : current.asset_id,
+      revision: undefined,
+      page: 1,
+    }))
+  }
   function imported(id: string) {
     type('')
     change({ kind: 'skill', asset_id: id, attention: false, term: '' })
@@ -131,6 +148,7 @@ function Center({
     report('')
     refreshed(null)
     connectionChanged(null)
+    setSkillResult(null)
     open(next)
     requestAnimationFrame(() => detail.current?.focus())
   }
@@ -155,6 +173,7 @@ function Center({
     report('')
     refreshed(null)
     connectionChanged(null)
+    setSkillResult(null)
   }
   function refresh() {
     if (handoff) void client.invalidateQueries({ queryKey: handoffKey(owner, handoff) })
@@ -295,6 +314,11 @@ function Center({
               ))}
             </div>
             {!handoff && filters.kind === 'skill' && <SkillDiscovery key={owner} />}
+            <SkillNotice
+              key={owner + '-' + String(!!panel)}
+              saved={skillResult}
+              finished={skillChanged}
+            />
             {connectionResult && <ChangeResult receipt={connectionResult} />}
             {receipt && <RefreshResult receipt={receipt} />}
             {saved && <p role="status">{saved}</p>}
@@ -464,6 +488,7 @@ function Center({
                       connected={handoff ? undefined : connected}
                       refreshed={refreshed}
                       connectionChanged={connectionChanged}
+                      skillChanged={skillChanged}
                       kind={panel.kind === 'skill' ? 'skill' : 'connection'}
                       pin={pin}
                       done={close}

@@ -229,11 +229,21 @@ beforeEach(() => {
             finished_at: '2026-12-18T08:00:01Z',
           })
         }
-        if (path.includes('/method-skill-center/skills/') && path.endsWith('/actions')) {
+        if (path.includes('/method-skill-center/skills/') && path.endsWith('/decisions')) {
           const asset = catalog.assets.find((a) => path.includes(a.id))!
           if (body.action === 'remove') asset.status = 'disconnected'
           asset.revision += 1
-          return Response.json(asset)
+          return Response.json({
+            asset_id: asset.id,
+            previous_id: asset.id,
+            installation_id: asset.id,
+            revision: asset.revision,
+            action: body.action,
+            operation_id: body.operation_id,
+            uses: [],
+            current_uses: [],
+            changed_at: '2026-12-18T09:00:00Z',
+          })
         }
         if (path.endsWith('/skill-imports')) {
           const repo = body.source.kind === 'repository'
@@ -305,6 +315,18 @@ beforeEach(() => {
       }
       if (path.endsWith('/capability-calls')) return Response.json(calls)
       if (path.includes('/sessions/')) return Response.json(selection)
+      if (path.includes('/method-skill-center/skills/') && path.includes('/impact?action=')) {
+        const a = catalog.assets.find((a) => path.includes(a.id))!
+        return Response.json({
+          pin: { asset_id: a.id, installation_id: a.id, revision: a.revision },
+          action: new URL(path, 'http://localhost').searchParams.get('action'),
+          target: a.id,
+          sessions: [],
+          methods: [],
+          uses: [],
+          basis: 'a'.repeat(64),
+        })
+      }
       if (path.includes('/impact?action=')) {
         const asset = catalog.assets.find((a) => path.includes(a.id))!
         return Response.json({
@@ -871,7 +893,7 @@ it('asks for confirmation before uninstalling and removes further use without de
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.uninstall }))
   expect(screen.getByText(zh.capabilities.uninstallWarning)).toBeInTheDocument()
   expect(writes).toHaveLength(0)
-  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.confirmUninstall }))
+  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.confirmUninstall }))
   await waitFor(() => expect(writes[0]?.body.action).toBe('remove'))
   await waitFor(() => expect(done).toHaveBeenCalledOnce())
   form.unmount()
@@ -1248,7 +1270,9 @@ it('clears both credentials when switching to another service', async () => {
 it('requires a new uninstall confirmation when the asset revision changes', async () => {
   page(<Installation kind="skill" pin={catalog.assets[1]} handoff={null} done={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.uninstall }))
-  expect(screen.getByRole('button', { name: zh.capabilities.confirmUninstall })).toBeVisible()
+  expect(
+    await screen.findByRole('button', { name: zh.capabilities.confirmUninstall }),
+  ).toBeVisible()
   const next = structuredClone(catalog)
   next.assets.forEach((asset) => {
     asset.revision += 1
