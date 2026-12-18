@@ -45,6 +45,7 @@ const opened = {
   asset_revision: null,
   location: {
     session_id: '22222222-2222-4222-8222-222222222222',
+    need_id: null,
     project_id: null,
     commission_id: null,
     task_id: null,

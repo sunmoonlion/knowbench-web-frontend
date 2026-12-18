@@ -16,6 +16,7 @@ const receipt = z
     asset_revision: z.int().positive().nullable(),
     location: z
       .object({
+        need_id: z.uuid().nullable(),
         task_id: z.uuid().nullable(),
         session_id: z.uuid(),
         project_id: z.uuid().nullable(),
@@ -31,7 +32,7 @@ const receipt = z
   .strict()
 export type Receipt = z.infer<typeof receipt>
 export type Origin =
-  | { session_id: string; selection_revision: number }
+  | { session_id: string; selection_revision: number; need_id?: string }
   | { task_id: string; request_id?: string; request_revision?: string }
 export const handoffKey = (actor: string | undefined, reference: string | null) =>
   ['workbench', 'resource-handoff', actor, reference] as const
@@ -64,7 +65,13 @@ export function original(locale: string, { reference, location: l }: Receipt) {
       : l.project_id
         ? routes.projectConversation(locale, l.project_id, l.session_id)
         : routes.chat(locale, l.session_id)
-  return base + (base.includes('?') ? '&' : '?') + 'maintenance=' + reference
+  return (
+    base +
+    (base.includes('?') ? '&' : '?') +
+    'maintenance=' +
+    reference +
+    (l.need_id ? '#operation-' + l.need_id : '')
+  )
 }
 export const withHandoff = (path: string, reference?: string | null) =>
   reference ? path + '?handoff=' + z.uuid().parse(reference) : path

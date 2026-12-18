@@ -32,7 +32,8 @@ export function CapabilityPanel({
   const [open, setOpen] = useState(
     () =>
       typeof window !== 'undefined' &&
-      (new URLSearchParams(window.location.search).has('maintenance') ||
+      ((new URLSearchParams(window.location.search).has('maintenance') &&
+        !window.location.hash.startsWith('#operation-')) ||
         new URLSearchParams(window.location.search).get('capabilities') === 'open'),
   )
   const [review, setReview] = useState<{ sid: string; id: string }>()

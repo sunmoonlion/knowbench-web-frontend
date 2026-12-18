@@ -134,6 +134,7 @@ function RequestCard({
   return (
     <section
       className="bg-background my-2 min-w-0 space-y-3 rounded-xl border p-3 text-sm [overflow-wrap:anywhere] whitespace-normal"
+      id={'operation-' + item.id}
       aria-label={t('title', { operation: item.demand.operation })}
     >
       <h3 className="font-semibold">{t('title', { operation: item.demand.operation })}</h3>
@@ -176,9 +177,10 @@ function RequestCard({
         </>
       )}
       {item.reason && <p>{t('reason.' + item.reason)}</p>}
-      {open && ['operation', 'account'].includes(item.reason ?? '') && (
-        <MaintenanceLinks origin={{ session_id: sid, selection_revision: item.revision }} onlyMcp />
-      )}
+      <MaintenanceLinks
+        origin={{ session_id: sid, selection_revision: item.revision, need_id: item.id }}
+        receiptOnly={!open || !['operation', 'account'].includes(item.reason ?? '')}
+      />
       {open && !!item.options.length && (
         <p>
           {t('cost')} {budget?.limit ? t('limit', { amount: budget.limit }) : t('noCharge')}

@@ -33,11 +33,11 @@ export function MaintenanceState({ receipt: r }: { receipt: Receipt }) {
 export function MaintenanceLinks({
   origin,
   disabled = false,
-  onlyMcp = false,
+  receiptOnly = false,
 }: {
   origin: Origin
   disabled?: boolean
-  onlyMcp?: boolean
+  receiptOnly?: boolean
 }) {
   const { user } = useWorkbench()
   const owner = user?.actorId
@@ -45,20 +45,26 @@ export function MaintenanceLinks({
     'maintenance',
     owner,
     'session_id' in origin ? origin.session_id : origin.task_id,
-    'request_id' in origin ? origin.request_id : null,
+    'need_id' in origin ? origin.need_id : 'request_id' in origin ? origin.request_id : null,
   ])
   return (
-    <Launcher onlyMcp={onlyMcp} key={key} storageKey={key} origin={origin} disabled={disabled} />
+    <Launcher
+      receiptOnly={receiptOnly}
+      key={key}
+      storageKey={key}
+      origin={origin}
+      disabled={disabled}
+    />
   )
 }
 
 function Launcher({
-  onlyMcp,
+  receiptOnly,
   storageKey,
   origin,
   disabled,
 }: {
-  onlyMcp: boolean
+  receiptOnly: boolean
   storageKey: string
   origin: Origin
   disabled: boolean
@@ -68,8 +74,12 @@ function Launcher({
   const t = useTranslations('maintenance'),
     c = useTranslations('capabilities')
   const client = useQueryClient()
+  const need = 'need_id' in origin ? origin.need_id : null
   const [returning] = useState(() =>
-    typeof window === 'undefined'
+    typeof window === 'undefined' ||
+    (need
+      ? window.location.hash !== '#operation-' + need
+      : window.location.hash.startsWith('#operation-'))
       ? undefined
       : z.uuid().safeParse(new URLSearchParams(window.location.search).get('maintenance')).data,
   )
@@ -99,7 +109,7 @@ function Launcher({
     !!r?.location &&
     (task
       ? r.location.task_id === task && r.location.request_id === (request ?? null)
-      : r.location.session_id === session && !r.location.task_id)
+      : r.location.session_id === session && !r.location.task_id && r.location.need_id === need)
   useEffect(() => {
     if (!ref || !owner) return
     const refresh = () => void client.invalidateQueries({ queryKey: handoffKey(owner, ref) })
@@ -158,32 +168,34 @@ function Launcher({
     issue.mutate({ kind, id: operation.current.id, tab })
   }
   const shown = match || (!r?.location && ref !== returning)
+  if (receiptOnly && !ref) return null
   return (
     <div ref={target} tabIndex={-1} className="min-w-0 space-y-2">
       <div className="flex flex-wrap gap-2">
-        {(['mcp', 'skill'] as const)
-          .filter((kind) => !onlyMcp || kind === 'mcp')
-          .map((kind) => (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              key={kind}
-              disabled={
-                disabled ||
-                issue.isPending ||
-                (!!ref && receipt.isPending) ||
-                (shown &&
-                  r?.kind === kind &&
-                  (r.status === 'authorizing' || r.status === 'unknown'))
-              }
-              onClick={() => open(kind)}
-            >
-              {c(kind === 'mcp' ? 'connections' : 'skills')}
-            </Button>
-          ))}
+        {!receiptOnly &&
+          (['mcp', 'skill'] as const)
+            .filter((kind) => !need || kind === 'mcp')
+            .map((kind) => (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                key={kind}
+                disabled={
+                  disabled ||
+                  issue.isPending ||
+                  (!!ref && receipt.isPending) ||
+                  (shown &&
+                    r?.kind === kind &&
+                    (r.status === 'authorizing' || r.status === 'unknown'))
+                }
+                onClick={() => open(kind)}
+              >
+                {c(kind === 'mcp' ? 'connections' : 'skills')}
+              </Button>
+            ))}
       </div>
-      {issue.isError && (
+      {!receiptOnly && issue.isError && (
         <RequestFailure error={issue.error} retry={() => open(issue.variables.kind)} />
       )}
       {receipt.isError && ref && (

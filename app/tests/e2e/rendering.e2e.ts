@@ -257,6 +257,7 @@ test('center account details redirect the browser for the selected account revis
   )
   const handoff = '21111111-1111-4111-8111-111111111111'
   const sid = '22222222-2222-4222-8222-222222222222'
+  const need = '33333333-3333-4333-8333-333333333333'
   await page.route('**/api/workbench/method-skill-center/handoffs/' + handoff, (route) =>
     route.fulfill({
       json: {
@@ -275,6 +276,7 @@ test('center account details redirect the browser for the selected account revis
           commission_id: null,
           task_id: null,
           request_id: null,
+          need_id: need,
         },
       },
     }),
@@ -289,7 +291,7 @@ test('center account details redirect the browser for the selected account revis
   await page.goto('/en/workbench/methods?handoff=' + handoff)
   await expect(
     page.getByRole('link', { name: 'Return to conversation and recheck' }),
-  ).toHaveAttribute('href', returnTo + '?maintenance=' + handoff)
+  ).toHaveAttribute('href', returnTo + '?maintenance=' + handoff + '#operation-' + need)
   await page.getByRole('button', { name: /Agent workspace/ }).click()
   await expect(page.getByText('Reauthorization required', { exact: true })).toBeVisible()
   await expect(page.getByText(/The provider also requires profile/)).toBeVisible()
