@@ -151,15 +151,50 @@ export const assetSchema = z
   })
   .strict()
 export type Asset = z.infer<typeof assetSchema>
+const hash = z.string().regex(/^[a-f0-9]{64}$/)
+export const refreshReceipt = z.strictObject({
+  connection_id: z.uuid(),
+  discovery_id: z.uuid(),
+  revision: z.number().int().positive(),
+  publication_revision: z.number().int().positive().nullable(),
+  status: z.enum(['fetching', 'incomplete', 'complete', 'unknown', 'stale']),
+  last_checked_at: z.iso.datetime({ offset: true }).nullable(),
+  finished_at: z.iso.datetime({ offset: true }).nullable(),
+  held: z.array(z.string()),
+  unread: z.boolean(),
+  changes: z.array(
+    z.strictObject({
+      name: z.string(),
+      kind: z.enum(['added', 'removed', 'changed']),
+      fields: z.array(z.enum(['description', 'inputSchema', 'outputSchema', 'policy'])),
+      previous: hash.nullable(),
+      current: hash.nullable(),
+    }),
+  ),
+})
+export type RefreshReceipt = z.infer<typeof refreshReceipt>
 export const installationSchema = z
   .object({
     asset: assetSchema.nullable(),
+    refresh: refreshReceipt.nullish(),
+    affected_sessions: z
+      .array(
+        z.strictObject({
+          id: z.uuid(),
+          project_id: z.uuid().nullable(),
+          title: z.string().nullable(),
+          kind: z.enum(['chat', 'work', 'expert']),
+          task_id: z.uuid().nullable(),
+          operations: z.array(z.string()),
+        }),
+      )
+      .default([]),
     operation_evidence: z.record(
       z.string(),
       z.strictObject({
         descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
         effect: z.enum(['read', 'write', 'send']).nullable(),
-        eligibility: z.enum(['active', 'inactive', 'unverified']),
+        eligibility: z.enum(['active', 'inactive', 'unverified', 'held']),
       }),
     ),
     requirements: z.array(
@@ -628,7 +663,44 @@ export const createSkill = (
   csrfToken: string,
   handoff?: string | null,
 ) => sendJson(assetSchema, withHandoff(`${base}/capabilities/skills`, handoff), { csrfToken, body })
-export const assetAction = (id: string, revision: number, action: string, csrfToken: string) =>
+const refreshRecords = (id: string) =>
+  base + '/method-skill-center/connections/' + encodeURIComponent(id) + '/refreshes'
+export async function refreshHistory(id: string, before?: string) {
+  const page = await getJson(
+    z.strictObject({ items: z.array(refreshReceipt), before: z.uuid().nullable() }),
+    refreshRecords(id) + (before ? '?before=' + encodeURIComponent(before) : ''),
+  )
+  if (page.items.some((r) => r.connection_id !== id))
+    throw new Error('Unexpected connection history')
+  return page
+}
+export function receiveRefresh(receipt: RefreshReceipt, csrfToken: string) {
+  return sendJson(
+    z.strictObject({}),
+    refreshRecords(receipt.connection_id) + '/' + receipt.discovery_id + '/seen',
+    { csrfToken },
+  )
+}
+
+export async function checkOperations(
+  id: string,
+  operation: string,
+  request?: { revision: number; csrfToken: string },
+) {
+  const path = base + '/method-skill-center/connections/' + encodeURIComponent(id) + '/refresh'
+  const receipt = await (request
+    ? sendJson(refreshReceipt, path, {
+        csrfToken: request.csrfToken,
+        body: { operation_id: operation, revision: request.revision },
+      })
+    : getJson(refreshReceipt, path + '/' + encodeURIComponent(operation)))
+  if (receipt.connection_id !== id || (request && receipt.revision !== request.revision))
+    throw new Error('Unexpected refresh receipt')
+  return receipt
+}
+
+export type AssetAction = 'enable' | 'disable' | 'disconnect' | 'remove'
+export const assetAction = (id: string, revision: number, action: AssetAction, csrfToken: string) =>
   sendJson(assetSchema, `${base}/capabilities/${encodeURIComponent(id)}/actions`, {
     csrfToken,
     body: { revision, action },

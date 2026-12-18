@@ -181,6 +181,21 @@ beforeEach(() => {
           }
           return Response.json(calls.calls[0])
         }
+        if (path.endsWith('/refresh')) {
+          const asset = catalog.assets.find((a) => path.includes(a.id))!
+          return Response.json({
+            connection_id: asset.id,
+            revision: asset.revision,
+            publication_revision: asset.revision + 1,
+            status: 'complete',
+            discovery_id: crypto.randomUUID(),
+            last_checked_at: null,
+            finished_at: null,
+            held: [],
+            changes: [],
+            unread: false,
+          })
+        }
         if (path.endsWith('/actions')) {
           const asset = catalog.assets.find((a) => path.includes(a.id))!
           if (body.action === 'remove' || body.action === 'disconnect')
@@ -1561,6 +1576,64 @@ it('does not request an obsolete detail revision after a successful refresh', as
     .mocked(fetch)
     .mock.calls.filter(([path]) => String(path).includes('/installations/connection?'))
   expect(reads).toHaveLength(1)
+  expect(writes).toHaveLength(1)
+  expect(writes[0].path).toContain('/connections/' + id + '/refresh')
+  expect(writes[0].body).toEqual({ revision, operation_id: expect.any(String) })
+})
+
+it('recovers a lost listing response after reopen without rediscovery', async () => {
+  const { id, revision } = catalog.assets[0]
+  const pin = { id, revision }
+  const path = '/api/workbench/method-skill-center/connections/' + id + '/refresh'
+  const original = global.fetch
+  const operations: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      if (input === path) {
+        operations.push(JSON.parse(String(init.body)).operation_id)
+        throw new Error('response lost')
+      }
+      if (input === path + '/' + operations[0]) {
+        return Response.json({
+          connection_id: id,
+          revision,
+          publication_revision: null,
+          status: 'incomplete',
+          discovery_id: crypto.randomUUID(),
+          last_checked_at: null,
+          finished_at: null,
+          held: ['send'],
+          changes: [],
+          unread: true,
+        })
+      }
+      return original(input, init)
+    }),
+  )
+  const onReceipt = vi.fn()
+  const mount = () =>
+    page(
+      <Installation
+        kind="connection"
+        pin={pin}
+        handoff={null}
+        done={vi.fn()}
+        refreshed={onReceipt}
+      />,
+    )
+  const first = mount()
+  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.refreshTools }))
+  await screen.findByText(zh.connectionRefresh.lost)
+  first.unmount()
+  mount()
+  fireEvent.click(await screen.findByRole('button', { name: zh.connectionRefresh.retrieve }))
+  await waitFor(() =>
+    expect(onReceipt).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'incomplete', held: ['send'] }),
+    ),
+  )
+  expect(operations).toHaveLength(1)
 })
 
 it('recovers a lost submission across reopen without resending the service request or the handoff', async () => {

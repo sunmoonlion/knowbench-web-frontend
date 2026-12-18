@@ -1,6 +1,7 @@
 'use client'
 
 import { ServiceDirectory } from './service-requests'
+import { ConnectionRefresh } from './connection-refresh'
 import { ConnectionOperations } from './connection-operations'
 import { ConnectionDefaults } from './connection-defaults'
 import { useCheckResult } from './maintenance'
@@ -80,8 +81,10 @@ export function Installation({
   kind,
   pin,
   done,
+  refreshed,
   handoff,
 }: {
+  refreshed?: (receipt: api.RefreshReceipt) => void
   kind: 'connection' | 'skill'
   pin?: api.InstallationPin
   done: () => void
@@ -120,7 +123,7 @@ export function Installation({
       ),
   })
   const action = useMutation({
-    mutationFn: ({ asset, action }: { asset: api.Asset; action: string }) =>
+    mutationFn: ({ asset, action }: { asset: api.Asset; action: api.AssetAction }) =>
       api.assetAction(asset.id, asset.revision, action, csrfToken),
     onSuccess: async (_, { asset }) => {
       setChange(null)
@@ -257,7 +260,27 @@ export function Installation({
                 revision={asset.revision}
                 key={asset.id}
               />
-              <ConnectionOperations asset={asset} evidence={query.data.operation_evidence} />
+              <ConnectionRefresh
+                key={user?.actorId + '-' + asset.id}
+                asset={asset}
+                latest={query.data.refresh}
+                affected={query.data.affected_sessions}
+                finished={async (receipt) => {
+                  refreshed?.(receipt)
+                  done()
+                  await Promise.all([
+                    refreshAfterChange(client, user?.actorId, asset),
+                    client.invalidateQueries({ queryKey: ['capability-selection'] }),
+                  ])
+                }}
+              />
+              <ConnectionOperations
+                asset={asset}
+                evidence={query.data.operation_evidence}
+                added={query.data.refresh?.changes
+                  .filter((c) => c.kind === 'added')
+                  .map((c) => c.name)}
+              />
             </>
           ) : (
             <>
@@ -325,14 +348,6 @@ export function Installation({
             ) : null}
             {kind === 'connection' ? (
               <>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={action.isPending || asset.status !== 'active'}
-                  onClick={() => action.mutate({ asset, action: 'refresh' })}
-                >
-                  {t('refreshTools')}
-                </Button>
                 <Button
                   size="sm"
                   variant="outline"

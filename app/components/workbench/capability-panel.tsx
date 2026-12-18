@@ -28,7 +28,8 @@ export function CapabilityPanel({
   const [open, setOpen] = useState(
     () =>
       typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).has('maintenance'),
+      (new URLSearchParams(window.location.search).has('maintenance') ||
+        new URLSearchParams(window.location.search).get('capabilities') === 'open'),
   )
   const selection = useQuery({
     queryKey: ['capability-selection', sessionId],

@@ -7,7 +7,15 @@ import type { Asset, openInstallation } from '@/lib/workbench/capabilities'
 
 type Evidence = Awaited<ReturnType<typeof openInstallation>>['operation_evidence']
 
-export function ConnectionOperations({ asset, evidence }: { asset: Asset; evidence: Evidence }) {
+export function ConnectionOperations({
+  asset,
+  evidence,
+  added,
+}: {
+  asset: Asset
+  evidence: Evidence
+  added?: string[]
+}) {
   const t = useTranslations('connectionOperations')
   const [search, setSearch] = useState('')
   const tools = asset.detail.tools ?? []
@@ -55,7 +63,10 @@ export function ConnectionOperations({ asset, evidence }: { asset: Asset; eviden
           const policy = tool.key ? evidence[tool.key] : undefined
           return (
             <li key={tool.name} className="space-y-2 py-3">
-              <h4 className="font-medium">{tool.name}</h4>
+              <h4 className="font-medium">
+                {tool.name}
+                {added?.includes(tool.name) && ' · ' + t('added')}
+              </h4>
               <p>
                 {t(policy?.effect ?? 'unknown')} · {t(policy?.eligibility ?? 'unverified')}
               </p>
