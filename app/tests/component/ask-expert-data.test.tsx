@@ -7,6 +7,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AskExpertScreen } from '@/features/expert'
+import { ExpertDuty } from '@/features/expert/ui/expert-continuity'
 import { prepareVisitDraft } from '@/lib/workbench/visit-draft'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import messages from '@/messages/zh-CN.json'
@@ -34,8 +35,10 @@ const project = manifest.pages.find((page) => page.title.startsWith('项目页')
 
 type Call = { method: string; path: string; body: Record<string, unknown> }
 let calls: Call[] = []
+let unified = true
 
 beforeEach(() => {
+  unified = true
   calls = []
   search = ''
   push.mockReset()
@@ -45,7 +48,7 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (input: string, init: RequestInit = {}) => {
       const path = String(input).split('?')[0]
-      if (path === '/api/workbench/expert/entry') return Response.json({ unified: true })
+      if (path === '/api/workbench/expert/entry') return Response.json({ unified })
       const method = init.method ?? 'GET'
       const json = (body: unknown, status = 200) =>
         new Response(JSON.stringify(body), {
@@ -114,6 +117,65 @@ describe('请专家：数据按问题定', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('旧周期委托先核对每期上限，确认仍暂停且不自动恢复', async () => {
+    const t = messages.expertContinuity
+    const origin = 'ffffffff-1111-4222-b333-121212121212'
+    const endpoint = '/api/workbench/find-expert/' + origin + '/duty'
+    const revision = 'a'.repeat(64)
+    let confirmed: { currency: string; limit: string } | null = null
+    const changes: unknown[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init: RequestInit = {}) => {
+        if (init.method === 'PUT') {
+          const data = JSON.parse(String(init.body))
+          changes.push([input, data])
+          confirmed = data.match_budget
+        }
+        return Response.json({
+          origin,
+          current_match: origin,
+          revision,
+          paused: true,
+          problem: null,
+          approved: null,
+          next_at: '2026-12-10T12:00:00Z',
+          config: {
+            instruction: '核对交付',
+            output: 'summary',
+            interval_hours: 1,
+            match_budget: confirmed,
+            reference: { method_id: origin, version: 1, digest: 'sha256:' + 'b'.repeat(64) },
+          },
+        })
+      }),
+    )
+    page(<ExpertDuty origin={origin} task={origin} outputs={[]} slots={[]} question="核对交付" />)
+    fireEvent.click(screen.getByRole('button', { name: t.duty }))
+    const agree = await screen.findByRole('button', { name: t.confirmCap })
+    expect(agree).toBeDisabled()
+    expect(screen.queryByRole('button', { name: t.resume })).toBeNull()
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '0.3' } })
+    fireEvent.click(agree)
+    expect(await screen.findByRole('button', { name: t.resume })).toBeEnabled()
+    expect(screen.getByText(t.paused)).toBeVisible()
+    expect(changes).toEqual([
+      [endpoint + '/budget', { revision, match_budget: { currency: 'CNY', limit: '0.3' } }],
+    ])
+  })
+
+  it('未开放的账号不读默认预算，也不提示等待', async () => {
+    unified = false
+    page(<AskExpertScreen project={project} from={null} />)
+    await screen.findByText(messages.formalIntake.unavailableAccount)
+    expect(screen.queryByText('正在读取默认预算', { exact: false })).not.toBeInTheDocument()
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '请专家' })).toBeDisabled()
+    expect(
+      vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/budget-default/')),
+    ).toBe(false)
+  })
+
   it('项目已有分析任务仍可查找，查找不会同时提交分析', async () => {
     const original = global.fetch
     vi.stubGlobal(
@@ -138,6 +200,12 @@ describe('请专家：数据按问题定', () => {
     expect(question).toHaveValue('')
     fireEvent.change(question, { target: { value: '看看这家公司这几年的年报' } })
     const start = screen.getByRole('button', { name: '请专家' })
+    fireEvent.change(
+      await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+      {
+        target: { value: '1.25' },
+      },
+    )
     await waitFor(() => expect(start).toBeEnabled())
     fireEvent.click(start)
     await waitFor(() => expect(calls).toHaveLength(1))
@@ -150,6 +218,12 @@ describe('请专家：数据按问题定', () => {
     expect(question).toHaveValue('')
     fireEvent.change(question, { target: { value: '看看这家公司这几年的年报' } })
     const find = await screen.findByRole('button', { name: '请专家' })
+    fireEvent.change(
+      await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+      {
+        target: { value: '1.25' },
+      },
+    )
     await waitFor(() => expect(find).toBeEnabled())
     fireEvent.click(find)
     await waitFor(() => expect(calls).toHaveLength(1))
@@ -228,6 +302,12 @@ it('在澄清问题下作答，携带原问题修订本轮，失败重试沿用�
     }
     return originalFetch(input, init)
   })
+  fireEvent.change(
+    await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+    {
+      target: { value: '1.25' },
+    },
+  )
   await waitFor(() => expect(send).toBeEnabled())
   fireEvent.click(send)
   await screen.findByText(messages.formalIntake.failed)
@@ -240,7 +320,7 @@ it('在澄清问题下作答，携带原问题修订本轮，失败重试沿用�
   expect(calls[0].body).toMatchObject({
     question: '你好\n\n请核对资产负债表是否平衡。',
     revises: oldRound,
-    budget_limit: '2',
+    match_budget: { limit: '1.25', currency: 'CNY' },
   })
   expect(calls[1]).toEqual(calls[0])
   expect(screen.queryByRole('textbox', { name: '你的回答' })).toBeNull()
@@ -257,6 +337,12 @@ it('原问题已达上限时可以明确选择用回答改写，旧轮次不可�
   const send = screen.getByRole('button', { name: '提交回答并继续匹配' })
   expect(send).toBeDisabled()
   fireEvent.click(screen.getByRole('checkbox', { name: messages.formalIntake.replyReplace }))
+  fireEvent.change(
+    await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+    {
+      target: { value: '1.25' },
+    },
+  )
   await waitFor(() => expect(send).toBeEnabled())
   fireEvent.click(send)
   await waitFor(() => expect(calls).toHaveLength(1))
@@ -375,6 +461,12 @@ it('只按本人勾选带入资料版本和来源消息，回包丢失时只读�
   expect(await screen.findByRole('checkbox', { name: /甲文件/ })).toBeChecked()
   expect(calls).toHaveLength(0)
   const start = screen.getByRole('button', { name: '请专家' })
+  fireEvent.change(
+    await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+    {
+      target: { value: '1.25' },
+    },
+  )
   await waitFor(() => expect(start).toBeEnabled())
   fireEvent.click(start)
   await waitFor(() => expect(lookups).toBe(1))
@@ -415,6 +507,12 @@ it('提交和回查都断线时，改稿不能绕过核对，重开只查原委�
   const box = screen.getByRole('textbox')
   fireEvent.change(box, { target: { value: '仅核对原问题' } })
   const submit = screen.getByRole('button', { name: '请专家' })
+  fireEvent.change(
+    await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+    {
+      target: { value: '1.25' },
+    },
+  )
   await waitFor(() => expect(submit).toBeEnabled())
   fireEvent.click(submit)
   await screen.findByText(messages.formalIntake.receiptUnknown)
@@ -464,6 +562,12 @@ it('操作号无法落盘时保留问题并在发送前停下', async () => {
   try {
     fireEvent.change(box, { target: { value: '留在原处的内容' } })
     const button = screen.getByRole('button', { name: '请专家' })
+    fireEvent.change(
+      await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+      {
+        target: { value: '1.25' },
+      },
+    )
     await waitFor(() => expect(button).toBeEnabled())
     fireEvent.click(button)
     await screen.findByText(messages.formalIntake.saveFailed)

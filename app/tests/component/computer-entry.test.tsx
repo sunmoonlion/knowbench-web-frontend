@@ -285,6 +285,10 @@ describe('电脑接入入口', () => {
     expect(submit).toBeDisabled()
     const input = screen.getByRole('textbox')
     fireEvent.change(input, { target: { value: '分析现金差额' } })
+    expect(submit).toBeDisabled()
+    fireEvent.change(await screen.findByRole('spinbutton', { name: zh.formalIntake.matchCap }), {
+      target: { value: '1.25' },
+    })
     expect(mutations).toHaveLength(0)
     if (action === 'enter') fireEvent.keyDown(input, { key: 'Enter' })
     else {
@@ -632,6 +636,10 @@ it.each(['work', 'expert', 'chat'] as const)(
     const button = await screen.findByRole('button', {
       name: mode === 'expert' ? '请专家' : zh.home.mode[mode].send,
     })
+    if (mode === 'expert')
+      fireEvent.change(await screen.findByRole('spinbutton', { name: zh.formalIntake.matchCap }), {
+        target: { value: '1.25' },
+      })
     await waitFor(() => expect(button).toBeEnabled())
     const unrelated = { ...connected[0], id: 'b4947a62-50e4-4a9d-92fd-bba308134d2e' }
     act(() =>

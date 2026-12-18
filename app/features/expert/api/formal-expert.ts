@@ -362,6 +362,7 @@ export const checkPlanningColumn = (
 const duty = z.object({
   origin: z.uuid(),
   current_match: z.uuid(),
+  revision: z.string().regex(/^[0-9a-f]{64}$/),
   paused: z.boolean(),
   next_at: z.string(),
   problem: z.string().nullable(),
@@ -369,6 +370,7 @@ const duty = z.object({
     reference: pin,
     instruction: z.string(),
     interval_hours: z.number(),
+    match_budget: z.strictObject({ currency: z.literal('CNY'), limit: z.string() }).nullable(),
     output: z.string(),
   }),
   approved: z.object({ execution: z.uuid() }).nullable(),
@@ -388,7 +390,7 @@ export const readProjectDuty = async (task: string, project: string) => {
 }
 export const changeDuty = (
   task: string,
-  action: '' | '/state' | '/output' | '/withdrawal',
+  action: '' | '/state' | '/output' | '/withdrawal' | '/budget',
   csrfToken: string,
   body: Record<string, unknown>,
 ) => sendJson(duty, taskPath(task) + '/duty' + action, { method: 'PUT', csrfToken, body })
@@ -412,9 +414,10 @@ export const adoptVersion = (
   csrfToken: string,
   reference: z.infer<typeof pin>,
   review_digest: string,
+  match_budget: { currency: 'CNY'; limit: string },
 ) =>
   sendJson(z.object({ task_id: z.uuid() }), taskPath(task) + '/handoff/versions', {
     method: 'PUT',
     csrfToken,
-    body: { reference, review_digest },
+    body: { reference, review_digest, match_budget },
   })

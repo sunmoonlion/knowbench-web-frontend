@@ -363,6 +363,12 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
   page(<AskExpertScreen project={project} from={null} />)
   const question = screen.getByRole('textbox', { name: messages.askExpert.question })
   fireEvent.change(question, { target: { value: '需要差异表' } })
+  fireEvent.change(
+    await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+    {
+      target: { value: '1.25' },
+    },
+  )
   await waitFor(() =>
     expect(screen.getByRole('button', { name: messages.formalIntake.unifiedTitle })).toBeEnabled(),
   )
@@ -372,7 +378,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
   expect(screen.queryByText(messages.formalIntake.scopeTitle)).toBeNull()
   expect(requests[0].body).toMatchObject({
     question: '需要差异表',
-    budget_limit: '2',
+    match_budget: { limit: '1.25', currency: 'CNY' },
     match_contract: 'knowbench/expert-match/v5',
   })
   fireEvent.change(question, { target: { value: '换一个问题' } })
@@ -435,7 +441,9 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
   fireEvent.change(screen.getAllByLabelText(section.resourceTerm)[0], {
     target: { value: 'minutes' },
   })
-  fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '45' } })
+  fireEvent.change(screen.getByRole('spinbutton', { name: section.resourceMinutes }), {
+    target: { value: '45' },
+  })
   fireEvent.click(screen.getByText(section.resourcesKeep))
   expect(screen.getByText(/45 分钟内/)).toBeVisible()
   expect(screen.getByText(/交给父级专家的输出.*checked/)).toBeVisible()
@@ -471,6 +479,12 @@ it('空窗口只在用户继续查找时翻页，改题从头查，查尽后撤�
   )
   page(<AskExpertScreen project={project} from={null} />)
   const question = screen.getByRole('textbox', { name: messages.askExpert.question })
+  fireEvent.change(
+    await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+    {
+      target: { value: '1.25' },
+    },
+  )
   const start = () => screen.getByRole('button', { name: messages.formalIntake.unifiedTitle })
   fireEvent.change(question, { target: { value: '原题' } })
   await waitFor(() => expect(start()).toBeEnabled())
@@ -540,6 +554,12 @@ it('未匹配时由用户明确结束，重读回执，改题另开委托', asyn
   )
   page(<AskExpertScreen project={project} from={null} />)
   const question = screen.getByRole('textbox', { name: messages.askExpert.question })
+  fireEvent.change(
+    await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+    {
+      target: { value: '1.25' },
+    },
+  )
   const start = () => screen.getByRole('button', { name: messages.formalIntake.unifiedTitle })
   fireEvent.change(question, { target: { value: '核对交易' } })
   await waitFor(() => expect(start()).toBeEnabled())
@@ -551,10 +571,18 @@ it('未匹配时由用户明确结束，重读回执，改题另开委托', asyn
   expect(screen.queryByRole('button', { name: messages.formalIntake.end })).toBeNull()
   expect(decisions).toEqual([{ review_digest: fingerprint }])
   fireEvent.change(question, { target: { value: '新的问题' } })
+  expect(start()).toBeDisabled()
+  fireEvent.change(
+    await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+    {
+      target: { value: '0.08' },
+    },
+  )
   await waitFor(() => expect(start()).toBeEnabled())
   fireEvent.click(start())
   await waitFor(() => expect(starts).toHaveLength(2))
   expect(starts[1].question).toBe('新的问题')
+  expect(starts[1]).toMatchObject({ match_budget: { limit: '0.08', currency: 'CNY' } })
   expect(starts[1]).not.toHaveProperty('revises')
 })
 
@@ -591,7 +619,11 @@ it('shows the actual change before the owner starts a separate request for an ac
     vi.fn(async (path: string, init: RequestInit = {}) => {
       expect(String(path)).toContain(task + '/handoff/versions')
       if (init.method === 'PUT') {
-        expect(JSON.parse(String(init.body))).toEqual({ reference, review_digest: 'reviewed' })
+        expect(JSON.parse(String(init.body))).toEqual({
+          reference,
+          review_digest: 'reviewed',
+          match_budget: { limit: '1.25', currency: 'CNY' },
+        })
         adopted = true
         return Response.json({ task_id: next })
       }
@@ -613,6 +645,12 @@ it('shows the actual change before the owner starts a separate request for an ac
   fireEvent.click(await screen.findByText(messages.expertContinuity.changes))
   expect(screen.getByText('Revised scope', { exact: false })).toBeInTheDocument()
   expect(adopted).toBe(false)
+  fireEvent.change(
+    await screen.findByRole('spinbutton', { name: messages.formalIntake.matchCap }),
+    {
+      target: { value: '1.25' },
+    },
+  )
   fireEvent.click(screen.getByRole('button', { name: messages.expertContinuity.adopt }))
   await waitFor(() =>
     expect(screen.getByRole('link')).toHaveAttribute('href', '?formalMatch=' + next),

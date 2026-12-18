@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { routes } from '@/lib/workbench/routes'
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { MatchCap, useMatchCap } from '@/components/workbench/match-cap'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
@@ -32,9 +33,10 @@ export function HandoffVersions({ task }: { task: string }) {
     enabled: open,
     retry: false,
   })
+  const cap = useMatchCap('expert', 'adopt/' + task, open && !!query.data?.options.length)
   const adopt = useMutation({
     mutationFn: (opt: NonNullable<typeof query.data>['options'][number]) =>
-      adoptVersion(task, csrfToken, opt.candidate.reference, opt.review_digest),
+      adoptVersion(task, csrfToken, opt.candidate.reference, opt.review_digest, cap.terms),
     onSuccess: () => query.refetch(),
   })
   return (
@@ -50,6 +52,7 @@ export function HandoffVersions({ task }: { task: string }) {
       </Button>
       {open && query.data && (
         <>
+          {!!query.data.options.length && <MatchCap cap={cap} disabled={adopt.isPending} />}
           {query.data.options.length === 0 && <p>{t('noVersions')}</p>}
           {query.data.previous && (
             <p>
@@ -100,7 +103,7 @@ export function HandoffVersions({ task }: { task: string }) {
                   a.reference.version === opt.candidate.reference.version &&
                   a.reference.method_id === opt.candidate.reference.method_id,
               ) && (
-                <Button disabled={adopt.isPending} onClick={() => adopt.mutate(opt)}>
+                <Button disabled={adopt.isPending || !cap.valid} onClick={() => adopt.mutate(opt)}>
                   {t('adopt')}
                 </Button>
               )}
@@ -134,6 +137,10 @@ function DutyFacts({
       <p>
         {d.config.instruction} · v{d.config.reference.version} ·{' '}
         {t('cadence', { hours: d.config.interval_hours })}
+        {' · '}
+        {d.config.match_budget
+          ? t('matchCap', { amount: d.config.match_budget.limit })
+          : t('missingCap')}
       </p>
       {archived ? (
         <p>{t('archived')}</p>
@@ -239,12 +246,17 @@ export function ExpertDuty({
       action,
       body,
     }: {
-      action: '' | '/state' | '/output' | '/withdrawal'
+      action: Parameters<typeof changeDuty>[1]
       body: Record<string, unknown>
     }) => changeDuty(origin, action, csrfToken, body),
     onSuccess: () => query.refetch(),
   })
   const d = query.data
+  const cap = useMatchCap(
+    'scheduled',
+    'duty/' + origin,
+    open && ((d === null && !!execution) || d?.config.match_budget === null),
+  )
   return (
     <section>
       <Button
@@ -290,10 +302,12 @@ export function ExpertDuty({
             </label>
           )}
           {slot && <p>{t('convert')}</p>}
+          <MatchCap cap={cap} disabled={save.isPending} />
           <p>{t('terms')}</p>
           <Button
             disabled={
               save.isPending ||
+              !cap.valid ||
               !instruction.trim() ||
               !field ||
               !Number.isSafeInteger(Number(hours)) ||
@@ -305,6 +319,7 @@ export function ExpertDuty({
                 body: {
                   instruction: instruction.trim(),
                   interval_hours: Number(hours),
+                  match_budget: cap.terms,
                   output: field,
                   material_slot: slot.trim() || null,
                 },
@@ -318,13 +333,31 @@ export function ExpertDuty({
       {open && d && (
         <div className="space-y-2">
           <DutyFacts d={d} />
-          <Button
-            variant="outline"
-            disabled={save.isPending}
-            onClick={() => save.mutate({ action: '/state', body: { paused: !d.paused } })}
-          >
-            {t(d.paused ? 'resume' : 'pause')}
-          </Button>
+          {d.config.match_budget === null ? (
+            <>
+              <MatchCap cap={cap} disabled={save.isPending} />
+              <p>{t('confirmHint')}</p>
+              <Button
+                disabled={save.isPending || query.isFetching || !d.paused || !cap.valid}
+                onClick={() =>
+                  save.mutate({
+                    action: '/budget',
+                    body: { revision: d.revision, match_budget: cap.terms },
+                  })
+                }
+              >
+                {t('confirmCap')}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="outline"
+              disabled={save.isPending}
+              onClick={() => save.mutate({ action: '/state', body: { paused: !d.paused } })}
+            >
+              {t(d.paused ? 'resume' : 'pause')}
+            </Button>
+          )}
           {d.current_match !== task && (
             <a className="underline" href={roundLink(d.current_match)}>
               {t('current')}

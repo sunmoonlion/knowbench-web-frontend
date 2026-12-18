@@ -36,6 +36,7 @@ export const startRound = (
   body: {
     idempotency_key: string
     question: string
+    match_budget: { currency: 'CNY'; limit: string }
     revises?: string
     reference?: z.infer<typeof pin>
     directory_offset?: number
@@ -46,7 +47,6 @@ export const startRound = (
     body: {
       ...body,
       retain_empty: true,
-      budget_limit: '2',
       match_contract: 'knowbench/expert-match/v5',
     },
   })

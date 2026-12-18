@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import { readMethod } from '@/lib/workbench/formal-method-reference'
 import { getJson, WorkbenchError } from '@/lib/workbench/http'
+import { MatchCap, useMatchCap } from './match-cap'
 import { startRound, findRound, type ExpertSource } from '@/lib/workbench/start-formal-match'
 
 const noSubscribe = () => () => {}
@@ -62,7 +63,8 @@ export function FormalExpertStart({
   const locked = useRef(false)
   const current = question.trim()
   const storageKey = `workbench:draft:${user?.actorId ?? ''}:expert:${project}:${from?.source_session ?? ''}:${task ?? ''}`
-  const search = JSON.stringify([project, from, task, current, named])
+  const cap = useMatchCap('expert', storageKey, availability.data?.unified === true)
+  const search = JSON.stringify([project, from, task, current, named, cap.amount])
   const [sendingKey, setSendingKey] = useState<string | null>(null)
   const client = useQueryClient()
   const stored = useSyncExternalStore(
@@ -113,6 +115,7 @@ export function FormalExpertStart({
       setSendingKey(key)
       const result = await startRound(project, csrfToken, {
         idempotency_key: key,
+        match_budget: cap.terms,
         question: current,
         ...(offset ? { directory_offset: offset } : {}),
         ...(reference ? { reference } : {}),
@@ -188,11 +191,15 @@ export function FormalExpertStart({
             : t('invalidPin')}
         </p>
       )}
+      {availability.data?.unified === true && (
+        <MatchCap cap={cap} disabled={start.isPending || unknown} />
+      )}
       <Button
         type="button"
         ref={startButtonRef}
         disabled={
           availability.data?.unified !== true ||
+          !cap.valid ||
           blocked ||
           (emptyPage !== null && emptyPage.next === null && initialOffset > 0) ||
           (named !== null && !reference) ||
