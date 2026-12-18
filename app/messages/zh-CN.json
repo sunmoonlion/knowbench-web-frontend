@@ -2258,6 +2258,7 @@
     "verifiedBearer": "服务方已核实账号。",
     "unverifiedBearer": "服务方无法核实账号。更换令牌时请另接账号，原授权不会转移。",
     "verifyHint": "平台加密保存令牌，只向服务方核对账号和操作，不执行业务。",
+    "browserHint": "每次查询使用新的云端浏览器，不使用本机登录状态。添加连接只核对工具版本，不访问目标网页。",
     "anonymousHint": "无需提供凭据。只核对允许的操作，不执行业务。",
     "connectionHint": "平台加密保存令牌。账号备注仅用于区分连接。更换令牌时请另接账号。",
     "checking": "正在检查…",
@@ -3350,6 +3351,29 @@
     "policy": "{effect} · {operation} · 版本 {version}",
     "previous": "上一页操作",
     "next": "下一页操作"
+  },
+  "browserOperation": {
+    "where": "云端浏览器 · 独立匿名会话",
+    "source": "打开 {site}，只向同站的 {path} 提交一次查询。",
+    "scope": "仅发送{input}，核对后返回{input}和{output}（{format}）。",
+    "version": "{driver} {version} · Chromium {browser}",
+    "date": "日期",
+    "decimal": "数值",
+    "verified": "网页结果已核对",
+    "check": "未取得完整核验记录，请重新打开本次回执。",
+    "unknown": "查询结果待核。请查本次访问记录，避免重复提交。",
+    "trace": "查阅网页操作记录（{n} 条）",
+    "action": "操作 {id} · 第 {generation} 次执行",
+    "events": {
+      "claimed": "已领取",
+      "navigate": "允许打开查询页",
+      "request": "开始请求",
+      "response": "已收到网页",
+      "type": "允许填入查询值",
+      "submit": "允许提交查询",
+      "verify": "开始核对结果",
+      "verified": "已核对查询值和结果"
+    }
   },
   "connectionOperations": {
     "show": "查看操作 · 本账号可见 {visible} 项，可选 {eligible} 项",

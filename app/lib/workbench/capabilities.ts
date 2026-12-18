@@ -197,6 +197,39 @@ const publicListing = z.discriminatedUnion('status', [
     digest: z.null(),
   }),
 ])
+export const browserScope = z.strictObject({
+  location: z.literal('cloud_browser'),
+  site: z.string().startsWith('https://'),
+  result_path: z.string().startsWith('/'),
+  input_label: z.string().min(1),
+  result_label: z.string().min(1),
+  sends: z.string().min(1),
+  returns: z.string().min(1),
+  format: z.enum(['date', 'decimal']),
+  driver: z.literal('@playwright/mcp'),
+  version: z.string(),
+  browser: z.string(),
+})
+export type BrowserScope = z.infer<typeof browserScope>
+const browserStep = z.strictObject({
+  generation: z.int().positive(),
+  step: z.int().min(0).max(4),
+  event: z.enum([
+    'claimed',
+    'navigate',
+    'request',
+    'response',
+    'type',
+    'submit',
+    'verify',
+    'verified',
+  ]),
+  proof: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .nullable(),
+  recorded_at: z.iso.datetime({ offset: true }),
+})
 export const publicOperationsSchema = z.strictObject({
   service_id: z.uuid(),
   revision: z.int().positive(),
@@ -209,6 +242,7 @@ export const publicOperationsSchema = z.strictObject({
         descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
         reviewed: z
           .strictObject({
+            browser: browserScope.nullish(),
             operation: z.string(),
             version: z.string(),
             effect: z.enum(['read', 'write', 'send']),
@@ -231,6 +265,7 @@ export const installationSchema = z
       z.strictObject({
         descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
         effect: z.enum(['read', 'write', 'send']).nullable(),
+        browser: browserScope.nullish(),
         eligibility: z.enum(['active', 'inactive', 'unverified', 'held']),
       }),
     ),
@@ -245,6 +280,7 @@ export const installationSchema = z
         name: z.string(),
         provider: z.string(),
         purpose: z.string(),
+        execution: z.literal('cloud_browser').nullish(),
         authentication: z.array(z.enum(['bearer', 'none', 'oauth'])).min(1),
         public_listing: publicListing.nullable(),
         verifies_bearer: z.boolean(),
@@ -337,6 +373,7 @@ export const selectionSchema = z
       tool.extend({
         key: z.string(),
         connection_id: z.uuid(),
+        browser: browserScope.nullish(),
         connection_name: z.string(),
         account_label: z.string(),
         status: z.string(),
@@ -357,6 +394,7 @@ export const approvalResources = z.array(
 )
 export const connectorApproval = z
   .object({
+    browser: browserScope.nullish(),
     effect: z.enum(['read', 'write', 'send']),
     verified_zero_cost: z.boolean(),
     operation: z.string(),
@@ -559,6 +597,7 @@ const businessDecision = z
 
 export const callSchema = z
   .object({
+    browser_steps: z.array(browserStep).nullish(),
     id: z.uuid(),
     owner_actor_id: z.uuid(),
     session_id: z.uuid(),

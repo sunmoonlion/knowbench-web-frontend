@@ -2258,6 +2258,7 @@
     "verifiedBearer": "The provider verified this account.",
     "unverifiedBearer": "The provider cannot verify this account. Add another account to use a different token. Permissions will stay with the original connection.",
     "verifyHint": "The token is encrypted. Only identity and available operations are checked. No business actions will run.",
+    "browserHint": "Each lookup starts in a fresh cloud browser without your local sign-in. Adding this connection checks tool versions without visiting the site.",
     "anonymousHint": "No credential is needed. Only available operations are checked. No business actions will run.",
     "connectionHint": "The token is encrypted. Your account label only identifies this connection to you. Add another account to change the token.",
     "checking": "Checking…",
@@ -3350,6 +3351,29 @@
     "policy": "{effect} · {operation} · Version {version}",
     "previous": "Previous operations",
     "next": "Next operations"
+  },
+  "browserOperation": {
+    "where": "Cloud browser · New anonymous session",
+    "source": "Open {site} and submit one lookup to {path} on the same site.",
+    "scope": "Send only {input}. Return {input} and {output} ({format}) after verification.",
+    "version": "{driver} {version} · Chromium {browser}",
+    "date": "date",
+    "decimal": "number",
+    "verified": "Page result verified",
+    "check": "Incomplete verification record. Reopen this receipt.",
+    "unknown": "The result is uncertain. Check this trace before any further action.",
+    "trace": "View browser activity ({n} events)",
+    "action": "Action {id} · Run {generation}",
+    "events": {
+      "claimed": "Claimed",
+      "navigate": "Navigation approved",
+      "request": "Request started",
+      "response": "Page received",
+      "type": "Input approved",
+      "submit": "Submission approved",
+      "verify": "Verification started",
+      "verified": "Lookup and result verified"
+    }
   },
   "connectionOperations": {
     "show": "View operations · {visible} visible to this account, {eligible} selectable",

@@ -1,5 +1,6 @@
 'use client'
 
+import { BrowserTerms } from '@/components/workbench/browser-evidence'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -70,6 +71,7 @@ export function ConnectionOperations({
               <p>
                 {t(policy?.effect ?? 'unknown')} · {t(policy?.eligibility ?? 'unverified')}
               </p>
+              <BrowserTerms scope={policy?.browser} />
               <OperationDefinition tool={tool} digest={policy?.descriptor_digest} />
             </li>
           )

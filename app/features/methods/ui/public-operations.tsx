@@ -1,5 +1,6 @@
 'use client'
 
+import { BrowserTerms } from '@/components/workbench/browser-evidence'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -136,6 +137,7 @@ function Listing({ service, reload }: { service: ConnectionService; reload: () =
                       })
                     : c('unverified')}
                 </p>
+                <BrowserTerms scope={tool.reviewed?.browser} />
                 <OperationDefinition tool={tool} digest={tool.descriptor_digest} />
               </li>
             ))}

@@ -1,4 +1,5 @@
 'use client'
+import { BrowserTerms } from '@/components/workbench/browser-evidence'
 import { useTranslations } from 'next-intl'
 import type { z } from 'zod'
 import type { connectorApproval } from '@/lib/workbench/capabilities'
@@ -25,6 +26,7 @@ export function ConnectorTerms({
         })}
       </p>
       <p>{t(approval.verified_zero_cost ? 'zeroActionCost' : 'unknownActionCost')}</p>
+      <BrowserTerms scope={approval.browser} />
       {approval.resources.map((resource) => (
         <p key={resource.resource_role}>
           {resource.resource_role} · {resource.values.join(', ')}

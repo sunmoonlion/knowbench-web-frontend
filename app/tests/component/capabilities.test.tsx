@@ -1958,3 +1958,35 @@ it('checks public definitions on demand before entering account credentials', as
   expect(screen.queryByText(op.name)).toBeNull()
   expect(writes).toHaveLength(0)
 })
+
+it('shows verified cloud data with the original evidence and scope', () => {
+  const call = callSchema.parse(fixtures.BrowserRead)
+  page(<CapabilityActionCard call={call} />)
+  expect(screen.getByText(zh.browserOperation.where)).toBeVisible()
+  expect(screen.getByText(zh.browserOperation.verified)).toBeVisible()
+  expect(screen.getByText('2026-12-04')).toBeVisible()
+  fireEvent.click(screen.getByText(/查阅网页操作记录/))
+  expect(screen.getByText(/已核对查询值和结果/)).toBeVisible()
+  expect(screen.getAllByText(/SHA-256 [a-f0-9]{64}/).length).toBeGreaterThanOrEqual(7)
+})
+
+it.each(['unknown', 'mismatch', 'incomplete', 'otherGeneration', 'wrongProof', 'noPage'])(
+  'does not present %s as a verified browser result',
+  (mode) => {
+    const call = callSchema.parse(fixtures.BrowserRead)
+    if (mode === 'unknown') call.status = 'unknown'
+    if (mode === 'mismatch') call.detail.arguments.order = 'Q007'
+    if (mode === 'incomplete') call.browser_steps?.pop()
+    if (mode === 'otherGeneration') call.browser_steps!.at(-1)!.generation++
+    if (mode === 'wrongProof') call.browser_steps!.at(-1)!.proof = 'a'.repeat(64)
+    if (mode === 'noPage')
+      call.browser_steps = call.browser_steps!.filter((step) => step.event !== 'response')
+    page(<CapabilityActionCard call={call} />)
+    expect(screen.queryByText(zh.browserOperation.verified)).toBeNull()
+    expect(
+      screen.getByText(
+        mode === 'unknown' ? zh.browserOperation.unknown : zh.browserOperation.check,
+      ),
+    ).toBeVisible()
+  },
+)

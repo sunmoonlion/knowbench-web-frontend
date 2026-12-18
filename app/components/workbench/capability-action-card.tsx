@@ -1,5 +1,6 @@
 'use client'
 
+import { BrowserEvidence } from '@/components/workbench/browser-evidence'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNow, useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -287,6 +288,7 @@ export function CapabilityActionCard({
             )}
         </p>
       )}
+      {approval?.browser && <BrowserEvidence call={call} scope={approval.browser} />}
       {approval && !summary && (
         <ConnectorTerms approval={approval} revision={call.detail.revision} />
       )}

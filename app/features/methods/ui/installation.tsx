@@ -475,6 +475,7 @@ function ConnectionForm({
   const [name, setName] = useState(''),
     [account, setAccount] = useState(''),
     [token, setToken] = useState('')
+  const cloud = service.execution === 'cloud_browser'
   const provider = service.authentication.includes('oauth')
   const [auth, setAuth] = useState<'none' | 'bearer'>(
     service.authentication.includes('none') ? 'none' : 'bearer',
@@ -505,7 +506,7 @@ function ConnectionForm({
           {
             operation_id,
             name,
-            ...(!verify ? { account_label: account.trim() } : {}),
+            ...(!verify && !cloud ? { account_label: account.trim() } : {}),
             ...binding,
             auth,
             ...(auth === 'bearer' ? { token } : {}),
@@ -563,7 +564,7 @@ function ConnectionForm({
           </div>
         </fieldset>
       )}
-      {!provider && !verify && (
+      {!provider && !verify && !cloud && (
         <label className="block text-sm">
           {t('account')}
           <input
@@ -595,7 +596,9 @@ function ConnectionForm({
           provider
             ? 'oauthHint'
             : auth === 'none'
-              ? 'anonymousHint'
+              ? cloud
+                ? 'browserHint'
+                : 'anonymousHint'
               : verify
                 ? 'verifyHint'
                 : 'connectionHint',
