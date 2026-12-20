@@ -2639,6 +2639,8 @@
     "openStudio": "去工坊新建工具方法",
     "control": {
       "manage": "管理 v{version}",
+      "suspended": "平台已紧急禁用此版本。新调用暂停，已发出的调用请查原回执。",
+      "ownerDisabled": "平台已解除限制。此版本仍按维护者的决定停用。",
       "unread": "有新决定",
       "checking": "正在核对版本和影响范围…",
       "status": "v{version} 当前{state}",
@@ -2653,6 +2655,8 @@
       "actions": {
         "disable": "停用",
         "resume": "恢复",
+        "suspend": "平台紧急禁用",
+        "reopen": "平台解除限制",
         "withdraw": "撤下"
       },
       "effect": {

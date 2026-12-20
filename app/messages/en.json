@@ -2639,6 +2639,8 @@
     "openStudio": "Create a tool method in KnowLab",
     "control": {
       "manage": "Manage v{version}",
+      "suspended": "The platform has suspended this version. New calls are blocked. Check original receipts for calls already sent.",
+      "ownerDisabled": "The platform restriction has been lifted. This version remains disabled by the maintainer.",
       "unread": "New decision",
       "checking": "Checking the version and affected uses…",
       "status": "v{version} is {state}",
@@ -2653,6 +2655,8 @@
       "actions": {
         "disable": "Disable",
         "resume": "Resume",
+        "suspend": "Platform suspension",
+        "reopen": "Platform restriction lifted",
         "withdraw": "Withdraw"
       },
       "effect": {

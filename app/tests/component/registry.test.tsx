@@ -233,6 +233,7 @@ it.each(['success', 'lost', 'delayed', 'changed'])(
     const t = zh.directRegistry.control
     let view: controls.ProgramControl = {
       ...pin,
+      suspended: false,
       state: 'active',
       revision: 0,
       impact_digest: 'e'.repeat(64),
