@@ -3,7 +3,31 @@ import { getJson, sendJson } from './http'
 import { programTarget, registeredProgram, type ProgramTarget } from './method-skill-center'
 
 const root = '/api/workbench/method-skill-center/program-drafts'
+export const detail = z.enum([
+  'name',
+  'purpose',
+  'entrypoint_path',
+  'python_version',
+  'input_schema',
+  'output_schema',
+  'dependencies',
+])
+export type Detail = z.infer<typeof detail>
+export const filename = z
+  .string()
+  .min(1)
+  .max(200)
+  .refine(
+    (name) =>
+      !/[:/\\]/.test(name) &&
+      Array.from(name).every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127),
+  )
 const fields = z.strictObject({
+  filename: filename.nullable(),
+  manual: z
+    .array(detail)
+    .max(7)
+    .refine((keys) => new Set(keys).size === keys.length),
   name: z.string().max(200),
   content: z.string(),
   purpose: z.string().max(1000),
@@ -53,7 +77,15 @@ export function sameTarget(a: ProgramTarget | null, b: ProgramTarget | null) {
   return a?.source_id === b?.source_id && a?.version === b?.version && a?.digest === b?.digest
 }
 export function sameFields(a: ProgramFields | null, b: ProgramFields | null) {
-  return a === b || (!!a && !!b && fields.keyof().options.every((key) => a[key] === b[key]))
+  return (
+    a === b ||
+    (!!a &&
+      !!b &&
+      a.content === b.content &&
+      a.filename === b.filename &&
+      a.manual.join() === b.manual.join() &&
+      detail.options.every((key) => a[key] === b[key]))
+  )
 }
 export function listDrafts(after?: DraftSummary) {
   const query = after

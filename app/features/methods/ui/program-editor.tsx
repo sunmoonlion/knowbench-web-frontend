@@ -6,10 +6,10 @@ import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import { programEnvironment, type DirectSource } from '@/lib/workbench/method-skill-center'
 import { type ProgramDraft } from '@/lib/workbench/program-drafts'
+import { useInspection, InspectionPanel } from './program-inspection'
 import { DraftDiff, DraftShelf, VersionReview } from './program-draft-review'
 import { useProgramDraft, type ProgramRevision } from './use-program-draft'
 
-const maxSourceBytes = 256 * 1024
 function closedObjectSchema(text: string) {
   try {
     const schema = JSON.parse(text)
@@ -61,8 +61,6 @@ function Editor({
   open,
 }: Props & { initial?: ProgramDraft; open: (draft: ProgramDraft) => void }) {
   const t = useTranslations('directRegistry')
-  const [fileError, setFileError] = useState(false)
-  const [loadingFile, setLoadingFile] = useState(false)
   const [confirm, discard] = useState(false)
   const draft = useProgramDraft(source, initial, saved, cancel)
   const {
@@ -86,7 +84,16 @@ function Editor({
   const validSchemas =
     closedObjectSchema(edit.input_schema) && closedObjectSchema(edit.output_schema)
 
+  const inspection = useInspection(
+    edit,
+    draft.applyInspection,
+    !!remote || draft.locked || confirm,
+    contentTooLarge,
+  )
+  const { loadingFile, fileError } = inspection
+  const report = inspection.row
   const complete =
+    report?.status === 'parsed' &&
     !!edit.name.trim() &&
     !!edit.content.trim() &&
     !!edit.purpose.trim() &&
@@ -175,7 +182,7 @@ function Editor({
           </div>
         )}
         <fieldset
-          disabled={draft.locked || loadingFile || !!remote || confirm}
+          disabled={draft.locked || !!remote || confirm}
           className="grid min-w-0 grid-cols-1 gap-3"
         >
           <label>
@@ -193,33 +200,22 @@ function Editor({
             <input
               type="file"
               className="min-h-11 max-w-full"
-              onChange={async (e) => {
+              onChange={(e) => {
                 const file = e.target.files?.[0]
-                if (!file) return
                 e.target.value = ''
-                setLoadingFile(true)
-                try {
-                  if (file.size > maxSourceBytes) throw new RangeError()
-                  const content = new TextDecoder('utf-8', {
-                    fatal: true,
-                    ignoreBOM: true,
-                  }).decode(await file.arrayBuffer())
-                  setEdit({
-                    ...edit,
-                    content,
-                    name: edit.name || file.name,
-                    entrypoint_path:
-                      edit.entrypoint_path || (pythonEntry(file.name) ? file.name : ''),
-                  })
-                  setFileError(false)
-                } catch {
-                  setFileError(true)
-                } finally {
-                  setLoadingFile(false)
-                }
+                if (file) inspection.loadFile(file)
               }}
             />
           </label>
+          {loadingFile && <p role="status">{t('inspect.checking')}</p>}
+          {fileError && (
+            <div role="alert" className="space-y-1">
+              <p>{t(fileError === 'fileError' ? 'fileError' : 'inspect.' + fileError)}</p>
+              <Button type="button" variant="outline" onClick={() => inspection.loadFile()}>
+                {t('inspect.keep')}
+              </Button>
+            </div>
+          )}
           <label>
             {t('content')}{' '}
             <textarea
@@ -228,7 +224,7 @@ function Editor({
               className="block w-full rounded border p-2 font-mono"
               value={edit.content}
               onChange={(e) => {
-                setFileError(false)
+                inspection.loadFile()
                 setEdit({ ...edit, content: e.target.value })
               }}
             />
@@ -243,65 +239,83 @@ function Editor({
               onChange={(e) => setEdit({ ...edit, purpose: e.target.value })}
             />
           </label>
-          <label>
-            {t('inputSchema')}{' '}
-            <textarea
-              required
-              maxLength={65536}
-              rows={7}
-              className="block w-full rounded border p-2 font-mono text-sm"
-              value={edit.input_schema}
-              onChange={(e) => setEdit({ ...edit, input_schema: e.target.value })}
-            />
-          </label>
-          <label>
-            {t('outputSchema')}{' '}
-            <textarea
-              required
-              maxLength={65536}
-              rows={6}
-              className="block w-full rounded border p-2 font-mono text-sm"
-              value={edit.output_schema}
-              onChange={(e) => setEdit({ ...edit, output_schema: e.target.value })}
-            />
-          </label>
-          <label>
-            {t('entrypoint')}{' '}
-            <input
-              required
-              maxLength={200}
-              className="min-h-11 w-full min-w-0 rounded border p-2"
-              value={edit.entrypoint_path}
-              onChange={(e) => setEdit({ ...edit, entrypoint_path: e.target.value })}
-            />
-          </label>
-          <label>
-            {t('pythonVersion')}{' '}
-            <input
-              required
-              className="min-h-11 w-full min-w-0 rounded border p-2"
-              maxLength={64}
-              value={edit.python_version}
-              aria-invalid={!validVersion}
-              onChange={(e) => setEdit({ ...edit, python_version: e.target.value })}
-            />
-          </label>
-          <label>
-            {t('dependencies')}{' '}
-            <textarea
-              aria-invalid={!validDependencies}
-              maxLength={16384}
-              rows={3}
-              className="block w-full rounded border p-2 font-mono text-sm"
-              value={edit.dependencies}
-              onChange={(e) => setEdit({ ...edit, dependencies: e.target.value })}
-            />
-          </label>
+          {edit.content.trim() &&
+            !contentTooLarge &&
+            !remote &&
+            !loadingFile &&
+            !confirm &&
+            !draft.locked && (
+              <InspectionPanel fields={edit} apply={draft.applyInspection} {...inspection} />
+            )}
+          <details className="min-w-0 rounded border px-3">
+            <summary className="min-h-11 cursor-pointer py-2">{t('inspect.advanced')}</summary>
+            <div className="grid min-w-0 grid-cols-1 gap-3 pb-3">
+              {report?.function && <p>{t('inspect.function', { name: report.function })}</p>}
+              {!!report?.cli.length && <p>{t('inspect.cli', { flags: report.cli.join(' · ') })}</p>}
+              <label>
+                {t('inputSchema')}{' '}
+                <textarea
+                  required
+                  maxLength={65536}
+                  rows={7}
+                  className="block w-full rounded border p-2 font-mono text-sm"
+                  value={edit.input_schema}
+                  onChange={(e) => setEdit({ ...edit, input_schema: e.target.value })}
+                />
+              </label>
+              <label>
+                {t('outputSchema')}{' '}
+                <textarea
+                  required
+                  maxLength={65536}
+                  rows={6}
+                  className="block w-full rounded border p-2 font-mono text-sm"
+                  value={edit.output_schema}
+                  onChange={(e) => setEdit({ ...edit, output_schema: e.target.value })}
+                />
+              </label>
+              <label>
+                {t('entrypoint')}{' '}
+                <input
+                  required
+                  maxLength={200}
+                  className="min-h-11 w-full min-w-0 rounded border p-2"
+                  value={edit.entrypoint_path}
+                  onChange={(e) => setEdit({ ...edit, entrypoint_path: e.target.value })}
+                />
+              </label>
+              <label>
+                {t('pythonVersion')}{' '}
+                <input
+                  required
+                  className="min-h-11 w-full min-w-0 rounded border p-2"
+                  maxLength={64}
+                  value={edit.python_version}
+                  aria-invalid={!validVersion}
+                  onChange={(e) => setEdit({ ...edit, python_version: e.target.value })}
+                />
+              </label>
+              <label>
+                {t('dependencies')}{' '}
+                <textarea
+                  aria-invalid={!validDependencies}
+                  maxLength={16384}
+                  rows={3}
+                  className="block w-full rounded border p-2 font-mono text-sm"
+                  value={edit.dependencies}
+                  onChange={(e) => setEdit({ ...edit, dependencies: e.target.value })}
+                />
+              </label>
+            </div>
+          </details>
           {edit.entrypoint_path && !validEntry && <p role="alert">{t('invalidEntry')}</p>}
-          {!validVersion && <p role="alert">{t('invalidVersion')}</p>}
+          {!validVersion &&
+            (edit.python_version ||
+              edit.manual.includes('python_version') ||
+              report?.status === 'parsed') && <p role="alert">{t('invalidVersion')}</p>}
           {!validDependencies && <p role="alert">{t('invalidDependencies')}</p>}
           {!validSchemas && <p role="alert">{t('invalidSchema')}</p>}
-          {(fileError || contentTooLarge) && <p role="alert">{t('fileError')}</p>}
+          {contentTooLarge && <p role="alert">{t('fileError')}</p>}
 
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={!canSave}>
@@ -310,7 +324,7 @@ function Editor({
             <Button
               type="button"
               variant="outline"
-              disabled={!!busy || !dirty || contentTooLarge}
+              disabled={loadingFile || !!busy || !dirty || contentTooLarge}
               onClick={() => void draft.flush('save')}
             >
               {t('draft.save')}
@@ -318,7 +332,7 @@ function Editor({
             <Button
               type="button"
               variant="outline"
-              disabled={!!busy || (dirty && contentTooLarge)}
+              disabled={loadingFile || !!busy || (dirty && contentTooLarge)}
               onClick={() => (dirty ? void draft.flush('leave') : cancel())}
             >
               {t(base || dirty ? 'draft.leave' : 'cancel')}
@@ -327,7 +341,7 @@ function Editor({
               <Button
                 type="button"
                 variant="outline"
-                disabled={!!busy || dirty}
+                disabled={loadingFile || !!busy || dirty}
                 onClick={() => discard(true)}
               >
                 {t('draft.discard')}
@@ -342,7 +356,7 @@ function Editor({
               <Button
                 type="button"
                 variant="destructive"
-                disabled={!!busy || draft.locked || !!remote}
+                disabled={loadingFile || !!busy || draft.locked || !!remote}
                 onClick={() => {
                   discard(false)
                   void draft.flush('discard')

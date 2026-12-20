@@ -10,6 +10,8 @@ import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
 import * as planning from '@/lib/workbench/planning-methods'
 import * as controls from '@/lib/workbench/program-controls'
+import { inspected } from '../fixtures/program-inspection'
+import * as review from '@/lib/workbench/program-inspection'
 import * as drafts from '@/lib/workbench/program-drafts'
 import * as registry from '@/lib/workbench/method-skill-center'
 import * as api from '@/lib/workbench/capabilities'
@@ -483,6 +485,7 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
   })
   let current = item
   vi.spyOn(registry, 'searchResources').mockImplementation(async () => resources([current]))
+  vi.spyOn(review, 'inspectProgram').mockResolvedValue(inspected)
   vi.spyOn(drafts, 'writeDraft').mockImplementation(async (draft_id, revision, origin, fields) => ({
     draft_id,
     revision: revision + 1,
@@ -504,7 +507,9 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
   renderPage()
   fireEvent.click(await screen.findByRole('button', { name: /回执/ }))
   fireEvent.click(await screen.findByRole('button', { name: zh.directRegistry.revise }))
-  fireEvent.click(await screen.findByRole('button', { name: '保存私有版本 v3' }))
+  const register = await screen.findByRole('button', { name: '保存私有版本 v3' })
+  await waitFor(() => expect(register).toBeEnabled())
+  fireEvent.click(register)
   await screen.findByRole('button', { name: /回执.*v3/ })
   expect(save).toHaveBeenCalledTimes(1)
   expect(versions).toHaveBeenCalledTimes(1)

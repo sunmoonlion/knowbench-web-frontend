@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { inspected } from '../fixtures/program-inspection'
 import { readFile } from 'node:fs/promises'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import samples from '../fixtures/capabilities-v1.samples.json'
@@ -665,6 +667,19 @@ test('author registers a standalone script and publishes a second text revision'
     })
   })
   const checked: number[] = []
+  await page.route('**/api/workbench/method-skill-center/program-inspections', async (route) => {
+    const { revision, content, candidate_id, filename } = route.request().postDataJSON()
+    return route.fulfill({
+      json: {
+        ...inspected,
+        candidate_id,
+        revision,
+        digest: 'sha256:' + createHash('sha256').update(content).digest('hex'),
+        name: filename,
+        entrypoint: filename ?? 'main.py',
+      },
+    })
+  })
   const work = new Map<string, import('@/lib/workbench/program-drafts').ProgramDraft>()
   await page.route('**/api/workbench/method-skill-center/program-drafts**', async (route) => {
     const req = route.request()
@@ -769,6 +784,7 @@ test('author registers a standalone script and publishes a second text revision'
   await page
     .getByRole('textbox', { name: 'Purpose', exact: true })
     .fill('Calculate the difference between two dates.')
+  await activate(page.getByText('Advanced · Entry, dependencies and interface', { exact: true }))
   const entry = page.getByRole('textbox', { name: 'Entry file', exact: true })
   await expect(entry).toHaveValue('reconcile.py')
   await entry.fill('../other.py')

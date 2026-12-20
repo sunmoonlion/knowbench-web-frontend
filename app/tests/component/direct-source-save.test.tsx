@@ -4,6 +4,8 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Program } from '@/features/methods/ui/method-skill-center-sources'
 import { WorkbenchProvider } from '@/lib/workbench/context'
+import * as review from '@/lib/workbench/program-inspection'
+import { inspected } from '../fixtures/program-inspection'
 import * as api from '@/lib/workbench/program-drafts'
 import { WorkbenchError } from '@/lib/workbench/http'
 import zh from '@/messages/zh-CN.json'
@@ -32,7 +34,8 @@ function snapshot(
   }
 }
 
-function editProgram(size: number) {
+async function editProgram(size: number) {
+  const inspect = vi.spyOn(review, 'inspectProgram').mockResolvedValue(inspected)
   const save = vi.spyOn(api, 'decideDraft').mockRejectedValue(new Error('temporarily unavailable'))
   const write = vi
     .spyOn(api, 'writeDraft')
@@ -69,11 +72,12 @@ function editProgram(size: number) {
   const submit = screen.getByRole('button', {
     name: zh.directRegistry.save.replace('{version}', '1'),
   })
-  return { save, submit, write, read, saved }
+  if (size && size < 87382) await waitFor(() => expect(submit).toBeEnabled(), { timeout: 2500 })
+  return { save, submit, write, read, saved, inspect }
 }
 
 it('keeps the draft after HTTP 422 without automatically repeating the decision', async () => {
-  const { save, submit } = editProgram(1)
+  const { save, submit } = await editProgram(1)
   save.mockRejectedValueOnce(new WorkbenchError('invalid_request', 422))
   fireEvent.click(submit)
   expect(await screen.findByRole('alert')).toHaveTextContent(t.invalidContract)
@@ -86,7 +90,7 @@ it('keeps the draft after HTTP 422 without automatically repeating the decision'
 it.each(['keepMine', 'loadOther'] as const)(
   'compares concurrent writers before resolving with %s',
   async (choice) => {
-    const { write, save, submit, read } = editProgram(1)
+    const { write, save, submit, read } = await editProgram(1)
     write.mockRejectedValueOnce(new WorkbenchError('stale_state_version', 409))
     read.mockImplementationOnce(async (id) =>
       snapshot(id, 0, null, { ...write.mock.calls[0][3], content: '乙' }),
@@ -108,7 +112,7 @@ it.each(['keepMine', 'loadOther'] as const)(
   },
 )
 it('autosaves partial work with no registration and no plaintext in browser storage', async () => {
-  const { write, save } = editProgram(1)
+  const { write, save } = await editProgram(1)
   fireEvent.change(screen.getByLabelText(t.entrypoint), { target: { value: '' } })
   await screen.findByText(new RegExp(t.draft.entry), {}, { timeout: 2200 })
   expect(write).toHaveBeenCalledTimes(1)
@@ -116,8 +120,8 @@ it('autosaves partial work with no registration and no plaintext in browser stor
   expect(save).not.toHaveBeenCalled()
   expect(JSON.stringify(sessionStorage)).not.toContain('甲')
 })
-it('prevents malformed or duplicate pins and ambiguous Python versions before saving', () => {
-  const { save, submit } = editProgram(1)
+it('prevents malformed or duplicate pins and ambiguous Python versions before saving', async () => {
+  const { save, submit } = await editProgram(1)
   const versionInput = screen.getByLabelText(zh.directRegistry.pythonVersion)
   fireEvent.change(versionInput, { target: { value: '3.13.00' } })
   expect(submit).toBeDisabled()
@@ -142,7 +146,7 @@ it('prevents malformed or duplicate pins and ambiguous Python versions before sa
 it.each([87381, 87382])(
   'checks UTF-8 limits and queries only the original decision for %i Chinese characters',
   async (size) => {
-    const { save, submit, read, saved } = editProgram(size)
+    const { save, submit, read, saved } = await editProgram(size)
     if (size === 87382) {
       expect(submit).toBeDisabled()
       fireEvent.click(submit)
@@ -173,3 +177,99 @@ it.each([87381, 87382])(
     expect(read.mock.calls).toEqual([[draft.draft_id], [draft.draft_id]])
   },
 )
+
+it("never replaces the author's edits or newer candidate with a late inspection", async () => {
+  const { inspect, save, submit } = await editProgram(0)
+  let finish!: (r: review.Inspection) => void
+  inspect.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+  )
+  const content = screen.getByLabelText(t.content)
+  fireEvent.change(content, { target: { value: 'old()' } })
+  await waitFor(() => expect(inspect).toHaveBeenCalledOnce())
+  expect(submit).toBeDisabled()
+  inspect.mockResolvedValueOnce({
+    ...inspected,
+    purpose: '第二次识别',
+    description_from: 'docstring',
+    inputs: [{ name: 'weight', kind: 'number', required: true, unit: 'kg' }],
+    notices: ['network'],
+  })
+  fireEvent.change(content, { target: { value: 'new()' } })
+  fireEvent.change(screen.getByLabelText(t.purpose), { target: { value: '作者刚改的用途' } })
+  expect(await screen.findByText(t.inspect.notice.network)).toBeVisible()
+  expect(inspect.mock.calls[0][4].aborted).toBe(true)
+  finish({ ...inspected, purpose: '迟到', entrypoint: 'old.py' })
+  await waitFor(() => expect(submit).toBeEnabled())
+  expect(screen.getByLabelText(t.purpose)).toHaveValue('作者刚改的用途')
+  expect(screen.getByLabelText(t.entrypoint)).toHaveValue('receipt.py')
+  expect(JSON.parse(screen.getByLabelText<HTMLTextAreaElement>(t.inputSchema).value)).toEqual({
+    type: 'object',
+    properties: { weight: { type: 'number', 'x-unit': 'kg' } },
+    required: ['weight'],
+    additionalProperties: false,
+  })
+  fireEvent.click(screen.getByText(t.inspect.compare.replace('{field}', t.purpose)))
+  fireEvent.click(screen.getByText(t.inspect.take.replace('{field}', t.purpose)))
+  expect(screen.getByLabelText(t.purpose)).toHaveValue('第二次识别')
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('keeps text on failure and permits a fresh inspection without registration', async () => {
+  const { inspect, save, submit } = await editProgram(0)
+  inspect.mockRejectedValueOnce(new Error('offline'))
+  fireEvent.change(screen.getByLabelText(t.content), { target: { value: 'print(2)' } })
+  fireEvent.change(screen.getByLabelText(t.name), { target: { value: '' } })
+  fireEvent.click(await screen.findByRole('button', { name: t.inspect.retry }))
+  expect(submit).toBeDisabled()
+  await screen.findByText(t.inspect.summary)
+  expect(screen.getByLabelText(t.content)).toHaveValue('print(2)')
+  expect(screen.getByLabelText(t.name)).toHaveValue('')
+  expect(save).not.toHaveBeenCalled()
+})
+
+function upload(name: string, content: string) {
+  const bytes = new TextEncoder().encode(content)
+  const file = { name, size: bytes.byteLength, arrayBuffer: async () => bytes.buffer }
+  fireEvent.change(screen.getByLabelText(t.file), { target: { files: [file] } })
+}
+
+it('retains the last good file if replacement fails and never saves the broken file', async () => {
+  const { inspect, write, save, submit } = await editProgram(0)
+  upload('original.py', 'print(1)')
+  await waitFor(() => expect(submit).toBeEnabled())
+  inspect.mockResolvedValueOnce({ ...inspected, status: 'invalid' })
+  upload('broken.py', 'if (')
+  await screen.findByText(t.inspect.invalid)
+  expect(screen.getByLabelText(t.content)).toHaveValue('print(1)')
+  expect(submit).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: t.inspect.keep }))
+  expect(submit).toBeEnabled()
+  await waitFor(() => expect(write).toHaveBeenCalledOnce(), { timeout: 2200 })
+  expect(write.mock.calls[0][3]).toMatchObject({ filename: 'original.py', content: 'print(1)' })
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('ignores a slow file even when it arrives after the replacement and an author edit', async () => {
+  const { inspect, submit } = await editProgram(0)
+  let late!: (r: review.Inspection) => void
+  inspect.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        late = resolve
+      }),
+  )
+  upload('late.py', 'print(0)')
+  await waitFor(() => expect(inspect).toHaveBeenCalledOnce())
+  upload('current.py', 'print(2)')
+  fireEvent.change(screen.getByLabelText(t.purpose), { target: { value: '在解析期间编辑' } })
+  await waitFor(() => expect(submit).toBeEnabled())
+  expect(inspect.mock.calls[0][4].aborted).toBe(true)
+  late({ ...inspected, name: '旧名' })
+  await waitFor(() => expect(screen.getByLabelText(t.content)).toHaveValue('print(2)'))
+  expect(screen.getByLabelText(t.purpose)).toHaveValue('在解析期间编辑')
+  expect(inspect).toHaveBeenCalledTimes(2)
+})

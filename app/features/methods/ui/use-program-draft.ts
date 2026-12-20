@@ -6,6 +6,7 @@ import { WorkbenchError } from '@/lib/workbench/http'
 import { type DirectSource, type ProgramTarget } from '@/lib/workbench/method-skill-center'
 import {
   type ProgramDraft,
+  detail,
   type ProgramFields,
   type DraftAction,
   decideDraft,
@@ -14,20 +15,22 @@ import {
   sameTarget,
   writeDraft,
 } from '@/lib/workbench/program-drafts'
+import { schema } from '@/lib/workbench/program-inspection'
 import { pendingSubmission } from './pending-submission'
 
 export type ProgramRevision = DirectSource & { content: string }
-const empty = { type: 'object', properties: {}, additionalProperties: false }
 export function programFields(source?: ProgramRevision): ProgramFields {
   const c = source?.program_contract
   return {
+    filename: null,
+    manual: source ? [...detail.options] : [],
     name: source?.name ?? '',
     content: source?.content ?? '',
     purpose: c?.purpose ?? '',
-    input_schema: JSON.stringify(c?.input_schema ?? empty, null, 2),
-    output_schema: JSON.stringify(c?.output_schema ?? empty, null, 2),
+    input_schema: c ? JSON.stringify(c.input_schema, null, 2) : schema([]),
+    output_schema: c ? JSON.stringify(c.output_schema, null, 2) : schema([]),
     entrypoint_path: c?.entrypoint.path ?? '',
-    python_version: c?.environment.version ?? '3.13',
+    python_version: c?.environment.version ?? '',
     dependencies: c?.environment.dependencies.join('\n') ?? '',
   }
 }
@@ -63,9 +66,14 @@ export function useProgramDraft(
   const moved = !!base && sameTarget(origin, base.origin) && !sameTarget(origin, base.latest)
   const oversized = new TextEncoder().encode(fields.content).length > 262144
   const locked = busy === 'close' || error === 'unknown'
+  const applyInspection = useCallback((next: (prev: ProgramFields) => ProgramFields) => {
+    fail((previous) => (previous === 'rejected' ? null : previous))
+    edit(next)
+  }, [])
   const update = (next: ProgramFields) => {
     if (error === 'rejected' || error === 'unsaved') fail(null)
-    edit(next)
+    const changed = detail.options.filter((k) => fields[k] !== next[k])
+    edit({ ...next, manual: [...new Set([...next.manual, ...changed])] })
   }
   const resolve = useCallback(async () => {
     const pending = pendingSubmission(key)
@@ -178,6 +186,7 @@ export function useProgramDraft(
     id,
     fields,
     update,
+    applyInspection,
     origin,
     base,
     dirty,
