@@ -9,33 +9,61 @@ import zh from '@/messages/zh-CN.json'
 
 afterEach(() => vi.restoreAllMocks())
 
+function editProgram(size: number) {
+  const save = vi.spyOn(api, 'saveSource').mockRejectedValue(new Error('temporarily unavailable'))
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={zh} timeZone="Asia/Shanghai">
+      <QueryClientProvider client={client}>
+        <WorkbenchProvider csrfToken="fixture" locale="zh-CN">
+          <Program grants={vi.fn()} records={vi.fn()} close={vi.fn()} saved={vi.fn()} />
+        </WorkbenchProvider>
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  )
+  fireEvent.change(screen.getByLabelText(zh.directRegistry.name), { target: { value: '核对' } })
+  fireEvent.change(screen.getByLabelText(zh.directRegistry.content), {
+    target: { value: '甲'.repeat(size) },
+  })
+  fireEvent.change(screen.getByLabelText(zh.directRegistry.purpose), {
+    target: { value: '计算测试回执' },
+  })
+  fireEvent.change(screen.getByLabelText(zh.directRegistry.entrypoint), {
+    target: { value: 'receipt.py' },
+  })
+  const submit = screen.getByRole('button', {
+    name: zh.directRegistry.save.replace('{version}', '1'),
+  })
+  return { save, submit }
+}
+
+it('prevents malformed or duplicate pins and ambiguous Python versions before saving', () => {
+  const { save, submit } = editProgram(1)
+  const versionInput = screen.getByLabelText(zh.directRegistry.pythonVersion)
+  fireEvent.change(versionInput, { target: { value: '3.13.00' } })
+  expect(submit).toBeDisabled()
+  expect(screen.getByRole('alert')).toHaveTextContent(zh.directRegistry.invalidVersion)
+  fireEvent.change(versionInput, { target: { value: '3.13' } })
+  const deps = screen.getByLabelText(zh.directRegistry.dependencies)
+  for (const value of [
+    'demo-==1',
+    'demo',
+    'Demo_pkg==1\ndemo.pkg==2',
+    Array.from({ length: 65 }, (_, i) => 'pkg' + i + '==1').join('\n'),
+  ]) {
+    fireEvent.change(deps, { target: { value } })
+    expect(submit).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent(zh.directRegistry.invalidDependencies)
+  }
+  expect(save).not.toHaveBeenCalled()
+  fireEvent.change(deps, { target: { value: 'idna==3.11' } })
+  expect(submit).toBeEnabled()
+})
+
 it.each([87381, 87382])(
   'checks UTF-8 limits and retries the submitted source for %i Chinese characters',
   async (size) => {
-    const save = vi.spyOn(api, 'saveSource').mockRejectedValue(new Error('temporarily unavailable'))
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(
-      <NextIntlClientProvider locale="zh-CN" messages={zh} timeZone="Asia/Shanghai">
-        <QueryClientProvider client={client}>
-          <WorkbenchProvider csrfToken="fixture" locale="zh-CN">
-            <Program grants={vi.fn()} records={vi.fn()} close={vi.fn()} saved={vi.fn()} />
-          </WorkbenchProvider>
-        </QueryClientProvider>
-      </NextIntlClientProvider>,
-    )
-    fireEvent.change(screen.getByLabelText(zh.directRegistry.name), { target: { value: '核对' } })
-    fireEvent.change(screen.getByLabelText(zh.directRegistry.content), {
-      target: { value: '甲'.repeat(size) },
-    })
-    fireEvent.change(screen.getByLabelText(zh.directRegistry.purpose), {
-      target: { value: '计算测试回执' },
-    })
-    fireEvent.change(screen.getByLabelText(zh.directRegistry.entrypoint), {
-      target: { value: 'receipt.py' },
-    })
-    const submit = screen.getByRole('button', {
-      name: zh.directRegistry.save.replace('{version}', '1'),
-    })
+    const { save, submit } = editProgram(size)
     if (size === 87382) {
       expect(submit).toBeDisabled()
       fireEvent.click(submit)

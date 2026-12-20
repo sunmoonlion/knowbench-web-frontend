@@ -20,6 +20,7 @@ import {
 } from '@/lib/workbench/formal-methods'
 import samples from '@/tests/fixtures/capabilities-v1.samples.json'
 import lock from '@/contracts/provider-locks/capabilities-v1.lock.json'
+import fields from '@/contracts/provider-locks/program-environment.json'
 
 describe('provider-owned capability v1', () => {
   it('locks the provider schema and examples by digest', () => {
@@ -27,6 +28,10 @@ describe('provider-owned capability v1', () => {
     expect(hash('contracts/provider-locks/capabilities-v1.json')).toBe(lock.sha256)
     expect(hash('contracts/provider-locks/capabilities-v1.samples.json')).toBe(lock.samples_sha256)
     expect(hash('tests/fixtures/capabilities-v1.samples.json')).toBe(lock.samples_sha256)
+    const contract = JSON.parse(
+      readFileSync('contracts/provider-locks/capabilities-v1.json', 'utf8'),
+    )
+    expect(fields).toEqual(contract.ProgramEnvironmentRequest.$defs.ProgramEnvironment.properties)
   })
   it('parses provider examples and rejects leaked credentials or invented approvals', () => {
     expect(readWithdrawal.parse(samples.ReadWithdrawal)).toEqual(samples.ReadWithdrawal)

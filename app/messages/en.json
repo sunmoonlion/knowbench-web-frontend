@@ -2663,6 +2663,8 @@
     "requestState": "Environment request: {state}",
     "recheckEnvironment": "Check request status",
     "invalidEntry": "Enter a relative path ending in .py, such as scripts/run.py.",
+    "invalidVersion": "Enter a Python 3 version such as 3.13 or 3.13.0. Omit leading zeros.",
+    "invalidDependencies": "Pin one package per line, such as idna==3.11. Enter up to 64 packages and list each package only once.",
     "invalidSchema": "Use JSON object schemas for both input and output with additionalProperties set to false.",
     "requestStates": {
       "pending": "Waiting for review",

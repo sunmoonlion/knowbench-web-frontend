@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import fields from '@/contracts/provider-locks/program-environment.json'
 import { getJson, sendJson } from './http'
 export const methodSkillCenterKey = ['workbench-method-skill-center'] as const
 export const resourcePages = (owner: string | undefined, locale: string) =>
@@ -51,16 +52,29 @@ export function searchResources(filters: ResourceFilters, locale: string, csrfTo
   })
 }
 
+export const programEnvironment = z.strictObject({
+  runtime: z.literal('python'),
+  version: z.string().regex(new RegExp(fields.version.pattern)),
+  dependencies: z
+    .array(z.string().regex(new RegExp(fields.dependencies.items.pattern)))
+    .max(fields.dependencies.maxItems)
+    .refine((pins) => {
+      const names = pins.map((pin) =>
+        pin
+          .split('==')[0]
+          .toLowerCase()
+          .replace(/[-_.]+/g, '-'),
+      )
+      return new Set(names).size === names.length
+    }),
+})
+
 const programContract = z.strictObject({
   purpose: z.string().min(1).max(1000),
   input_schema: z.record(z.string(), z.unknown()),
   output_schema: z.record(z.string(), z.unknown()),
   entrypoint: z.strictObject({ kind: z.literal('script_file'), path: z.string() }),
-  environment: z.strictObject({
-    runtime: z.literal('python'),
-    version: z.string(),
-    dependencies: z.array(z.string()),
-  }),
+  environment: programEnvironment,
 })
 const source = z.strictObject({
   source_id: z.uuid(),

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
 import {
+  programEnvironment,
   saveSource,
   type SourceInput,
   type DirectSource,
@@ -51,6 +52,12 @@ function pythonEntry(path: string) {
     /^.+\.py$/.test(parts.at(-1) ?? '')
   )
 }
+function pins(text: string) {
+  return text
+    .split('\n')
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
 function toSourceInput(edit: Omit<Edit, 'id' | 'version'>): SourceInput {
   return {
     kind: edit.kind,
@@ -64,10 +71,7 @@ function toSourceInput(edit: Omit<Edit, 'id' | 'version'>): SourceInput {
       environment: {
         runtime: 'python',
         version: edit.python_version,
-        dependencies: edit.dependencies
-          .split('\n')
-          .map((item) => item.trim())
-          .filter(Boolean),
+        dependencies: pins(edit.dependencies),
       },
     },
   }
@@ -112,6 +116,10 @@ export function ProgramEditor({
   })
   const contentTooLarge = new TextEncoder().encode(edit.content).byteLength > maxSourceBytes
   const validEntry = pythonEntry(edit.entrypoint_path)
+  const validVersion = programEnvironment.shape.version.safeParse(edit.python_version).success
+  const validDependencies = programEnvironment.shape.dependencies.safeParse(
+    pins(edit.dependencies),
+  ).success
   const validSchemas =
     closedObjectSchema(edit.input_schema) && closedObjectSchema(edit.output_schema)
   const canSave =
@@ -119,7 +127,8 @@ export function ProgramEditor({
     !!edit.content.trim() &&
     !!edit.purpose.trim() &&
     validEntry &&
-    /^3\.(?:1[0-9]|[0-9])(?:\.[0-9]+)?$/.test(edit.python_version) &&
+    validVersion &&
+    validDependencies &&
     !contentTooLarge &&
     validSchemas &&
     !fileError &&
@@ -233,12 +242,14 @@ export function ProgramEditor({
             required
             className="rounded border p-1"
             value={edit.python_version}
+            aria-invalid={!validVersion}
             onChange={(e) => setEdit({ ...edit, python_version: e.target.value })}
           />
         </label>
         <label>
           {t('dependencies')}{' '}
           <textarea
+            aria-invalid={!validDependencies}
             rows={3}
             className="block w-full rounded border p-2 font-mono text-sm"
             value={edit.dependencies}
@@ -246,6 +257,8 @@ export function ProgramEditor({
           />
         </label>
         {edit.entrypoint_path && !validEntry && <p role="alert">{t('invalidEntry')}</p>}
+        {!validVersion && <p role="alert">{t('invalidVersion')}</p>}
+        {!validDependencies && <p role="alert">{t('invalidDependencies')}</p>}
         {!validSchemas && <p role="alert">{t('invalidSchema')}</p>}
         {(fileError || contentTooLarge) && <p role="alert">{t('fileError')}</p>}
         <div className="flex gap-2">
