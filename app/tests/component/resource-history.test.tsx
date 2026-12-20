@@ -76,6 +76,7 @@ const detail: api.UsageDetail = {
   decision: 'answered',
   current: 'withdrawn',
   native: 'unknown',
+  native_permission_id: null,
   cost_receipts: [],
   input_count: 1,
   output_count: null,

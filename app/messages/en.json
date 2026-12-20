@@ -3227,6 +3227,11 @@
     "cancel": "Cancel"
   },
   "nativeApproval": {
+    "mcp_tool_call": "Codex permission · Call an MCP tool",
+    "mcpAccount": "Account",
+    "mcpScope": "Allow this request to continue to the business approval check. Declining stops this tool request.",
+    "mcpRevision": "Connection revision {n}",
+    "mcpArguments": "Argument digest",
     "command": "Codex permission · Run a command",
     "permissions": "Codex permission · Additional access",
     "file_change": "Codex permission · Change files",
@@ -3555,6 +3560,7 @@
     },
     "native": {
       "not_applicable": "Not applicable to direct execution",
+      "allowed_once": "Confirmed for this tool request only",
       "unknown": "No separate permission receipt linked"
     },
     "current": {
@@ -3588,6 +3594,7 @@
       "revision": "Original revision",
       "decision": "Business approval",
       "native": "Codex permission",
+      "nativePermission": "Permission request ID",
       "current": "Current status",
       "record": "Call or record ID",
       "trial": "Trial ID",

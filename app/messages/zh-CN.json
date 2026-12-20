@@ -3223,6 +3223,11 @@
     "cancel": "取消"
   },
   "nativeApproval": {
+    "mcp_tool_call": "Codex 执行许可｜调用 MCP 工具",
+    "mcpAccount": "使用账号",
+    "mcpScope": "允许后继续核对业务审批，拒绝则不发出本次工具请求。",
+    "mcpRevision": "连接修订 {n}",
+    "mcpArguments": "参数摘要",
     "command": "Codex 执行许可｜执行命令",
     "permissions": "Codex 执行许可｜额外权限",
     "file_change": "Codex 执行许可｜修改文件",
@@ -3551,6 +3556,7 @@
     },
     "native": {
       "not_applicable": "直调不适用",
+      "allowed_once": "已确认仅允许本次工具请求",
       "unknown": "未关联独立许可凭据"
     },
     "current": {
@@ -3584,6 +3590,7 @@
       "revision": "当时修订",
       "decision": "业务审批",
       "native": "Codex 原生许可",
+      "nativePermission": "原生许可请求号",
       "current": "当前状态",
       "record": "调用或记录号",
       "trial": "试跑号",

@@ -112,6 +112,50 @@ it('keeps full command text and separates inspection, one-time reply and explici
   })
 })
 
+it('keeps one MCP permission distinct from business approval and never offers persistence', () => {
+  const answer = vi.fn()
+  const request = {
+    ...view,
+    subject: {
+      ...subject,
+      command: null,
+      cwd: null,
+      registry_action: 'mcp_tool_call',
+      task_permission: undefined,
+      mcp: {
+        service: '邮件服务',
+        account: 'office@example.test',
+        operation: 'read_record',
+        revision: 2,
+        arguments_digest: 'e'.repeat(64),
+      },
+    },
+    pending: {
+      ...view.pending,
+      options: [options[0], { id: 'decline', label: '拒绝本次', consequence: '不发出请求' }],
+    },
+  }
+  const renderRequest = (r: typeof request) =>
+    root(
+      <ReviewPanel review={r} token="token" answering={false} failed={false} onAnswer={answer} />,
+    )
+  const { rerender } = render(renderRequest(request))
+  expect(screen.getByText('邮件服务')).toBeVisible()
+  expect(screen.getByText('office@example.test')).toBeVisible()
+  expect(screen.getByText('read_record')).toBeVisible()
+  expect(screen.getByText(messages.nativeApproval.mcpScope)).toBeVisible()
+  expect(screen.queryByText(messages.nativeApproval.settings)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '拒绝本次' }))
+  expect(answer).toHaveBeenCalledWith({ decision: 'decline' })
+  rerender(
+    renderRequest({
+      ...request,
+      subject: { ...request.subject, mcp: { ...request.subject.mcp, arguments_digest: '' } },
+    }),
+  )
+  expect(screen.queryByRole('button', { name: '允许本次' })).toBeNull()
+})
+
 it('offers only current native actions in the original channel', () => {
   const answer = vi.fn()
   const extra = ['accept_task', 'acceptForSession', 'accept_read_scope', 'invented'].map((id) => ({

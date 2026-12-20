@@ -62,6 +62,19 @@ export function NativeRequest({
           {t('environment')} <bdi>{env}</bdi>
         </p>
       )}
+      {kind === 'mcp_tool_call' && subject.mcp && (
+        <>
+          <p>
+            <bdi>{subject.mcp.service}</bdi> · <code>{subject.mcp.operation}</code>
+          </p>
+          {subject.mcp.account && (
+            <p>
+              {t('mcpAccount')} <bdi>{subject.mcp.account}</bdi>
+            </p>
+          )}
+          <p>{t('mcpScope')}</p>
+        </>
+      )}
       {kind === 'command' && (
         <pre
           dir="ltr"
@@ -117,6 +130,12 @@ export function NativeRequest({
       </p>
       <details>
         <summary className="text-muted-foreground cursor-pointer">{t('origin')}</summary>
+        {subject.mcp && (
+          <p>
+            {t('mcpRevision', { n: subject.mcp.revision })} · {t('mcpArguments')}{' '}
+            <code>{subject.mcp.arguments_digest}</code>
+          </p>
+        )}
         <p>
           {t('turnId')} <code>{subject.turnId}</code>
         </p>

@@ -563,6 +563,7 @@ export function UsageEvidence({
           <Line label="revision" value={row.authorization_revision} />
           <Line label="decision" value={t('decision.' + row.decision)} />
           <Line label="native" value={t('native.' + row.native)} />
+          <Line label="nativePermission" value={row.native_permission_id} />
           <Line label="current" value={t('current.' + row.current)} />
         </dl>
         {grants && (row.decision_id || row.authorization_id || row.approval_id || row.asset_id) && (

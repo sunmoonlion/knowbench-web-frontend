@@ -27,25 +27,49 @@ const scope = z.object({
 })
 export type PermissionScope = z.infer<typeof scope>
 
-export const nativeSubject = z.object({
-  approval_kind: z.literal('codex'),
-  registry_action: z.enum(['command', 'file_change', 'permissions']),
-  threadId: z.string().nullish(),
-  turnId: z.string().nullish(),
-  itemId: z.string().nullish(),
-  request_id: z.string(),
-  command: z.string().nullish(),
-  cwd: z.string().nullish(),
-  reason: z.string().nullish(),
-  environment_name: z.string().nullish(),
-  environmentId: z.string().nullish(),
-  grantRoot: z.string().nullish(),
-  permissions: z.unknown().optional(),
-  changes: z
-    .array(file.extend({ move_path: z.string().nullish(), diff: z.string().min(1) }))
-    .nullish(),
-  task_permission: scope.extend({ digest: z.string().regex(/^[a-f0-9]{64}$/) }).optional(),
-})
+export const nativeSubject = z
+  .object({
+    approval_kind: z.literal('codex'),
+    registry_action: z.enum(['command', 'file_change', 'permissions', 'mcp_tool_call']),
+    threadId: z.string().nullish(),
+    turnId: z.string().nullish(),
+    itemId: z.string().nullish(),
+    request_id: z.string(),
+    command: z.string().nullish(),
+    cwd: z.string().nullish(),
+    reason: z.string().nullish(),
+    environment_name: z.string().nullish(),
+    environmentId: z.string().nullish(),
+    grantRoot: z.string().nullish(),
+    permissions: z.unknown().optional(),
+    mcp: z
+      .object({
+        service: z.string().min(1),
+        operation: z.string().min(1),
+        account: z.string().nullish(),
+        revision: z.number().int().positive(),
+        arguments_digest: z.string().regex(/^[a-f0-9]{64}$/),
+      })
+      .optional(),
+    changes: z
+      .array(file.extend({ move_path: z.string().nullish(), diff: z.string().min(1) }))
+      .nullish(),
+    task_permission: scope.extend({ digest: z.string().regex(/^[a-f0-9]{64}$/) }).optional(),
+  })
+  .refine((s) =>
+    s.registry_action === 'mcp_tool_call'
+      ? Boolean(
+          s.mcp &&
+          s.itemId &&
+          s.threadId &&
+          s.turnId &&
+          !s.task_permission &&
+          !s.command &&
+          !s.changes &&
+          !s.permissions,
+        )
+      : !s.mcp,
+  )
 
 export type NativeSubject = z.infer<typeof nativeSubject>
 
