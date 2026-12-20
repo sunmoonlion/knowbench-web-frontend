@@ -56,8 +56,18 @@ function Review({ source, editing }: { source: ProgramListing; editing: boolean 
   const pending = pendingSubmission(key.join('/'))
   const [receipt, received] = useState<ProgramReceipt | null>(null)
   const refresh = async () => {
+    const prefix = [...methodSkillCenterKey, 'sources', user?.actorId]
     await Promise.all([
-      client.invalidateQueries({ queryKey: [...methodSkillCenterKey, 'sources', user?.actorId] }),
+      client.invalidateQueries({ queryKey: [...prefix, 'versions'] }),
+      client.invalidateQueries({
+        queryKey: [
+          ...prefix,
+          'environment-request',
+          source.source_id,
+          source.version,
+          source.digest,
+        ],
+      }),
       client.invalidateQueries({ queryKey: resourcePages(user?.actorId, locale) }),
     ])
   }
@@ -65,6 +75,7 @@ function Review({ source, editing }: { source: ProgramListing; editing: boolean 
     queryKey: key,
     retry: false,
     gcTime: 0,
+    refetchInterval: (query) => (query.state.data?.view.state === 'deleting' ? 5000 : false),
     queryFn: async () => {
       const id = pending.read()
       let recovered: ProgramReceipt | null = null
@@ -114,13 +125,15 @@ function Review({ source, editing }: { source: ProgramListing; editing: boolean 
   if (review.isError)
     return <RequestFailure error={review.error} retry={() => void review.refetch()} />
   const { view, held, recovered } = review.data
-  const saved = recovered ?? receipt
+  const decision = recovered ?? receipt
+  const saved =
+    decision && view.latest?.operation_id === decision.operation_id ? view.latest : decision
   const busy = review.isFetching || update.isPending || seen.isPending
   return (
     <div className="space-y-3 rounded border p-3 text-sm" aria-busy={busy}>
       <p>{t('status', { version: view.version, state: states(view.state) })}</p>
-      {view.suspended && view.state !== 'withdrawn' && <p role="status">{t('suspended')}</p>}
-      {view.environment_suspended && view.state !== 'withdrawn' && (
+      {view.suspended && view.state === 'disabled' && <p role="status">{t('suspended')}</p>}
+      {view.environment_suspended && view.state === 'disabled' && (
         <p role="status">{t('environmentSuspended')}</p>
       )}
       {(view.latest?.action === 'reopen' || view.latest?.action === 'reopen_environment') &&
@@ -129,6 +142,20 @@ function Review({ source, editing }: { source: ProgramListing; editing: boolean 
         !view.suspended && <p>{t('ownerDisabled')}</p>}
       {saved && (
         <p role="status">{t('result', { revision: saved.revision, state: states(saved.state) })}</p>
+      )}
+      {view.state === 'deleting' && <p role="status">{t('cleanup')}</p>}
+      {view.state === 'deleted' && <p>{t('removed')}</p>}
+      {view.state !== 'deleted' && view.deletion_blocks.length > 0 && (
+        <div className="space-y-1">
+          <p className="font-medium">
+            {t(view.state === 'deleting' ? 'cleanupBlocked' : 'blocked')}
+          </p>
+          <ul className="list-disc space-y-1 ps-5">
+            {view.deletion_blocks.map((block) => (
+              <li key={block}>{t('blocks.' + block)}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {view.latest && (
         <div className="space-y-1">
@@ -218,7 +245,7 @@ function Confirm({
         })}
       </p>
       <p>{t('work', { tasks: impact.tasks, calls: impact.calls, unsettled: impact.unsettled })}</p>
-      <p>{t('scope')}</p>
+      <p>{t(action === 'delete' ? 'deleteScope' : 'scope')}</p>
       {impact.unverified && <p>{t('unverified')}</p>}
       <div className="flex flex-wrap gap-2">
         <Button

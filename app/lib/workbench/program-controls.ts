@@ -4,7 +4,7 @@ import { programState, type DirectSource } from './method-skill-center'
 
 const base = '/api/workbench/method-skill-center'
 const decision = base + '/program-controls'
-const action = z.enum(['disable', 'resume', 'withdraw'])
+const action = z.enum(['disable', 'resume', 'withdraw', 'delete'])
 export type ProgramAction = z.infer<typeof action>
 const count = z.number().int().nonnegative()
 const target = z.strictObject({
@@ -14,19 +14,35 @@ const target = z.strictObject({
   revision: count,
   state: programState,
 })
-const receipt = target.extend({
-  operation_id: z.uuid(),
-  action: z.union([
-    action,
-    z.enum(['suspend', 'reopen', 'suspend_environment', 'reopen_environment']),
-  ]),
-  changed_at: z.iso.datetime({ offset: true }),
-})
+const receipt = target
+  .extend({
+    operation_id: z.uuid(),
+    action: z.union([
+      action,
+      z.enum(['suspend', 'reopen', 'suspend_environment', 'reopen_environment']),
+    ]),
+    changed_at: z.iso.datetime({ offset: true }),
+  })
+  .refine(
+    (row) => (row.action === 'delete') === (row.state === 'deleting' || row.state === 'deleted'),
+  )
 export type ProgramReceipt = z.infer<typeof receipt>
 const control = target.extend({
   suspended: z.boolean(),
   environment_suspended: z.boolean(),
   allowed: z.array(action),
+  deletion_blocks: z.array(
+    z.enum([
+      'frozen',
+      'trials',
+      'tasks',
+      'calls',
+      'unsettled',
+      'requests',
+      'retention',
+      'unverified',
+    ]),
+  ),
   latest: receipt.nullable(),
   unread: z.boolean(),
   impact_digest: z.string().regex(/^[a-f0-9]{64}$/),
@@ -53,6 +69,9 @@ export function reviewProgram(source: Pin) {
     control.refine(
       (row) =>
         same(source, row) &&
+        !(row.allowed.includes('delete') && row.deletion_blocks.length) &&
+        (!(row.state === 'deleting' || row.state === 'deleted') ||
+          (row.allowed.length === 0 && row.latest?.action === 'delete')) &&
         (!(row.suspended || row.environment_suspended) ||
           (row.state !== 'active' && !row.allowed.includes('resume'))) &&
         (!row.latest ||

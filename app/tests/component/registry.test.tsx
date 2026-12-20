@@ -224,6 +224,118 @@ const baselineProgram: registry.ProgramListing = {
   },
 }
 
+it('holds deletion while charges are unresolved and follows a lost reply through cleanup', async () => {
+  const t = zh.directRegistry.control
+  const { source_id, version, digest } = baselineProgram
+  const pin = { source_id, version, digest }
+  let view: controls.ProgramControl = {
+    ...pin,
+    revision: 0,
+    state: 'active',
+    suspended: false,
+    environment_suspended: false,
+    allowed: ['withdraw'],
+    impact_digest: 'a'.repeat(64),
+    deletion_blocks: ['unsettled', 'retention'],
+    unread: false,
+    latest: null,
+    impact: {
+      frozen: 0,
+      guaranteed: 0,
+      tasks: 0,
+      calls: 0,
+      requests: 0,
+      unsettled: 1,
+      unverified: false,
+    },
+  }
+  vi.spyOn(registry, 'programVersions').mockImplementation(async () => [
+    { ...baselineProgram, state: view.state, unread: view.unread },
+  ])
+  const load = vi
+    .spyOn(registry, 'loadSource')
+    .mockResolvedValue({ ...baselineProgram, content: 'private source' })
+  vi.spyOn(registry, 'getProgramEnvironmentRequest').mockResolvedValue({
+    choice: null,
+    supported: true,
+    request: null,
+  })
+  vi.spyOn(controls, 'reviewProgram').mockImplementation(async () => view)
+  const read = vi.spyOn(controls, 'readProgramReceipt').mockImplementation(async (_, id) => {
+    if (!view.latest || view.latest.operation_id !== id) throw Error()
+    return view.latest
+  })
+  const change = vi
+    .spyOn(controls, 'controlProgram')
+    .mockImplementation(async (_, action, operation_id) => {
+      if (action !== 'delete') throw Error()
+      const latest: controls.ProgramReceipt = {
+        ...pin,
+        operation_id,
+        revision: 1,
+        state: 'deleting',
+        action,
+        changed_at: '2026-12-20T08:00:00Z',
+      }
+      view = {
+        ...view,
+        state: 'deleting',
+        revision: 1,
+        latest,
+        allowed: [],
+        unread: true,
+        impact_digest: 'c'.repeat(64),
+      }
+      throw Error('lost')
+    })
+  const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
+  const pane = (
+    <Program
+      pin={{ id: source_id, revision: 1 }}
+      grants={vi.fn()}
+      records={vi.fn()}
+      saved={vi.fn()}
+      close={vi.fn()}
+    />
+  )
+  const first = renderPage(pane)
+  await screen.findByText('private source')
+  await click('管理 v1')
+  await screen.findByText(t.blocks.unsettled)
+  expect(screen.getByText(t.blocks.retention)).toBeVisible()
+  expect(screen.queryByRole('button', { name: t.actions.delete })).toBeNull()
+  view = {
+    ...view,
+    deletion_blocks: [],
+    allowed: ['delete'],
+    impact: { ...view.impact, unsettled: 0 },
+    impact_digest: 'b'.repeat(64),
+  }
+  await click(t.refresh)
+  await click(t.actions.delete)
+  await screen.findByText(t.deleteScope)
+  await click(t.cancel)
+  expect(change).not.toHaveBeenCalled()
+  await click(t.actions.delete)
+  await click('确认删除 v1')
+  await screen.findByText(t.cleanup)
+  expect(read).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText('private source')).toBeNull()
+  expect(screen.queryByRole('button', { name: t.actions.delete })).toBeNull()
+  const op = view.latest!.operation_id
+  first.unmount()
+  view = { ...view, state: 'deleted', latest: { ...view.latest!, state: 'deleted' } }
+  renderPage(pane)
+  await click('管理 v1')
+  await screen.findByText(t.removed)
+  expect(screen.getByText(/date-diff\.py/)).toBeVisible()
+  expect(screen.queryByText('private source')).toBeNull()
+  expect(screen.getByText(op)).toBeVisible()
+  expect(screen.queryByRole('button', { name: zh.directRegistry.revise })).toBeNull()
+  expect(change).toHaveBeenCalledTimes(1)
+  expect(load).toHaveBeenCalledTimes(1)
+})
+
 it.each(['success', 'lost', 'delayed', 'changed'])(
   '按指定版本核对影响并停用，%s 时不重发',
   async (outcome) => {
@@ -241,6 +353,7 @@ it.each(['success', 'lost', 'delayed', 'changed'])(
       unread: false,
       latest: null,
       allowed: ['disable', 'withdraw'],
+      deletion_blocks: ['frozen', 'tasks', 'calls', 'unsettled', 'unverified'],
       impact: {
         frozen: 2,
         guaranteed: 0,

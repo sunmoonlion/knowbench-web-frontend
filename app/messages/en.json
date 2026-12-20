@@ -2612,6 +2612,8 @@
       "active": "Available",
       "disabled": "Disabled",
       "withdrawn": "Withdrawn",
+      "deleting": "Cleanup pending",
+      "deleted": "Source code deleted",
       "disconnected": "Disconnected or removed",
       "reauth_required": "Reconnect account",
       "missing_dependency": "Connection required",
@@ -2655,7 +2657,23 @@
       "changed": "Could not apply the decision. Check the version, affected uses, environment and access.",
       "editing": "Save or cancel your edits first.",
       "refresh": "Check version and receipt",
+      "cleanup": "Selection is closed. Cleanup will continue under the original operation ID. Check the receipt for progress.",
+      "removed": "Source code was removed. The version ID, digest, contract and historical receipts remain available.",
+      "blocked": "This version cannot be deleted yet",
+      "cleanupBlocked": "Checks pending before cleanup",
+      "blocks": {
+        "frozen": "A formal method still references this version. Check the binding and obligations in KnowLab.",
+        "trials": "A trial is open. Check its outcome or stop the trial in KnowLab.",
+        "tasks": "Work is unfinished. Check progress or request cancellation on the original task.",
+        "calls": "A call or its cleanup is still pending. Check the original receipt in usage history.",
+        "unsettled": "Charges need verification. Check usage and billing receipts on the original task.",
+        "requests": "An environment request is open. Check its status and review again after it closes.",
+        "retention": "An issue remains open. Keep this version and check the original issue for progress.",
+        "unverified": "Some uses cannot be verified. Check usage and access records, then check again."
+      },
+      "deleteScope": "Check unsubmitted drafts in KnowLab. After deletion those drafts cannot use this version.",
       "actions": {
+        "delete": "Delete",
         "disable": "Disable",
         "resume": "Resume",
         "suspend": "Platform suspension",
@@ -2665,11 +2683,12 @@
         "withdraw": "Withdraw"
       },
       "effect": {
+        "delete": "Deleting v{version} immediately closes selection and schedules permanent removal of its source code. Other versions, the contract and historical receipts remain available.",
         "disable": "Disabling v{version} blocks new references and dispatches. Check the original receipts for calls already sent.",
         "resume": "Resuming v{version} checks access and the environment again. It does not restart work or reuse earlier approvals.",
-        "withdraw": "Withdrawing v{version} closes it to new references. Existing bindings need an explicit right to continue. Withdrawal is permanent and affects only this version."
+        "withdraw": "Withdrawing v{version} stops new references and closes its open environment request. Checks already started and other requests continue. Existing bindings need an explicit right to continue. Withdrawal is permanent and affects only this version."
       },
-      "references": "Your registered direct references total {frozen}, with {guaranteed} guaranteed to continue after withdrawal. Related environment requests total {requests}.",
+      "references": "Your registered direct references total {frozen}, with {guaranteed} guaranteed to continue after withdrawal. Open environment requests total {requests}.",
       "work": "There are {tasks} open tasks, {calls} calls in progress or under review and {unsettled} charges to check.",
       "scope": "Counts cover verifiable records. Check unsubmitted drafts in the studio. Version history and billing receipts are retained.",
       "unverified": "Other usage is awaiting verification and is excluded from these counts.",

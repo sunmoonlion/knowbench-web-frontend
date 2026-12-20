@@ -21,6 +21,8 @@ const resource = z.strictObject({
     'active',
     'disabled',
     'withdrawn',
+    'deleting',
+    'deleted',
     'disconnected',
     'reauth_required',
     'missing_dependency',
@@ -86,7 +88,7 @@ export const registeredProgram = z.strictObject({
   program_contract: programContract.nullable(),
 })
 export type DirectSource = z.infer<typeof registeredProgram>
-export const programState = z.enum(['active', 'disabled', 'withdrawn'])
+export const programState = z.enum(['active', 'disabled', 'withdrawn', 'deleting', 'deleted'])
 const programListing = registeredProgram.extend({ state: programState, unread: z.boolean() })
 export type ProgramListing = z.infer<typeof programListing>
 type ProgramContract = z.infer<typeof programContract>

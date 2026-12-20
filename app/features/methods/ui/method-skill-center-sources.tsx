@@ -22,34 +22,11 @@ import { ProgramEnvironmentRequest } from './program-environment-request'
 
 const sourceKey = [...methodSkillCenterKey, 'sources']
 
-function SourceDetail({
-  source,
-  latest,
-  onEdit,
-  saved,
-  editing,
-}: {
-  source: ProgramListing
-  latest: boolean
-  onEdit: (d: ProgramRevision) => void
-  saved: (row: DirectSource) => void
-  editing: boolean
-}) {
+function SourceTerms({ source }: { source: ProgramListing }) {
   const t = useTranslations('directRegistry')
-  const { user } = useWorkbench()
-  const query = useQuery({
-    queryKey: [...sourceKey, user?.actorId, source.source_id, source.version, source.digest],
-    queryFn: () => loadSource(source),
-    gcTime: 0,
-  })
-  const contract = query.data?.program_contract
-  if (query.isError)
-    return <RequestFailure error={query.error} retry={() => void query.refetch()} />
-  if (!query.data) return <p>{t('loading')}</p>
-  const revision = query.data
-  const { content } = revision
+  const contract = source.program_contract
   return (
-    <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
+    <>
       {contract ? (
         <>
           <p>{contract.purpose}</p>
@@ -76,14 +53,39 @@ function SourceDetail({
       <p className="font-mono text-xs break-all">
         {source.source_id} · {source.digest}
       </p>
+    </>
+  )
+}
+
+function SourceDetail({
+  source,
+  latest,
+  onEdit,
+}: {
+  source: ProgramListing
+  latest: boolean
+  onEdit: (d: ProgramRevision) => void
+}) {
+  const t = useTranslations('directRegistry')
+  const { user } = useWorkbench()
+  const query = useQuery({
+    queryKey: [...sourceKey, user?.actorId, source.source_id, source.version, source.digest],
+    queryFn: () => loadSource(source),
+    gcTime: 0,
+  })
+  if (query.isError)
+    return <RequestFailure error={query.error} retry={() => void query.refetch()} />
+  if (!query.data) return <p>{t('loading')}</p>
+  const revision = query.data
+  const { content } = revision
+  return (
+    <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
       <pre className="max-h-64 overflow-auto rounded border p-2 text-sm">{content}</pre>
-      {contract && <ProgramEnvironmentRequest source={source} saved={saved} editing={editing} />}
       {latest && (
         <Button variant="outline" onClick={() => onEdit(revision)}>
           {t('revise')}
         </Button>
       )}
-      <ProgramControls source={source} editing={editing} />
     </div>
   )
 }
@@ -106,7 +108,7 @@ export function Program({
   const t = useTranslations('directRegistry')
   const { user } = useWorkbench()
   const query = useQuery({
-    queryKey: [...sourceKey, user?.actorId, pin],
+    queryKey: [...sourceKey, user?.actorId, 'versions', pin],
     queryFn: () => programVersions(pin!.id, pin!.revision),
     enabled: !!pin,
     retry: false,
@@ -174,13 +176,20 @@ export function Program({
                 </Button>
               )}
               {key === selected && (
-                <SourceDetail
-                  source={row}
-                  latest={!edit && pin.revision === row.version}
-                  onEdit={setEdit}
-                  saved={saved}
-                  editing={!!edit}
-                />
+                <div className="space-y-2">
+                  <SourceTerms source={row} />
+                  {row.state !== 'deleting' && row.state !== 'deleted' && (
+                    <SourceDetail
+                      source={row}
+                      latest={!edit && pin.revision === row.version}
+                      onEdit={setEdit}
+                    />
+                  )}
+                  {row.program_contract && (
+                    <ProgramEnvironmentRequest source={row} saved={saved} editing={!!edit} />
+                  )}
+                  <ProgramControls source={row} editing={!!edit} />
+                </div>
               )}
             </article>
           )
