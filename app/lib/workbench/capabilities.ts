@@ -126,6 +126,7 @@ export const skillDependencySchema = z
       'available',
       'selected',
       'selection_required',
+      'outside_step',
       'connection_required',
       'connection_inactive',
     ]),

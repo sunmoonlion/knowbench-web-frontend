@@ -2245,6 +2245,7 @@
     "dependencyStatus": {
       "available": "有可选账号，使用时再选择",
       "selected": "本次已选工具，具体操作仍须审批",
+      "outside_step": "本步未允许此操作。可继续整理已有材料，不能据此使用该操作。",
       "selection_required": "本次尚未选择此操作，使用时再选账号",
       "connection_required": "使用此操作前需连接服务账号",
       "connection_inactive": "所有匹配的账号都暂时无法使用这项操作"

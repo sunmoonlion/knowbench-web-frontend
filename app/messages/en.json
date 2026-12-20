@@ -2249,6 +2249,7 @@
     "dependencyStatus": {
       "available": "Accounts available; choose one when using this Skill",
       "selected": "Tool selected for this run; operations still require approval",
+      "outside_step": "This operation is outside the step. You can still work with the supplied material.",
       "selection_required": "This operation is unselected. Choose an account when needed.",
       "connection_required": "Connect a service account before using this operation.",
       "connection_inactive": "This operation is unavailable on all matching accounts"

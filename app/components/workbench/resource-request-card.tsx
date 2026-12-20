@@ -2,6 +2,7 @@
 import { useWorkbench } from '@/lib/workbench/context'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { SkillConnections } from './skill-connections'
 import { MaintenanceLinks } from './maintenance-links'
 import { Button } from '@/components/ui/button'
 import type {
@@ -114,10 +115,13 @@ export function ResourceRequestCard(props: Props) {
             </p>
           ))}
           {g.options.map((o) => (
-            <p key={o.key}>
-              {[o.account, o.name, 'r' + o.revision].filter(Boolean).join(' · ')}
-              {o.available ? null : ' · ' + t('status.unavailable')}
-            </p>
+            <div key={o.key} className="space-y-2 [overflow-wrap:anywhere]">
+              <p>
+                {[o.account, o.name, 'r' + o.revision].filter(Boolean).join(' · ')}
+                {o.available ? null : ' · ' + t('status.unavailable')}
+              </p>
+              {o.kind === 'skill' && <SkillConnections dependencies={o.dependencies} />}
+            </div>
           ))}
           {g.paths.map((p) => (
             <div key={p.context} className="space-y-1 border-t pt-2">

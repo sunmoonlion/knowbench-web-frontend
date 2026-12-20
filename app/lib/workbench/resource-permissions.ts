@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { getJson, sendJson } from './http'
 import {
   accessRequirementSchema,
+  skillDependencySchema,
   resourceAuthorityRefSchema,
   delegationOptionSchema,
 } from './capabilities'
@@ -31,6 +32,7 @@ const option = z
     revision: z.int(),
     available: z.boolean(),
     requirement_id: z.string().nullable(),
+    dependencies: z.array(skillDependencySchema).optional(),
   })
   .strict()
 const path = z

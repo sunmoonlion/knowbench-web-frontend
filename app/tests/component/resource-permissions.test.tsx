@@ -167,6 +167,38 @@ async function click(name: string | RegExp) {
   await waitFor(() => expect(button).toBeEnabled())
   fireEvent.click(button)
 }
+it('按用途说明本步未开放的操作，不提示改绑其他账号', async () => {
+  const group = page.requests[0]
+  group.skills = { weekly: '1' }
+  group.options.push({
+    kind: 'skill',
+    name: 'weekly',
+    key: crypto.randomUUID(),
+    revision: 1,
+    account: '',
+    available: true,
+    requirement_id: null,
+    dependencies: [
+      {
+        tool_name: 'milestones',
+        service_url: 'https://calendar.example.test/mcp',
+        descriptor_digest: null,
+        origin: 'declared',
+        purpose: '仅在附加里程碑时查询',
+        candidates: [],
+        status: 'outside_step',
+      },
+    ],
+  })
+  show()
+  expect(await screen.findByText(zh.capabilities.dependencyStatus.outside_step)).toBeVisible()
+  expect(screen.getByText(/仅在附加里程碑时查询/)).toBeVisible()
+  expect(
+    screen.queryByText(zh.capabilities.dependencyStatus.connection_required),
+  ).not.toBeInTheDocument()
+  expect(writes).toHaveLength(0)
+})
+
 it('groups two steps, keeps close local and grants just the selected step until the earlier expiry', async () => {
   show()
   expect(await screen.findByText('待补授权 1 项，涉及 2 个步骤')).toBeInTheDocument()
