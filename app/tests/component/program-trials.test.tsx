@@ -86,6 +86,7 @@ const trial = (): TrialReceipt => ({
   amount: '0.030000',
   seconds: '3',
   exit_code: 0,
+  capture: { stdout: 'complete', stderr: 'complete' },
   failure: null,
   can_stop: false,
   has_older: false,
@@ -179,6 +180,7 @@ it('sends only the selected attempt when stopping and keeps an unconfirmed stop 
     amount: null,
     seconds: null,
     exit_code: null,
+    capture: null,
     can_stop: true,
   }
   const commands: unknown[] = []
@@ -201,6 +203,41 @@ it('sends only the selected attempt when stopping and keeps an unconfirmed stop 
   await waitFor(() => expect(screen.getByText(new RegExp(t.state.stopping))).toBeVisible())
   expect(commands).toEqual([[root + '/' + row.trial_id + '/stop', { attempt_id: row.attempt_id }]])
   expect(screen.queryByText(t.actual)).toBeNull()
+})
+it.each([
+  'entry',
+  'environment',
+  'exit',
+  'missing',
+  'incomplete',
+  'encoding',
+  'format',
+  'schema',
+  'timeout',
+] as const)('reports %s separately from the comparison and metering', async (failure) => {
+  const row: TrialReceipt = {
+    ...trial(),
+    state: 'failed',
+    actual: null,
+    comparison: 'unavailable',
+    exit_code: failure === 'exit' ? 7 : null,
+    failure,
+  }
+  vi.stubGlobal('fetch', async () => Response.json(row))
+  page({ ...source, state: 'disabled' })
+  await click(/试跑与记录/)
+  expect(await screen.findByText(t.failure[failure])).toBeVisible()
+  expect(screen.getByText(/0\.030000 CNY/)).toBeVisible()
+  expect(screen.queryByText(t.actual)).toBeNull()
+})
+it('warns when diagnostics were truncated without hiding verified file delivery', async () => {
+  vi.stubGlobal('fetch', async () =>
+    Response.json({ ...trial(), capture: { stdout: 'complete', stderr: 'truncated' } }),
+  )
+  page({ ...source, state: 'disabled' })
+  await click(/试跑与记录/)
+  expect(await screen.findByText(t.capture.stderr + ' · ' + t.capture.truncated)).toBeVisible()
+  expect(screen.getByText(t.actual)).toBeVisible()
 })
 it('rejects a result for a different program version or a different trial', async () => {
   const row = trial()

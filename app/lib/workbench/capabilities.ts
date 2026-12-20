@@ -4,6 +4,7 @@ import {
   formalMethodReferenceSchema,
 } from './formal-method-reference'
 import { registeredProgram } from '@/lib/program-editor/sources'
+import { capture } from '@/lib/program-editor/trials'
 import { changeReceipt, affectedSessions } from './connection-changes'
 import { withHandoff } from './resource-handoffs'
 import { z } from 'zod'
@@ -839,7 +840,7 @@ export const scriptResultSchema = z.object({
   stdout: z.string(),
   stderr: z.string(),
   timed_out: z.boolean(),
-  output_truncated: z.boolean(),
+  capture: capture.optional(),
   artifacts: z.array(z.object({ path: z.string(), sha256: z.string(), download_url: z.string() })),
   artifact_error: z.string().nullable().optional(),
 })

@@ -2472,7 +2472,6 @@
     "scriptRunning": "The script is running in an isolated container. Results update automatically.",
     "scriptExit": "Exit code: {code}",
     "scriptTimeout": "The script reached its time limit and was stopped.",
-    "scriptTruncated": "Output exceeded the size limit and was truncated.",
     "downloadArtifact": "Download {name}",
     "stopScript": "Stop script",
     "methodPermissionOperation": "Operations: {capability} (version {version}) · {operations}",
@@ -2641,6 +2640,13 @@
     "updateAvailable": "Update available"
   },
   "programTrial": {
+    "capture": {
+      "stdout": "Standard output",
+      "stderr": "Diagnostics",
+      "truncated": "The capture limit was exceeded. This stream is incomplete.",
+      "invalid_encoding": "Invalid UTF-8. The affected text is hidden.",
+      "unverified": "The original receipt has no separate integrity record for these streams."
+    },
     "draftTitle": "Test draft · revision {revision}",
     "draftRevision": "Draft revision {revision}",
     "confirmDraft": "Test {name} · draft revision {revision}",
@@ -2708,6 +2714,14 @@
     "failure": {
       "authority": "Execution requirements or permissions changed. Review the version, environment and price.",
       "execution": "Execution failed. Check the entry point and input.",
+      "entry": "The entry could not be verified. Check the version, function name and parameter mapping.",
+      "environment": "The execution environment differs from this version. Check the runtime and dependencies.",
+      "exit": "The program exited unsuccessfully. Check its exit code and inputs.",
+      "missing": "No result was delivered. Check the result file or standard output settings.",
+      "incomplete": "The delivery was incomplete or ambiguous. Check the size limit and output mode.",
+      "encoding": "The result is not valid UTF-8. Check the output encoding.",
+      "format": "Invalid result. Return one JSON object with unique field names.",
+      "schema": "The result does not match this version. Check required fields, types and ranges.",
       "delivery": "The environment or output does not meet the agreed requirements.",
       "timeout": "Execution timed out.",
       "unconfirmed": "The original evidence is incomplete. Refresh later without rerunning."

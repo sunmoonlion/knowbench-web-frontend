@@ -771,7 +771,7 @@ it('returns a script result with a real artifact download URL', async () => {
     stdout: '42',
     stderr: '',
     timed_out: false,
-    output_truncated: false,
+    capture: { stdout: 'complete', stderr: 'complete' },
     artifacts: [
       {
         path: 'answer.txt',

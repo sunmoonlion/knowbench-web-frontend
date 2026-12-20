@@ -3,6 +3,7 @@
 import { LookupEvidence } from '@/components/workbench/lookup-evidence'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNow, useTranslations } from 'next-intl'
+import { StreamWarnings } from '@/components/program-editor/shared/stream-warnings'
 import Link from 'next/link'
 import { useState } from 'react'
 import { workbenchKeys } from '@/lib/workbench/queries'
@@ -559,7 +560,7 @@ export function CapabilityActionCard({
         <div className="space-y-2 text-sm">
           <p>{t('scriptExit', { code: scriptResult.data.exit_code ?? '—' })}</p>
           {scriptResult.data.timed_out ? <p role="status">{t('scriptTimeout')}</p> : null}
-          {scriptResult.data.output_truncated ? <p>{t('scriptTruncated')}</p> : null}
+          <StreamWarnings capture={scriptResult.data.capture} />
           {scriptResult.data.stdout ? (
             <pre className="max-h-64 overflow-auto whitespace-pre-wrap">
               {scriptResult.data.stdout}

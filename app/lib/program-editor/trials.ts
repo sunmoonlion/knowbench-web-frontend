@@ -34,6 +34,9 @@ export const offer = z.strictObject({
   maximum_seconds: z.number().int().positive(),
   per_container_second: amount,
 })
+const stream = z.enum(['complete', 'truncated', 'invalid_encoding'])
+export const capture = z.strictObject({ stdout: stream, stderr: stream })
+export type StreamCapture = z.infer<typeof capture>
 export const receipt = z
   .strictObject({
     ...charge,
@@ -52,7 +55,24 @@ export const receipt = z
     amount: amount.nullable(),
     seconds: amount.nullable(),
     exit_code: z.number().int().nullable(),
-    failure: z.enum(['authority', 'execution', 'delivery', 'timeout', 'unconfirmed']).nullable(),
+    failure: z
+      .enum([
+        'authority',
+        'execution',
+        'delivery',
+        'timeout',
+        'unconfirmed',
+        'entry',
+        'environment',
+        'exit',
+        'missing',
+        'encoding',
+        'incomplete',
+        'format',
+        'schema',
+      ])
+      .nullable(),
+    capture: capture.nullable(),
     can_stop: z.boolean(),
     has_older: z.boolean(),
   })

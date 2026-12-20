@@ -2472,7 +2472,6 @@
     "scriptRunning": "脚本正在隔离容器中运行，结果会自动更新。",
     "scriptExit": "退出码：{code}",
     "scriptTimeout": "脚本达到执行时限，已停止。",
-    "scriptTruncated": "输出超过大小限制，已截断。",
     "downloadArtifact": "下载 {name}",
     "stopScript": "停止脚本",
     "methodPermissionOperation": "操作：{capability}（版本 {version}）· {operations}",
@@ -2641,6 +2640,13 @@
     "updateAvailable": "有更新"
   },
   "programTrial": {
+    "capture": {
+      "stdout": "标准输出",
+      "stderr": "诊断日志",
+      "truncated": "内容超过上限，记录不完整。",
+      "invalid_encoding": "内容无法按 UTF-8 读取，未展示损坏的文本。",
+      "unverified": "原回执未分别记录标准输出和诊断日志的完整性。"
+    },
     "draftTitle": "试跑草稿 · 修订 {revision}",
     "draftRevision": "草稿修订 {revision}",
     "confirmDraft": "确认试跑 {name} · 草稿修订 {revision}",
@@ -2708,6 +2714,14 @@
     "failure": {
       "authority": "执行条件或授权已变化，请核对版本、环境和费用。",
       "execution": "程序未能正常执行，请核对入口和输入。",
+      "entry": "无法核实入口。请检查入口版本、函数名称和参数对应。",
+      "environment": "实际执行环境与本版要求不一致，请核对环境版本和依赖。",
+      "exit": "程序异常退出，请核对退出码与本次输入。",
+      "missing": "未收到约定的返回值。请核对返回文件或标准输出设置。",
+      "incomplete": "未取得唯一、完整的交付内容。请核对输出大小和返回方式。",
+      "encoding": "返回内容不是有效的 UTF-8 文本，请核对程序输出编码。",
+      "format": "返回格式错误。请核对是否为单个 JSON 对象，且字段名未重复。",
+      "schema": "返回字段与本版约定不符，请核对必填项、类型和取值范围。",
       "delivery": "实际环境或返回产物不符合版本约定。",
       "timeout": "程序超过执行时限。",
       "unconfirmed": "缺少可核对的原始凭据，请稍后刷新，勿重复运行。"

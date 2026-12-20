@@ -5,6 +5,7 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useEditor, RequestFailure, notifyUsage, receiptPrefix } from '../host'
+import { StreamWarnings } from './stream-warnings'
 import {
   trialTarget,
   type TrialTarget,
@@ -138,6 +139,7 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
         </p>
         {row.exit_code !== null && <p>{t('exit', { code: row.exit_code })}</p>}
         {row.failure && <p>{t('failure.' + row.failure)}</p>}
+        {(row.capture || row.state === 'succeeded') && <StreamWarnings capture={row.capture} />}
         <p>
           {t('comparison')} · {t('compare.' + row.comparison)}
         </p>
