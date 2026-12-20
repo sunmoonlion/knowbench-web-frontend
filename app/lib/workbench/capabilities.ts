@@ -75,7 +75,19 @@ const skillOperation = z.strictObject({
   purpose: z.string().optional(),
   descriptor_digest: operationDigest.optional(),
 })
-const editionOperation = skillOperation.extend({ origin: operationOrigin })
+const editionOperation = skillOperation.extend({
+  origin: operationOrigin,
+  suggestion: z
+    .strictObject({
+      operation_id: z.uuid(),
+      proof: operationDigest,
+      index: z.int().nonnegative(),
+      resource: z.string(),
+      line: z.int().positive(),
+      quote: z.string(),
+    })
+    .optional(),
+})
 export type ToolRequirement = z.infer<typeof skillOperation>
 export const skillDependencySchema = z
   .object({
@@ -1228,9 +1240,10 @@ export type SkillConfirmation = {
   description?: string
   version?: string
   tool_requirements: ToolRequirement[]
+  adoptions?: { operation_id: string; proof: string; index: number; requirement: number }[]
 }
-const skillImports = base + '/method-skill-center/skill-imports'
-const importPath = (id: string) => skillImports + '/' + encodeURIComponent(id)
+export const skillImports = base + '/method-skill-center/skill-imports'
+export const importPath = (id: string) => skillImports + '/' + encodeURIComponent(id)
 export const previewSkill = (
   preview_id: string,
   source: SkillSource,

@@ -3,13 +3,15 @@
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import type { Adoption } from '@/lib/workbench/skill-suggestions'
+import { SkillSuggestions } from './skill-suggestions'
 import type * as api from '@/lib/workbench/capabilities'
 
 type Candidate = api.SkillPage['candidates'][number]
 const input = 'mt-1 w-full min-w-0 rounded-lg border bg-background px-3 py-2 text-sm'
 const identity = (item: api.ToolRequirement) => JSON.stringify([item.url, item.name])
 
-type Extra = Record<string, string>
+type Extra = Record<string, { purpose: string; source?: Adoption }>
 const optionKey = (o: api.DependencyOption) => JSON.stringify([o.url, o.name, o.descriptor_digest])
 const sameOperation = (a: api.ToolRequirement, b: api.ToolRequirement) =>
   identity(a) === identity(b) &&
@@ -96,7 +98,7 @@ function OperationRequirements({
                     checked={checked}
                     onChange={(e) => {
                       const next = { ...additional }
-                      if (e.target.checked) next[key] = ''
+                      if (e.target.checked) next[key] = { purpose: '' }
                       else delete next[key]
                       set(next)
                     }}
@@ -113,8 +115,8 @@ function OperationRequirements({
                       className={input}
                       required
                       maxLength={300}
-                      value={additional[key]}
-                      onChange={(e) => set({ ...additional, [key]: e.target.value })}
+                      value={additional[key].purpose}
+                      onChange={(e) => set({ ...additional, [key]: { purpose: e.target.value } })}
                     />
                     <small className="text-muted-foreground block break-all">
                       {c('operationPin')} · {tool.descriptor_digest}
@@ -158,14 +160,17 @@ export function SkillReview({
     page.kind === 'platform'
       ? []
       : options.filter((o) => !declared.some((r) => identity(r) === identity(o)))
-  const extra = choices
-    .filter((o) => Object.hasOwn(additional, optionKey(o)))
-    .map((o) => ({
-      url: o.url,
-      name: o.name,
-      descriptor_digest: o.descriptor_digest,
-      purpose: additional[optionKey(o)].trim(),
-    }))
+  const chosen = choices.filter((o) => Object.hasOwn(additional, optionKey(o)))
+  const adoptions = chosen.flatMap((o, index) => {
+    const source = additional[optionKey(o)].source
+    return source ? [{ ...source, requirement: declared.length + index }] : []
+  })
+  const extra = chosen.map((o) => ({
+    url: o.url,
+    name: o.name,
+    descriptor_digest: o.descriptor_digest,
+    purpose: additional[optionKey(o)].purpose.trim(),
+  }))
   const invalid =
     extra.length !== Object.keys(additional).length ||
     extra.some((o) => !o.purpose) ||
@@ -188,6 +193,7 @@ export function SkillReview({
           ...(!item.description && { description: missing('description') }),
           ...(!version && { version: missing('version') }),
           tool_requirements: [...declared, ...extra],
+          ...(adoptions.length ? { adoptions } : {}),
         })
       }}
     >
@@ -203,7 +209,11 @@ export function SkillReview({
           dir="auto"
           className="bg-muted my-2 max-h-60 overflow-y-auto rounded-md p-3 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap"
         >
-          {item.instructions}
+          {item.instructions
+            .replace(/\r\n?/g, '\n')
+            .split('\n')
+            .map((text, i) => String(i + 1) + '  ' + text)
+            .join('\n')}
         </pre>
       </details>
       <details>
@@ -262,6 +272,24 @@ export function SkillReview({
               {c('version')}
               <input required name="version" maxLength={50} className={input} />
             </label>
+          )}
+          {page.kind !== 'platform' && (
+            <SkillSuggestions
+              item={item}
+              preview={page.preview_id}
+              choices={choices
+                .filter((o) => !Object.hasOwn(additional, optionKey(o)))
+                .map((o) => ({
+                  key: optionKey(o),
+                  label: [o.service, o.name, o.url, o.descriptor_digest].join(' · '),
+                }))}
+              selected={adoptions}
+              adopt={(key, purpose, source) =>
+                set((old) =>
+                  Object.hasOwn(old, key) ? old : { ...old, [key]: { purpose, source } },
+                )
+              }
+            />
           )}
           <OperationRequirements
             declared={declared}

@@ -296,6 +296,28 @@ export function Installation({
                 })}
               </p>
               <SkillConnections dependencies={asset.detail.dependency_status} />
+              {asset.detail.tool_requirements?.map(
+                (r) =>
+                  r.suggestion && (
+                    <details
+                      className="text-sm [overflow-wrap:anywhere]"
+                      key={JSON.stringify([r.url, r.name])}
+                    >
+                      <summary className="min-h-11 cursor-pointer py-3">
+                        {t('evidence', { name: r.name })}
+                      </summary>
+                      <p>
+                        {r.suggestion.resource} · {r.purpose}
+                      </p>
+                      <p>
+                        {t('citedLine', { line: r.suggestion.line })} {r.suggestion.quote}
+                      </p>
+                      <p>
+                        {t('evidenceRequest')} <bdi>{r.suggestion.operation_id}</bdi>
+                      </p>
+                    </details>
+                  ),
+              )}
               {asset.detail.files?.length ? (
                 <details>
                   <summary className="cursor-pointer text-sm">

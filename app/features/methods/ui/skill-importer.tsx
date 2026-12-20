@@ -12,6 +12,7 @@ import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import { useCheckResult } from './maintenance'
 import { useImportOperation } from './import-operation'
 import { SkillReview } from './skill-review'
+import { SkillAdviceHistory } from './skill-suggestions'
 
 type Source = 'repository' | 'file' | 'written'
 type Candidate = api.SkillPage['candidates'][number]
@@ -213,6 +214,7 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done, update, 
             : null
   return (
     <div className="min-w-0 space-y-4 text-sm [overflow-wrap:anywhere]">
+      {!update?.offer && <SkillAdviceHistory />}
       <div className="flex flex-wrap gap-2">
         {!update?.offer &&
           (['repository', 'file', 'written'] as const)
