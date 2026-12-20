@@ -325,6 +325,33 @@ it.each(['read', 'used'] as const)(
   },
 )
 
+it('shows the original package version and asset next to its receipt after removal', async () => {
+  const script = {
+    ...detail,
+    scene: 'work' as const,
+    resource: 'program' as const,
+    status: 'succeeded' as const,
+    action: 'skill_run',
+    asset_id: crypto.randomUUID(),
+    name: '多仓订单履约核对',
+    version: '3.2',
+    cancel_pending: false,
+  }
+  vi.spyOn(api, 'usagePage').mockResolvedValue({ ...page, items: [script] })
+  vi.spyOn(api, 'usageDetail').mockResolvedValue(script)
+  render(fixture()())
+  await click(t.detail)
+  fireEvent.click(await screen.findByText(t.execution))
+  expect(
+    screen.getByText(t.field.version, { selector: 'dt' }).nextElementSibling,
+  ).toHaveTextContent('3.2')
+  expect(
+    screen.getByText(t.field.asset_id, { selector: 'dt' }).nextElementSibling,
+  ).toHaveTextContent(script.asset_id)
+  fireEvent.click(screen.getByText(t.basis))
+  expect(screen.getByText(t.current.withdrawn)).toBeVisible()
+})
+
 it('retrieves only the Skill read tied to this call', async () => {
   const id = crypto.randomUUID()
   const search = vi.spyOn(api, 'usagePage').mockResolvedValue(page)

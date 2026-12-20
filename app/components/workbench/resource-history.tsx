@@ -624,6 +624,7 @@ function Execution({ row }: { row: UsageDetail }) {
         <Line label="step" value={row.step} />
         <Line label="attempt" value={row.attempt_id} />
         <Line label="asset_id" value={row.asset_id} />
+        <Line label="version" value={row.version} />
         <Line label="environment" value={row.environment_id} />
         <Line label="method_id" value={row.method_id} />
         <Line label="methodVersion" value={row.reference?.version} />
