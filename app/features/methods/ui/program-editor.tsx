@@ -7,6 +7,7 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { programEnvironment, type DirectSource } from '@/lib/workbench/method-skill-center'
 import { type ProgramDraft } from '@/lib/workbench/program-drafts'
 import { useInspection, InspectionPanel } from './program-inspection'
+import { ProgramAssistance } from './program-assistance'
 import { DraftDiff, DraftShelf, VersionReview } from './program-draft-review'
 import { useProgramDraft, type ProgramRevision } from './use-program-draft'
 
@@ -62,6 +63,7 @@ function Editor({
 }: Props & { initial?: ProgramDraft; open: (draft: ProgramDraft) => void }) {
   const t = useTranslations('directRegistry')
   const [confirm, discard] = useState(false)
+  const [assisting, setAssisting] = useState(false)
   const draft = useProgramDraft(source, initial, saved, cancel)
   const {
     fields: edit,
@@ -103,7 +105,15 @@ function Editor({
     validSchemas &&
     !contentTooLarge
   const canSave =
-    complete && !fileError && !loadingFile && !busy && !error && !remote && !moved && !confirm
+    complete &&
+    !fileError &&
+    !loadingFile &&
+    !busy &&
+    !error &&
+    !remote &&
+    !moved &&
+    !confirm &&
+    !assisting
   const status = busy
     ? 'saving'
     : error === 'unsaved'
@@ -121,6 +131,19 @@ function Editor({
     <>
       {!source && !initial && !base && !dirty && !loadingFile && !busy && (
         <DraftShelf open={open} saved={saved} />
+      )}
+      {!confirm && !remote && (
+        <ProgramAssistance
+          draft={draft}
+          disabled={loadingFile || !!fileError || contentTooLarge}
+          onBusy={setAssisting}
+          canExplain={
+            report?.status === 'parsed' &&
+            !report.purpose &&
+            !edit.purpose.trim() &&
+            !edit.manual.includes('purpose')
+          }
+        />
       )}
       <form
         className="min-w-0 space-y-3 rounded-lg border p-4 [overflow-wrap:anywhere]"
@@ -182,7 +205,7 @@ function Editor({
           </div>
         )}
         <fieldset
-          disabled={draft.locked || !!remote || confirm}
+          disabled={draft.locked || !!remote || confirm || assisting}
           className="grid min-w-0 grid-cols-1 gap-3"
         >
           <label>

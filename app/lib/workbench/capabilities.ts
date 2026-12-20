@@ -1,3 +1,4 @@
+import { personalOffer, turnReceipt } from './bounded-turn'
 import {
   formalMethodSelectionsSchema,
   formalMethodReferenceSchema,
@@ -322,34 +323,9 @@ export type OperationLabel = z.infer<typeof operationLabel>
 export type OperationText = z.infer<typeof displayText>
 
 export type WordingTarget = { name: string; revision: number; descriptor_digest: string }
-const wordingPrice = {
-  model: z.string(),
-  provider: z.string(),
-  maximum: z.string(),
-  currency: z.literal('CNY'),
-}
-const wordingOffer = z.strictObject({
-  ...wordingPrice,
-  basis: z.string().regex(/^[a-f0-9]{64}$/),
-  description: z.string(),
-  role: z.literal('executor'),
-  version: z.string(),
-  connection: z.string(),
-  destination: z.string(),
-  price_as_of: z.string(),
-  payer: z.literal('personal_external'),
-})
-const wordingReceipt = z.strictObject({
-  ...wordingPrice,
-  revision: z.int().positive(),
-  operation_id: z.uuid(),
-  task_id: z.uuid(),
-  attempt_id: z.uuid().nullable(),
+const wordingOffer = personalOffer.extend({ description: z.string() })
+const wordingReceipt = turnReceipt.extend({
   state: z.enum(['queued', 'processing', 'unconfirmed', 'saved', 'unchanged', 'failed']),
-  meter: z.enum(['not_called', 'pending', 'measured']),
-  estimated: z.string().nullable(),
-  tokens: z.record(z.string(), z.int().nonnegative()).nullable(),
-  request_time: z.iso.datetime({ offset: true }),
 })
 function wordingPath(id: string) {
   return base + '/method-skill-center/connections/' + encodeURIComponent(id) + '/operations/wording'

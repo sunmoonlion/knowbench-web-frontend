@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import { approveWording, reviewWording, type WordingTarget } from '@/lib/workbench/capabilities'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
+import { TurnPrice } from './turn-receipt'
 import { pendingSubmission } from './pending-submission'
 
 export function WordingRequest({
@@ -102,17 +103,9 @@ export function WordingRequest({
       <p className="font-medium">
         {t('heading')} · <bdi>{target.name}</bdi>
       </p>
-      <p>
-        {view.provider} · {view.model}
-      </p>
-      <p>{t('cost', { maximum: view.maximum, currency: view.currency })}</p>
+      <TurnPrice view={view} />
       {'basis' in view ? (
         <div className="space-y-2">
-          <p>{t('recipient', { connection: view.connection, version: view.version })}</p>
-          <p>
-            <bdi>{view.destination}</bdi>
-          </p>
-          <p>{t('price', { time: view.price_as_of })}</p>
           <p>{t('scope', { revision: target.revision })}</p>
           <blockquote className="bg-muted rounded-md p-2 whitespace-pre-wrap">
             <bdi>{view.description}</bdi>
@@ -141,13 +134,6 @@ export function WordingRequest({
         <div className="space-y-2">
           <p role="status">{t(view.state)}</p>
           <p>
-            {t(view.meter, {
-              amount: view.estimated ?? '',
-              currency: view.currency,
-              count: view.tokens?.total ?? 0,
-            })}
-          </p>
-          <p>
             {t('original', {
               revision: view.revision,
               time: fmt.dateTime(new Date(view.request_time), {
@@ -159,14 +145,6 @@ export function WordingRequest({
           <p>
             {t('request')} <bdi>{view.operation_id}</bdi>
           </p>
-          <p>
-            {t('task')} <bdi>{view.task_id}</bdi>
-          </p>
-          {view.attempt_id && (
-            <p>
-              {t('attempt')} <bdi>{view.attempt_id}</bdi>
-            </p>
-          )}
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"

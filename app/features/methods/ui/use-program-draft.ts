@@ -125,7 +125,7 @@ export function useProgramDraft(
           row = await writeDraft(id, row?.revision ?? 0, origin, fields, csrfToken)
           setBase(row)
         }
-        if (intent === 'save') return
+        if (intent === 'save') return row
         if (intent === 'leave') return close()
         if (intent === 'register' && !sameTarget(row.origin, row.latest)) return
         if (pending.read() === undefined) return fail('storage')
@@ -182,11 +182,22 @@ export function useProgramDraft(
   function rebase() {
     if (moved && base?.latest) setOrigin(base.latest)
   }
+  function applied(row: ProgramDraft, revision: number) {
+    if (row.draft_id !== id || !row.fields || row.revision !== revision || dirty) {
+      conflict(row)
+      return
+    }
+    setBase(row)
+    setOrigin(row.origin)
+    edit(row.fields)
+    fail(null)
+  }
   return {
     id,
     fields,
     update,
     applyInspection,
+    applied,
     origin,
     base,
     dirty,

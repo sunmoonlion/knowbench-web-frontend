@@ -1,3 +1,4 @@
+import * as drafting from '@/lib/workbench/program-assistance'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
@@ -272,4 +273,114 @@ it('ignores a slow file even when it arrives after the replacement and an author
   await waitFor(() => expect(screen.getByLabelText(t.content)).toHaveValue('print(2)'))
   expect(screen.getByLabelText(t.purpose)).toHaveValue('在解析期间编辑')
   expect(inspect).toHaveBeenCalledTimes(2)
+})
+
+const ai = zh.programAssistance
+const button = (name: string) => screen.getByRole('button', { name })
+const offer: drafting.AssistanceQuote = {
+  basis: 'a'.repeat(64),
+  role: 'executor',
+  version: '1',
+  provider: 'isolated',
+  model: 'draft-test',
+  connection: '隔离模型',
+  destination: 'https://example.invalid/responses',
+  maximum: '0.08',
+  currency: 'CNY',
+  payer: 'personal_external',
+  price_as_of: '2026-12-20',
+  material: { action: 'revise', excerpt: '甲', requirements: '日期差' },
+}
+function proposal(id: string, operation: string): drafting.AssistanceReceipt {
+  return {
+    draft_id: id,
+    operation_id: operation,
+    state: 'ready',
+    action: 'revise',
+    revision: 1,
+    first_line: 1,
+    last_line: 1,
+    task_id: crypto.randomUUID(),
+    attempt_id: crypto.randomUUID(),
+    currency: 'CNY',
+    maximum: offer.maximum,
+    estimated: '0.02',
+    tokens: { total: 99 },
+    provider: offer.provider,
+    model: offer.model,
+    meter: 'measured',
+    current: true,
+    decision_id: null,
+    applied_revision: null,
+    proposal: { code: 'print(3)', changes: '新增相隔天数', questions: '' },
+    proposal_digest: 'b'.repeat(64),
+    request_time: '2026-12-20T12:00:00Z',
+  }
+}
+
+async function priceReview() {
+  const result = await editProgram(1)
+  const preview = vi.spyOn(drafting, 'reviewAssistance').mockResolvedValue(offer)
+  const authorize = vi
+    .spyOn(drafting, 'authorizeAssistance')
+    .mockRejectedValue(new Error('offline'))
+  await screen.findByText(new RegExp(t.draft.saved), {}, { timeout: 2500 })
+  fireEvent.click(button(ai.revise))
+  fireEvent.change(screen.getByLabelText(ai.requirements), { target: { value: '日期差' } })
+  expect(button(ai.preview)).toBeDisabled()
+  fireEvent.click(button(ai.all))
+  fireEvent.click(button(ai.preview))
+  expect(await screen.findByText(offer.destination)).toBeVisible()
+  expect(preview).toHaveBeenCalledOnce()
+  expect(preview.mock.calls[0][1]).toMatchObject({
+    first_line: 1,
+    last_line: 1,
+    include_interface: false,
+  })
+  expect(authorize).not.toHaveBeenCalled()
+  return { ...result, preview, authorize }
+}
+
+it('withdraws the confirmation when the author edits after checking source and price', async () => {
+  const { authorize, save } = await priceReview()
+  fireEvent.change(screen.getByLabelText(t.content), { target: { value: 'changed()' } })
+  expect(await screen.findByText(ai.conflict)).toBeVisible()
+  expect(button(ai.authorize)).toBeDisabled()
+  fireEvent.click(button(ai.manual))
+  expect(authorize).not.toHaveBeenCalled()
+  expect(save).not.toHaveBeenCalled()
+})
+
+it('queries the original approval after a lost reply and applies once only on explicit decision', async () => {
+  const { authorize, save, write, read } = await priceReview()
+  const inspect = vi.spyOn(drafting, 'readAssistance')
+  const decide = vi.spyOn(drafting, 'decideAssistance')
+  fireEvent.click(button(ai.authorize))
+  await screen.findByText(ai.unknown)
+  expect(screen.queryByRole('button', { name: ai.authorize })).toBeNull()
+  const [id, , , operation] = authorize.mock.calls[0]
+  const ready = proposal(id, operation)
+  inspect.mockResolvedValue(ready)
+  fireEvent.click(button(ai.lookup))
+  expect(await screen.findByText(ai.candidate)).toBeVisible()
+  expect(inspect).toHaveBeenCalledWith(id, { operation })
+  expect(authorize).toHaveBeenCalledOnce()
+  expect(screen.getByLabelText(t.content)).toHaveValue('甲')
+  expect(decide).not.toHaveBeenCalled()
+  decide.mockImplementationOnce(async (_draft, _row, _action, decision_id) => ({
+    ...ready,
+    decision_id,
+    state: 'adopted',
+    applied_revision: 2,
+    current: false,
+    proposal: null,
+    proposal_digest: null,
+  }))
+  read.mockResolvedValue(snapshot(id, 1, null, { ...write.mock.calls[0][3], content: 'print(3)' }))
+  fireEvent.click(button(ai.adopt))
+  await waitFor(() => expect(screen.getByLabelText(t.content)).toHaveValue('print(3)'))
+  expect(decide).toHaveBeenCalledOnce()
+  expect(decide.mock.calls[0][2]).toBe('adopt')
+  expect(save).not.toHaveBeenCalled()
+  expect(JSON.stringify(sessionStorage)).not.toContain('日期差')
 })
