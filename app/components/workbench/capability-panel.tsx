@@ -1,4 +1,5 @@
 'use client'
+import { TurnOperations, savedOperations, operationIndex } from './turn-operations'
 import { OperationBrowser } from './operation-browser'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -171,10 +172,13 @@ function SelectionForm({
   const t = useTranslations('capabilities'),
     { csrfToken } = useWorkbench(),
     client = useQueryClient()
-  const [tools, setTools] = useState(value.tools),
+  const [revisions, setRevisions] = useState(() => savedOperations(value)),
     [pins, setPins] = useState(value.skill_revisions),
     [purpose, setPurpose] = useState(value.purpose)
   const [base, setBase] = useState(value.revision)
+  const tools = Object.keys(revisions)
+  const current = operationIndex(value)
+  const staleTools = tools.filter((key) => current.get(key)?.account.revision !== revisions[key])
   const changed = base !== value.revision
   const stale = Object.entries(pins).some(
     ([id, revision]) =>
@@ -192,7 +196,7 @@ function SelectionForm({
       })
       .join(' / ') || '—'
   function load(next: api.Selection) {
-    setTools(next.tools)
+    setRevisions(savedOperations(next))
     setPins(next.skill_revisions)
     setPurpose(next.purpose)
     setFormalMethods(next.formal_methods ?? [])
@@ -205,7 +209,7 @@ function SelectionForm({
         value.session_id,
         {
           revision: base,
-          tools,
+          tool_revisions: revisions,
           skill_revisions: pins,
           purpose,
           formal_methods: formalMethods,
@@ -217,14 +221,21 @@ function SelectionForm({
       client.setQueryData(['capability-selection', value.session_id], result)
     },
   })
-  const toggle = (items: string[], key: string, on: boolean) =>
-    on ? [...items, key] : items.filter((x) => x !== key)
+  function choose(key: string, revision: number | null) {
+    setRevisions((original) => {
+      const next = { ...original }
+      if (revision === null) delete next[key]
+      else next[key] = revision
+      return next
+    })
+  }
   return (
     <form
       className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault()
-        if (value.editable && !changed && !stale && !save.isPending) save.mutate()
+        if (value.editable && !changed && !stale && !staleTools.length && !save.isPending)
+          save.mutate()
       }}
     >
       <p className="text-muted-foreground">{t('selectionHint')}</p>
@@ -247,19 +258,24 @@ function SelectionForm({
       )}
       {stale && <p role="alert">{t('changedSkills')}</p>}
       {!value.editable ? <p role="status">{t('methodFrozen')}</p> : null}
-      <p>
-        {t('preparation')}：
-        {t.has(`state.${value.preparation}`) ? t(`state.${value.preparation}`) : value.preparation}{' '}
-        · {t('revision', { revision: value.revision })}
-      </p>
-      {value.issues.length ? (
-        <ul role="alert" className="space-y-1 text-amber-700">
-          <li>{t('conversationCapabilitiesExcluded')}</li>
-          {value.issues.map((issue, i) => (
-            <li key={i}>{t.has(`issue.${issue.code}`) ? t(`issue.${issue.code}`) : issue.code}</li>
+      <TurnOperations value={value} index={current} />
+      {staleTools.length > 0 && (
+        <div role="alert" className="space-y-2 [overflow-wrap:anywhere]">
+          <p>{t('staleTools')}</p>
+          {staleTools.map((key) => (
+            <Button
+              key={key}
+              type="button"
+              className="min-h-11"
+              variant="outline"
+              disabled={!value.editable || save.isPending}
+              onClick={() => choose(key, null)}
+            >
+              {t('discardTool', { key: key.slice(-8) })}
+            </Button>
           ))}
-        </ul>
-      ) : null}
+        </div>
+      )}
       <fieldset disabled={!value.editable || save.isPending} className="space-y-2">
         <legend className="font-medium">{t('connections')}</legend>
         {value.operation_accounts.length > 0 && (
@@ -277,7 +293,7 @@ function SelectionForm({
             choice={{
               selected: tools,
               limit: value.tool_limit,
-              change: (key, on) => setTools(toggle(tools, key, on)),
+              change: (key, on) => choose(key, on ? account.revision : null),
             }}
           />
         ))}
@@ -350,14 +366,17 @@ function SelectionForm({
         variant="outline"
         disabled={!value.editable || save.isPending}
         onClick={() => {
-          setTools([])
+          setRevisions({})
           setPins({})
           setFormalMethods([])
         }}
       >
         {t('clearSelection')}
       </Button>{' '}
-      <Button type="submit" disabled={!value.editable || changed || stale || save.isPending}>
+      <Button
+        type="submit"
+        disabled={!value.editable || changed || stale || !!staleTools.length || save.isPending}
+      >
         {t(save.isPending ? 'saving' : 'saveSelection')}
       </Button>
     </form>

@@ -18,7 +18,7 @@ import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
 import fixtures from '@/tests/fixtures/capabilities-v1.samples.json'
 import type { Selection, CapabilityCall } from '@/lib/workbench/capabilities'
-import { callSchema, selectionSchema } from '@/lib/workbench/capabilities'
+import { callSchema, selectionSchema, selectionPutSchema } from '@/lib/workbench/capabilities'
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(queryString),
@@ -329,8 +329,13 @@ beforeEach(() => {
         if (path.includes('/skill-imports/') && path.endsWith('/confirm'))
           return Response.json(catalog.assets[1], { status: 201 })
         if (path.endsWith('/capabilities')) {
-          const fields = { ...body }
-          selection = { ...selection, ...fields, revision: selection.revision + 1 }
+          const { tool_revisions, ...fields } = body
+          selection = {
+            ...selection,
+            ...fields,
+            tools: Object.keys(tool_revisions),
+            revision: selection.revision + 1,
+          }
           return Response.json(selection)
         }
       }
@@ -927,7 +932,7 @@ it('shows the account requirement without automatically selecting its tool', asy
   const asset = selection.available_skills[0]
   await waitFor(() =>
     expect(writes[0]?.body).toMatchObject({
-      tools: [],
+      tool_revisions: {},
       skill_revisions: { [asset.id]: asset.revision },
     }),
   )
@@ -987,7 +992,7 @@ it('lets the user remove disabled selections and save a revision-bound empty sco
   await waitFor(() =>
     expect(writes[0]?.body).toEqual({
       revision: 1,
-      tools: [],
+      tool_revisions: {},
       skill_revisions: {},
       purpose: 'Notify reader',
       formal_methods: [],
@@ -1864,6 +1869,69 @@ it('keeps defaults scoped to the connection and mode, and never silently drops e
   expect(box(1, t.work)).toBeChecked()
   expect(box(0, t.work)).not.toBeChecked()
 })
+
+it('preserves the revision of each selected account before a turn has started', async () => {
+  const a = selection.operation_accounts[0]
+  const c = zh.capabilities
+  page(<CapabilityPanel sessionId={selection.session_id} />)
+  fireEvent.click(screen.getByRole('button', { name: c.thisRun }))
+  expect(await screen.findByText(c.savedForNext)).toBeVisible()
+  expect(screen.queryByText(c.mount.available)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: c.saveSelection }))
+  await waitFor(() =>
+    expect(writes[0]?.body.tool_revisions).toEqual({ [a.tools[0].key]: a.revision }),
+  )
+  expect(selectionPutSchema.safeParse({ revision: 1, tools: [] }).success).toBe(false)
+})
+
+it.each(['available', 'unverified', 'closed'] as const)(
+  'distinguishes %s inventory from evidence of a call',
+  async (state) => {
+    const c = zh.capabilities
+    const a = selection.operation_accounts[0]
+    const prior = state === 'closed'
+    const latest = prior ? selection.session_id : null
+    selection.prepared_revision = selection.revision
+    selection.preparation = prior ? 'completed' : 'applied'
+    selection.turn = {
+      turn_id: 'isolated-turn',
+      operations: [
+        {
+          connection_id: a.connection_id,
+          revision: a.revision,
+          name: a.tools[0].name,
+          state,
+          records: prior ? 1 : state === 'available' ? 0 : null,
+          latest,
+        },
+      ],
+    }
+    if (prior) {
+      a.revision++
+      selection.issues = [{ code: 'revision_changed', ref: a.tools[0].key }]
+    }
+    page(<CapabilityPanel sessionId={selection.session_id} />)
+    fireEvent.click(screen.getByRole('button', { name: c.thisRun }))
+    expect(await screen.findByText(c.mount[state])).toBeVisible()
+    if (prior) {
+      expect(screen.getByText(c.lastRecord.replace('{id}', selection.session_id))).toBeVisible()
+      expect(screen.getByText(c.staleTools)).toBeVisible()
+      const save = screen.getByRole('button', { name: c.saveSelection })
+      expect(save).toBeDisabled()
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: c.discardTool.replace('{key}', a.tools[0].key.slice(-8)),
+        }),
+      )
+      expect(save).toBeEnabled()
+      fireEvent.click(save)
+      await waitFor(() => expect(writes[0]?.body.tool_revisions).toEqual({}))
+    } else {
+      expect(screen.getByText(state === 'available' ? c.noCalls : c.callsUnverified)).toBeVisible()
+      expect(writes).toHaveLength(0)
+    }
+  },
+)
 
 it('keeps draft choices and browse position through a cross-group search without saving', async () => {
   const original = selection.operation_accounts[0],

@@ -573,14 +573,15 @@ const delegations = z.record(z.string(), resourceAuthorityRefSchema).default({})
 export const selectionPutSchema = z
   .object({
     revision: z.number().int().min(0),
-    tools: z.array(z.string()).max(50).default([]),
+    tool_revisions: z.record(z.string(), z.int().positive()).default({}),
     skill_revisions: z.record(z.uuid(), z.int().positive()).default({}),
     formal_methods: formalMethodSelectionsSchema.default([]),
     purpose: z.string().max(1000).default(''),
   })
   .strict()
   .refine(
-    (v) => new Set(v.tools).size === v.tools.length && Object.keys(v.skill_revisions).length <= 100,
+    (v) =>
+      Object.keys(v.tool_revisions).length <= 50 && Object.keys(v.skill_revisions).length <= 100,
   )
 export const selectionSchema = z
   .object({
@@ -609,8 +610,23 @@ export const selectionSchema = z
     skill_revisions: z.record(z.uuid(), z.int().positive()),
     purpose: z.string(),
     editable: z.boolean(),
-    applied_revision: z.number().nullable(),
+    prepared_revision: z.int().nonnegative().nullable(),
     preparation: z.string(),
+    turn: z
+      .strictObject({
+        turn_id: z.string().min(1),
+        operations: z.array(
+          z.strictObject({
+            connection_id: z.uuid(),
+            revision: z.int().positive(),
+            name: z.string().min(1),
+            state: z.enum(['available', 'closed', 'blocked', 'missing', 'unverified']),
+            records: z.int().nonnegative().nullable(),
+            latest: z.uuid().nullable(),
+          }),
+        ),
+      })
+      .nullable(),
     issues: z.array(z.object({ ref: z.string(), code: z.string() }).strict()),
     tool_limit: z.int().positive(),
     operation_accounts: z.array(
