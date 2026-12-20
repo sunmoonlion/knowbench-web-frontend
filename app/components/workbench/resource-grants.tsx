@@ -316,7 +316,13 @@ function Results({
           key={item.basis + item.grant_id}
           owner={owner}
           item={item}
-          records={records}
+          records={(target) =>
+            records({
+              ...target,
+              asset_id: filters.asset_id ?? target.asset_id,
+              version: filters.version ?? target.version,
+            })
+          }
         />
       ))}
       <Pager pages={pages} set={set} next={data.cursor} />
@@ -437,10 +443,7 @@ export function GrantImpact({ owner, asset }: { owner: string; asset: string }) 
       {query.data.items.map((item) => (
         <p key={item.basis + item.grant_id}>
           {item.task_id ?? item.session_id} ·{' '}
-          {item.paths
-            .filter((p) => p.asset_id === asset)
-            .map((p) => (p.step ?? p.entry) + ' · ' + t('state.' + p.state))
-            .join(' / ')}
+          {item.paths.map((p) => (p.step ?? p.entry) + ' · ' + t('state.' + p.state)).join(' / ')}
           {item.task_id &&
             item.session_id &&
             (item.basis === 'formal' || item.basis === 'decision' || item.basis === 'read') && (

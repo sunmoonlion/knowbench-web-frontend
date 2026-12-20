@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import type { GrantLink } from '@/lib/workbench/resource-grants'
+import type { GrantFilters, GrantLink } from '@/lib/workbench/resource-grants'
 import { useState } from 'react'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
@@ -60,6 +60,8 @@ export function ResourceHistory({
   const [version, reset] = useState(0)
   const [invalid, issue] = useState(false)
   const [opened, show] = useState(false)
+  const fixedVersion =
+    filters.asset_id && filters.asset_id === initial.asset_id ? initial.version : undefined
   const apply = (next: UsageFilters) => {
     set(next)
     issue(false)
@@ -92,6 +94,7 @@ export function ResourceHistory({
             asset_id: filters.asset_id,
             group: filters.group,
             ...values,
+            version: fixedVersion ?? values.version,
           })
           show(false)
         }}
@@ -140,6 +143,7 @@ export function ResourceHistory({
                 {t('field.' + key)}
                 <input
                   name={key}
+                  readOnly={key === 'version' && !!fixedVersion}
                   defaultValue={filters[key as keyof UsageFilters]}
                   maxLength={len}
                   pattern={key.endsWith('_id') ? uuidPattern : undefined}
@@ -525,6 +529,16 @@ function RecordDetail({
   )
 }
 
+function grantForRecord(row: UsageDetail): GrantFilters {
+  const asset_id = row.asset_id ?? undefined
+  const version = asset_id ? (row.version ?? undefined) : undefined
+  if (row.decision_id) return { basis: 'decision', grant_id: row.decision_id, asset_id, version }
+  if (row.authorization_id) return { basis: 'formal', grant_id: row.authorization_id, asset_id }
+  if (row.approval_id) return { basis: 'read', grant_id: row.approval_id, asset_id, version }
+  // The account stays the same across connection refreshes. Program editions share a source ID.
+  return { asset_id, version: row.resource === 'program' ? version : undefined }
+}
+
 export function UsageEvidence({
   row,
   owner,
@@ -567,20 +581,7 @@ export function UsageEvidence({
           <Line label="current" value={t('current.' + row.current)} />
         </dl>
         {grants && (row.decision_id || row.authorization_id || row.approval_id || row.asset_id) && (
-          <button
-            className={action}
-            onClick={() =>
-              grants(
-                row.decision_id
-                  ? { basis: 'decision', grant_id: row.decision_id }
-                  : row.authorization_id
-                    ? { basis: 'formal', grant_id: row.authorization_id }
-                    : row.approval_id
-                      ? { basis: 'read', grant_id: row.approval_id }
-                      : { asset_id: row.asset_id ?? undefined },
-              )
-            }
-          >
+          <button className={action} onClick={() => grants(grantForRecord(row))}>
             {t('grants')}
           </button>
         )}

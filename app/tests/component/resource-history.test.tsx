@@ -270,7 +270,12 @@ it('counts one decision covering two paths, opens its exact receipts and resets 
     cursor: null,
   })
   const search = vi.spyOn(api, 'usagePage').mockResolvedValue(page)
-  vi.spyOn(api, 'usageDetail').mockResolvedValue({ ...detail, decision_id: grant })
+  vi.spyOn(api, 'usageDetail').mockResolvedValue({
+    ...detail,
+    decision_id: grant,
+    asset_id: path.asset_id,
+    version: path.version,
+  })
   const view = render(wrapper(owner, true))
   const g = zh.resourceGrants
   await click(zh.methodSkillCenter.tabs.grants)
@@ -287,9 +292,32 @@ it('counts one decision covering two paths, opens its exact receipts and resets 
   await click(t.grants)
   await click(g.detail)
   expect(lookup).toHaveBeenCalledWith(
-    expect.objectContaining({ basis: 'decision', grant_id: grant, view: 'all' }),
+    expect.objectContaining({
+      basis: 'decision',
+      grant_id: grant,
+      view: 'all',
+      asset_id: path.asset_id,
+      version: path.version,
+    }),
     'csrf',
   )
+  await click(g.history)
+  await click(t.detail)
+  expect(search.mock.lastCall?.[0]).toMatchObject({
+    decision_id: grant,
+    task_id: task,
+    asset_id: path.asset_id,
+    version: path.version,
+  })
+  await click(t.filter)
+  const edition = screen.getByLabelText(t.field.version)
+  expect(edition).toHaveAttribute('readonly')
+  fireEvent.change(edition, { target: { value: '7' } })
+  fireEvent.submit(edition.closest('form')!)
+  await waitFor(() => expect(search.mock.lastCall?.[0].version).toBe(path.version))
+  await click(t.clear)
+  await waitFor(() => expect(search.mock.lastCall?.[0].asset_id).toBeUndefined())
+  expect(search.mock.lastCall?.[0].decision_id).toBeUndefined()
   view.rerender(wrapper(crypto.randomUUID(), true))
   expect(screen.queryByText(/Example mail/)).toBeNull()
   expect(screen.queryByText(new RegExp(grant))).toBeNull()
