@@ -23,6 +23,7 @@ import { grantKey, type GrantFilters } from '@/lib/workbench/resource-grants'
 import { usageKey, type UsageFilters } from '@/lib/workbench/resource-history'
 import {
   methodSkillCenterKey,
+  resourcePages,
   searchResources,
   type Resource,
   type ResourceFilters,
@@ -105,7 +106,7 @@ function Center({
   const heading = useRef<HTMLHeadingElement>(null)
   const detail = useRef<HTMLElement>(null)
   const query = useQuery({
-    queryKey: [...methodSkillCenterKey, owner, locale, 'page', filters],
+    queryKey: [...resourcePages(owner, locale), filters],
     queryFn: () => searchResources(filters, locale, csrfToken),
     retry: false,
     gcTime: 0,
@@ -475,12 +476,18 @@ function Center({
                       saved={(source) => {
                         close()
                         type('')
-                        filter({
+                        const next: ResourceFilters = {
                           page: 1,
                           term: '',
                           kind: 'program',
                           asset_id: source.source_id,
                           attention: false,
+                        }
+                        filter(next)
+                        // Refresh only the destination list. The old detail is pinned to the previous revision.
+                        void client.invalidateQueries({
+                          queryKey: [...resourcePages(owner, locale), next],
+                          exact: true,
                         })
                         report(t('saved', { name: source.name + ' · v' + source.version }))
                       }}

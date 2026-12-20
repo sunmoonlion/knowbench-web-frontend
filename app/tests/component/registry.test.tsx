@@ -140,7 +140,7 @@ it('仅从当前程序的最新版本撤回并保留旧版只读', async () => {
   expect(withdraw).toHaveBeenCalledWith(row, 'csrf')
 })
 
-it.each(['success', 'lost'])(
+it.each(['success', 'lost', 'delayed'])(
   '环境申请固定到当前程序版本，回执 %s 后只查询原申请',
   async (response) => {
     const row: registry.DirectSource = {
@@ -180,21 +180,37 @@ it.each(['success', 'lost'])(
       .mockResolvedValueOnce({ supported: false, request: null })
       .mockResolvedValue({ supported: false, request })
     const submit = vi.spyOn(registry, 'submitProgramEnvironmentRequest').mockResolvedValue(request)
-    if (response === 'lost') submit.mockRejectedValueOnce(new Error('response lost'))
-    renderPage(
+    if (response !== 'success') submit.mockRejectedValueOnce(new Error('response lost'))
+    if (response === 'delayed') {
+      check
+        .mockResolvedValueOnce({ supported: false, request: null })
+        .mockResolvedValueOnce({ supported: false, request: null })
+    }
+    const view = (
       <Program
         pin={{ id: row.source_id, revision: row.version }}
         grants={vi.fn()}
         records={vi.fn()}
         saved={vi.fn()}
         close={vi.fn()}
-      />,
+      />
     )
+    const initial = renderPage(view)
     await screen.findByRole('button', { name: /日期差 · v4/ })
     expect(
       await screen.findByRole('button', { name: zh.directRegistry.requestEnvironment }),
     ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: zh.directRegistry.requestEnvironment }))
+    if (response === 'delayed') {
+      await screen.findByText(zh.directRegistry.requestUnconfirmed)
+      initial.unmount()
+      renderPage(view)
+      await screen.findByText(zh.directRegistry.requestUnconfirmed)
+      expect(
+        screen.queryByRole('button', { name: zh.directRegistry.requestEnvironment }),
+      ).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: zh.directRegistry.recheckEnvironment }))
+    }
     await screen.findByText(/环境申请：待受理/)
     expect(check).toHaveBeenCalledWith(row)
     if (response === 'lost') expect(check).toHaveBeenCalledTimes(2)
@@ -215,21 +231,45 @@ it.each(['success', 'lost'])(
   },
 )
 
+const baselineProgram: registry.DirectSource = {
+  source_id: asset_id,
+  version: 1,
+  digest: 'sha256:' + 'd'.repeat(64),
+  kind: 'script',
+  name: '日期差',
+  program_contract: {
+    purpose: '计算自然日差',
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+    output_schema: { type: 'object', properties: {}, additionalProperties: false },
+    entrypoint: { kind: 'script_file', path: 'date-diff.py' },
+    environment: { runtime: 'python', version: '3.13', dependencies: [] },
+  },
+}
+
+it('保存新版本后只刷新资源列表，不按过期的版本号重查程序', async () => {
+  const row = { ...baselineProgram, name: item.name, version: 2 }
+  const versions = vi.spyOn(registry, 'programVersions').mockResolvedValue([row])
+  vi.spyOn(registry, 'loadSource').mockResolvedValue({ ...row, content: 'print(1)' })
+  vi.spyOn(registry, 'getProgramEnvironmentRequest').mockResolvedValue({
+    supported: true,
+    request: null,
+  })
+  let current = item
+  vi.spyOn(registry, 'searchResources').mockImplementation(async () => resources([current]))
+  const save = vi.spyOn(registry, 'saveSource').mockImplementation(async () => {
+    current = { ...item, revision: 3, version: '3' }
+    return { ...row, version: 3 }
+  })
+  renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: /回执/ }))
+  fireEvent.click(await screen.findByRole('button', { name: zh.directRegistry.revise }))
+  fireEvent.click(await screen.findByRole('button', { name: '登记 v3' }))
+  await screen.findByRole('button', { name: /回执.*v3/ })
+  expect(save).toHaveBeenCalledTimes(1)
+  expect(versions).toHaveBeenCalledTimes(1)
+})
 it('使用执行服务公布的环境支持状态，不重复维护版本判断', async () => {
-  const row: registry.DirectSource = {
-    source_id: asset_id,
-    version: 1,
-    digest: 'sha256:' + 'd'.repeat(64),
-    kind: 'script',
-    name: '日期差',
-    program_contract: {
-      purpose: '计算自然日差',
-      input_schema: { type: 'object', properties: {}, additionalProperties: false },
-      output_schema: { type: 'object', properties: {}, additionalProperties: false },
-      entrypoint: { kind: 'script_file', path: 'date-diff.py' },
-      environment: { runtime: 'python', version: '3.13', dependencies: [] },
-    },
-  }
+  const row = baselineProgram
   vi.spyOn(registry, 'programVersions').mockResolvedValue([row])
   vi.spyOn(registry, 'loadSource').mockResolvedValue({ ...row, content: 'print(1)' })
   const check = vi

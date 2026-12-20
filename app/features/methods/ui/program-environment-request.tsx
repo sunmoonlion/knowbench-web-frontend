@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
+import { WorkbenchError } from '@/lib/workbench/http'
 import {
   methodSkillCenterKey,
   type DirectSource,
@@ -26,24 +26,62 @@ export function ProgramEnvironmentRequest({ source }: { source: DirectSource }) 
     source.version,
     source.digest,
   ]
+  const storage = requestKey.join('/')
+  function clearPending() {
+    try {
+      sessionStorage.removeItem(storage)
+    } catch {
+      // The server's revision-bound receipt remains readable without storage.
+    }
+  }
   const environmentRequest = useQuery({
     queryKey: requestKey,
-    queryFn: () => getProgramEnvironmentRequest(source),
+    queryFn: async () => {
+      const data = await getProgramEnvironmentRequest(source)
+      if (data.request) clearPending()
+      if (data.request || data.supported) return { ...data, held: null }
+      try {
+        return {
+          ...data,
+          held: sessionStorage.getItem(storage) ? ('requestUnconfirmed' as const) : null,
+        }
+      } catch {
+        return { ...data, held: 'requestStorage' as const }
+      }
+    },
     gcTime: 0,
   })
-  const [requestOperationId] = useState(() => crypto.randomUUID())
   const submitEnvironmentRequest = useMutation({
-    mutationFn: () => submitProgramEnvironmentRequest(source, requestOperationId, csrfToken),
+    mutationFn: async () => {
+      if (!user?.actorId || sessionStorage.getItem(storage))
+        throw new Error('Check original request')
+      const operation = crypto.randomUUID()
+      sessionStorage.setItem(storage, operation)
+      try {
+        return await submitProgramEnvironmentRequest(source, operation, csrfToken)
+      } catch (error) {
+        if (
+          error instanceof WorkbenchError &&
+          [400, 401, 403, 404, 422].includes(error.status ?? 0)
+        )
+          clearPending()
+        throw error
+      }
+    },
     retry: false,
+    networkMode: 'always',
     onMutate: () => client.cancelQueries({ queryKey: requestKey }),
     onSuccess: (request) => {
-      client.setQueryData(requestKey, { supported: false, request })
+      clearPending()
+      client.setQueryData(requestKey, { supported: false, request, held: null })
     },
     onError: async () => {
       await environmentRequest.refetch()
     },
   })
   if (environmentRequest.data?.supported && !environmentRequest.data.request) return null
+  const receipt = environmentRequest.data?.request
+  const held = environmentRequest.data?.held
   return (
     <section className="space-y-2 rounded border p-3" aria-label={t('environmentRequest')}>
       {environmentRequest.isPending ? (
@@ -53,12 +91,12 @@ export function ProgramEnvironmentRequest({ source }: { source: DirectSource }) 
           error={environmentRequest.error}
           retry={() => void environmentRequest.refetch()}
         />
-      ) : environmentRequest.data?.request ? (
+      ) : receipt || held ? (
         <div className="space-y-1" role="status">
           <p>
-            {t('requestState', {
-              state: t(`requestStates.${environmentRequest.data.request.state}`),
-            })}
+            {receipt
+              ? t('requestState', { state: t(`requestStates.${receipt.state}`) })
+              : held && t(held)}
           </p>
           <Button
             variant="outline"
@@ -67,8 +105,8 @@ export function ProgramEnvironmentRequest({ source }: { source: DirectSource }) 
           >
             {t('recheckEnvironment')}
           </Button>
-          {environmentRequest.data.request.public_reason && (
-            <p className="text-sm break-words">{environmentRequest.data.request.public_reason}</p>
+          {receipt?.public_reason && (
+            <p className="text-sm break-words whitespace-pre-wrap">{receipt.public_reason}</p>
           )}
         </div>
       ) : (
@@ -80,14 +118,12 @@ export function ProgramEnvironmentRequest({ source }: { source: DirectSource }) 
           {t('requestEnvironment')}
         </Button>
       )}
-      {submitEnvironmentRequest.isError &&
-        !environmentRequest.isError &&
-        !environmentRequest.data?.request && (
-          <RequestFailure
-            error={submitEnvironmentRequest.error}
-            retry={() => void environmentRequest.refetch()}
-          />
-        )}
+      {submitEnvironmentRequest.isError && !environmentRequest.isError && !receipt && !held && (
+        <RequestFailure
+          error={submitEnvironmentRequest.error}
+          retry={() => void environmentRequest.refetch()}
+        />
+      )}
     </section>
   )
 }

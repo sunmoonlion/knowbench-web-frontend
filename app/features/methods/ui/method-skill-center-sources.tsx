@@ -13,6 +13,7 @@ import {
   loadSource,
   withdrawSource,
   methodSkillCenterKey,
+  resourcePages,
   type DirectSource,
 } from '@/lib/workbench/method-skill-center'
 
@@ -33,12 +34,12 @@ function SourceDetail({
   onEdit: (d: ProgramRevision) => void
 }) {
   const t = useTranslations('directRegistry')
-  const { csrfToken, user } = useWorkbench()
+  const { csrfToken, user, locale } = useWorkbench()
   const client = useQueryClient()
   const withdraw = useMutation({
     mutationFn: () => withdrawSource(source, csrfToken),
     onSuccess: close,
-    onSettled: () => client.invalidateQueries({ queryKey: methodSkillCenterKey }),
+    onSettled: () => client.invalidateQueries({ queryKey: resourcePages(user?.actorId, locale) }),
   })
   const query = useQuery({
     queryKey: [...sourceKey, user?.actorId, source.source_id, source.version, source.digest],

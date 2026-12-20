@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { getJson, sendJson } from './http'
 export const methodSkillCenterKey = ['workbench-method-skill-center'] as const
+export const resourcePages = (owner: string | undefined, locale: string) =>
+  [...methodSkillCenterKey, owner, locale, 'page'] as const
 const resourceKind = z.enum(['mcp', 'skill', 'program'])
 const resource = z.strictObject({
   kind: resourceKind,
@@ -118,6 +120,7 @@ const environmentRequest = z.strictObject({
   environment: programContract.shape.environment,
   state: z.enum([
     'pending',
+    'reviewing',
     'preparing',
     'verification',
     'ready',

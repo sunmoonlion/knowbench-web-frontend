@@ -1,13 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { useQueryClient, useMutation } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
 import {
-  methodSkillCenterKey,
   saveSource,
   type SourceInput,
   type DirectSource,
@@ -102,7 +101,6 @@ export function ProgramEditor({
 }) {
   const t = useTranslations('directRegistry')
   const { csrfToken } = useWorkbench()
-  const client = useQueryClient()
   const [edit, setEdit] = useState(() => draft(source))
   const [fileError, setFileError] = useState(false)
   const [loadingFile, setLoadingFile] = useState(false)
@@ -110,10 +108,7 @@ export function ProgramEditor({
     retry: false,
     mutationFn: ({ id, version, ...draft }: Edit) =>
       saveSource(id, version, toSourceInput(draft), csrfToken),
-    onSuccess: async (row) => {
-      saved(row)
-      await client.invalidateQueries({ queryKey: methodSkillCenterKey })
-    },
+    onSuccess: saved,
   })
   const contentTooLarge = new TextEncoder().encode(edit.content).byteLength > maxSourceBytes
   const validEntry = pythonEntry(edit.entrypoint_path)

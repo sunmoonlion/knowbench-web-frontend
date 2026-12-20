@@ -2657,6 +2657,8 @@
     "dependencies": "固定依赖（每行一个 package==version）",
     "environmentRequest": "运行环境申请",
     "requestChecking": "正在核对这个程序版本的环境申请…",
+    "requestUnconfirmed": "上次申请结果待核。请查询原申请进度，避免重复提交。",
+    "requestStorage": "浏览器存储不可用。请恢复后重新查询原申请进度。",
     "requestEnvironment": "申请准备这个运行环境",
     "requestState": "环境申请：{state}",
     "recheckEnvironment": "查询申请进度",
@@ -2664,6 +2666,7 @@
     "invalidSchema": "输入和返回都需填写对象类型的 JSON Schema，并将 additionalProperties 设为 false。",
     "requestStates": {
       "pending": "待受理",
+      "reviewing": "已领取，审核中",
       "preparing": "准备中",
       "verification": "待核验",
       "ready": "已就绪，需回到程序版本核对并选用",

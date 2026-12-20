@@ -2657,6 +2657,8 @@
     "dependencies": "Pinned dependencies (one package==version per line)",
     "environmentRequest": "Runtime environment request",
     "requestChecking": "Checking this program revision's environment request…",
+    "requestUnconfirmed": "The last request is unconfirmed. Check its status before taking further action.",
+    "requestStorage": "Browser storage is unavailable. Restore access and check the original request.",
     "requestEnvironment": "Request this runtime environment",
     "requestState": "Environment request: {state}",
     "recheckEnvironment": "Check request status",
@@ -2664,6 +2666,7 @@
     "invalidSchema": "Use JSON object schemas for both input and output with additionalProperties set to false.",
     "requestStates": {
       "pending": "Waiting for review",
+      "reviewing": "Under review",
       "preparing": "Preparing",
       "verification": "Waiting for verification",
       "ready": "Ready; return to the program revision to review and select it",
