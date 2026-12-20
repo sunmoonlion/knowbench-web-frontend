@@ -26,9 +26,6 @@ export function provisionSandbox(
     fetchImpl,
   )
 }
-export function provisionedSandboxStatus(fetchImpl: Fetch = fetch): Promise<ProvisionedSandbox> {
-  return getJson(provisionedSandboxSchema, '/api/workbench/sandboxes/provisioned', fetchImpl)
-}
 export async function deprovisionSandbox(
   csrfToken: string,
   target: { expected_sandbox_id: string; expected_revision: string },

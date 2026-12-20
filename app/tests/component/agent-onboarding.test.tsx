@@ -71,102 +71,128 @@ describe('agent onboarding', () => {
     expect(screen.getByText(release.manifest_sha256)).toBeVisible()
     expect(screen.getByText(/解除锁定/)).toBeVisible()
   })
-  it('first issue keeps token out of commands and query/mutation caches; refresh never issues', async () => {
-    const calls: { url: string; method: string }[] = []
-    let provisioned = false
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init: RequestInit) => {
-        calls.push({ url, method: init.method ?? 'GET' })
-        if (init.method === 'POST') {
-          provisioned = true
-          expect((init.headers as Record<string, string>)['X-CSRF-Token']).toBe('csrf-fixture')
-          return json({
-            status: 'starting',
-            relay: {
-              url: 'wss://relay.example',
-              user: 'u-fixture',
-              agent_token: token,
-              ...metadata,
-            },
-          })
-        }
-        return json(
-          provisioned
-            ? { status: 'ready', relay_user: 'u-fixture', ...metadata }
-            : { status: 'absent' },
-        )
-      }),
-    )
-    const p = page(<AgentSetup csrfToken="csrf-fixture" />)
-    const start = screen.getByRole('button', { name: '拉起沙箱' })
-    await waitFor(() => expect(start).toBeEnabled())
-    expect(calls.every((call) => call.method === 'GET')).toBe(true)
-    fireEvent.click(start)
-    const secret = await screen.findByLabelText('本人的本地 link 令牌')
-    expect(secret).toHaveAttribute('type', 'password')
-    expect(secret).toHaveValue(token)
-    expect(document.querySelector('[data-issued-command]')!.textContent).toContain('--token-prompt')
-    expect(document.querySelector('[data-issued-command]')!.textContent).not.toContain(token)
-    await p.client.invalidateQueries({ queryKey: ['wb-provisioned'] })
-    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1)
-    expect(
-      JSON.stringify(
-        p.client
-          .getQueryCache()
-          .getAll()
-          .map((q) => q.state.data),
-      ),
-    ).not.toContain(token)
-    expect(
-      JSON.stringify(
-        p.client
-          .getMutationCache()
-          .getAll()
-          .map((m) => m.state.data),
-      ),
-    ).not.toContain(token)
-    expect(window.localStorage.getItem('agent_token')).toBeNull()
-    expect(window.sessionStorage.getItem('agent_token')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '清除页面上的令牌' }))
-    expect(screen.queryByLabelText('本人的本地 link 令牌')).toBeNull()
-  })
-  it('hides stale readiness and rotation until a successful status refresh', async () => {
-    let available = true
-    const methods: string[] = []
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (_url: string, init: RequestInit) => {
-        methods.push(init.method ?? 'GET')
-        return available
-          ? json({ status: 'ready', ready: true, relay_user: 'u-fixture', ...metadata })
-          : json({ code: 'provisioner_failed', status: 502 }, 502)
-      }),
-    )
-    const p = page(
-      <>
-        <AgentSetup csrfToken="csrf-fixture" />
-        <ReconnectComputer csrfToken="csrf-fixture" />
-      </>,
-    )
-    expect(screen.queryByText('还没有沙箱')).toBeNull()
-    await screen.findByText('运行中')
-    fireEvent.click(screen.getByRole('button', { name: '重新颁发令牌' }))
-    expect(screen.getByRole('alertdialog')).toBeVisible()
-    available = false
-    await p.client.invalidateQueries({ queryKey: ['wb-provisioned'] })
-    await screen.findByRole('alert')
-    expect(screen.queryByText('运行中')).toBeNull()
-    expect(screen.queryByText('还没有沙箱')).toBeNull()
-    expect(screen.queryByRole('button', { name: '确定更换' })).toBeNull()
-    expect(screen.queryByRole('button', { name: '重新颁发令牌' })).toBeNull()
-    available = true
-    await p.client.invalidateQueries({ queryKey: ['wb-provisioned'] })
-    await screen.findByText('运行中')
-    expect(screen.getByRole('button', { name: '重新颁发令牌' })).toBeEnabled()
-    expect(screen.queryByRole('alertdialog')).toBeNull()
-    expect(methods.every((method) => method === 'GET')).toBe(true)
-  })
+  it.each(['clear', 'sandbox_changed'])(
+    'keeps the issued token out of commands and caches and forgets it after %s',
+    async (reason) => {
+      const calls: { url: string; method: string }[] = []
+      let provisioned = false
+      let conflict = false
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init: RequestInit) => {
+          calls.push({ url, method: init.method ?? 'GET' })
+          if (conflict) return json({ code: 'sandbox_changed' }, 409)
+          if (init.method === 'POST') {
+            provisioned = true
+            expect((init.headers as Record<string, string>)['X-CSRF-Token']).toBe('csrf-fixture')
+            return json({
+              status: 'starting',
+              relay: {
+                url: 'wss://relay.example',
+                user: 'u-fixture',
+                agent_token: token,
+                ...metadata,
+              },
+            })
+          }
+          return json(
+            provisioned
+              ? { status: 'ready', relay_user: 'u-fixture', ...metadata }
+              : { status: 'absent' },
+          )
+        }),
+      )
+      const p = page(<AgentSetup csrfToken="csrf-fixture" />)
+      const start = screen.getByRole('button', { name: '拉起沙箱' })
+      await waitFor(() => expect(start).toBeEnabled())
+      expect(calls.every((call) => call.method === 'GET')).toBe(true)
+      fireEvent.click(start)
+      const secret = await screen.findByLabelText('本人的本地 link 令牌')
+      expect(secret).toHaveAttribute('type', 'password')
+      expect(secret).toHaveValue(token)
+      expect(document.querySelector('[data-issued-command]')!.textContent).toContain(
+        '--token-prompt',
+      )
+      expect(document.querySelector('[data-issued-command]')!.textContent).not.toContain(token)
+      await p.client.invalidateQueries({ queryKey: ['wb-provisioned'] })
+      expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1)
+      expect(
+        JSON.stringify(
+          p.client
+            .getQueryCache()
+            .getAll()
+            .map((q) => q.state.data),
+        ),
+      ).not.toContain(token)
+      expect(
+        JSON.stringify(
+          p.client
+            .getMutationCache()
+            .getAll()
+            .map((m) => m.state.data),
+        ),
+      ).not.toContain(token)
+      expect(window.localStorage.getItem('agent_token')).toBeNull()
+      expect(window.sessionStorage.getItem('agent_token')).toBeNull()
+      if (reason === 'clear') {
+        fireEvent.click(screen.getByRole('button', { name: '清除页面上的令牌' }))
+      } else {
+        conflict = true
+        await p.client.invalidateQueries({ queryKey: ['wb-provisioned'] })
+        await screen.findByRole('alert')
+        expect(screen.queryByLabelText('本人的本地 link 令牌')).toBeNull()
+        expect(screen.queryByText(messages.workbench.settings.noticeProvisioned)).toBeNull()
+        conflict = false
+        await p.client.invalidateQueries({ queryKey: ['wb-provisioned'] })
+        await screen.findByText('运行中')
+        expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1)
+      }
+      expect(screen.queryByLabelText('本人的本地 link 令牌')).toBeNull()
+    },
+  )
+  it.each([
+    [502, 'provisioner_failed', messages.machines.setup.statusFailed],
+    [409, 'sandbox_changed', messages.machines.setup.bindingChanged],
+  ] as const)(
+    'hides stale readiness and rotation on %i (%s) until the next valid read',
+    async (status, code, message) => {
+      let available = true
+      const methods: string[] = []
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_url: string, init: RequestInit) => {
+          methods.push(init.method ?? 'GET')
+          return available
+            ? json({ status: 'ready', ready: true, relay_user: 'u-fixture', ...metadata })
+            : json({ code, status }, status)
+        }),
+      )
+      const p = page(
+        <>
+          <AgentSetup csrfToken="csrf-fixture" />
+          <ReconnectComputer csrfToken="csrf-fixture" />
+        </>,
+      )
+      expect(screen.queryByText('还没有沙箱')).toBeNull()
+      await screen.findByText('运行中')
+      fireEvent.click(screen.getByRole('button', { name: '重新颁发令牌' }))
+      expect(screen.getByRole('alertdialog')).toBeVisible()
+      available = false
+      await p.client.invalidateQueries({ queryKey: ['wb-provisioned'] })
+      expect(await screen.findByRole('alert')).toHaveTextContent(message)
+      expect(screen.getByRole('button')).toBeDisabled()
+      expect(screen.queryByText('运行中')).toBeNull()
+      expect(screen.queryByText('还没有沙箱')).toBeNull()
+      expect(screen.queryByRole('button', { name: '确定更换' })).toBeNull()
+      expect(screen.queryByRole('button', { name: '重新颁发令牌' })).toBeNull()
+      available = true
+      await p.client.invalidateQueries({ queryKey: ['wb-provisioned'] })
+      await screen.findByText('运行中')
+      expect(screen.getByRole('button', { name: '重新颁发令牌' })).toBeEnabled()
+      expect(screen.queryByRole('alertdialog')).toBeNull()
+      expect(methods.every((method) => method === 'GET')).toBe(true)
+    },
+  )
   it('rotation confirmation stays bound to the revision shown when opened; no automatic retry', async () => {
     let current = revision
     const mutations: unknown[] = []

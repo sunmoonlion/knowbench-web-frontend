@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import type { ProvisionedSandbox } from '@/contracts/workbench-settings'
 import { deprovisionSandbox, provisionSandbox, rotateRelayIdentity } from '../api/computer'
-import { useAgentStatus } from '../api/status'
+import { useSandboxStatus } from '@/lib/workbench/queries'
 import { initCommand } from '../model/onboarding'
 
 export function AgentSetup({ csrfToken }: { csrfToken: string }) {
@@ -12,7 +12,7 @@ export function AgentSetup({ csrfToken }: { csrfToken: string }) {
   const u = useTranslations('machines.setup')
   const format = useFormatter()
   const queryClient = useQueryClient()
-  const status = useAgentStatus()
+  const status = useSandboxStatus()
   const [issued, setIssued] = useState<{
     url: string
     user: string
@@ -101,6 +101,13 @@ export function AgentSetup({ csrfToken }: { csrfToken: string }) {
     },
   })
   const busy = provision.isPending || remove.isPending
+  const bindingChanged = status.isError && status.error.message === 'sandbox_changed'
+  // A later successful poll must not restore the old credential or confirmation.
+  if (bindingChanged && (issued || confirming || notice)) {
+    setIssued(null)
+    setConfirming(null)
+    setNotice(null)
+  }
   const expiry = issued?.expires ?? status.data?.agent_token_expires_at
   const date = (value: string) =>
     format.dateTime(new Date(value), { dateStyle: 'medium', timeStyle: 'short' })
@@ -111,10 +118,13 @@ export function AgentSetup({ csrfToken }: { csrfToken: string }) {
       </h2>
       <p className="text-muted-foreground mt-1 text-sm">{t('machineEntryHint')}</p>
       <p className="mt-2 text-sm">{u('oneMachine')}</p>
-      <p className="text-muted-foreground text-sm">
-        {u('expires', { value: expiry ? date(expiry) : u('unknownExpiry') })}
-      </p>
-      {status.isError ? <p role="alert">{u('statusFailed')}</p> : null}
+      {status.isError ? (
+        <p role="alert">{u(bindingChanged ? 'bindingChanged' : 'statusFailed')}</p>
+      ) : status.isSuccess ? (
+        <p className="text-muted-foreground text-sm">
+          {u('expires', { value: expiry ? date(expiry) : u('unknownExpiry') })}
+        </p>
+      ) : null}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {state ? (
           <span className="rounded-full border px-3 py-1 text-xs" data-sandbox-status={state}>
@@ -206,7 +216,7 @@ export function AgentSetup({ csrfToken }: { csrfToken: string }) {
 }
 
 export function ReconnectComputer({ csrfToken }: { csrfToken: string }) {
-  const status = useAgentStatus()
+  const status = useSandboxStatus()
   if (!status.isSuccess || !status.data.relay_user || !status.data.identity_revision) return null
   return <RotateIdentity csrfToken={csrfToken} currentRevision={status.data.identity_revision} />
 }
