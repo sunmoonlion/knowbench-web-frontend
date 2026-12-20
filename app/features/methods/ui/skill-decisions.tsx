@@ -11,7 +11,8 @@ import * as changes from '@/lib/workbench/skill-changes'
 import { useWorkbench } from '@/lib/workbench/context'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import { useImportOperation } from './import-operation'
-import { SkillImporter, Difference } from './skill-importer'
+import { SkillImporter } from './skill-importer'
+import { SkillDifference } from './skill-review'
 
 type Props = {
   offers?: api.PlatformOffer[]
@@ -327,7 +328,7 @@ export function SkillDecisions(props: Props) {
             </p>
             {choice.action === 'switch' && !active && <p>{t('remainsDisabled')}</p>}
             {choice.action === 'switch' && current && target && (
-              <Difference
+              <SkillDifference
                 current={current}
                 candidate={{
                   ...target,

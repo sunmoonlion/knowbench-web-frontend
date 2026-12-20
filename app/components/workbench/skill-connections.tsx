@@ -46,6 +46,14 @@ function ConnectionList({ dependencies }: { dependencies: SkillDependency[] }) {
           {dependency.service_url ? (
             <p className="text-muted-foreground text-xs break-all">{dependency.service_url}</p>
           ) : null}
+          <p>
+            {t(`origin.${dependency.origin}`)} · {dependency.purpose || t('purposeMissing')}
+          </p>
+          {dependency.descriptor_digest && (
+            <p className="text-muted-foreground text-xs break-all">
+              {t('operationPin')} · {dependency.descriptor_digest}
+            </p>
+          )}
           <p>{t(`dependencyStatus.${dependency.status}`)}</p>
           {dependency.candidates.map((candidate) => (
             <p key={candidate.key} className="text-muted-foreground text-xs break-all">

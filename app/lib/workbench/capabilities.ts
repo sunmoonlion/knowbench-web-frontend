@@ -67,11 +67,23 @@ const tool = z
     outputSchema: z.record(z.string(), z.unknown()).nullish(),
   })
   .strict()
-export type ToolRequirement = { url: string; name: string }
+const operationOrigin = z.enum(['declared', 'confirmed', 'unverified'])
+const operationDigest = z.string().regex(/^[a-f0-9]{64}$/)
+const skillOperation = z.strictObject({
+  url: z.string(),
+  name: z.string(),
+  purpose: z.string().optional(),
+  descriptor_digest: operationDigest.optional(),
+})
+const editionOperation = skillOperation.extend({ origin: operationOrigin })
+export type ToolRequirement = z.infer<typeof skillOperation>
 export const skillDependencySchema = z
   .object({
     service_url: z.string(),
     tool_name: z.string(),
+    origin: operationOrigin,
+    purpose: z.string().nullable(),
+    descriptor_digest: operationDigest.nullable(),
     status: z.enum([
       'available',
       'selected',
@@ -150,9 +162,7 @@ const detail = z
     imported_from: z.enum(['repository', 'written', 'markdown', 'zip', 'platform']).nullish(),
     display_name: z.string().nullish(),
     tool_requirements: z
-      .array(
-        z.strictObject({ url: z.string(), name: z.string(), connection_id: z.uuid().nullish() }),
-      )
+      .array(editionOperation.extend({ connection_id: z.uuid().nullish() }))
       .optional(),
     dependency_status: z.array(skillDependencySchema).optional(),
     format: z.string().optional(),
@@ -406,7 +416,7 @@ const edition = z.strictObject({
   platform: platformPin.nullish(),
   imported_from: z.enum(['repository', 'written', 'zip', 'markdown', 'platform']).nullable(),
   files: z.array(skillFile),
-  tools: z.array(z.strictObject({ url: z.string(), name: z.string() })),
+  tools: z.array(editionOperation),
 })
 const skillHistory = z.strictObject({
   observation: z
@@ -448,7 +458,12 @@ export const installationSchema = z
       }),
     ),
     requirements: z.array(
-      z.strictObject({ url: z.string(), name: z.string(), service: z.string() }),
+      z.strictObject({
+        url: z.string(),
+        name: z.string(),
+        service: z.string(),
+        descriptor_digest: operationDigest,
+      }),
     ),
     next_service: z.uuid().nullish(),
     services: z.array(
@@ -1193,7 +1208,7 @@ const previewSchema = z.strictObject({
       scripts: z.array(z.string()),
       nested: z.array(z.string()),
       comparison: z.strictObject({ current: edition, switch: switchSchema }).nullish(),
-      requirements: z.array(z.strictObject({ url: z.string(), name: z.string() })),
+      requirements: z.array(skillOperation),
     }),
   ),
 })

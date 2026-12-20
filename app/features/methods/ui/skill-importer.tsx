@@ -11,6 +11,7 @@ import { WorkbenchError } from '@/lib/workbench/http'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import { useCheckResult } from './maintenance'
 import { useImportOperation } from './import-operation'
+import { SkillReview } from './skill-review'
 
 type Source = 'repository' | 'file' | 'written'
 type Candidate = api.SkillPage['candidates'][number]
@@ -29,7 +30,6 @@ type Props = {
   done: (id: string) => void
 }
 const input = 'mt-1 w-full min-w-0 rounded-lg border bg-background px-3 py-2 text-sm'
-const identity = (item: api.ToolRequirement) => JSON.stringify([item.url, item.name])
 
 export function SkillImporter({ options, scriptsEnabled, handoff, done, update, offers }: Props) {
   const t = useTranslations('skillImport')
@@ -266,7 +266,7 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done, update, 
               void preview()
             }}
           >
-            <fieldset disabled={busy} className="min-w-0">
+            <fieldset key={mode} disabled={busy} className="min-w-0">
               {mode === 'repository' ? (
                 <>
                   <label>
@@ -430,8 +430,8 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done, update, 
             ))}
           </fieldset>
           {selected && (
-            <Review
-              key={selected.path}
+            <SkillReview
+              key={JSON.stringify([page.preview_id, selected.path, selected.digest])}
               item={selected}
               page={page}
               options={options}
@@ -450,231 +450,5 @@ export function SkillImporter({ options, scriptsEnabled, handoff, done, update, 
       )}
       {hint ? <p role="alert">{t(hint)}</p> : failed != null && <RequestFailure error={failed} />}
     </div>
-  )
-}
-
-function Review({
-  item,
-  page,
-  options,
-  scriptsEnabled,
-  locked,
-  confirm,
-}: {
-  item: Candidate
-  page: api.SkillPage
-  options: api.DependencyOption[]
-  scriptsEnabled: boolean
-  locked: boolean
-  confirm: (body: api.SkillConfirmation) => void
-}) {
-  const c = useTranslations('capabilities')
-  const t = useTranslations('skillImport')
-  const [additional, set] = useState<string[]>([])
-  const declared = item.requirements
-  const choices =
-    page.kind === 'platform'
-      ? []
-      : options.filter((o) => !declared.some((r) => identity(r) === identity(o)))
-  const extra = choices.filter((o) => additional.includes(identity(o)))
-  const version = item.version ?? page.commit
-  return (
-    <form
-      className="space-y-3"
-      onSubmit={(e) => {
-        e.preventDefault()
-        if (locked || item.nested.length || extra.length !== additional.length) return
-        const form = new FormData(e.currentTarget)
-        const missing = (key: string) => String(form.get(key) ?? '').trim()
-        confirm({
-          kind: page.kind,
-          switch: item.comparison?.switch,
-          path: item.path,
-          digest: item.digest,
-          ...(!item.name && { name: missing('name') }),
-          ...(!item.description && { description: missing('description') }),
-          ...(!version && { version: missing('version') }),
-          tool_requirements: [...declared, ...extra.map(({ url, name }) => ({ url, name }))],
-        })
-      }}
-    >
-      {item.comparison && (
-        <Difference
-          current={item.comparison.current}
-          candidate={{ ...item, version: version ?? '' }}
-        />
-      )}
-      <details open>
-        <summary className="cursor-pointer">{c('previewInstructions')}</summary>
-        <pre
-          dir="auto"
-          className="bg-muted my-2 max-h-60 overflow-y-auto rounded-md p-3 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap"
-        >
-          {item.instructions}
-        </pre>
-      </details>
-      <details>
-        <summary className="cursor-pointer">
-          {c('packageFiles', { count: item.files.length })}
-        </summary>
-        <ul className="space-y-2">
-          {item.files.map((f) => (
-            <li key={f.path}>
-              {f.path} · {f.size} B<code className="block text-xs">{f.sha256}</code>
-            </li>
-          ))}
-        </ul>
-      </details>
-      <p className="text-muted-foreground text-xs">
-        {t('digest')} <code>{item.digest}</code>
-      </p>
-      {item.scripts.length > 0 && (
-        <div className="rounded-lg border p-3">
-          <p>{t('scripts')}</p>
-          <ul>
-            {item.scripts.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-          <p>{c(scriptsEnabled ? 'scriptsSupported' : 'scriptsNotSupported')}</p>
-        </div>
-      )}
-      {item.nested.length > 0 ? (
-        <div role="alert" className="space-y-1 rounded-lg border p-3">
-          <p>{t('nested')}</p>
-          {item.nested.map((path) => (
-            <p key={path}>{path}</p>
-          ))}
-        </div>
-      ) : (
-        <fieldset className="min-w-0 space-y-3" disabled={locked}>
-          {!item.name && (
-            <label className="block">
-              {t('name')}
-              <input required maxLength={100} name="name" className={input} />
-            </label>
-          )}
-          {!item.description && (
-            <label className="block">
-              {c('description')}
-              <textarea required maxLength={1000} name="description" rows={2} className={input} />
-            </label>
-          )}
-          {version ? (
-            <p>
-              {c('version')} · {version}
-            </p>
-          ) : (
-            <label className="block">
-              {c('version')}
-              <input required name="version" maxLength={50} className={input} />
-            </label>
-          )}
-          <h4 className="font-medium">{c('manageDependencies')}</h4>
-          <p>{c('dependencyDeclarationHint')}</p>
-          {declared.map((r) => (
-            <p key={identity(r)}>
-              {r.name} · {r.url} ·{' '}
-              {t(options.some((o) => identity(o) === identity(r)) ? 'known' : 'missing')}
-            </p>
-          ))}
-          {choices.map((tool) => (
-            <label key={identity(tool)} className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={additional.includes(identity(tool))}
-                onChange={(e) =>
-                  set(
-                    e.target.checked
-                      ? [...additional, identity(tool)]
-                      : additional.filter((k) => k !== identity(tool)),
-                  )
-                }
-              />
-              <span>
-                {tool.service} · {tool.name}
-                <small className="text-muted-foreground block">{tool.url}</small>
-              </span>
-            </label>
-          ))}
-          <p>{t('scope')}</p>
-          {page.kind === 'repository' && !item.comparison && <p>{t('tracking')}</p>}
-          <Button
-            disabled={
-              locked || extra.length !== additional.length || declared.length + extra.length > 30
-            }
-            type="submit"
-          >
-            {locked ? c('installing') : item.comparison ? t('switch') : t('confirm')}
-          </Button>
-        </fieldset>
-      )}
-    </form>
-  )
-}
-
-export function Difference({
-  current,
-  candidate,
-}: {
-  current: api.Edition
-  candidate: Pick<Candidate, 'files' | 'requirements' | 'scripts' | 'version' | 'description'>
-}) {
-  const t = useTranslations('skillVersions')
-  const before = new Map(current.files.map((f) => [f.path, f.sha256]))
-  const after = new Map(candidate.files.map((f) => [f.path, f.sha256]))
-  const files = [...new Set([...before.keys(), ...after.keys()])].filter(
-    (k) => before.get(k) !== after.get(k),
-  )
-  const added = candidate.requirements.filter(
-    (r) => !current.tools.some((a) => identity(r) === identity(a)),
-  )
-  const removed = current.tools.filter(
-    (r) => !candidate.requirements.some((a) => identity(r) === identity(a)),
-  )
-  return (
-    <section className="bg-muted space-y-2 rounded-lg p-3 text-sm [overflow-wrap:anywhere]">
-      <h4 className="font-medium">
-        {t('compare', { before: current.version, after: candidate.version || t('missing') })}
-      </h4>
-      <p>
-        {current.description} → {candidate.description || t('missing')}
-      </p>
-      {current.source && (
-        <p>
-          {current.source.repository}/{current.source.path} · {current.source.commit}
-        </p>
-      )}
-      {added.map((r) => (
-        <p key={identity(r)}>
-          {t('added')} {r.name} · {r.url}
-        </p>
-      ))}
-      {removed.map((r) => (
-        <p key={identity(r)}>
-          {t('removed')} {r.name} · {r.url}
-        </p>
-      ))}
-      {candidate.scripts
-        .filter((k) => files.includes(k))
-        .map((k) => (
-          <p key={k}>
-            {t('script')} {k}
-          </p>
-        ))}
-      <p>{t('boundary')}</p>
-      <details>
-        <summary className="cursor-pointer">{t('files', { count: files.length })}</summary>
-        {files.map((k) => (
-          <p key={k}>
-            {!before.has(k) ? '+' : !after.has(k) ? '−' : 'Δ'} {k}
-            <small className="block font-mono">
-              {before.get(k) ?? '—'} → {after.get(k) ?? '—'}
-            </small>
-          </p>
-        ))}
-      </details>
-    </section>
   )
 }

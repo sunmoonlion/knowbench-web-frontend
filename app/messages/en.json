@@ -2223,7 +2223,14 @@
     "dependenciesCount": "Requires {count} tools",
     "instructions": "Skill instructions",
     "manageDependencies": "Manage dependency connections",
-    "dependencyDeclarationHint": "Declare required services and tools here. This does not bind an account or grant access; choose accounts in this run's capabilities.",
+    "dependencyDeclarationHint": "Declarations describe which operations are needed. Choose an account and verify access when using them.",
+    "origin": {
+      "declared": "Declared by the Skill",
+      "confirmed": "Added by you",
+      "unverified": "Source unverified"
+    },
+    "purposeMissing": "Purpose unspecified",
+    "operationPin": "Required operation digest",
     "dependencyUnknownTool": "The original connection tool is unavailable",
     "dependencyStatus": {
       "available": "Accounts available; choose one when using this Skill",
@@ -2412,6 +2419,7 @@
     "state": {
       "active": "Available",
       "operation_unavailable": "Operation unavailable. Check the operation and execution location in the connection details.",
+      "contract_changed": "The current operation definition differs from this version’s requirement. Review it before use.",
       "disabled": "Disabled",
       "disconnected": "Disconnected",
       "connecting": "Connecting",
@@ -4160,8 +4168,11 @@
     "digest": "Content digest",
     "scripts": "These files may contain scripts. Preview and installation never run them.",
     "nested": "Other Skill entries were found. Choose a more specific directory or upload one Skill.",
-    "known": "Connected. Access is checked at use.",
-    "missing": "This operation needs a connection. You can still install.",
+    "known": "Matching operation available. Access is checked at use.",
+    "missing": "No matching operation yet. You can still install.",
+    "addOperation": "Add operations manually · {count} selected",
+    "operationPurpose": "When do you need {name}?",
+    "resetOperations": "Available operations changed. Clear your entries to choose again.",
     "scope": "New Skills start enabled. Existing versions keep their state. Installation grants no account access and runs no actions.",
     "confirm": "Confirm installation",
     "pending": "A previous installation is unconfirmed. Check its original result.",

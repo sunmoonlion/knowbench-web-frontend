@@ -408,7 +408,14 @@ beforeEach(() => {
         return Response.json({
           ...form,
           asset: assets.find((a) => a.id === id) ?? null,
-          requirements: [{ name: 'send', url: fixtures.Asset.detail.url, service: 'Office mail' }],
+          requirements: [
+            {
+              name: 'send',
+              url: fixtures.Asset.detail.url,
+              service: 'Office mail',
+              descriptor_digest: 'b'.repeat(64),
+            },
+          ],
         })
       }
       throw new Error(`Unexpected request ${path}`)
@@ -841,12 +848,24 @@ it('imports a pure instruction skill with explicitly chosen connection dependenc
     target: { value: 'Draft notice' },
   })
   fireEvent.change(screen.getByLabelText(zh.capabilities.version), { target: { value: '1' } })
+  fireEvent.click(screen.getByText(/本人补录操作/))
   fireEvent.click(screen.getByRole('checkbox', { name: /Office mail/ }))
+  expect(screen.getByRole('button', { name: zh.skillImport.confirm })).toBeDisabled()
+  fireEvent.change(screen.getByRole('textbox', { name: /什么时候需要 send/ }), {
+    target: { value: '只在确认后投递' },
+  })
   fireEvent.click(screen.getByRole('button', { name: zh.skillImport.confirm }))
   await waitFor(() => expect(writes).toHaveLength(2))
   expect(writes[1].body).toMatchObject({
     name: '中文名称',
-    tool_requirements: [{ url: fixtures.Asset.detail.url, name: 'send' }],
+    tool_requirements: [
+      {
+        url: fixtures.Asset.detail.url,
+        name: 'send',
+        purpose: '只在确认后投递',
+        descriptor_digest: 'b'.repeat(64),
+      },
+    ],
   })
   expect(writes[1].body.dependencies).toBeUndefined()
   expect(writes[1].body.content).toBeUndefined()
@@ -1002,14 +1021,26 @@ it('installs from a reviewed repository preview and pins the selected content au
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
   expect(await screen.findByRole('radio', { name: /notice/ })).toBeChecked()
   expect(screen.getByText(zh.capabilities.scriptsNotSupported)).toBeInTheDocument()
+  fireEvent.click(screen.getByText(/本人补录操作/))
   fireEvent.click(screen.getByRole('checkbox', { name: /Office mail/ }))
+  expect(screen.getByRole('button', { name: zh.skillImport.confirm })).toBeDisabled()
+  fireEvent.change(screen.getByRole('textbox', { name: /什么时候需要 send/ }), {
+    target: { value: '只在确认后投递' },
+  })
   fireEvent.click(screen.getByRole('button', { name: zh.skillImport.confirm }))
   await waitFor(() => expect(writes).toHaveLength(2))
   expect(writes[1].body).toMatchObject({
     kind: 'repository',
     path: 'skills/notice',
     digest: 'b'.repeat(64),
-    tool_requirements: [{ url: fixtures.Asset.detail.url, name: 'send' }],
+    tool_requirements: [
+      {
+        url: fixtures.Asset.detail.url,
+        name: 'send',
+        purpose: '只在确认后投递',
+        descriptor_digest: 'b'.repeat(64),
+      },
+    ],
   })
   await waitFor(() => expect(closed).toHaveBeenCalledOnce())
 })
@@ -1361,6 +1392,7 @@ it('resets dependency selection from one repository to the next sole candidate',
   const url = screen.getByLabelText(zh.capabilities.repositoryUrl)
   fireEvent.change(url, { target: { value: 'https://github.com/owner/first' } })
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
+  fireEvent.click(await screen.findByText(/本人补录操作/))
   fireEvent.click(await screen.findByRole('checkbox', { name: /Office mail/ }))
   fireEvent.click(screen.getByRole('button', { name: zh.skillImport.back }))
   fireEvent.change(screen.getByLabelText(zh.capabilities.repositoryUrl), {
@@ -1368,6 +1400,7 @@ it('resets dependency selection from one repository to the next sole candidate',
   })
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
   expect(await screen.findByRole('radio', { name: /other-skill/ })).toBeChecked()
+  fireEvent.click(await screen.findByText(/本人补录操作/))
   expect(await screen.findByRole('checkbox', { name: /Office mail/ })).not.toBeChecked()
   fireEvent.click(screen.getByRole('button', { name: zh.skillImport.confirm }))
   await waitFor(() => expect(writes.at(-1)?.body.path).toBe('second-skill'))
