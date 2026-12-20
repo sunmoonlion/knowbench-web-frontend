@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { programEnvironment, type DirectSource } from '@/lib/program-editor/sources'
@@ -66,6 +66,7 @@ export function Editor({
   const t = useTranslations('directRegistry')
   const [confirm, discard] = useState(false)
   const [assisting, setAssisting] = useState(false)
+  const opening = useRef(initial?.stamp)
   const draft = useProgramDraft(source, initial, saved, cancel, preset)
   const {
     fields: edit,
@@ -136,6 +137,7 @@ export function Editor({
       {!source && !initial && !base && !dirty && !loadingFile && !busy && shelf}
       {!confirm && !remote && (
         <ProgramAssistance
+          opening={opening}
           draft={draft}
           disabled={loadingFile || !!fileError || contentTooLarge}
           onBusy={setAssisting}

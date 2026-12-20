@@ -14,6 +14,7 @@ import {
 } from '@/lib/workbench/program-trials'
 import {
   reviewAssistance,
+  explanationPermission,
   readAssistance,
   decideAssistance,
   authorizeAssistance,
@@ -49,6 +50,7 @@ export function useEditor() {
     stopTrial,
     readCandidate,
     reviewAssistance,
+    explanationPermission,
     readAssistance,
     decideAssistance,
     authorizeAssistance,

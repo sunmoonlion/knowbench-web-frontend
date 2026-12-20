@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { getJson, sendJson } from './http'
 import {
   offer,
+  permissionReply,
+  type PermissionCommand,
   receipt,
   type AssistanceReceipt,
   type AssistanceRequest,
@@ -11,6 +13,10 @@ const forDraft = (id: string) =>
   '/api/workbench/method-skill-center/program-drafts/' + encodeURIComponent(id) + '/assistance'
 const original = (id: string, operation?: string) =>
   receipt.refine((r) => r.draft_id === id && (!operation || r.operation_id === operation))
+
+export function explanationPermission(id: string, body: PermissionCommand, csrfToken: string) {
+  return sendJson(permissionReply(id, body), forDraft(id) + '/explanation', { body, csrfToken })
+}
 
 export function reviewAssistance(id: string, body: AssistanceRequest, csrfToken: string) {
   return sendJson(

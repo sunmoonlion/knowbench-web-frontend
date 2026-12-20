@@ -64,3 +64,49 @@ export type AssistanceRequest = Pick<ProgramDraft, 'revision' | 'stamp'> & {
   last_line: number | null
   include_interface: boolean
 }
+
+export type PermissionCommand =
+  | { action: 'allow'; approval: AssistanceRequest & { operation_id: string; basis: string } }
+  | { action: 'check'; operation_id: string | null }
+  | { action: 'withdraw'; operation_id: string }
+  | { action: 'complete'; operation_id: string; revision: number; stamp: string }
+
+const permission = z.strictObject({
+  draft_id: z.uuid(),
+  operation_id: z.uuid(),
+  revision: z.int().positive(),
+  stamp: z.string().regex(/^[a-f0-9]{64}$/),
+  first_line: z.int().positive(),
+  last_line: z.int().positive(),
+  expires_at: z.iso.datetime({ offset: true }),
+  offer: personalOffer,
+  status: z.enum(['allowed', 'withdrawn', 'changed', 'expired', 'used']),
+  receipt: receipt.nullable(),
+})
+export type ExplanationPermission = z.infer<typeof permission>
+
+export function permissionReply(id: string, command: PermissionCommand) {
+  const source = command.action === 'allow' ? command.approval : command
+  return permission.nullable().refine((row) => {
+    if (!row) return command.action === 'check' && !command.operation_id
+    const r = row.receipt
+    return (
+      row.draft_id === id &&
+      (!source.operation_id || row.operation_id === source.operation_id) &&
+      (!('stamp' in source) || (row.stamp === source.stamp && row.revision === source.revision)) &&
+      (!('basis' in source) ||
+        (row.offer.basis === source.basis &&
+          row.first_line === source.first_line &&
+          row.last_line === source.last_line)) &&
+      (r
+        ? (row.status === 'used' || row.status === 'withdrawn') &&
+          r.draft_id === id &&
+          r.action === 'explain' &&
+          r.operation_id === row.operation_id &&
+          r.revision === row.revision &&
+          r.first_line === row.first_line &&
+          r.last_line === row.last_line
+        : row.status !== 'used')
+    )
+  })
+}

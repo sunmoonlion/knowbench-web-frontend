@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useEffect, useEffectEvent, useState, useRef, type RefObject } from 'react'
+import { PermissionNotice, usePermission } from './explanation-permission'
 import { useTranslations, useFormatter } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useEditor } from '../host'
@@ -17,6 +18,7 @@ import type { useProgramDraft } from './use-program-draft'
 type Draft = ReturnType<typeof useProgramDraft>
 type View = { offer: AssistanceQuote; request: AssistanceRequest } | AssistanceReceipt
 type Props = {
+  opening: RefObject<string | undefined>
   draft: Draft
   disabled: boolean
   canExplain: boolean
@@ -25,7 +27,7 @@ type Props = {
 const textStyle =
   'bg-muted max-h-52 overflow-auto rounded p-3 whitespace-pre-wrap [overflow-wrap:anywhere]'
 
-export function ProgramAssistance({ draft, disabled, canExplain, onBusy }: Props) {
+export function ProgramAssistance({ draft, disabled, canExplain, onBusy, opening }: Props) {
   const t = useTranslations('programAssistance')
   const {
     user,
@@ -54,7 +56,55 @@ export function ProgramAssistance({ draft, disabled, canExplain, onBusy }: Props
   const row = view && 'state' in view ? view : null
   const decisionPending = row ? !!choice(row.operation_id).read() : false
   const uncertain = !!original || decisionPending
+  const control = usePermission(
+    anchor,
+    draft.id,
+    opening,
+    canExplain && editable && !uncertain && !view && !form && base && user?.actorId
+      ? { stamp: base.stamp, revision: base.revision }
+      : null,
+    (receipt) => {
+      show(undefined)
+      display(receipt)
+    },
+  )
+  const permitted =
+    control.permission?.revision === base?.revision && control.permission?.status === 'allowed'
+  const waiting =
+    !paused &&
+    !uncertain &&
+    control.permission?.status === 'used' &&
+    row &&
+    row.operation_id === control.permission.operation_id &&
+    (row.state === 'queued' || row.state === 'processing')
+      ? row.operation_id
+      : undefined
+  const refresh = useEffectEvent(async (operation: string, signal: AbortSignal) => {
+    try {
+      const result = await readAssistance(draft.id, { operation })
+      if (result && !signal.aborted) display(result)
+    } catch {
+      if (!signal.aborted) notify('unknown')
+    }
+  })
+  useEffect(() => {
+    if (!waiting) return
+    const controller = new AbortController()
+    let remaining = 15
+    let timer: ReturnType<typeof setTimeout>
+    async function poll(operation: string) {
+      await refresh(operation, controller.signal)
+      if (!controller.signal.aborted && --remaining > 0)
+        timer = setTimeout(() => void poll(operation), 2000)
+    }
+    timer = setTimeout(() => void poll(waiting), 1500)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [waiting])
   const change = (value?: AssistanceAction) => {
+    opening.current = undefined
     show(value)
     display(undefined)
     notify(undefined)
@@ -142,7 +192,7 @@ export function ProgramAssistance({ draft, disabled, canExplain, onBusy }: Props
             >
               {t(hasCode ? 'revise' : 'compose')}
             </Button>
-            {canExplain && (
+            {canExplain && !control.unknown && !permitted && (
               <Button
                 type="button"
                 variant="outline"
@@ -166,6 +216,13 @@ export function ProgramAssistance({ draft, disabled, canExplain, onBusy }: Props
         )}
       </div>
       {busy && <p role="status">{t('busy')}</p>}
+      <PermissionNotice
+        control={control}
+        paused={paused || uncertain}
+        revision={base?.revision}
+        row={row}
+        perform={perform}
+      />
       {message && <p role="alert">{t(message)}</p>}
       {uncertain && !message && <p role="status">{t('unknown')}</p>}
       {!uncertain && form && !row && !view && (
@@ -200,6 +257,7 @@ export function ProgramAssistance({ draft, disabled, canExplain, onBusy }: Props
               ),
           )}
           {!current && <p role="alert">{t('conflict')}</p>}
+          {view.request.action === 'explain' && <p>{t('deferHint')}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" disabled={paused} onClick={() => change()}>
               {t('manual')}
@@ -211,6 +269,24 @@ export function ProgramAssistance({ draft, disabled, canExplain, onBusy }: Props
             >
               {t('authorize')}
             </Button>
+            {view.request.action === 'explain' && (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 max-w-full whitespace-normal"
+                disabled={
+                  !current || !editable || control.unknown !== null || original === undefined
+                }
+                onClick={() =>
+                  perform(async () => {
+                    change()
+                    await control.allow(view.request, view.offer)
+                  })
+                }
+              >
+                {t('defer')}
+              </Button>
+            )}
           </div>
         </div>
       )}
