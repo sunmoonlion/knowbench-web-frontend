@@ -473,7 +473,7 @@ const skillHistory = z.strictObject({
     .nullable(),
   pin: skillPin,
   source_url: z.string().nullable(),
-  editions: z.array(edition),
+  editions: z.array(edition.extend({ scripts: z.array(z.string()) })),
 })
 export type SkillHistory = z.infer<typeof skillHistory>
 export type Edition = z.infer<typeof edition>
@@ -505,6 +505,13 @@ export const installationSchema = z
         name: z.string(),
         service: z.string(),
         descriptor_digest: operationDigest,
+        effect: z.enum(['read', 'write', 'send']),
+        argument_fields: z.array(z.string()),
+        open_arguments: z.boolean(),
+        resource_fields: z.array(z.strictObject({ role: z.string(), path: z.array(z.string()) })),
+        attachment_field: z.string().nullable(),
+        browser: browserScope.nullish(),
+        local: localScope.nullish(),
       }),
     ),
     next_service: z.uuid().nullish(),

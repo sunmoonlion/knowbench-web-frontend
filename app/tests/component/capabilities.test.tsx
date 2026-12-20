@@ -419,6 +419,11 @@ beforeEach(() => {
               url: fixtures.Asset.detail.url,
               service: 'Office mail',
               descriptor_digest: 'b'.repeat(64),
+              effect: 'send',
+              argument_fields: ['to'],
+              open_arguments: false,
+              resource_fields: [{ role: 'recipient', path: ['to'] }],
+              attachment_field: null,
             },
           ],
         })

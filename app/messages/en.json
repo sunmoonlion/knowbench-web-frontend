@@ -4093,6 +4093,23 @@
     "unconfirmed": "Revocation is unconfirmed. Check with the provider."
   },
   "skillVersions": {
+    "permission": {
+      "read": "Requires read permission. The service receives the query parameters.",
+      "write": "Requires write permission. This operation can change data on the destination service.",
+      "send": "Requires permission to send data to others."
+    },
+    "destination": "Destination service is {service}",
+    "transferFields": "Possible input fields include {fields}.",
+    "moreFields": "The full set of fields is unknown. Review the actual inputs before use.",
+    "noFields": "This operation declares no input fields.",
+    "recipient": "The {path} field specifies the recipient.",
+    "resource": "The {path} field specifies the scope for {role}.",
+    "attachment": "The {field} field can include attachment contents.",
+    "confirmRecipient": "Check the recipient and content before sending.",
+    "unpinned": "This version does not pin the operation definition. The current scope shown here will be checked again before use.",
+    "termsMissing": "Permissions and data transfers are unverified. Check the connection and operation version before use.",
+    "program": "New or changed program",
+    "programAccess": "Execution rights, inputs and deliverables are checked separately before a run. Some listed scripts may not be supported.",
     "remainsDisabled": "Switching back keeps this installation disabled and restores no permissions.",
     "compare": "Version {before} → {after}",
     "missing": "To complete",

@@ -7,10 +7,11 @@ import type { Adoption } from '@/lib/workbench/skill-suggestions'
 import { SkillPrograms, programKey, ProgramIdentity } from '@/components/workbench/skill-programs'
 import { SkillSuggestions } from './skill-suggestions'
 import type * as api from '@/lib/workbench/capabilities'
+import { operationIdentity, reviewedOption } from '@/lib/workbench/skill-changes'
+import { SkillDifference } from './skill-difference'
 
 type Candidate = api.SkillPage['candidates'][number]
 const input = 'mt-1 w-full min-w-0 rounded-lg border bg-background px-3 py-2 text-sm'
-const identity = (item: api.ToolRequirement) => JSON.stringify([item.url, item.name])
 
 type Extra = Record<string, { purpose: string; source?: Adoption }>
 type Choice = api.DependencyOption | api.ProgramOption
@@ -21,10 +22,6 @@ const optionLabel = (o: Choice) =>
     ? [o.name, 'v' + o.version, o.entry, o.source_id, o.digest, o.contract_digest]
     : [o.service, o.name, o.url, o.descriptor_digest]
   ).join(' · ')
-const sameOperation = (a: api.ToolRequirement, b: api.ToolRequirement) =>
-  identity(a) === identity(b) &&
-  a.descriptor_digest === b.descriptor_digest &&
-  a.purpose === b.purpose
 
 function OperationRequirements({
   declared,
@@ -38,17 +35,13 @@ function OperationRequirements({
   const ready: api.ToolRequirement[] = []
   const missing: api.ToolRequirement[] = []
   for (const item of declared) {
-    const matched = options.some(
-      (o) =>
-        identity(o) === identity(item) &&
-        (!item.descriptor_digest || item.descriptor_digest === o.descriptor_digest),
-    )
+    const matched = reviewedOption(item, options)
     if (matched) ready.push(item)
     else missing.push(item)
   }
   const show = (r: api.ToolRequirement, available: boolean) => (
     <div
-      key={identity(r)}
+      key={operationIdentity(r)}
       className="space-y-1 rounded border p-3 text-sm [overflow-wrap:anywhere]"
     >
       <p className="font-medium">
@@ -64,7 +57,7 @@ function OperationRequirements({
       <p>
         {available
           ? t('known')
-          : options.some((o) => identity(o) === identity(r))
+          : options.some((o) => operationIdentity(o) === operationIdentity(r))
             ? c('state.contract_changed')
             : t('missing')}
       </p>
@@ -178,11 +171,13 @@ export function SkillReview({
   const c = useTranslations('capabilities')
   const t = useTranslations('skillImport')
   const [additional, set] = useState<Extra>({})
+  const [newVersion, setNewVersion] = useState('')
+  const [description, setDescription] = useState('')
   const declared = item.requirements
   const choices =
     page.kind === 'platform'
       ? []
-      : options.filter((o) => !declared.some((r) => identity(r) === identity(o)))
+      : options.filter((o) => !declared.some((r) => operationIdentity(r) === operationIdentity(o)))
   const chosen = choices.filter((o) => Object.hasOwn(additional, optionKey(o)))
   const required = item.program_requirements ?? []
   const programs =
@@ -252,11 +247,13 @@ export function SkillReview({
       {item.comparison && (
         <SkillDifference
           current={item.comparison.current}
+          options={options}
           candidate={{
             ...item,
             requirements: [...declared, ...extra],
             program_requirements: programNeeds,
-            version: version ?? '',
+            version: version ?? newVersion.trim(),
+            description: item.description ?? description.trim(),
           }}
         />
       )}
@@ -317,7 +314,15 @@ export function SkillReview({
           {!item.description && (
             <label className="block">
               {c('description')}
-              <textarea required maxLength={1000} name="description" rows={2} className={input} />
+              <textarea
+                required
+                maxLength={1000}
+                name="description"
+                rows={2}
+                className={input}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
             </label>
           )}
           {version ? (
@@ -327,7 +332,14 @@ export function SkillReview({
           ) : (
             <label className="block">
               {c('version')}
-              <input required name="version" maxLength={50} className={input} />
+              <input
+                required
+                name="version"
+                maxLength={50}
+                className={input}
+                value={newVersion}
+                onChange={(e) => setNewVersion(e.target.value)}
+              />
             </label>
           )}
           {page.kind !== 'platform' && (
@@ -365,90 +377,5 @@ export function SkillReview({
         </fieldset>
       )}
     </form>
-  )
-}
-
-export function SkillDifference({
-  current,
-  candidate,
-}: {
-  current: api.Edition
-  candidate: Pick<
-    Candidate,
-    'files' | 'requirements' | 'program_requirements' | 'scripts' | 'version' | 'description'
-  >
-}) {
-  const t = useTranslations('skillVersions')
-  const prior = current.program_requirements ?? []
-  const next = candidate.program_requirements ?? []
-  const changed = (a: api.ProgramNeed[], b: api.ProgramNeed[]) =>
-    a.filter((p) => !b.some((o) => programKey(o) === programKey(p) && o.purpose === p.purpose))
-  const before = new Map(current.files.map((f) => [f.path, f.sha256]))
-  const after = new Map(candidate.files.map((f) => [f.path, f.sha256]))
-  const files = [...new Set([...before.keys(), ...after.keys()])].filter(
-    (k) => before.get(k) !== after.get(k),
-  )
-  const added = candidate.requirements.filter(
-    (r) => !current.tools.some((a) => sameOperation(r, a)),
-  )
-  const removed = current.tools.filter(
-    (r) => !candidate.requirements.some((a) => sameOperation(r, a)),
-  )
-  return (
-    <section className="bg-muted space-y-2 rounded-lg p-3 text-sm [overflow-wrap:anywhere]">
-      <h4 className="font-medium">
-        {t('compare', { before: current.version, after: candidate.version || t('missing') })}
-      </h4>
-      <p>
-        {current.description} → {candidate.description || t('missing')}
-      </p>
-      {current.source && (
-        <p>
-          {current.source.repository}/{current.source.path} · {current.source.commit}
-        </p>
-      )}
-      {added.map((r) => (
-        <p key={identity(r)}>
-          {t('added')} {r.name} · {r.url}
-          {r.purpose && <span className="block">{r.purpose}</span>}
-          {r.descriptor_digest && <small className="block break-all">{r.descriptor_digest}</small>}
-        </p>
-      ))}
-      {removed.map((r) => (
-        <p key={identity(r)}>
-          {t('removed')} {r.name} · {r.url}
-          {r.purpose && <span className="block">{r.purpose}</span>}
-          {r.descriptor_digest && <small className="block break-all">{r.descriptor_digest}</small>}
-        </p>
-      ))}
-      {[
-        ...changed(next, prior).map((p) => ({ p, action: t('added') })),
-        ...changed(prior, next).map((p) => ({ p, action: t('removed') })),
-      ].map(({ p, action }) => (
-        <div key={action + programKey(p)}>
-          {action} · {p.purpose}
-          <ProgramIdentity pin={p} />
-        </div>
-      ))}
-      {candidate.scripts
-        .filter((k) => files.includes(k))
-        .map((k) => (
-          <p key={k}>
-            {t('script')} {k}
-          </p>
-        ))}
-      <p>{t('boundary')}</p>
-      <details>
-        <summary className="cursor-pointer">{t('files', { count: files.length })}</summary>
-        {files.map((k) => (
-          <p key={k}>
-            {!before.has(k) ? '+' : !after.has(k) ? '−' : 'Δ'} {k}
-            <small className="block font-mono">
-              {before.get(k) ?? '—'} → {after.get(k) ?? '—'}
-            </small>
-          </p>
-        ))}
-      </details>
-    </section>
   )
 }

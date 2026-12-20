@@ -1,6 +1,16 @@
 import { z } from 'zod'
-import { skillPin } from './capabilities'
+import { skillPin, type DependencyOption, type ToolRequirement } from './capabilities'
 import { getJson, sendJson } from './http'
+
+export const operationIdentity = (item: ToolRequirement) => JSON.stringify([item.url, item.name])
+
+export function reviewedOption(item: ToolRequirement, options: DependencyOption[]) {
+  return options.find(
+    (o) =>
+      operationIdentity(o) === operationIdentity(item) &&
+      (!item.descriptor_digest || o.descriptor_digest === item.descriptor_digest),
+  )
+}
 
 const base = '/api/workbench/method-skill-center/skills/'
 const action = z.enum(['enable', 'disable', 'switch', 'remove', 'follow', 'unfollow'])

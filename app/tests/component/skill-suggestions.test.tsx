@@ -37,6 +37,11 @@ const option = {
   name: 'lookup_receipt',
   service: '邮件查询',
   descriptor_digest: 'd'.repeat(64),
+  effect: 'read' as const,
+  argument_fields: ['order'],
+  open_arguments: false,
+  resource_fields: [],
+  attachment_field: null,
 }
 const target = { path: item.path, digest: item.digest, first_line: 2, last_line: 2 }
 const price = { model: 'fixture', provider: 'test', currency: 'CNY', maximum: '1.75' }

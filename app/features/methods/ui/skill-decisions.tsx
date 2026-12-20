@@ -12,7 +12,7 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import { useImportOperation } from './import-operation'
 import { SkillImporter } from './skill-importer'
-import { SkillDifference } from './skill-review'
+import { SkillDifference } from './skill-difference'
 
 type Props = {
   offers?: api.PlatformOffer[]
@@ -337,15 +337,10 @@ export function SkillDecisions(props: Props) {
             {choice.action === 'switch' && current && target && (
               <SkillDifference
                 current={current}
+                options={props.options}
                 candidate={{
                   ...target,
                   requirements: target.tools,
-                  scripts: target.files
-                    .map((f) => f.path)
-                    .filter(
-                      (p) =>
-                        p.startsWith('scripts/') || /\.(py|sh|js|cmd|exe|bat|mjs|ts|ps1)$/.test(p),
-                    ),
                 }}
               />
             )}

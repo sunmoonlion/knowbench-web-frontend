@@ -4089,6 +4089,23 @@
     "unconfirmed": "服务方撤销尚未确认。请到服务方核对。"
   },
   "skillVersions": {
+    "permission": {
+      "read": "需要读取权限。查询条件会交给服务。",
+      "write": "需要写入权限，可能修改目标服务中的内容。",
+      "send": "需要外发权限，内容可能发送给其他人。"
+    },
+    "destination": "目标服务为 {service}",
+    "transferFields": "可能传入的字段包括 {fields}。",
+    "moreFields": "字段范围尚未完全确定，使用前需核对完整参数。",
+    "noFields": "这项操作没有声明输入字段。",
+    "recipient": "收件人由字段 {path} 指定。",
+    "resource": "授权范围中的 {role} 由字段 {path} 指定。",
+    "attachment": "字段 {field} 可携带附件内容。",
+    "confirmRecipient": "实际接收方和外发内容在调用前核对。",
+    "unpinned": "该版本未固定操作定义。这里显示当前可核实的范围，使用时会重新核对。",
+    "termsMissing": "尚无法核实这项操作的权限和数据去向。使用前需核对服务连接和操作版本。",
+    "program": "新增或更改的程序",
+    "programAccess": "运行前须单独核对执行权限、输入和交付范围。列出的脚本可能不支持运行。",
     "remainsDisabled": "切回后仍保持停用，不会恢复授权。",
     "compare": "版本 {before} → {after}",
     "missing": "待补充",
