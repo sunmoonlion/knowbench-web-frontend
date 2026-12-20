@@ -9,6 +9,7 @@ import { Program } from '@/features/methods/ui/method-skill-center-sources'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
 import * as planning from '@/lib/workbench/planning-methods'
+import * as controls from '@/lib/workbench/program-controls'
 import * as registry from '@/lib/workbench/method-skill-center'
 import * as api from '@/lib/workbench/capabilities'
 import * as records from '@/lib/workbench/resource-history'
@@ -112,50 +113,12 @@ it('只取本人资源，切换筛选重置翻页，返回后恢复焦点', asyn
   await waitFor(() => expect(row).toHaveFocus())
   expect(plan).not.toHaveBeenCalled()
 })
-it('仅从当前程序的最新版本撤回并保留旧版只读', async () => {
-  const row: registry.DirectSource = {
-    source_id: asset_id,
-    version: 2,
-    digest: 'sha256:' + 'b'.repeat(64),
-    kind: 'script',
-    name: '回执',
-    program_contract: {
-      purpose: '核对回执',
-      input_schema: { type: 'object', properties: {}, additionalProperties: false },
-      output_schema: { type: 'object', properties: {}, additionalProperties: false },
-      entrypoint: { kind: 'script_file', path: 'receipt.py' },
-      environment: { runtime: 'python', version: '3.13', dependencies: [] },
-    },
-  }
-  let rows = [row, { ...row, version: 1 }]
-  vi.spyOn(registry, 'searchResources').mockImplementation(async () =>
-    resources(rows.length ? [item] : []),
-  )
-  vi.spyOn(registry, 'programVersions').mockImplementation(async () => rows)
-  vi.spyOn(registry, 'loadSource').mockImplementation(async (r) => ({ ...r, content: 'test' }))
-  vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-  const withdraw = vi.spyOn(registry, 'withdrawSource').mockImplementation(async () => {
-    rows = []
-    return { withdrawn: true }
-  })
-  renderPage()
-  fireEvent.click(await screen.findByRole('button', { name: /回执/ }))
-  fireEvent.click(await screen.findByRole('button', { name: /回执 · v1/ }))
-  await screen.findByText('test')
-  expect(screen.queryByRole('button', { name: zh.directRegistry.withdraw })).not.toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: /回执 · v2/ }))
-  const button = await screen.findByRole('button', { name: zh.directRegistry.withdraw })
-  fireEvent.click(button)
-  expect(withdraw).not.toHaveBeenCalled()
-  fireEvent.click(button)
-  await screen.findByText(zh.methodSkillCenter.empty)
-  expect(withdraw).toHaveBeenCalledWith(row, 'csrf')
-})
-
 it.each(['success', 'lost', 'delayed'])(
   '环境申请固定到当前程序版本，回执 %s 后只查询原申请',
   async (response) => {
-    const row: registry.DirectSource = {
+    const row: registry.ProgramListing = {
+      state: 'active',
+      unread: false,
       source_id: asset_id,
       version: 4,
       digest: 'sha256:' + 'c'.repeat(64),
@@ -244,7 +207,9 @@ it.each(['success', 'lost', 'delayed'])(
   },
 )
 
-const baselineProgram: registry.DirectSource = {
+const baselineProgram: registry.ProgramListing = {
+  state: 'active',
+  unread: false,
   source_id: asset_id,
   version: 1,
   digest: 'sha256:' + 'd'.repeat(64),
@@ -258,6 +223,138 @@ const baselineProgram: registry.DirectSource = {
     environment: { runtime: 'python', version: '3.13', dependencies: [] },
   },
 }
+
+it.each(['success', 'lost', 'delayed', 'changed'])(
+  '按指定版本核对影响并停用，%s 时不重发',
+  async (outcome) => {
+    const earlier = { ...baselineProgram }
+    const newest = { ...earlier, version: 2 }
+    const pin = { source_id: earlier.source_id, version: 1, digest: earlier.digest }
+    const t = zh.directRegistry.control
+    let view: controls.ProgramControl = {
+      ...pin,
+      state: 'active',
+      revision: 0,
+      impact_digest: 'e'.repeat(64),
+      unread: false,
+      latest: null,
+      allowed: ['disable', 'withdraw'],
+      impact: {
+        frozen: 2,
+        guaranteed: 0,
+        calls: 1,
+        tasks: 1,
+        requests: 0,
+        unsettled: 1,
+        unverified: true,
+      },
+    }
+    let saved: controls.ProgramReceipt | null = null
+    let ready = outcome !== 'delayed'
+    const check = vi.spyOn(controls, 'reviewProgram').mockImplementation(async () => view)
+    vi.spyOn(registry, 'programVersions').mockImplementation(async () => [newest, earlier])
+    vi.spyOn(registry, 'loadSource').mockImplementation(async (row) => ({
+      ...row,
+      content: 'example',
+    }))
+    vi.spyOn(registry, 'getProgramEnvironmentRequest').mockResolvedValue({
+      choice: null,
+      supported: true,
+      request: null,
+    })
+    vi.spyOn(controls, 'readProgramReceipt').mockImplementation(async (_, id) => {
+      if (!saved || !ready || saved.operation_id !== id) throw new Error('No receipt yet')
+      return saved
+    })
+    const change = vi
+      .spyOn(controls, 'controlProgram')
+      .mockImplementation(async (_, action, operation_id) => {
+        saved = {
+          ...pin,
+          action,
+          operation_id,
+          revision: 1,
+          state: 'disabled',
+          changed_at: '2026-12-20T10:40:00Z',
+        }
+        if (!ready) throw new Error('waiting')
+        earlier.state = 'disabled'
+        earlier.unread = true
+        view = {
+          ...view,
+          state: 'disabled',
+          revision: 1,
+          latest: saved,
+          unread: true,
+          allowed: ['resume', 'withdraw'],
+          impact_digest: 'a'.repeat(64),
+        }
+        if (outcome === 'lost') throw new Error('lost')
+        return saved
+      })
+    const pane = (
+      <Program
+        pin={{ id: pin.source_id, revision: 2 }}
+        grants={vi.fn()}
+        records={vi.fn()}
+        saved={vi.fn()}
+        close={vi.fn()}
+      />
+    )
+    const click = async (name: string | RegExp) =>
+      fireEvent.click(await screen.findByRole('button', { name }))
+    const first = renderPage(pane)
+    await click(/日期差 · v1/)
+    await click('管理 v1')
+    await click(t.actions.disable)
+    await screen.findByText(/在途或待核调用 1 次/)
+    await screen.findByText(t.unverified)
+    await click(t.cancel)
+    expect(change).not.toHaveBeenCalled()
+    await click(t.actions.disable)
+    if (outcome === 'changed') {
+      view = { ...view, impact_digest: 'c'.repeat(64), impact: { ...view.impact, tasks: 4 } }
+      await click(t.refresh)
+      await waitFor(() => expect(screen.queryByRole('button', { name: '确认停用 v1' })).toBeNull())
+      await click(t.actions.disable)
+      await screen.findByText(/相关未完任务 4 项/)
+      expect(change).not.toHaveBeenCalled()
+      return
+    }
+    await click('确认停用 v1')
+    if (outcome === 'delayed') {
+      await screen.findByText(t.pending)
+      first.unmount()
+      renderPage(pane)
+      await click(/日期差 · v1/)
+      await click('管理 v1')
+      await screen.findByText(t.pending)
+      expect(screen.queryByRole('button', { name: t.actions.disable })).toBeNull()
+      ready = true
+      view = {
+        ...view,
+        state: 'disabled',
+        revision: 1,
+        latest: saved,
+        unread: true,
+        allowed: ['resume', 'withdraw'],
+        impact_digest: 'a'.repeat(64),
+      }
+      await click(t.refresh)
+    }
+    await screen.findByText(/第 1 次变更后为已停用/)
+    await screen.findByRole('button', { name: t.actions.resume })
+    expect(check).toHaveBeenCalled()
+    expect(change).toHaveBeenCalledTimes(1)
+    expect(change).toHaveBeenCalledWith(
+      expect.objectContaining({ version: 1 }),
+      'disable',
+      expect.any(String),
+      'csrf',
+    )
+    expect(newest.state).toBe('active')
+  },
+)
 
 it('保存新版本后只刷新资源列表，不按过期的版本号重查程序', async () => {
   const row = { ...baselineProgram, name: item.name, version: 2 }

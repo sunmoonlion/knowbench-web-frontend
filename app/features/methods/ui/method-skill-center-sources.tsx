@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CrossAppLink } from '@/components/common/cross-app-link'
@@ -11,40 +11,32 @@ import { type UsageFilters } from '@/lib/workbench/resource-history'
 import {
   programVersions,
   loadSource,
-  withdrawSource,
+  type ProgramListing,
   methodSkillCenterKey,
-  resourcePages,
   type DirectSource,
 } from '@/lib/workbench/method-skill-center'
 
 import { ProgramEditor, type ProgramRevision } from './program-editor'
+import { ProgramControls } from './program-controls'
 import { ProgramEnvironmentRequest } from './program-environment-request'
 
 const sourceKey = [...methodSkillCenterKey, 'sources']
 
 function SourceDetail({
   source,
-  close,
   latest,
   onEdit,
   saved,
   editing,
 }: {
-  source: DirectSource
-  close: () => void
+  source: ProgramListing
   latest: boolean
   onEdit: (d: ProgramRevision) => void
   saved: (row: DirectSource) => void
   editing: boolean
 }) {
   const t = useTranslations('directRegistry')
-  const { csrfToken, user, locale } = useWorkbench()
-  const client = useQueryClient()
-  const withdraw = useMutation({
-    mutationFn: () => withdrawSource(source, csrfToken),
-    onSuccess: close,
-    onSettled: () => client.invalidateQueries({ queryKey: resourcePages(user?.actorId, locale) }),
-  })
+  const { user } = useWorkbench()
   const query = useQuery({
     queryKey: [...sourceKey, user?.actorId, source.source_id, source.version, source.digest],
     queryFn: () => loadSource(source),
@@ -91,18 +83,7 @@ function SourceDetail({
           {t('revise')}
         </Button>
       )}
-      {latest && (
-        <Button
-          variant="outline"
-          disabled={withdraw.isPending}
-          onClick={() => {
-            if (window.confirm(t('withdrawConfirm', { name: source.name }))) withdraw.mutate()
-          }}
-        >
-          {t('withdraw')}
-        </Button>
-      )}
-      {withdraw.isError && <RequestFailure error={withdraw.error} />}
+      <ProgramControls source={source} editing={editing} />
     </div>
   )
 }
@@ -121,6 +102,7 @@ export function Program({
   close: () => void
 }) {
   const tabs = useTranslations('methodSkillCenter.tabs')
+  const state = useTranslations('methodSkillCenter.state')
   const t = useTranslations('directRegistry')
   const { user } = useWorkbench()
   const query = useQuery({
@@ -171,6 +153,8 @@ export function Program({
                   onClick={() => select(key === selected ? '' : key)}
                 >
                   {row.name} · v{row.version} · {t(row.kind)}
+                  {row.state !== 'active' && ' · ' + state(row.state)}
+                  {row.unread && ' · ' + t('control.unread')}
                 </button>
               </div>
               {grants && (
@@ -192,7 +176,6 @@ export function Program({
               {key === selected && (
                 <SourceDetail
                   source={row}
-                  close={close}
                   latest={!edit && pin.revision === row.version}
                   onEdit={setEdit}
                   saved={saved}

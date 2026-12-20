@@ -20,6 +20,7 @@ const resource = z.strictObject({
   status: z.enum([
     'active',
     'disabled',
+    'withdrawn',
     'disconnected',
     'reauth_required',
     'missing_dependency',
@@ -85,6 +86,9 @@ const source = z.strictObject({
   program_contract: programContract.nullable(),
 })
 export type DirectSource = z.infer<typeof source>
+export const programState = z.enum(['active', 'disabled', 'withdrawn'])
+const programListing = source.extend({ state: programState, unread: z.boolean() })
+export type ProgramListing = z.infer<typeof programListing>
 type ProgramContract = z.infer<typeof programContract>
 export type SourceInput = Pick<DirectSource, 'kind' | 'name'> & {
   content: string
@@ -93,7 +97,7 @@ export type SourceInput = Pick<DirectSource, 'kind' | 'name'> & {
 const sourcePath = '/api/workbench/method-skill-center/sources'
 export async function programVersions(id: string, revision: number) {
   const versions = await getJson(
-    z.array(source).nonempty(),
+    z.array(programListing).nonempty(),
     `${sourcePath}/${encodeURIComponent(id)}?revision=${revision}`,
   )
   if (
@@ -112,12 +116,6 @@ export const loadSource = (s: DirectSource) =>
           row.source_id === s.source_id && row.version === s.version && row.digest === s.digest,
       ),
     `${sourcePath}/${s.source_id}/${s.version}?digest=${encodeURIComponent(s.digest)}`,
-  )
-export const withdrawSource = (s: DirectSource, csrfToken: string) =>
-  sendJson(
-    z.object({ withdrawn: z.literal(true) }),
-    `${sourcePath}/${s.source_id}/${s.version}?digest=${encodeURIComponent(s.digest)}`,
-    { method: 'DELETE', csrfToken },
   )
 export const saveSource = (id: string, version: number, body: SourceInput, csrfToken: string) =>
   sendJson(

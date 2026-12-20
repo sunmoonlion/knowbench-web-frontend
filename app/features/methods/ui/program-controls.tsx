@@ -1,0 +1,233 @@
+'use client'
+
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { RequestFailure } from '@/components/common/request-failure'
+import { useWorkbench } from '@/lib/workbench/context'
+import {
+  methodSkillCenterKey,
+  resourcePages,
+  type ProgramListing,
+} from '@/lib/workbench/method-skill-center'
+import {
+  reviewProgram,
+  controlProgram,
+  readProgramReceipt,
+  seeProgramReceipt,
+  type ProgramAction,
+  type ProgramReceipt,
+  type ProgramControl,
+} from '@/lib/workbench/program-controls'
+import { pendingSubmission } from './pending-submission'
+
+export function ProgramControls({ source, editing }: { source: ProgramListing; editing: boolean }) {
+  const t = useTranslations('directRegistry.control')
+  const [open, setOpen] = useState(false)
+  return (
+    <section className="space-y-2">
+      <Button
+        className="min-h-11"
+        variant="outline"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {t('manage', { version: source.version })}
+      </Button>
+      {open && <Review source={source} editing={editing} />}
+    </section>
+  )
+}
+
+function Review({ source, editing }: { source: ProgramListing; editing: boolean }) {
+  const t = useTranslations('directRegistry.control')
+  const states = useTranslations('methodSkillCenter.state')
+  const { csrfToken, user, locale } = useWorkbench()
+  const client = useQueryClient()
+  const key = [
+    ...methodSkillCenterKey,
+    'program-controls',
+    user?.actorId,
+    source.source_id,
+    source.version,
+    source.digest,
+  ]
+  const pending = pendingSubmission(key.join('/'))
+  const [receipt, received] = useState<ProgramReceipt | null>(null)
+  const refresh = async () => {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: [...methodSkillCenterKey, 'sources', user?.actorId] }),
+      client.invalidateQueries({ queryKey: resourcePages(user?.actorId, locale) }),
+    ])
+  }
+  const review = useQuery({
+    queryKey: key,
+    retry: false,
+    gcTime: 0,
+    queryFn: async () => {
+      const id = pending.read()
+      let recovered: ProgramReceipt | null = null
+      if (id) {
+        try {
+          recovered = await readProgramReceipt(source, id)
+          pending.clear(id)
+        } catch {
+          // The control view still shows current state. Never retry a decision.
+        }
+      }
+      const view = await reviewProgram(source)
+      if (recovered || view.state !== source.state || view.unread !== source.unread) await refresh()
+      return { view, recovered, held: pending.read() !== null }
+    },
+  })
+  const update = useMutation({
+    mutationFn: async ({ view, action }: { view: ProgramControl; action: ProgramAction }) => {
+      if (
+        !user?.actorId ||
+        editing ||
+        review.isFetching ||
+        view.impact_digest !== review.data?.view.impact_digest
+      )
+        throw new Error('Check current version')
+      return pending.submit((id) => controlProgram(view, action, id, csrfToken))
+    },
+    onMutate: () => client.cancelQueries({ queryKey: key }),
+    retry: false,
+    networkMode: 'always',
+    onSuccess: async (row) => {
+      received(row)
+      await refresh()
+    },
+    onSettled: async () => {
+      await review.refetch()
+    },
+  })
+  const seen = useMutation({
+    mutationFn: (row: ProgramReceipt) => seeProgramReceipt(row, csrfToken),
+    retry: false,
+    onSettled: async () => {
+      await review.refetch()
+    },
+  })
+  if (review.isPending) return <p role="status">{t('checking')}</p>
+  if (review.isError)
+    return <RequestFailure error={review.error} retry={() => void review.refetch()} />
+  const { view, held, recovered } = review.data
+  const saved = recovered ?? receipt
+  const busy = review.isFetching || update.isPending || seen.isPending
+  return (
+    <div className="space-y-3 rounded border p-3 text-sm" aria-busy={busy}>
+      <p>{t('status', { version: view.version, state: states(view.state) })}</p>
+      {saved && (
+        <p role="status">{t('result', { revision: saved.revision, state: states(saved.state) })}</p>
+      )}
+      {view.latest && (
+        <div className="space-y-1">
+          <p>
+            {t('last', {
+              action: t('actions.' + view.latest.action),
+              time: new Date(view.latest.changed_at).toLocaleString(locale),
+            })}
+          </p>
+          <code className="block text-xs break-all">{view.latest.operation_id}</code>
+          {view.unread && (
+            <Button
+              variant="outline"
+              className="min-h-11"
+              disabled={busy}
+              onClick={() => seen.mutate(view.latest!)}
+            >
+              {t('seen')}
+            </Button>
+          )}
+        </div>
+      )}
+      {seen.isError && view.unread && <p role="alert">{t('noticePending')}</p>}
+      {held ? <p role="status">{t('pending')}</p> : null}
+      {update.isError && !held && !recovered && <p role="alert">{t('changed')}</p>}
+      {editing ? (
+        <p>{t('editing')}</p>
+      ) : (
+        !held &&
+        view.allowed.length > 0 && (
+          <Confirm
+            key={view.impact_digest}
+            view={view}
+            busy={busy}
+            choose={(action) => update.mutate({ view, action })}
+          />
+        )
+      )}
+      <Button
+        variant="outline"
+        className="min-h-11"
+        disabled={busy}
+        onClick={() => void review.refetch()}
+      >
+        {t('refresh')}
+      </Button>
+    </div>
+  )
+}
+
+function Confirm({
+  view,
+  busy,
+  choose,
+}: {
+  view: ProgramControl
+  busy: boolean
+  choose: (action: ProgramAction) => void
+}) {
+  const t = useTranslations('directRegistry.control')
+  const [action, select] = useState<ProgramAction | null>(null)
+  const impact = view.impact
+  if (!action)
+    return (
+      <div className="flex flex-wrap gap-2">
+        {view.allowed.map((a) => (
+          <Button
+            key={a}
+            className="min-h-11"
+            variant="outline"
+            disabled={busy}
+            onClick={() => select(a)}
+          >
+            {t('actions.' + a)}
+          </Button>
+        ))}
+      </div>
+    )
+  return (
+    <div className="space-y-2">
+      <p>{t('effect.' + action, { version: view.version })}</p>
+      <p>
+        {t('references', {
+          frozen: impact.frozen,
+          guaranteed: impact.guaranteed,
+          requests: impact.requests,
+        })}
+      </p>
+      <p>{t('work', { tasks: impact.tasks, calls: impact.calls, unsettled: impact.unsettled })}</p>
+      <p>{t('scope')}</p>
+      {impact.unverified && <p>{t('unverified')}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          className="min-h-11"
+          variant={action === 'resume' ? 'default' : 'destructive'}
+          disabled={busy}
+          onClick={() => {
+            select(null)
+            choose(action)
+          }}
+        >
+          {t('confirm', { action: t('actions.' + action), version: view.version })}
+        </Button>
+        <Button className="min-h-11" variant="outline" onClick={() => select(null)}>
+          {t('cancel')}
+        </Button>
+      </div>
+    </div>
+  )
+}

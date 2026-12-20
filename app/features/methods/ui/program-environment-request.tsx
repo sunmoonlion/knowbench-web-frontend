@@ -10,6 +10,7 @@ import { pendingSubmission } from './pending-submission'
 import {
   methodSkillCenterKey,
   type DirectSource,
+  type ProgramListing,
   type EnvironmentChoice,
   getProgramEnvironmentRequest,
   selectEnvironment,
@@ -21,7 +22,7 @@ export function ProgramEnvironmentRequest({
   saved,
   editing,
 }: {
-  source: DirectSource
+  source: ProgramListing
   saved: (row: DirectSource) => void
   editing: boolean
 }) {
@@ -63,7 +64,7 @@ export function ProgramEnvironmentRequest({
   })
   const submitEnvironmentRequest = useMutation({
     mutationFn: async () => {
-      if (!user?.actorId) throw new Error('Check signed-in account')
+      if (source.state !== 'active' || !user?.actorId) throw new Error('Check signed-in account')
       return pending.submit((operation) =>
         submitProgramEnvironmentRequest(source, operation, csrfToken),
       )
@@ -84,6 +85,7 @@ export function ProgramEnvironmentRequest({
       await environmentRequest.refetch()
     },
   })
+  const active = source.state === 'active'
   const receipt = environmentRequest.data?.request
   const held = environmentRequest.data?.held
   const choice = environmentRequest.data?.choice
@@ -92,6 +94,7 @@ export function ProgramEnvironmentRequest({
   const select = useMutation({
     mutationFn: async () => {
       if (
+        !active ||
         !user?.actorId ||
         editing ||
         selectionHeld ||
@@ -114,7 +117,14 @@ export function ProgramEnvironmentRequest({
       await environmentRequest.refetch()
     },
   })
-  if (environmentRequest.data?.supported && !choice && !receipt && !environmentRequest.isError)
+  if (
+    environmentRequest.data &&
+    (environmentRequest.data.supported || !active) &&
+    !choice &&
+    !receipt &&
+    !held &&
+    !environmentRequest.isError
+  )
     return null
   return (
     <section className="space-y-2 rounded border p-3" aria-label={t('environmentRequest')}>
@@ -145,7 +155,7 @@ export function ProgramEnvironmentRequest({
                 <p role="status">{t('selected', { version: choice.selected_version })}</p>
               )}
               {!choice.available && <p>{t('noAccess')}</p>}
-              {!choice.selected_version && receipt?.state === 'ready' && (
+              {active && !choice.selected_version && receipt?.state === 'ready' && (
                 <ConfirmSelection
                   key={identity}
                   choice={choice}

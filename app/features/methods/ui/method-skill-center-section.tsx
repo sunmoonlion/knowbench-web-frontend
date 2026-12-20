@@ -443,12 +443,12 @@ function Center({
                       <p>
                         {t('kind.' + row.kind)} ·{' '}
                         {row.account ?? (row.version ? 'v' + row.version : t('builtin'))} ·{' '}
-                        {t('state.' + row.status)}
+                        {t('state.' + (current?.status ?? row.status))}
                       </p>
                       <p>{row.purpose}</p>
                       {row.revision && (
                         <div className="flex flex-wrap gap-2">
-                          {handoff && pin && row.status === 'active' && (
+                          {handoff && pin && current?.status === 'active' && (
                             <ConfirmVersion reference={handoff} pin={pin} />
                           )}
                           <Button

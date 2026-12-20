@@ -2609,6 +2609,7 @@
     "state": {
       "active": "Available",
       "disabled": "Disabled",
+      "withdrawn": "Withdrawn",
       "disconnected": "Disconnected or removed",
       "reauth_required": "Reconnect account",
       "missing_dependency": "Connection required",
@@ -2636,8 +2637,36 @@
   },
   "directRegistry": {
     "openStudio": "Create a tool method in KnowLab",
-    "withdraw": "Withdraw program",
-    "withdrawConfirm": "Withdraw all versions of {name}? New runs and pending dispatches will lose access.",
+    "control": {
+      "manage": "Manage v{version}",
+      "unread": "New decision",
+      "checking": "Checking the version and affected uses…",
+      "status": "v{version} is {state}",
+      "result": "Decision saved. Status after change {revision} is {state}.",
+      "last": "Last action was {action} at {time}.",
+      "seen": "Mark version updates as read",
+      "noticePending": "The update is still unread. Check again.",
+      "pending": "The outcome or browser storage is unavailable. Keep this tab open and check the receipt before trying again.",
+      "changed": "Could not apply the decision. Check the version, affected uses, environment and access.",
+      "editing": "Save or cancel your edits first.",
+      "refresh": "Check version and receipt",
+      "actions": {
+        "disable": "Disable",
+        "resume": "Resume",
+        "withdraw": "Withdraw"
+      },
+      "effect": {
+        "disable": "Disabling v{version} blocks new references and dispatches. Check the original receipts for calls already sent.",
+        "resume": "Resuming v{version} checks access and the environment again. It does not restart work or reuse earlier approvals.",
+        "withdraw": "Withdrawing v{version} closes it to new references. Existing bindings need an explicit right to continue. Withdrawal is permanent and affects only this version."
+      },
+      "references": "Your registered direct references total {frozen}, with {guaranteed} guaranteed to continue after withdrawal. Related environment requests total {requests}.",
+      "work": "There are {tasks} open tasks, {calls} calls in progress or under review and {unsettled} charges to check.",
+      "scope": "Counts cover verifiable records. Check unsubmitted drafts in the studio. Version history and billing receipts are retained.",
+      "unverified": "Other usage is awaiting verification and is excluded from these counts.",
+      "confirm": "Confirm {action} v{version}",
+      "cancel": "Cancel"
+    },
     "scope": "Save program versions here and select them in KnowLab.",
     "script": "Program",
     "name": "Name",
