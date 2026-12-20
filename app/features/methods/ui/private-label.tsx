@@ -31,7 +31,7 @@ export function PrivateLabel({
 }) {
   const t = useTranslations('operationLabels')
   const [draft, edit] = useState<OperationText | null>(null)
-  const { csrfToken } = useWorkbench(),
+  const { csrfToken, user } = useWorkbench(),
     client = useQueryClient()
   const save = useMutation({
     retry: false,
@@ -63,6 +63,7 @@ export function PrivateLabel({
         <p className="text-muted-foreground">{t('private')}</p>
         {(label.source === 'native' || requested) && (
           <WordingRequest
+            key={user?.actorId}
             id={id}
             requested={Boolean(requested)}
             target={{ revision, name, descriptor_digest: digest }}

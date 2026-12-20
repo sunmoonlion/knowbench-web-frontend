@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import { approveWording, reviewWording, type WordingTarget } from '@/lib/workbench/capabilities'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
+import { pendingSubmission } from './pending-submission'
 
 export function WordingRequest({
   id,
@@ -17,21 +18,45 @@ export function WordingRequest({
   target: WordingTarget
   requested: boolean
 }) {
-  const { csrfToken } = useWorkbench()
+  const { csrfToken, user } = useWorkbench()
   const t = useTranslations('wordingRequest')
   const fmt = useFormatter()
   const client = useQueryClient()
-  const [submitted, mark] = useState(false)
+  const pending = pendingSubmission(
+    [
+      ...methodSkillCenterKey,
+      user?.actorId,
+      'wording',
+      id,
+      target.revision,
+      target.descriptor_digest,
+    ].join('/'),
+  )
+  const [operation, remember] = useState(pending.read)
+  const checking = requested || !!operation
   const [view, show] = useState<Awaited<ReturnType<typeof reviewWording>> | null>(null)
   const request = useMutation({
     retry: false,
-    mutationFn: (basis?: string) =>
-      basis
-        ? approveWording(id, { ...target, basis, operation_id: crypto.randomUUID() }, csrfToken)
-        : reviewWording(id, target),
+    networkMode: 'always',
+    mutationFn: async (basis?: string) => {
+      if (!user?.actorId) throw new Error('Check signed-in account')
+      if (basis) {
+        if (checking) throw new Error('Check original request')
+        return pending.submit((operation_id) =>
+          approveWording(id, { ...target, basis, operation_id }, csrfToken),
+        )
+      }
+      const prior = operation ?? pending.read()
+      const value = await reviewWording(id, target, prior)
+      if ('basis' in value && (checking || prior !== null || pending.read() !== null))
+        throw new Error('Original request not yet confirmed')
+      return value
+    },
     onSuccess: async (value) => {
       show(value)
       if ('state' in value) {
+        pending.clear(value.operation_id)
+        remember(value.operation_id)
         await Promise.all(
           [methodSkillCenterKey, ['capability-selection']].map((queryKey) =>
             client.invalidateQueries({ queryKey }),
@@ -39,14 +64,21 @@ export function WordingRequest({
         )
       }
     },
-    onError: () => show(null),
+    onError: () => {
+      remember((original) => original ?? pending.read())
+      show(null)
+    },
   })
   const busy = request.isPending
   const consult = () => request.mutate(undefined)
   if (!view)
     return (
       <div className="space-y-2">
-        {request.isError && <p role="alert">{t(submitted ? 'uncertain' : 'unavailable')}</p>}
+        {request.isError && (
+          <p role="alert">
+            {t(checking ? 'uncertain' : operation === undefined ? 'storage' : 'unavailable')}
+          </p>
+        )}
         <Button
           type="button"
           variant="outline"
@@ -54,7 +86,7 @@ export function WordingRequest({
           disabled={busy}
           onClick={consult}
         >
-          {t(requested || submitted ? 'check' : 'review')}
+          {t(checking ? 'check' : 'review')}
         </Button>
       </div>
     )
@@ -99,10 +131,7 @@ export function WordingRequest({
               className="min-h-11"
               type="button"
               disabled={busy}
-              onClick={() => {
-                mark(true)
-                request.mutate(view.basis)
-              }}
+              onClick={() => request.mutate(view.basis)}
             >
               {t('confirm')}
             </Button>

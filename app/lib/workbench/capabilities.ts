@@ -353,9 +353,15 @@ const wordingReceipt = z.strictObject({
 function wordingPath(id: string) {
   return base + '/method-skill-center/connections/' + encodeURIComponent(id) + '/operations/wording'
 }
-export const reviewWording = (id: string, target: WordingTarget) =>
+function wordingRecord(target: WordingTarget, operation?: string | null) {
+  return wordingReceipt.refine(
+    (receipt) =>
+      receipt.revision === target.revision && (!operation || receipt.operation_id === operation),
+  )
+}
+export const reviewWording = (id: string, target: WordingTarget, operation?: string | null) =>
   getJson(
-    z.union([wordingOffer, wordingReceipt]),
+    z.union([wordingOffer, wordingRecord(target, operation)]),
     wordingPath(id) + '?' + new URLSearchParams({ ...target, revision: String(target.revision) }),
   )
 
@@ -363,7 +369,7 @@ export const approveWording = (
   id: string,
   body: WordingTarget & { basis: string; operation_id: string },
   csrfToken: string,
-) => sendJson(wordingReceipt, wordingPath(id), { csrfToken, body })
+) => sendJson(wordingRecord(body, body.operation_id), wordingPath(id), { csrfToken, body })
 
 export function correctPrivateLabel(
   id: string,

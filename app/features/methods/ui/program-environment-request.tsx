@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
-import { WorkbenchError } from '@/lib/workbench/http'
+import { pendingSubmission } from './pending-submission'
 import {
   methodSkillCenterKey,
   type DirectSource,
@@ -26,53 +26,37 @@ export function ProgramEnvironmentRequest({ source }: { source: DirectSource }) 
     source.version,
     source.digest,
   ]
-  const storage = requestKey.join('/')
-  function clearPending() {
-    try {
-      sessionStorage.removeItem(storage)
-    } catch {
-      // The server's revision-bound receipt remains readable without storage.
-    }
-  }
+  const pending = pendingSubmission(requestKey.join('/'))
   const environmentRequest = useQuery({
     queryKey: requestKey,
     queryFn: async () => {
       const data = await getProgramEnvironmentRequest(source)
-      if (data.request) clearPending()
+      if (data.request) pending.clear()
       if (data.request || data.supported) return { ...data, held: null }
-      try {
-        return {
-          ...data,
-          held: sessionStorage.getItem(storage) ? ('requestUnconfirmed' as const) : null,
-        }
-      } catch {
-        return { ...data, held: 'requestStorage' as const }
+      const operation = pending.read()
+      return {
+        ...data,
+        held:
+          operation === undefined
+            ? ('requestStorage' as const)
+            : operation
+              ? ('requestUnconfirmed' as const)
+              : null,
       }
     },
     gcTime: 0,
   })
   const submitEnvironmentRequest = useMutation({
     mutationFn: async () => {
-      if (!user?.actorId || sessionStorage.getItem(storage))
-        throw new Error('Check original request')
-      const operation = crypto.randomUUID()
-      sessionStorage.setItem(storage, operation)
-      try {
-        return await submitProgramEnvironmentRequest(source, operation, csrfToken)
-      } catch (error) {
-        if (
-          error instanceof WorkbenchError &&
-          [400, 401, 403, 404, 422].includes(error.status ?? 0)
-        )
-          clearPending()
-        throw error
-      }
+      if (!user?.actorId) throw new Error('Check signed-in account')
+      return pending.submit((operation) =>
+        submitProgramEnvironmentRequest(source, operation, csrfToken),
+      )
     },
     retry: false,
     networkMode: 'always',
     onMutate: () => client.cancelQueries({ queryKey: requestKey }),
     onSuccess: (request) => {
-      clearPending()
       client.setQueryData(requestKey, { supported: false, request, held: null })
     },
     onError: async () => {

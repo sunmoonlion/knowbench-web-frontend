@@ -2135,10 +2135,9 @@ it('keeps the original operation and policy after correcting a private descripti
   }
 })
 
-it('previews just the approved description and charge before sending a single wording request', async () => {
-  const asset = catalog.assets[0],
-    tool = asset.detail.tools[0],
-    t = zh.wordingRequest
+async function openPrivateOperation() {
+  const asset = catalog.assets[0]
+  const tool = asset.detail.tools[0]
   Object.assign(catalog.operation_evidence, {
     [tool.key]: {
       effect: 'send',
@@ -2147,8 +2146,52 @@ it('previews just the approved description and charge before sending a single wo
       label: { source: 'native', revision: 0, audience: 'personal', wording: null },
     },
   })
-  page(<Installation kind="connection" pin={asset} handoff={null} done={vi.fn()} />)
+  const screenView = page(
+    <Installation kind="connection" pin={asset} handoff={null} done={vi.fn()} />,
+  )
   fireEvent.click(await screen.findByText(/查看操作 · 本账号可见 1 项，可选 1 项/))
+  return { asset, tool, unmount: screenView.unmount }
+}
+
+it('keeps a lost wording approval read-only across stale previews and reopening', async () => {
+  const t = zh.wordingRequest
+  const normal = globalThis.fetch
+  let receipt: Record<string, unknown> | undefined
+  let reads = 0
+  vi.stubGlobal('fetch', async (input: string, init: RequestInit = {}) => {
+    if (input.endsWith('/operations/wording')) {
+      receipt = await (await normal(input, init)).json()
+      throw new TypeError('lost response')
+    }
+    if (input.includes('/operations/wording?') && receipt) {
+      reads++
+      if (reads === 2) return Response.json({ ...receipt, operation_id: crypto.randomUUID() })
+      if (reads > 2) return Response.json(receipt)
+    }
+    return normal(input, init)
+  })
+  const first = await openPrivateOperation()
+  fireEvent.click(screen.getByText(t.review))
+  fireEvent.click(await screen.findByText(t.confirm))
+  await screen.findByText(t.uncertain)
+  fireEvent.click(screen.getByText(t.check))
+  await waitFor(() => expect(reads).toBe(1))
+  await waitFor(() => expect(screen.getByText(t.check)).toBeEnabled())
+  expect(screen.queryByText(t.confirm)).not.toBeInTheDocument()
+  first.unmount()
+  await openPrivateOperation()
+  fireEvent.click(await screen.findByText(t.check))
+  await waitFor(() => expect(reads).toBe(2))
+  await waitFor(() => expect(screen.getByText(t.check)).toBeEnabled())
+  expect(screen.queryByText(t.queued)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByText(t.check))
+  expect(await screen.findByText(t.queued)).toBeVisible()
+  expect(writes).toHaveLength(1)
+})
+
+it('previews just the approved description and charge before sending a single wording request', async () => {
+  const { asset, tool } = await openPrivateOperation()
+  const t = zh.wordingRequest
   expect(
     vi.mocked(fetch).mock.calls.filter(([path]) => String(path).includes('/operations/wording')),
   ).toHaveLength(0)

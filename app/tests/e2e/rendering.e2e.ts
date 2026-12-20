@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, type Locator, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import samples from '../fixtures/capabilities-v1.samples.json'
 
 test('runtime health endpoint is dynamic and non-cacheable', async ({ request }) => {
@@ -765,11 +765,21 @@ test('author registers a standalone script and publishes a second text revision'
 })
 
 test('previews a private MCP wording charge before a single explicit request', async ({
-  context,
   page,
   hasTouch,
 }) => {
-  await context.addCookies([
+  await privateWording(page, hasTouch, false)
+})
+
+test('checks only the original private MCP wording request after a lost response', async ({
+  page,
+  hasTouch,
+}) => {
+  await privateWording(page, hasTouch, true)
+})
+
+async function privateWording(page: Page, hasTouch: boolean, lost: boolean) {
+  await page.context().addCookies([
     {
       name: 'sunmoonai_knowbench_web_sid',
       value: 'e2e-session',
@@ -854,10 +864,12 @@ test('previews a private MCP wording charge before a single explicit request', a
       },
     }),
   )
+  let lookups = 0
   await page.route(
     `**/api/workbench/method-skill-center/connections/${assetId}/operations/wording**`,
     (route) => {
-      if (route.request().method() === 'GET')
+      const reading = route.request().method() === 'GET'
+      if (reading && (!requests.length || ++lookups === 1))
         return route.fulfill({
           json: {
             basis: 'b'.repeat(64),
@@ -874,12 +886,14 @@ test('previews a private MCP wording charge before a single explicit request', a
             payer: 'personal_external',
           },
         })
-      const body = route.request().postDataJSON() as Record<string, unknown>
-      requests.push(body)
+      if (!reading) {
+        requests.push(route.request().postDataJSON())
+        if (lost) return route.abort('failed')
+      }
       return route.fulfill({
         json: {
           revision: 2,
-          operation_id: body.operation_id,
+          operation_id: requests[0].operation_id,
           task_id: '22222222-2222-4222-8222-222222222222',
           attempt_id: null,
           state: 'queued',
@@ -912,6 +926,19 @@ test('previews a private MCP wording charge before a single explicit request', a
   expect(requests).toHaveLength(0)
   await open('Ask AI to organize')
   await open('Send and organize once')
+  if (lost) {
+    const pending = page.getByRole('alert').filter({ hasText: 'No confirmed response' })
+    await expect(pending).toBeVisible()
+    await page.reload()
+    await open(/Personal model connection/)
+    if (hasTouch) await operations.tap()
+    else await operations.click()
+    await open('Check request and cost')
+    await expect(pending).toBeVisible()
+    await expect(page.getByText('Send and organize once')).toHaveCount(0)
+    await open('Check request and cost')
+    await expect(page.getByText(String(requests[0].operation_id))).toBeVisible()
+  }
   await expect(page.getByRole('status').filter({ hasText: 'Request queued.' })).toBeVisible()
   expect(requests).toHaveLength(1)
   expect(requests[0]).toEqual({
@@ -924,4 +951,4 @@ test('previews a private MCP wording charge before a single explicit request', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   )
-})
+}
