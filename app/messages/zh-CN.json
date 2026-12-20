@@ -4099,7 +4099,10 @@
     "files": "查看文件差异（{count}）",
     "pending": "上次操作结果待核实。请查回原结果。",
     "lookup": "查回原结果",
-    "inflight": "下列记录按调用分别核对。停用或卸载不能撤回已发出的操作。",
+    "direct": "直接调用",
+    "atDecision": "确认时的步骤与调用",
+    "currentCalls": "原调用的最新结果",
+    "inflight": "尚未调用的步骤和已有调用分开核对。停用或卸载不能撤回已发出的操作。",
     "completed": {
       "remove": "已卸载，历史记录保留",
       "enable": "已启用，请重新核对需要的授权",
@@ -4110,6 +4113,10 @@
     },
     "progress": {
       "selected": "已选用，尚未发出",
+      "pinned": "已固定版本，尚未调用",
+      "pending_dispatch": "等待发送",
+      "not_dispatched": "未发出",
+      "expired": "审批已过期",
       "awaiting_approval": "等待审批",
       "dispatching": "已发出，等待结果",
       "unknown": "结果待核实",

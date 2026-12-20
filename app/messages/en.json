@@ -4103,7 +4103,10 @@
     "files": "File differences ({count})",
     "pending": "The previous decision is unconfirmed. Look up the original result.",
     "lookup": "Check original result",
-    "inflight": "Check each call separately. Disabling or uninstalling cannot undo a dispatched action.",
+    "direct": "Direct call",
+    "atDecision": "Steps and calls at confirmation",
+    "currentCalls": "Latest results of the original calls",
+    "inflight": "Review planned steps and calls separately. Disabling or uninstalling cannot undo a dispatched action.",
     "completed": {
       "remove": "Uninstalled. History retained",
       "enable": "Enabled. Check required permissions",
@@ -4114,6 +4117,10 @@
     },
     "progress": {
       "selected": "Selected, pending dispatch",
+      "pinned": "Pinned version, no call yet",
+      "pending_dispatch": "Pending dispatch",
+      "not_dispatched": "Not dispatched",
+      "expired": "Approval expired",
       "awaiting_approval": "Awaiting approval",
       "dispatching": "Dispatched, awaiting result",
       "unknown": "Result unconfirmed",

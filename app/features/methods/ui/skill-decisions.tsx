@@ -27,12 +27,13 @@ type Props = {
 function Uses({ items }: { items: changes.Review['uses'] }) {
   const t = useTranslations('skillVersions')
   return (
-    <ul className="space-y-1">
+    <ul className="space-y-1 [overflow-wrap:anywhere]">
       {items.map((r, i) => (
-        <li key={i}>
-          {r.version} · {(r.task_id ?? r.session_id).slice(0, 8)} · {r.step ?? '—'} ·{' '}
-          {r.call_id?.slice(0, 8)}{' '}
-          {t.has('progress.' + r.status) ? t('progress.' + r.status) : r.status}
+        <li key={r.call_id ?? i}>
+          {r.version} · {(r.task_id ?? r.session_id).slice(0, 8)} ·{' '}
+          {r.step === 'direct' ? t('direct') : (r.step ?? '—')} ·{' '}
+          {r.call_id && r.call_id.slice(0, 8) + ' · '}
+          {t.has('progress.' + r.status) ? t('progress.' + r.status) : t('progress.unknown')}
         </li>
       ))}
     </ul>
@@ -76,8 +77,14 @@ export function SkillNotice({
             {saved.uses.length > 0 && (
               <>
                 <p>{t('inflight')}</p>
+                <p>{t('atDecision')}</p>
                 <Uses items={saved.uses} />
-                <Uses items={saved.current_uses} />
+                {saved.current_uses.length > 0 && (
+                  <>
+                    <p>{t('currentCalls')}</p>
+                    <Uses items={saved.current_uses} />
+                  </>
+                )}
               </>
             )}
           </>
