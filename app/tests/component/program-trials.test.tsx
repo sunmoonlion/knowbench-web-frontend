@@ -1,0 +1,205 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, expect, it, vi } from 'vitest'
+import { ProgramTrials } from '@/features/methods/ui/program-trials'
+import { WorkbenchProvider } from '@/lib/workbench/context'
+import { type ProgramListing } from '@/lib/workbench/method-skill-center'
+import {
+  readTrial,
+  trialTarget,
+  type TrialReceipt,
+  type TrialSample,
+} from '@/lib/workbench/program-trials'
+import zh from '@/messages/zh-CN.json'
+
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+
+const t = zh.programTrial
+const owner = crypto.randomUUID()
+const source: ProgramListing = {
+  source_id: crypto.randomUUID(),
+  version: 2,
+  digest: 'sha256:' + 'd'.repeat(64),
+  kind: 'script',
+  name: 'days',
+  state: 'active',
+  unread: false,
+  program_contract: {
+    purpose: 'days',
+    environment: { runtime: 'python', version: '3.13', dependencies: [] },
+    entrypoint: { kind: 'script_file', path: 'days.py' },
+    input_schema: {
+      properties: {
+        start: { type: 'string' },
+        end: { type: 'string' },
+        inclusive: { type: 'boolean' },
+      },
+      required: ['start', 'end'],
+    },
+    output_schema: { properties: { days: { type: 'integer' } }, required: ['days'] },
+  },
+}
+const pin = trialTarget(source)
+const charge = { maximum: '0.91', currency: 'CNY', payment: 'budget' } as const
+const root = '/api/workbench/method-skill-center/program-trials'
+function page(version = source) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zh} timeZone="Asia/Shanghai">
+      <QueryClientProvider client={client}>
+        <WorkbenchProvider
+          user={{ actorId: owner, name: 'Me', email: null }}
+          csrfToken="csrf"
+          locale="zh-CN"
+        >
+          <ProgramTrials source={version} editing={false} />
+        </WorkbenchProvider>
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  )
+}
+const trial = (): TrialReceipt => ({
+  ...charge,
+  trial_id: crypto.randomUUID(),
+  source: pin,
+  task_id: crypto.randomUUID(),
+  attempt_id: crypto.randomUUID(),
+  event_id: null,
+  created_at: '2026-12-20T11:00:00Z',
+  state: 'succeeded',
+  entry: 'script_file',
+  environment: '3.13',
+  arguments: { start: '2026-01-01', end: '2026-01-03' },
+  expected: { days: 3 },
+  actual: { days: 2 },
+  comparison: 'different',
+  amount: '0.030000',
+  seconds: '3',
+  exit_code: 0,
+  failure: null,
+  can_stop: false,
+  has_older: false,
+})
+async function click(name: string | RegExp) {
+  fireEvent.click(await screen.findByRole('button', { name }))
+}
+afterEach(() => {
+  sessionStorage.clear()
+  vi.unstubAllGlobals()
+})
+
+it('preserves typed values, pins each quote, and retrieves a lost reply only by ID after reopening', async () => {
+  const samples: TrialSample[] = []
+  const accepted: TrialSample[] = []
+  const ids: string[] = []
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    const url = new URL(path, 'http://localhost')
+    if (init.method === 'GET') {
+      const key = url.searchParams.get('trial_id')
+      if (!key) return Response.json(null)
+      ids.push(key)
+      return Response.json({ ...trial(), trial_id: key })
+    }
+    const body = JSON.parse(String(init.body)) as TrialSample
+    if (path === root + '/review') {
+      samples.push(body)
+      return Response.json({
+        ...charge,
+        trial_id: body.trial_id,
+        basis: 'e'.repeat(64),
+        environment: 'local',
+        revision: 1,
+        program_epoch: 0,
+        per_container_second: '0.01',
+        maximum_seconds: 91,
+      })
+    }
+    accepted.push(body)
+    throw Error('lost approval reply')
+  })
+  const first = page()
+  await click(/试跑与记录/)
+  await screen.findByText(t.empty)
+  fireEvent.change(screen.getByLabelText(/start ·/), { target: { value: '2026-01-01' } })
+  fireEvent.change(screen.getByLabelText(/end ·/), { target: { value: '2026-01-03' } })
+  fireEvent.click(screen.getByLabelText(t.withExpected))
+  await click(t.review)
+  await screen.findByText(t.invalidFormat)
+  expect(samples).toHaveLength(0)
+  fireEvent.change(screen.getByLabelText(/days ·/), { target: { value: '2' } })
+  await click(t.review)
+  await click(t.edit)
+  expect(screen.getByLabelText(/days ·/)).toHaveValue('2')
+  fireEvent.change(screen.getByLabelText(/days ·/), { target: { value: '3' } })
+  await click(t.review)
+  const approve = await screen.findByRole('button', { name: t.approve })
+  expect(samples[0].trial_id).not.toEqual(samples[1].trial_id)
+  expect(samples[1]).toEqual({
+    ...pin,
+    trial_id: expect.any(String),
+    arguments: trial().arguments,
+    expected: { days: 3 },
+  })
+  fireEvent.click(approve)
+  fireEvent.click(approve)
+  await screen.findByRole('button', { name: t.recover })
+  expect(accepted).toEqual([{ ...samples[1], basis: 'e'.repeat(64) }])
+  expect(sessionStorage.length).toBe(1)
+  expect(sessionStorage.getItem(sessionStorage.key(0)!)).toEqual(samples[1].trial_id)
+  first.unmount()
+  page()
+  await click(/试跑与记录/)
+  expect(screen.getByRole('button', { name: t.review })).toBeDisabled()
+  await click(t.recover)
+  await screen.findByText(new RegExp(t.compare.different))
+  expect(screen.getByText(new RegExp(t.state.succeeded))).toBeInTheDocument()
+  expect(screen.getByText(/"days": 3/)).toBeVisible()
+  expect(screen.getByText(/"days": 2/)).toBeVisible()
+  expect(ids.every((id) => id === samples[1].trial_id)).toBe(true)
+  expect(accepted).toHaveLength(1)
+  expect(sessionStorage.length).toBe(0)
+})
+
+it('sends only the selected attempt when stopping and keeps an unconfirmed stop pending', async () => {
+  const row: TrialReceipt = {
+    ...trial(),
+    state: 'running',
+    actual: null,
+    comparison: 'pending',
+    amount: null,
+    seconds: null,
+    exit_code: null,
+    can_stop: true,
+  }
+  const commands: unknown[] = []
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    if (init.method === 'POST') {
+      commands.push([path.split('?')[0], JSON.parse(String(init.body))])
+      row.state = 'stopping'
+      row.can_stop = false
+    }
+    return Response.json(row)
+  })
+  page({ ...source, state: 'disabled' })
+  await click(/试跑与记录/)
+  expect(screen.queryByRole('button', { name: t.review })).toBeNull()
+  await click(t.stop)
+  await click(t.keep)
+  expect(commands).toEqual([])
+  await click(t.stop)
+  await click(t.confirmStop)
+  await waitFor(() => expect(screen.getByText(new RegExp(t.state.stopping))).toBeVisible())
+  expect(commands).toEqual([[root + '/' + row.trial_id + '/stop', { attempt_id: row.attempt_id }]])
+  expect(screen.queryByText(t.actual)).toBeNull()
+})
+it('rejects a result for a different program version or a different trial', async () => {
+  const row = trial()
+  vi.stubGlobal('fetch', async () => Response.json(row))
+  await expect(readTrial({ ...pin, version: 3 })).rejects.toMatchObject({
+    code: 'contract_invalid',
+  })
+  await expect(readTrial(pin, { trial_id: crypto.randomUUID() })).rejects.toMatchObject({
+    code: 'contract_invalid',
+  })
+})

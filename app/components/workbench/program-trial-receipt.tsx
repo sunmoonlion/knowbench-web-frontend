@@ -1,0 +1,203 @@
+'use client'
+
+import { useState } from 'react'
+import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { RequestFailure } from '@/components/common/request-failure'
+import { useWorkbench } from '@/lib/workbench/context'
+import { methodSkillCenterKey, type ProgramTarget } from '@/lib/workbench/method-skill-center'
+import { usageKey } from '@/lib/workbench/resource-history'
+import {
+  readTrial,
+  stopTrial,
+  trialTarget,
+  type TrialCursor,
+  type TrialReceipt,
+} from '@/lib/workbench/program-trials'
+import { ReportRuntimeIssue } from './report-runtime-issue'
+
+export const receiptKey = (
+  owner: string | undefined,
+  target: ProgramTarget,
+  cursor?: TrialCursor,
+) => [...methodSkillCenterKey, 'program-trials', owner, trialTarget(target), cursor] as const
+
+export function Values({ label, value }: { label: string; value: Record<string, unknown> }) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="font-medium">{label}</p>
+      <pre
+        className="bg-muted max-h-56 overflow-auto rounded-md p-3 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap"
+        dir="auto"
+      >
+        {JSON.stringify(value, null, 2)}
+      </pre>
+    </div>
+  )
+}
+
+export function TrialHistory({
+  target,
+  cursor,
+  navigate,
+}: {
+  target: ProgramTarget
+  cursor?: TrialCursor
+  navigate?: (next?: TrialCursor) => void
+}) {
+  const { user } = useWorkbench()
+  const t = useTranslations('programTrial')
+  const key = receiptKey(user?.actorId, target, cursor)
+  const query = useQuery({
+    queryKey: key,
+    queryFn: () => readTrial(target, cursor),
+    retry: false,
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchInterval: (q) =>
+      cursor?.trial_id &&
+      !q.state.error &&
+      ['queued', 'running', 'stopping'].includes(q.state.data?.state ?? '')
+        ? 4000
+        : false,
+  })
+  const row = query.data
+  return (
+    <section className="min-w-0 space-y-3 border-t pt-3 [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 className="mr-auto font-medium">{t('receipts')}</h4>
+        <Button
+          variant="outline"
+          className="min-h-11"
+          disabled={query.isFetching}
+          onClick={() => void query.refetch()}
+        >
+          {t('refresh')}
+        </Button>
+        {navigate && cursor && (
+          <Button variant="outline" className="min-h-11" onClick={() => navigate()}>
+            {t('latest')}
+          </Button>
+        )}
+        {navigate && row?.has_older && !query.isError && (
+          <Button
+            variant="outline"
+            className="min-h-11"
+            onClick={() => navigate({ before: row.trial_id })}
+          >
+            {t('older')}
+          </Button>
+        )}
+      </div>
+      {query.isError ? (
+        <RequestFailure error={query.error} />
+      ) : query.isPending ? (
+        <p role="status">{t('loading')}</p>
+      ) : row ? (
+        <Receipt key={row.trial_id} row={row} refresh={() => void query.refetch()} />
+      ) : (
+        <p>{t('empty')}</p>
+      )}
+    </section>
+  )
+}
+
+function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
+  const { locale, user, csrfToken } = useWorkbench()
+  const t = useTranslations('programTrial')
+  const launch = useTranslations('directRegistry.launch')
+  const client = useQueryClient()
+  const [confirm, setConfirm] = useState<string | null | undefined>()
+  const stop = useMutation({
+    mutationFn: (shown: TrialReceipt) => stopTrial(shown, csrfToken),
+    retry: false,
+    gcTime: 0,
+    onSettled: () => {
+      setConfirm(undefined)
+      refresh()
+      if (user?.actorId) void client.invalidateQueries({ queryKey: usageKey(user.actorId) })
+    },
+  })
+  return (
+    <div className="min-w-0 space-y-3 text-sm">
+      <div className="space-y-1">
+        <p>
+          {new Date(row.created_at).toLocaleString(locale)} · v{row.source.version} ·{' '}
+          {launch(row.entry)} · Python {row.environment}
+        </p>
+        <p>
+          {t('trialId')} <span className="font-mono text-xs">{row.trial_id}</span>
+        </p>
+        {row.attempt_id && (
+          <p>
+            {t('attempt')} <span className="font-mono text-xs">{row.attempt_id}</span>
+          </p>
+        )}
+      </div>
+      <div className="rounded-lg border p-3" role="status">
+        <p className="font-medium">
+          {t('execution')} · {t('state.' + row.state)}
+        </p>
+        {row.exit_code !== null && <p>{t('exit', { code: row.exit_code })}</p>}
+        {row.failure && <p>{t('failure.' + row.failure)}</p>}
+        <p>
+          {t('comparison')} · {t('compare.' + row.comparison)}
+        </p>
+        <p>
+          {t('elapsed')} ·{' '}
+          {row.seconds === null ? t('unverified') : t('seconds', { value: row.seconds })}
+        </p>
+        <p>
+          {t('cost')} · {row.amount === null ? t('unverified') : row.amount + ' ' + row.currency} ·{' '}
+          {t('limit', { value: row.maximum })} · {t(row.payment)}
+        </p>
+      </div>
+      {row.can_stop &&
+        (confirm === row.attempt_id ? (
+          <div className="space-y-2">
+            <p>{t('stopScope')}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                className="min-h-11"
+                variant="destructive"
+                disabled={stop.isPending}
+                onClick={() => stop.mutate(row)}
+              >
+                {t('confirmStop')}
+              </Button>
+              <Button
+                className="min-h-11"
+                variant="outline"
+                disabled={stop.isPending}
+                onClick={() => setConfirm(undefined)}
+              >
+                {t('keep')}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            className="min-h-11"
+            disabled={stop.isPending || stop.isError}
+            onClick={() => setConfirm(row.attempt_id)}
+          >
+            {t('stop')}
+          </Button>
+        ))}
+      {stop.isError && <p role="alert">{t('stopUnclear')}</p>}
+      <details>
+        <summary className="cursor-pointer py-3">{t('sample')}</summary>
+        <Values label={t('arguments')} value={row.arguments} />
+      </details>
+      <div className="grid min-w-0 gap-3 md:grid-cols-2">
+        {row.expected && <Values label={t('expected')} value={row.expected} />}
+        {row.actual && <Values label={t('actual')} value={row.actual} />}
+      </div>
+      {row.event_id && <ReportRuntimeIssue task={row.task_id} event={row.event_id} />}
+    </div>
+  )
+}

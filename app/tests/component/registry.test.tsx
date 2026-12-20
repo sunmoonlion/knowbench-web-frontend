@@ -302,6 +302,7 @@ it('holds deletion while charges are unresolved and follows a lost reply through
     />
   )
   const first = renderPage(pane)
+  await click(zh.directRegistry.viewSource)
   await screen.findByText('private source')
   await click('管理 v1')
   await screen.findByText(t.blocks.unsettled)
@@ -506,6 +507,7 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
     })
   renderPage()
   fireEvent.click(await screen.findByRole('button', { name: /回执/ }))
+  fireEvent.click(await screen.findByRole('button', { name: zh.directRegistry.viewSource }))
   fireEvent.click(await screen.findByRole('button', { name: zh.directRegistry.revise }))
   const register = await screen.findByRole('button', { name: '保存私有版本 v3' })
   await waitFor(() => expect(register).toBeEnabled())

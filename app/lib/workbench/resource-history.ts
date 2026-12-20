@@ -21,7 +21,7 @@ export const statuses = [
   'used',
 ] as const
 export const modes = ['direct', 'codex'] as const
-export const scenes = ['work', 'chat', 'expert'] as const
+export const scenes = ['work', 'chat', 'expert', 'trial'] as const
 export const visibility = ['shown', 'hidden', 'all'] as const
 
 export type UsageFilters = {
@@ -83,6 +83,7 @@ const page = z.strictObject({
   visible: count,
 })
 export const detail = item.extend({
+  trial_id: id.optional(),
   project_id: id.nullable(),
   environment_id: id.nullable(),
   control: str,

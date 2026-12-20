@@ -18,9 +18,11 @@ export function pendingSubmission(key: string) {
     }
   }
 
-  async function submit<T>(send: (operation: string) => Promise<T>) {
+  async function submit<T>(
+    send: (operation: string) => Promise<T>,
+    operation: string = crypto.randomUUID(),
+  ) {
     if (read() !== null) throw new WorkbenchError('check_original_result')
-    const operation = crypto.randomUUID()
     sessionStorage.setItem(key, operation)
     try {
       const receipt = await send(operation)

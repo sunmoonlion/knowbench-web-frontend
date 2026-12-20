@@ -11,6 +11,7 @@ import { ReadApprovalControl } from '@/components/workbench/read-approval-contro
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { ResourceLink } from './resource-link'
+import { TrialHistory } from './program-trial-receipt'
 import { routes } from '@/lib/workbench/routes'
 import {
   resources,
@@ -425,6 +426,7 @@ function RecordDetail({
   const client = useQueryClient()
   const { csrfToken, locale } = useWorkbench()
   const record = item.record_id
+  const [trialOpen, openTrial] = useState(false)
   const query = useQuery({
     queryKey: [...usageKey(owner), 'receipt', record],
     queryFn: () => usageDetail(record),
@@ -461,7 +463,18 @@ function RecordDetail({
       <UsageEvidence row={row} owner={owner} grants={grants} />
       <RelatedCalls row={row} owner={owner} />
       <div className="flex flex-wrap items-center gap-x-4">
-        {row.scene === 'expert' ? (
+        {row.scene === 'trial' ? (
+          row.trial_id && (
+            <button
+              type="button"
+              className={action}
+              aria-expanded={trialOpen}
+              onClick={() => openTrial(!trialOpen)}
+            >
+              {t('origin')}
+            </button>
+          )
+        ) : row.scene === 'expert' ? (
           row.task_id && (
             <ResourceLink
               owner={owner}
@@ -496,6 +509,12 @@ function RecordDetail({
           {t(uncertain ? 'retry' : row.hidden ? 'restore' : 'hide')}
         </button>
       </div>
+      {trialOpen && row.trial_id && row.asset_id && row.version && row.evidence && (
+        <TrialHistory
+          target={{ source_id: row.asset_id, version: Number(row.version), digest: row.evidence }}
+          cursor={{ trial_id: row.trial_id }}
+        />
+      )}
       {stale && <p role="alert">{t('conflict')}</p>}
       {uncertain && <p role="alert">{t('uncertain')}</p>}
       <p className="text-muted-foreground text-xs">{t('private')}</p>
@@ -593,7 +612,11 @@ function Execution({ row }: { row: UsageDetail }) {
       <summary className={action + ' cursor-pointer py-2'}>{t('execution')}</summary>
       <dl className="space-y-1">
         <Line label="record" value={row.record_id} />
-        <Line label="session" value={row.session_id} />
+        {row.trial_id ? (
+          <Line label="trial" value={row.trial_id} />
+        ) : (
+          <Line label="session" value={row.session_id} />
+        )}
         <Line label="task_id" value={row.task_id} />
         <Line label="step" value={row.step} />
         <Line label="attempt" value={row.attempt_id} />

@@ -17,6 +17,7 @@ import {
 } from '@/lib/workbench/method-skill-center'
 
 import { ProgramEditor } from './program-editor'
+import { ProgramTrials } from './program-trials'
 import { LaunchSummary } from './program-launch'
 import type { ProgramRevision } from './use-program-draft'
 import { ProgramControls } from './program-controls'
@@ -68,11 +69,19 @@ function SourceDetail({
 }) {
   const t = useTranslations('directRegistry')
   const { user } = useWorkbench()
+  const [opened, setOpened] = useState(false)
   const query = useQuery({
     queryKey: [...sourceKey, user?.actorId, source.source_id, source.version, source.digest],
     queryFn: () => loadSource(source),
+    enabled: opened,
     gcTime: 0,
   })
+  if (!opened)
+    return (
+      <Button className="min-h-11" variant="outline" onClick={() => setOpened(true)}>
+        {t('viewSource')}
+      </Button>
+    )
   if (query.isError)
     return <RequestFailure error={query.error} retry={() => void query.refetch()} />
   if (!query.data) return <p>{t('loading')}</p>
@@ -178,6 +187,9 @@ export function Program({
               {key === selected && (
                 <div className="space-y-2">
                   <SourceTerms source={row} />
+                  {row.program_contract && (
+                    <ProgramTrials key={user?.actorId} source={row} editing={!!edit} />
+                  )}
                   {row.state !== 'deleting' && row.state !== 'deleted' && (
                     <SourceDetail
                       source={row}
