@@ -714,3 +714,162 @@ test('author registers a standalone script and publishes a second text revision'
   ])
   expect(records[0].source_id).toBe(records[1].source_id)
 })
+
+test('previews a private MCP wording charge before a single explicit request', async ({
+  context,
+  page,
+  hasTouch,
+}) => {
+  await context.addCookies([
+    {
+      name: 'sunmoonai_knowbench_web_sid',
+      value: 'e2e-session',
+      domain: '127.0.0.1',
+      path: '/',
+      httpOnly: true,
+      secure: false,
+      sameSite: 'Lax',
+    },
+  ])
+  const assetId = '11111111-1111-4111-8111-111111111111'
+  const toolKey = 'c_11111111111141118111111111111111_27ce1d1bf4270020'
+  const descriptor = 'a'.repeat(64)
+  const asset = {
+    id: assetId,
+    kind: 'connection',
+    name: 'Personal model connection',
+    revision: 2,
+    status: 'active',
+    created_at: '2026-12-19T10:00:00Z',
+    updated_at: '2026-12-20T10:00:00Z',
+    detail: {
+      service_id: 'a470cd7f-288f-4b56-bea0-14c1e955fabc',
+      service_revision: 1,
+      url: 'https://tools.example.test/mcp',
+      account_label: 'owner@example.test',
+      auth: 'bearer',
+      bearer_verified: true,
+      tools: [
+        {
+          name: 'lookup_notice',
+          description: 'Original private operation description',
+          inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+          outputSchema: null,
+          key: toolKey,
+        },
+      ],
+      checked_at: '2026-12-20T10:00:00Z',
+    },
+  }
+  const requests: Record<string, unknown>[] = []
+  await page.route('**/api/workbench/method-skill-center/resources/search', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            id: assetId,
+            kind: 'mcp',
+            revision: 2,
+            name: asset.name,
+            account: asset.detail.account_label,
+            purpose: 'One private test operation',
+            attention: false,
+            status: 'active',
+            version: null,
+            changed_at: asset.updated_at,
+          },
+        ],
+        total: 1,
+        revision: 'b'.repeat(64),
+        checked_at: asset.updated_at,
+      },
+    }),
+  )
+  await page.route('**/api/workbench/method-skill-center/installations/connection?**', (route) =>
+    route.fulfill({
+      json: {
+        asset,
+        services: [],
+        requirements: [],
+        operation_evidence: {
+          [toolKey]: {
+            effect: 'read',
+            eligibility: 'active',
+            descriptor_digest: descriptor,
+            label: { source: 'native', revision: 0, audience: 'personal', wording: null },
+          },
+        },
+        authorization: null,
+        runtime_enabled: true,
+        script_execution_enabled: false,
+      },
+    }),
+  )
+  await page.route(`**/api/workbench/method-skill-center/connections/${assetId}/operations/wording**`, (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({
+        json: {
+          basis: 'b'.repeat(64),
+          description: 'Original private operation description',
+          role: 'executor',
+          version: '1',
+          provider: 'isolated-provider',
+          model: 'isolated-model',
+          connection: 'owner test account',
+          destination: 'https://model.example.test/v1/responses',
+          maximum: '0.20',
+          currency: 'CNY',
+          price_as_of: '2026-12-20T10:00:00Z',
+          payer: 'personal_external',
+        },
+      })
+    const body = route.request().postDataJSON() as Record<string, unknown>
+    requests.push(body)
+    return route.fulfill({
+      json: {
+        revision: 2,
+        operation_id: body.operation_id,
+        task_id: '22222222-2222-4222-8222-222222222222',
+        attempt_id: null,
+        state: 'queued',
+        meter: 'not_called',
+        estimated: null,
+        currency: 'CNY',
+        maximum: '0.20',
+        provider: 'isolated-provider',
+        model: 'isolated-model',
+        tokens: null,
+        request_time: '2026-12-20T10:01:00Z',
+      },
+    })
+  })
+  await page.goto('/en/workbench/methods?kind=mcp')
+  const open = async (name: string | RegExp) => {
+    const button = page.getByRole('button', { name })
+    if (hasTouch) await button.tap()
+    else await button.click()
+  }
+  await open(/Personal model connection/)
+  const operations = page.getByText(/View operations · 1 visible to this account, 1 selectable/)
+  if (hasTouch) await operations.tap()
+  else await operations.click()
+  await open('Ask AI to organize')
+  await expect(page.getByText('0.20 CNY', { exact: false })).toBeVisible()
+  await expect(page.getByText('https://model.example.test/v1/responses')).toBeVisible()
+  await open('Cancel review')
+  expect(requests).toHaveLength(0)
+  await open('Ask AI to organize')
+  await open('Send and organize once')
+  await expect(page.getByRole('status').filter({ hasText: 'Request queued.' })).toBeVisible()
+  expect(requests).toHaveLength(1)
+  expect(requests[0]).toEqual({
+    name: 'lookup_notice',
+    revision: 2,
+    descriptor_digest: descriptor,
+    operation_id: expect.any(String),
+    basis: 'b'.repeat(64),
+  })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  )
+})
