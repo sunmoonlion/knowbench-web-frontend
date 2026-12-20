@@ -23,6 +23,7 @@ import { callSchema, selectionSchema } from '@/lib/workbench/capabilities'
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(queryString),
 }))
+let catalogConflict = false
 let modelItems = structuredClone(fixtures.FormalMethodCatalogResponse.items)
 function toolDetail(call: CapabilityCall) {
   if (call.detail.execution_kind === 'registry_script') throw new Error('Expected a tool fixture')
@@ -94,6 +95,7 @@ function page(child: React.ReactNode) {
   )
 }
 beforeEach(() => {
+  catalogConflict = false
   modelItems = structuredClone(fixtures.FormalMethodCatalogResponse.items)
   catalog = installationSamples()
   selection = selectionSchema.parse(structuredClone(fixtures.Selection))
@@ -360,7 +362,10 @@ beforeEach(() => {
           impact: { succeeded: 2, unknown: 1, failed: 0, in_flight: 0, pending: 0, independent: 1 },
         })
       }
-      if (path.endsWith('/formal-methods')) return Response.json({ items: modelItems })
+      if (path.endsWith('/formal-methods')) {
+        if (catalogConflict) return Response.json({ code: 'stale_state_version' }, { status: 409 })
+        return Response.json({ items: modelItems })
+      }
       if (path.endsWith('/formal-method-calls')) return Response.json({ calls: [] })
       if (path.includes('/capability-calls?call_id=')) {
         const id = new URL(path, 'http://localhost').searchParams.get('call_id')
@@ -1118,6 +1123,27 @@ it('saves explicitly selected model methods by exact reference without approving
     writes.some((w) => w.path.endsWith('/decision') || w.path.endsWith('/formal-method-calls')),
   ).toBe(false)
 })
+it('hides cached methods when rechecking access fails and preserves the exact selection on recovery', async () => {
+  const item = modelItems.find((item) => item.available)!
+  const name = `${item.title} · v${item.reference.version}`
+  const refresh = () =>
+    fireEvent.click(screen.getByRole('button', { name: zh.formalMethodSelection.refresh }))
+  page(<CapabilityPanel sessionId={selection.session_id} enableFormalInvocations />)
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
+  fireEvent.click(await screen.findByRole('checkbox', { name }))
+  catalogConflict = true
+  refresh()
+  expect(await screen.findByText(zh.formalMethodSelection.missing)).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name })).not.toBeInTheDocument()
+  expect(screen.queryByText(zh.formalMethodSelection.empty)).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: zh.formalMethodSelection.remove })).toBeEnabled()
+  catalogConflict = false
+  refresh()
+  expect(await screen.findByRole('checkbox', { name })).toBeChecked()
+  expect(screen.queryByText(zh.formalMethodSelection.missing)).not.toBeInTheDocument()
+  expect(writes).toHaveLength(0)
+})
+
 it('keeps unavailable selected versions removable and never silently replaces them', async () => {
   const item = modelItems.find((item) => item.available)!
   const stale = { ...item.reference, version: item.reference.version + 10 }

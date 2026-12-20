@@ -34,12 +34,12 @@ export function FormalMethodSelection({
     retry: false,
     refetchOnWindowFocus: true,
   })
+  // A failed refresh can leave the previous result in the query cache.
+  const items = catalog.isSuccess ? catalog.data : undefined
   const chosen = new Set(selected.map(formalReferenceKey))
   const missing = selected.filter(
     (reference) =>
-      !catalog.data?.some(
-        (item) => formalReferenceKey(item.reference) === formalReferenceKey(reference),
-      ),
+      !items?.some((item) => formalReferenceKey(item.reference) === formalReferenceKey(reference)),
   )
   const remove = (reference: Reference) =>
     onChange(selected.filter((item) => formalReferenceKey(item) !== formalReferenceKey(reference)))
@@ -54,9 +54,9 @@ export function FormalMethodSelection({
       {catalog.isError ? (
         <RequestFailure error={catalog.error} retry={() => void catalog.refetch()} />
       ) : null}
-      {!catalog.data && !catalog.isError ? <p>{t('loading')}</p> : null}
-      {catalog.data?.length === 0 ? <p>{t('empty')}</p> : null}
-      {catalog.data?.map((item) => {
+      {!items && !catalog.isError ? <p>{t('loading')}</p> : null}
+      {items?.length === 0 ? <p>{t('empty')}</p> : null}
+      {items?.map((item) => {
         const key = formalReferenceKey(item.reference)
         return (
           <div key={key} className="space-y-2 rounded border p-3">
@@ -66,7 +66,8 @@ export function FormalMethodSelection({
                 checked={chosen.has(key)}
                 disabled={
                   !chosen.has(key) &&
-                  (!item.available ||
+                  (catalog.isFetching ||
+                    !item.available ||
                     selected.length >= 20 ||
                     selected.some((ref) => ref.method_id === item.reference.method_id))
                 }
