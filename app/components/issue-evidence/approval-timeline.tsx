@@ -1,4 +1,4 @@
-import type { ApprovalStatus } from '@/lib/workbench/runtime-issues'
+import type { ApprovalStatus } from './contract'
 
 const terms = {
   business: ['业务审批', 'Business approval'],

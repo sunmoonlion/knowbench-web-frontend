@@ -9,6 +9,10 @@ next-intl、Tailwind/shadcn UI、同源 `/api` 接入和自托管 standalone 构
 
 ## 本地开发
 
+运行问题的执行摘要、审批时间线和程序回执在 `components/issue-evidence` 统一维护。修改后在本目录运行
+`node scripts/export-issue-evidence.mjs ../../knowbench-admin-frontend/app --write` 同步管理端。
+将参数改为 `--check` 可核对两端内容，删除组件时同步清理管理端对应文件。
+
 ```bash
 # .nvmrc/.node-version and Docker/CI share the same release baseline.
 nvm use 24.18.0

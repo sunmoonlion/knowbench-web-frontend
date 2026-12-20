@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import messages from '@/messages/zh-CN.json'
 import { NextIntlClientProvider } from 'next-intl'
 import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
+import type { ExecutionSummary } from '@/components/issue-evidence/contract'
 import * as service from '@/lib/workbench/runtime-issues'
 vi.mock('@/lib/workbench/context', () => ({
   useWorkbench: () => ({ locale: 'zh-CN', csrfToken: 'test', user: { actorId: 'user' } }),
@@ -51,7 +52,7 @@ const draftKey = 'workbench:draft:user:issue:reply:' + issue + ':' + evidence
 const click = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }))
 const edit = async (label: RegExp, value: string) =>
   fireEvent.change(await screen.findByLabelText(label), { target: { value } })
-async function open(execution?: service.ExecutionSummary, source: service.Source = { request }) {
+async function open(execution?: ExecutionSummary, source: service.Source = { request }) {
   vi.mocked(service.readPreview).mockResolvedValue({
     snapshot: 'c'.repeat(64),
     status: 'queued',
@@ -194,7 +195,7 @@ it('原步骤以所选开启事件预览、附送，关闭后草稿不会带到�
     comparison: 'different',
     operation: 'succeeded',
   } as const
-  const summary: service.ExecutionSummary = {
+  const summary: ExecutionSummary = {
     duty: 'reviewer',
     phase: 'blind',
     definition_version: '1',
@@ -233,6 +234,78 @@ it('原步骤以所选开启事件预览、附送，关闭后草稿不会带到�
   expect(source).toEqual({ task, event })
   expect(body.include_execution).toBe(true)
   expect(body).not.toHaveProperty('selected')
+})
+
+it.each([true, false])('程序回执按选择分享，提交只带预览指纹 %s', async (include) => {
+  const program = {
+    call_id: crypto.randomUUID(),
+    version: 2,
+    origin: 'direct',
+    entry: 'script_file',
+    result: 'succeeded',
+    python: '3.13.14',
+  } as const
+  vi.mocked(service.submitReport).mockRejectedValue(new Error())
+  await open(
+    {
+      duty: 'program',
+      phase: null,
+      definition_version: null,
+      role_version: null,
+      model: 'not_required',
+      family: 'not_required',
+      operations: 'reported',
+      debit: 'reported',
+      program,
+    },
+    { task: crypto.randomUUID(), event: crypto.randomUUID() },
+  )
+  expect(await screen.findByText(program.call_id)).toBeVisible()
+  expect(screen.getByText(/v2 · Python 3.13.14/)).toBeVisible()
+  expect(screen.getByText(/不会提交程序正文或参数/)).toBeVisible()
+  const checkbox = screen.getByRole('checkbox', { name: /执行摘要/ })
+  expect(checkbox).not.toBeChecked()
+  if (include) fireEvent.click(checkbox)
+  await click('预览报告')
+  await click('确认提交')
+  const body = vi.mocked(service.submitReport).mock.calls[0][2]
+  expect(body.include_execution).toBe(include ? true : undefined)
+  expect(JSON.stringify(body)).not.toContain(program.call_id)
+})
+
+it('已绑定的程序仍显示本次尝试在等审批', async () => {
+  await open(
+    {
+      duty: 'program',
+      phase: null,
+      definition_version: null,
+      role_version: null,
+      model: 'not_required',
+      family: 'not_required',
+      operations: 'unknown',
+      debit: 'unknown',
+      selected: {
+        number: 1,
+        opened_at: item.received_at,
+        member: null,
+        isolation: null,
+        comparison: null,
+        operation: 'awaiting_approval',
+      },
+      program: {
+        call_id: crypto.randomUUID(),
+        version: 2,
+        origin: 'method',
+        entry: 'script_file',
+        result: 'not_sent',
+        python: null,
+      },
+    },
+    { task: crypto.randomUUID(), event: crypto.randomUUID() },
+  )
+  expect(await screen.findByText('待审批')).toBeVisible()
+  expect(screen.getByText('尚未派发')).toBeVisible()
+  expect(screen.queryByText('调用成功')).toBeNull()
 })
 
 it.each([true, false])('所选变更按本人选择附送。未取设备回执时保持待核 %s', async (include) => {
