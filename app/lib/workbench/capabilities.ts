@@ -320,13 +320,55 @@ export const operationLabel = z.strictObject({
 export type OperationLabel = z.infer<typeof operationLabel>
 export type OperationText = z.infer<typeof displayText>
 
+export type WordingTarget = { name: string; revision: number; descriptor_digest: string }
+const wordingPrice = {
+  model: z.string(),
+  provider: z.string(),
+  maximum: z.string(),
+  currency: z.literal('CNY'),
+}
+const wordingOffer = z.strictObject({
+  ...wordingPrice,
+  basis: z.string().regex(/^[a-f0-9]{64}$/),
+  description: z.string(),
+  role: z.literal('executor'),
+  version: z.string(),
+  connection: z.string(),
+  destination: z.string(),
+  price_as_of: z.string(),
+  payer: z.literal('personal_external'),
+})
+const wordingReceipt = z.strictObject({
+  ...wordingPrice,
+  revision: z.int().positive(),
+  operation_id: z.uuid(),
+  task_id: z.uuid(),
+  attempt_id: z.uuid().nullable(),
+  state: z.enum(['queued', 'processing', 'unconfirmed', 'saved', 'unchanged', 'failed']),
+  meter: z.enum(['not_called', 'pending', 'measured']),
+  estimated: z.string().nullable(),
+  tokens: z.record(z.string(), z.int().nonnegative()).nullable(),
+  request_time: z.iso.datetime({ offset: true }),
+})
+function wordingPath(id: string) {
+  return base + '/method-skill-center/connections/' + encodeURIComponent(id) + '/operations/wording'
+}
+export const reviewWording = (id: string, target: WordingTarget) =>
+  getJson(
+    z.union([wordingOffer, wordingReceipt]),
+    wordingPath(id) + '?' + new URLSearchParams({ ...target, revision: String(target.revision) }),
+  )
+
+export const approveWording = (
+  id: string,
+  body: WordingTarget & { basis: string; operation_id: string },
+  csrfToken: string,
+) => sendJson(wordingReceipt, wordingPath(id), { csrfToken, body })
+
 export function correctPrivateLabel(
   id: string,
-  body: {
+  body: WordingTarget & {
     operation_id: string
-    name: string
-    revision: number
-    descriptor_digest: string
     label_revision: number
     wording: OperationText
   },
@@ -413,6 +455,7 @@ export const installationSchema = z
       z.string(),
       z.strictObject({
         label: operationLabel.nullish(),
+        has_wording_turn: z.boolean().optional(),
         descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
         effect: z.enum(['read', 'write', 'send']).nullable(),
         browser: browserScope.nullish(),

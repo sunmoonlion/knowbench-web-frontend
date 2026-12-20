@@ -104,6 +104,22 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (input: string, init: RequestInit = {}) => {
       const path = String(input)
+      if (path.includes('/operations/wording?')) {
+        return Response.json({
+          basis: 'b'.repeat(64),
+          description: 'Private notice text',
+          version: '1',
+          role: 'executor',
+          connection: 'My own model',
+          provider: 'test',
+          model: 'chosen',
+          destination: 'https://example.test/v1/responses',
+          currency: 'CNY',
+          maximum: '2.5',
+          price_as_of: 'today',
+          payer: 'personal_external',
+        })
+      }
       if (path.endsWith('/handoffs')) {
         const body = JSON.parse(String(init.body))
         writes.push({ path, body, headers: init.headers })
@@ -194,6 +210,23 @@ beforeEach(() => {
             calls.calls[0].status = 'failed'
           }
           return Response.json(calls.calls[0])
+        }
+        if (path.endsWith('/operations/wording')) {
+          return Response.json({
+            operation_id: body.operation_id,
+            task_id: '713b1146-8c17-4f03-9a40-772e6d602847',
+            attempt_id: null,
+            revision: body.revision,
+            model: 'chosen',
+            provider: 'test',
+            maximum: '2.5',
+            currency: 'CNY',
+            request_time: '2026-12-19T01:00:00Z',
+            state: 'queued',
+            meter: 'not_called',
+            tokens: null,
+            estimated: null,
+          })
         }
         if (path.endsWith('/operations/labels')) {
           const label = {
@@ -2100,4 +2133,41 @@ it('keeps the original operation and policy after correcting a private descripti
     expect(screen.getByText(/外发 · 可选用/)).toBeVisible()
     expect(screen.getByText('找到 1 项')).toBeVisible()
   }
+})
+
+it('previews just the approved description and charge before sending a single wording request', async () => {
+  const asset = catalog.assets[0],
+    tool = asset.detail.tools[0],
+    t = zh.wordingRequest
+  Object.assign(catalog.operation_evidence, {
+    [tool.key]: {
+      effect: 'send',
+      eligibility: 'active',
+      descriptor_digest: 'c'.repeat(64),
+      label: { source: 'native', revision: 0, audience: 'personal', wording: null },
+    },
+  })
+  page(<Installation kind="connection" pin={asset} handoff={null} done={vi.fn()} />)
+  fireEvent.click(await screen.findByText(/查看操作 · 本账号可见 1 项，可选 1 项/))
+  expect(
+    vi.mocked(fetch).mock.calls.filter(([path]) => String(path).includes('/operations/wording')),
+  ).toHaveLength(0)
+  fireEvent.click(screen.getByText(t.review))
+  expect(await screen.findByText('Private notice text')).toBeVisible()
+  expect(screen.getByText(/2.5 CNY/)).toBeVisible()
+  expect(screen.getByText('https://example.test/v1/responses')).toBeVisible()
+  fireEvent.click(screen.getByText(t.cancel))
+  expect(writes).toHaveLength(0)
+  fireEvent.click(screen.getByText(t.review))
+  fireEvent.click(await screen.findByText(t.confirm))
+  expect(await screen.findByText(t.queued)).toBeVisible()
+  expect(screen.getByText(t.not_called)).toBeVisible()
+  expect(writes).toHaveLength(1)
+  expect(writes[0].body).toEqual({
+    name: tool.name,
+    revision: asset.revision,
+    descriptor_digest: 'c'.repeat(64),
+    operation_id: expect.any(String),
+    basis: 'b'.repeat(64),
+  })
 })

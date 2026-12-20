@@ -3455,6 +3455,33 @@
       "verified": "Lookup and result verified"
     }
   },
+  "wordingRequest": {
+    "heading": "Operation description",
+    "review": "Ask AI to organize",
+    "check": "Check request and cost",
+    "cost": "Your model account covers up to {maximum} {currency}. Check the model provider for the final bill.",
+    "recipient": "Executor v{version} uses {connection} and sends to the address below.",
+    "price": "Price reference {time}",
+    "scope": "Only the operation name and description below from connection revision {revision} are sent. The operation will not run.",
+    "cancel": "Cancel review",
+    "confirm": "Send and organize once",
+    "uncertain": "No confirmed response. Check the original request before submitting again.",
+    "unavailable": "The model, permission or cost could not be verified. You can still edit the wording.",
+    "queued": "Request queued.",
+    "processing": "Organizing the description.",
+    "unconfirmed": "Request sent. Check the original record for the outcome.",
+    "saved": "AI wording was recorded. Refer to the current description.",
+    "unchanged": "The wording did not change.",
+    "failed": "This request did not finish.",
+    "not_called": "No model request recorded yet.",
+    "pending": "Usage and cost await verification.",
+    "measured": "{count} tokens recorded, estimated {amount} {currency}.",
+    "original": "Connection revision {revision} · {time}",
+    "request": "Request",
+    "task": "Original task",
+    "attempt": "Attempt",
+    "close": "Collapse"
+  },
   "operationLabels": {
     "native": "Original",
     "owner": "Edited by you",

@@ -3455,6 +3455,33 @@
       "verified": "已核对查询值和结果"
     }
   },
+  "wordingRequest": {
+    "heading": "本次操作说明",
+    "review": "请 AI 整理",
+    "check": "查整理记录与费用",
+    "cost": "本人模型账号承担，预计上限为 {maximum} {currency}。实际账单以模型服务商为准。",
+    "recipient": "执行角色 v{version} 使用 {connection}，发送至以下地址。",
+    "price": "计价依据 {time}",
+    "scope": "仅发送连接第 {revision} 版的这项操作名和下方原文。不会调用操作。",
+    "cancel": "取消整理",
+    "confirm": "同意发送并整理一次",
+    "uncertain": "尚未确认结果。请查原记录，避免重复提交。",
+    "unavailable": "暂时无法核实模型、权限或费用。仍可手工纠正。",
+    "queued": "已登记，等待处理。",
+    "processing": "正在整理。",
+    "unconfirmed": "已发出请求，结果待核。请查原记录。",
+    "saved": "已记录本次 AI 整理结果。以当前说明为准。",
+    "unchanged": "原说明保持不变。",
+    "failed": "本次整理未完成。",
+    "not_called": "尚无模型调用记录。",
+    "pending": "用量和金额待核。",
+    "measured": "已记录 {count} 个词元，估算 {amount} {currency}。",
+    "original": "连接第 {revision} 版 · {time}",
+    "request": "整理请求",
+    "task": "原任务",
+    "attempt": "执行回合",
+    "close": "收起"
+  },
   "operationLabels": {
     "native": "服务原文",
     "owner": "本人已纠正",

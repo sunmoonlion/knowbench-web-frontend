@@ -108,6 +108,7 @@ export function ConnectionOperations({
                       id={asset.id}
                       revision={asset.revision}
                       label={policy.label}
+                      requested={policy.has_wording_turn}
                       digest={policy.descriptor_digest}
                       name={tool.name}
                     />

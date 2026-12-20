@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { WordingRequest } from './wording-request'
 import { useWorkbench } from '@/lib/workbench/context'
 import {
   correctPrivateLabel,
@@ -19,11 +20,13 @@ export function PrivateLabel({
   name,
   digest,
   label,
+  requested,
 }: {
   id: string
   revision: number
   name: string
   digest: string
+  requested?: boolean
   label: OperationLabel
 }) {
   const t = useTranslations('operationLabels')
@@ -58,6 +61,13 @@ export function PrivateLabel({
     return (
       <div className="space-y-2">
         <p className="text-muted-foreground">{t('private')}</p>
+        {(label.source === 'native' || requested) && (
+          <WordingRequest
+            id={id}
+            requested={Boolean(requested)}
+            target={{ revision, name, descriptor_digest: digest }}
+          />
+        )}
         {save.isError ? <p role="alert">{t('uncertain')}</p> : null}
         <Button
           className="min-h-11"
