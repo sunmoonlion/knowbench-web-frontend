@@ -35,7 +35,7 @@ export function ConnectorSummary({
   deadline,
   expired,
 }: {
-  detail: CapabilityCall['detail']
+  detail: Exclude<CapabilityCall['detail'], { execution_kind: 'registry_script' }>
   approval: Approval
   deadline?: string | null
   expired: boolean

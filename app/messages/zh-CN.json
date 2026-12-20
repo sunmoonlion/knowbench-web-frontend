@@ -2353,6 +2353,7 @@
       "sim_funds_discrepancy": "原费用存在差异，暂停新增支出。",
       "sim_missing_usage": "尚无计量回执，保留模拟预留。"
     },
+    "programEntry": "入口文件 {path}",
     "scriptQuote": "隔离环境 {environment} 按容器运行时间收取每秒 {rate} {currency}，本次最多预留 {maximum} {currency}。启动前免费，失败或取消按已运行时间结算。",
     "zeroActionCost": "已核验本次操作无新增费用。",
     "unknownActionCost": "服务商费用尚未核实。",
@@ -2466,6 +2467,7 @@
     "confirmUninstall": "确认卸载",
     "scriptsSupported": "支持在隔离云端容器运行 Python、Shell 和 Node 脚本；不连接网络、不读取本地项目文件。额外依赖需单独准备。",
     "scriptStopping": "已请求停止，正在等待容器退出和费用结算。",
+    "scriptStopRecorded": "已记录停止请求。请在原尝试的执行信息中核对容器退出和实际用量。",
     "scriptRunning": "脚本正在隔离容器中运行，结果会自动更新。",
     "scriptExit": "退出码：{code}",
     "scriptTimeout": "脚本达到执行时限，已停止。",

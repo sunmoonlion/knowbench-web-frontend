@@ -63,18 +63,22 @@ export function CapabilityActionCard({
 }) {
   const history = useTranslations('externalHistory')
   const reasonText = useTranslations('formalIntake.approvalReason')
+  const detail = call.detail.execution_kind === 'registry_script' ? null : call.detail
+  const program = call.detail.execution_kind === 'registry_script' ? call.detail.source : null
+  const purpose = program?.program_contract?.purpose ?? detail?.purpose
   const external =
-    call.detail.execution_kind === 'formal_a2a' ||
-    ['a2a_get_task', 'a2a_submit_task', 'a2a_cancel_task', 'a2a_reconcile_task'].includes(
-      call.detail.tool.name,
-    )
+    !!detail &&
+    (call.detail.execution_kind === 'formal_a2a' ||
+      ['a2a_get_task', 'a2a_submit_task', 'a2a_cancel_task', 'a2a_reconcile_task'].includes(
+        detail.tool.name,
+      ))
   const isScript = ['skill_script', 'formal_script', 'registry_script'].includes(
     call.detail.execution_kind ?? '',
   )
   const running = isScript && call.status === 'dispatching'
   const result = call.detail.result
-  const stopping =
-    running &&
+  const stopRequested =
+    isScript &&
     typeof result === 'object' &&
     result !== null &&
     'stop_requested' in result &&
@@ -109,7 +113,7 @@ export function CapabilityActionCard({
       ])
     },
   })
-  const approval = call.detail.approval
+  const approval = detail?.approval
   const receipt = call.business_decision
   const basis = receipt?.method_basis
   const state =
@@ -123,7 +127,7 @@ export function CapabilityActionCard({
     !held &&
     pending &&
     call.interaction_id &&
-    call.detail.approval_token &&
+    detail?.approval_token &&
     receipt?.status === 'pending' &&
     !expired
       ? receipt.options
@@ -166,7 +170,8 @@ export function CapabilityActionCard({
       : null
   const stop = useMutation({
     mutationFn: () => api.cancelScript(call.id, csrfToken),
-    onSuccess: async () => {
+    retry: false,
+    onSettled: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ['capability-calls', call.session_id] }),
         client.invalidateQueries({ queryKey: ['formal-method-invocations', call.session_id] }),
@@ -175,9 +180,9 @@ export function CapabilityActionCard({
   })
   return (
     <section className="bg-card text-card-foreground min-w-0 space-y-3 rounded-xl border p-3 [overflow-wrap:anywhere] sm:p-5">
-      {summary ? (
+      {summary && detail ? (
         <ConnectorSummary
-          detail={call.detail}
+          detail={detail}
           approval={summary}
           deadline={receipt?.expires_at}
           expired={expired}
@@ -194,7 +199,9 @@ export function CapabilityActionCard({
         <h4 className="font-medium">
           {call.detail.execution_kind === 'formal_method_model'
             ? `${call.detail.method_title} · v${call.detail.reference.version}`
-            : call.detail.tool.name}{' '}
+            : program
+              ? `${program.name} · v${program.version}`
+              : detail?.tool.name}{' '}
           · {t.has(`state.${state}`) ? t(`state.${state}`) : state}
         </h4>
       )}
@@ -236,16 +243,25 @@ export function CapabilityActionCard({
         </div>
       ) : null}
       {call.detail.execution_kind === 'formal_probe' ? <p>{t('formalModelProbeCall')}</p> : null}
-      {!summary && (
+      {!summary && detail && (
         <p>
-          {call.detail.connection_name} · {call.detail.account_label}
+          {detail.connection_name}
+          {detail.account_label && <> · {detail.account_label}</>}
         </p>
       )}
-      {!summary && call.detail.purpose ? (
+      {!summary && purpose ? (
         <p>
-          {t('purpose')}：{call.detail.purpose}
+          {t('purpose')}：{purpose}
         </p>
       ) : null}
+      {program && (
+        <>
+          {program.program_contract && (
+            <p>{t('programEntry', { path: program.program_contract.entrypoint.path })}</p>
+          )}
+          <p>{t('operationId', { id: call.id })}</p>
+        </>
+      )}
       {call.detail.execution_kind === 'formal_instruction' && (
         <p>{t('instructionQuote', call.detail.instruction_quote)}</p>
       )}
@@ -289,8 +305,8 @@ export function CapabilityActionCard({
         </p>
       )}
       <LookupEvidence call={call} scope={approval?.browser ?? approval?.local} />
-      {approval && !summary && (
-        <ConnectorTerms approval={approval} revision={call.detail.revision} />
+      {approval && detail && !summary && (
+        <ConnectorTerms approval={approval} revision={detail.revision} />
       )}
       {approval &&
         (approval.granted || approval.origin) &&
@@ -449,16 +465,16 @@ export function CapabilityActionCard({
       {pending && !approval && !isScript && call.detail.execution_kind !== 'formal_instruction' && (
         <p>{t('unknownActionCost')}</p>
       )}
-      {call.interaction_id && (
+      {call.interaction_id && detail && (
         <details className="text-sm break-all">
           <summary className="cursor-pointer">{t('basis')}</summary>
           {summary && (
             <p>
-              {t('toolOperation', { tool: call.detail.tool.name, operation: summary.operation })} ·{' '}
+              {t('toolOperation', { tool: detail.tool.name, operation: summary.operation })} ·{' '}
               <bdi>{summary.destination}</bdi>
             </p>
           )}
-          <p>{t('exactAction', { revision: call.detail.revision })}</p>
+          <p>{t('exactAction', { revision: detail.revision })}</p>
           {basis && (
             <>
               <p>{t(basis.method_scope === 'envelope' ? 'allowsEarly' : 'requiresEach')}</p>
@@ -483,14 +499,16 @@ export function CapabilityActionCard({
           <p>SHA-256 {call.digest}</p>
         </details>
       )}
-      <details className="text-sm" open={!effect}>
-        <summary className="cursor-pointer">
-          {t(effect === 'send' ? 'viewSend' : 'viewInput')}
-        </summary>
-        <pre className="bg-muted max-h-64 overflow-auto rounded p-2 text-xs break-all whitespace-pre-wrap">
-          {JSON.stringify(call.detail.arguments, null, 2)}
-        </pre>
-      </details>
+      {detail && (
+        <details className="text-sm" open={!effect}>
+          <summary className="cursor-pointer">
+            {t(effect === 'send' ? 'viewSend' : 'viewInput')}
+          </summary>
+          <pre className="bg-muted max-h-64 overflow-auto rounded p-2 text-xs break-all whitespace-pre-wrap">
+            {JSON.stringify(detail.arguments, null, 2)}
+          </pre>
+        </details>
+      )}
       {repeatUntil && (
         <p className="rounded-lg border px-3 py-2.5 text-sm leading-relaxed">
           <strong className="block font-medium">{t('repeatCondition')}</strong>{' '}
@@ -523,10 +541,10 @@ export function CapabilityActionCard({
       ) : null}
       {running ? (
         <div className="space-y-2">
-          <p role="status">{t(stopping ? 'scriptStopping' : 'scriptRunning')}</p>
+          <p role="status">{t(stopRequested ? 'scriptStopping' : 'scriptRunning')}</p>
           <Button
             variant="outline"
-            disabled={stopping || stop.isPending}
+            disabled={stopRequested || stop.isPending || stop.isError}
             onClick={() => stop.mutate()}
           >
             {t('stopScript')}
@@ -535,7 +553,9 @@ export function CapabilityActionCard({
       ) : call.status === 'unknown' || call.status === 'dispatching' ? (
         <p role="status">{t('unknownOutcome')}</p>
       ) : null}
-      {renderResult && scriptResult?.success ? (
+      {stopRequested && !running ? (
+        <p>{t('scriptStopRecorded')}</p>
+      ) : renderResult && scriptResult?.success ? (
         <div className="space-y-2 text-sm">
           <p>{t('scriptExit', { code: scriptResult.data.exit_code ?? '—' })}</p>
           {scriptResult.data.timed_out ? <p role="status">{t('scriptTimeout')}</p> : null}
@@ -578,7 +598,14 @@ export function CapabilityActionCard({
           }
         />
       ) : null}
-      {stop.isError ? <RequestFailure error={stop.error} retry={() => stop.mutate()} /> : null}
+      {stop.isError && !stopRequested && running && (
+        <RequestFailure
+          error={stop.error}
+          retry={() =>
+            void client.invalidateQueries({ queryKey: ['capability-calls', call.session_id] })
+          }
+        />
+      )}
     </section>
   )
 }

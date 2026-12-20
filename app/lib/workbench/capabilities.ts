@@ -2,6 +2,7 @@ import {
   formalMethodSelectionsSchema,
   formalMethodReferenceSchema,
 } from './formal-method-reference'
+import { registeredProgram } from './method-skill-center'
 import { changeReceipt, affectedSessions } from './connection-changes'
 import { withHandoff } from './resource-handoffs'
 import { z } from 'zod'
@@ -714,18 +715,13 @@ const directInstructionCallDetail = instructionCallDetail.extend({
   source_asset_id: z.null(),
   registered_source: directSource.extend({ kind: z.literal('registered_instruction') }),
 })
-const registryScriptCallDetail = formalScriptCallDetail.extend({
+const registryScriptCallDetail = z.strictObject({
+  result: z.unknown().optional(),
+  connection_id: z.null(),
+  script_quote: formalScriptCallDetail.shape.script_quote,
   execution_kind: z.literal('registry_script'),
   source_asset_id: z.null(),
-  source: z
-    .object({
-      source_id: z.uuid(),
-      version: z.number().int().positive(),
-      digest: z.string(),
-      kind: z.literal('script'),
-      name: z.string(),
-    })
-    .strict(),
+  source: registeredProgram,
   approval_digest: z.string(),
 })
 const modelProbeCallDetail = callDetail
@@ -1049,8 +1045,11 @@ export const decide = (
   decision: 'accept' | 'decline',
   csrfToken: string,
   rememberRead = false,
-) =>
-  sendJson(callSchema, `${base}/capability-calls/${call.id}/decision`, {
+) => {
+  if (call.detail.execution_kind === 'registry_script') {
+    throw new Error('Program execution was confirmed on the original task')
+  }
+  return sendJson(callSchema, `${base}/capability-calls/${call.id}/decision`, {
     csrfToken,
     body: {
       decision,
@@ -1062,6 +1061,7 @@ export const decide = (
       ...(rememberRead && { remember_read: true }),
     },
   })
+}
 
 const materialRead = z.object({
   task_id: z.uuid(),

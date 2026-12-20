@@ -72,6 +72,7 @@ function resultFor(call: CapabilityCall, scope: LookupScope) {
   if (
     typeof key === 'string' &&
     typeof value === 'string' &&
+    'arguments' in call.detail &&
     key === call.detail.arguments[scope.sends]
   )
     return { key, value }

@@ -301,6 +301,10 @@ function NewReport({
               {zh
                 ? '附送后，获派经办人可按此调用号核对后续回执和本版本当前使用资格。不会提交程序正文或参数。'
                 : 'The assigned handler can recheck only this call receipt and version eligibility. Program code and inputs stay private.'}
+              {view.data.execution.program.usage &&
+                (zh
+                  ? '后续回执包括停止请求、容器退出状态和实际使用时长。'
+                  : ' Subsequent receipts include the stop request, container exit status and measured duration.')}
             </p>
           )}
           {view.data.execution.approvals && (

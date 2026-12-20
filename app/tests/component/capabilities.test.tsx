@@ -24,6 +24,10 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(queryString),
 }))
 let modelItems = structuredClone(fixtures.FormalMethodCatalogResponse.items)
+function toolDetail(call: CapabilityCall) {
+  if (call.detail.execution_kind === 'registry_script') throw new Error('Expected a tool fixture')
+  return call.detail
+}
 function installationSamples() {
   return structuredClone({
     ...fixtures.InstallationView,
@@ -189,13 +193,13 @@ beforeEach(() => {
           return Response.json({ authorization_url: 'http://accounts.example.test/approve' })
         if (path.endsWith('/withdrawals')) {
           const item = calls.calls[0]
-          item.detail.approval!.revoked = true
+          toolDetail(item).approval!.revoked = true
           withdrawn = { ...body, approval_id: item.id, withdrawn_at: '2026-12-16T04:00:00Z' }
           if (loseWithdrawal) throw new Error('lost response')
           return Response.json(withdrawn)
         }
         if (path.endsWith('/decision')) {
-          if (body.remember_read) calls.calls[0].detail.approval!.granted = true
+          if (body.remember_read) toolDetail(calls.calls[0]).approval!.granted = true
           calls.calls[0].status = 'succeeded'
           return Response.json(calls.calls[0])
         }
@@ -348,16 +352,15 @@ beforeEach(() => {
           session_id: item.session_id,
           task_id: null,
           revision: 'b'.repeat(64),
-          expires_at: item.detail.approval!.read_until,
+          expires_at: toolDetail(item).approval!.read_until,
           operation: 'read_record',
-          resources: item.detail.approval!.resources,
+          resources: toolDetail(item).approval!.resources,
           state: withdrawn ? 'withdrawn' : 'approved',
           receipt: withdrawn,
           impact: { succeeded: 2, unknown: 1, failed: 0, in_flight: 0, pending: 0, independent: 1 },
         })
       }
       if (path.endsWith('/formal-methods')) return Response.json({ items: modelItems })
-      if (path.endsWith('/formal-methods')) return Response.json({ items: [] })
       if (path.endsWith('/formal-method-calls')) return Response.json({ calls: [] })
       if (path.includes('/capability-calls?call_id=')) {
         const id = new URL(path, 'http://localhost').searchParams.get('call_id')
@@ -420,7 +423,7 @@ afterEach(() => {
 
 it('displays and approves a host method call using its exact existing approval', async () => {
   calls.calls[0] = callSchema.parse(structuredClone(fixtures.HostCall))
-  const detail = calls.calls[0].detail
+  const detail = toolDetail(calls.calls[0])
   page(<CapabilityPanel sessionId={selection.session_id} />)
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
   expect(await screen.findByText(zh.capabilities.formalMethodCall)).toBeInTheDocument()
@@ -447,9 +450,9 @@ it.each(['current', 'changed', 'lost', 'revoked', 'held', 'wrong-path'])(
     const requests: RequestInit[] = []
     const leaf = crypto.randomUUID()
     const read = {
-      ...call.detail.arguments,
+      ...toolDetail(call).arguments,
       task_id: crypto.randomUUID(),
-      purpose: call.detail.purpose,
+      purpose: toolDetail(call).purpose,
       path: [
         {
           call_id: leaf,
@@ -589,7 +592,7 @@ function quotedScript(
     status: 'dispatching',
     connection_id: null,
     detail: {
-      ...detail,
+      ...(kind === 'registry_script' ? { result: null } : detail),
       source_asset_id: kind === 'registry_script' ? null : call.id,
       execution_kind: kind,
       ...(kind === 'registry_script'
@@ -597,9 +600,16 @@ function quotedScript(
             source: {
               source_id: call.id,
               version: 1,
-              digest: 'a'.repeat(64),
+              digest: 'sha256:' + 'a'.repeat(64),
               kind: 'script',
               name: 'fixture',
+              program_contract: {
+                purpose: 'Calculate a date interval',
+                input_schema: { type: 'object' },
+                output_schema: { type: 'object' },
+                entrypoint: { kind: 'script_file', path: 'run.py' },
+                environment: { runtime: 'python', version: '3.13', dependencies: [] },
+              },
             },
             approval_digest: 'b'.repeat(64),
           }
@@ -668,9 +678,49 @@ it.each([
   await waitFor(() => expect(writes.some((w) => w.path.endsWith(`/${call.id}/cancel`))).toBe(true))
   expect(await screen.findByText(zh.capabilities.scriptStopping)).toBeVisible()
   expect(screen.getByRole('button', { name: zh.capabilities.stopScript })).toBeDisabled()
-  expect(screen.queryByText(/stop_requested/)).toBeNull()
+  if (kind === 'registry_script') {
+    expect(screen.getByText(/fixture · v1/)).toBeVisible()
+    expect(screen.getByText(/Calculate a date interval/)).toBeVisible()
+    expect(screen.getByText(/run\.py/)).toBeVisible()
+  }
+  expect(screen.queryByText(/stop_requested|registry-source|approval_digest/)).toBeNull()
   if (kind === 'formal_script')
     expect(screen.getByText(zh.capabilities.formalMethodCall)).toBeVisible()
+})
+
+it('the action card reads the same registered program contract as the center', () => {
+  const call = quotedScript('registry_script', 'budget')
+  if (call.detail.execution_kind !== 'registry_script') throw Error()
+  const source = call.detail.source
+  for (const extra of [
+    { purpose: 'registry-source' },
+    { account_label: '' },
+    { arguments: { approval_digest: call.detail.approval_digest } },
+    { approval_token: '' },
+  ]) {
+    expect(callSchema.safeParse({ ...call, detail: { ...call.detail, ...extra } }).success).toBe(
+      false,
+    )
+  }
+  for (const invalid of [
+    { ...source, program_contract: undefined },
+    { ...source, content: 'private' },
+    { ...source, digest: 'a'.repeat(64) },
+  ]) {
+    expect(
+      callSchema.safeParse({ ...call, detail: { ...call.detail, source: invalid } }).success,
+    ).toBe(false)
+  }
+})
+
+it('keeps the stop request visible after exit without exposing the raw result or sending another request', async () => {
+  const call = quotedScript('registry_script', 'simulation')
+  call.detail.result = { stop_requested: true, isError: true, message: 'test' }
+  page(<CapabilityActionCard call={{ ...call, status: 'failed' }} />)
+  expect(await screen.findByText(zh.capabilities.scriptStopRecorded)).toBeVisible()
+  expect(screen.queryByText(/stop_requested/)).toBeNull()
+  expect(screen.queryByRole('button', { name: zh.capabilities.stopScript })).toBeNull()
+  expect(writes).toHaveLength(0)
 })
 
 it('shows the registered instruction, destination and maximum before approval', async () => {
@@ -980,7 +1030,7 @@ it('labels a model incubation probe distinctly and submits only its existing app
     decision: 'accept',
     answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
     interaction_id: call.interaction_id,
-    token: call.detail.approval_token,
+    token: toolDetail(call).approval_token,
     subject_digest: call.digest,
   })
 })
@@ -1116,7 +1166,7 @@ it.each([false, true])(
     loseWithdrawal = lost
     const call = calls.calls[0]
     call.business_decision!.options.push('accept_read_scope')
-    call.detail.approval = {
+    toolDetail(call).approval = {
       effect: 'read',
       operation: 'read_record',
       destination: 'https://records.example.test',
@@ -1136,7 +1186,7 @@ it.each([false, true])(
     fireEvent.click(screen.getByRole('button', { name: zh.capabilities.allowReadScope }))
     await waitFor(() =>
       expect(writes.find((w) => w.path.endsWith('/decision'))?.body).toEqual({
-        token: call.detail.approval_token,
+        token: toolDetail(call).approval_token,
         subject_digest: call.digest,
         decision: 'accept',
         answer_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
@@ -1174,7 +1224,7 @@ it.each([false, true])(
 )
 
 it('shows the immutable attachment and recipient for a once-only outbound action', async () => {
-  calls.calls[0].detail.approval = {
+  toolDetail(calls.calls[0]).approval = {
     effect: 'send',
     operation: 'send',
     destination: 'https://mail.example.test',
@@ -1518,10 +1568,10 @@ it('hides the previous owner’s withdrawal after changing users', () => {
 })
 function readCall() {
   const call = calls.calls[0]
-  call.detail.tool.name = 'read_record'
-  call.detail.purpose = '核对季度报告'
-  call.detail.account_label = '本人账号'
-  call.detail.approval = {
+  toolDetail(call).tool.name = 'read_record'
+  toolDetail(call).purpose = '核对季度报告'
+  toolDetail(call).account_label = '本人账号'
+  toolDetail(call).approval = {
     effect: 'read',
     operation: 'record.fetch',
     destination: 'https://records.example.test/mcp',
@@ -1556,7 +1606,7 @@ it('separates the reply deadline from the repeat-read limit without deciding on 
     call.business_decision!.expires_at,
   )
   expect(screen.getByText(/可重复读取至/)).toHaveTextContent(
-    new Date(call.detail.approval!.read_until!).toLocaleString('zh-CN'),
+    new Date(toolDetail(call).approval!.read_until!).toLocaleString('zh-CN'),
   )
   const tool = screen.getByText(/read_record · 操作/)
   expect(tool).not.toBeVisible()
@@ -1575,7 +1625,7 @@ it.each(['once', 'expired', 'lateScope'] as const)(
     const call = readCall()
     if (mode !== 'once') call.business_decision!.options.push('accept_read_scope')
     if (mode === 'expired') call.business_decision!.expires_at = '2000-01-01T00:00:00Z'
-    if (mode === 'lateScope') call.detail.approval!.read_until = '2001-01-01T00:00:00Z'
+    if (mode === 'lateScope') toolDetail(call).approval!.read_until = '2001-01-01T00:00:00Z'
     page(<CapabilityActionCard call={call} />)
     expect(screen.queryByText(zh.capabilities.repeatCondition)).toBeNull()
     expect(screen.queryByRole('button', { name: zh.capabilities.allowReadScope })).toBeNull()
@@ -2058,7 +2108,7 @@ it.each(['unknown', 'mismatch', 'incomplete', 'otherGeneration', 'wrongProof', '
   (mode) => {
     const call = callSchema.parse(fixtures.BrowserRead)
     if (mode === 'unknown') call.status = 'unknown'
-    if (mode === 'mismatch') call.detail.arguments.order = 'Q007'
+    if (mode === 'mismatch') toolDetail(call).arguments.order = 'Q007'
     if (mode === 'incomplete') call.browser_steps?.pop()
     if (mode === 'otherGeneration') call.browser_steps!.at(-1)!.generation++
     if (mode === 'wrongProof') call.browser_steps!.at(-1)!.proof = 'a'.repeat(64)

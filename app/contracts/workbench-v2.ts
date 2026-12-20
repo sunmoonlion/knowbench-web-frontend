@@ -1,6 +1,7 @@
 // 工作台契约 v2：聊天、工作、专家三个功能的页面用的。字段以 knowbench-backend 的接口为真源。
 // 这些写法由 `tests/unit/workbench-contract-samples.test.ts` 对着预览样例（真后端录下来的返回）逐份检查。
 import { z } from 'zod'
+import { scriptUsage } from '@/components/issue-evidence/contract'
 
 export const WORKBENCH_CONTRACT_VERSION = 2 as const
 
@@ -250,6 +251,7 @@ const billingReceiptSchema = z.strictObject({
 export type BillingReceipt = z.infer<typeof billingReceiptSchema>
 
 export const executionEvidenceSchema = z.strictObject({
+  script_usage: scriptUsage.optional(),
   receipts: z.array(billingReceiptSchema),
   source_id: uuid,
   session_id: uuid,

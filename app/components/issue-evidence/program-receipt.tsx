@@ -1,10 +1,39 @@
-import type { ReportedProgram } from './contract'
+import type { ReportedProgram, ScriptUsage } from './contract'
 
 const outcomes = {
   succeeded: ['已完成', 'Completed'],
   failed: ['执行失败', 'Execution failed'],
   not_sent: ['尚未派发', 'Not dispatched'],
   unverified: ['实际执行待核实', 'Execution unverified'],
+}
+
+export function ContainerUsage({ usage, zh }: { usage: ScriptUsage; zh: boolean }) {
+  const state = {
+    pending: zh ? '退出和用量待核实' : 'Exit and usage unverified',
+    ended: zh ? '已确认退出' : 'Exit confirmed',
+    not_started: zh ? '已确认未启动' : 'Not started',
+  }
+  return (
+    <>
+      {usage.stop_requested && (
+        <>
+          <dt>{zh ? '停止请求' : 'Stop request'}</dt>
+          <dd>{zh ? '已记录' : 'Recorded'}</dd>
+        </>
+      )}
+      <dt>{zh ? '隔离容器' : 'Container'}</dt>
+      <dd>{state[usage.container]}</dd>
+      {usage.seconds !== null && (
+        <>
+          <dt>{zh ? '容器用量' : 'Container time'}</dt>
+          <dd>
+            {usage.seconds}
+            {zh ? ' 秒' : ' s'}
+          </dd>
+        </>
+      )}
+    </>
+  )
 }
 
 export function ProgramReceipt({ value, zh }: { value: ReportedProgram; zh: boolean }) {
@@ -26,6 +55,7 @@ export function ProgramReceipt({ value, zh }: { value: ReportedProgram; zh: bool
         )}
         {outcomes[value.result][label]}
       </dd>
+      {value.usage && <ContainerUsage usage={value.usage} zh={zh} />}
       <dt>{zh ? '调用号' : 'Call ID'}</dt>
       <dd className="min-w-0 break-all">{value.call_id}</dd>
     </>

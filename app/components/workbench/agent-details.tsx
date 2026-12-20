@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react'
 import { executionEvidenceSchema, type ExecutionEvidence } from '@/contracts/workbench-v2'
 import { getJson, seg } from '@/lib/workbench/http'
 import { ReportRuntimeIssue } from './report-runtime-issue'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { ContainerUsage } from '@/components/issue-evidence/program-receipt'
 
 import type { AttemptDispatch } from '@/lib/workbench/agent-dispatch'
 
@@ -164,6 +165,7 @@ function Evidence({ assignment }: { assignment: AttemptDispatch }) {
 }
 
 export function ExecutionSummary({ record }: { record: ExecutionEvidence }) {
+  const locale = useLocale()
   const t = useTranslations('agentDispatch.evidence')
   const pending = t('pending')
   const reported = record.reported_model
@@ -224,6 +226,9 @@ export function ExecutionSummary({ record }: { record: ExecutionEvidence }) {
         <>
           <dt>{t('operation')}</dt>
           <dd>{record.operation_status ? t(`status.${record.operation_status}`) : pending}</dd>
+          {record.script_usage && (
+            <ContainerUsage usage={record.script_usage} zh={locale.startsWith('zh')} />
+          )}
         </>
       )}
       {record.path === 'agent' && (

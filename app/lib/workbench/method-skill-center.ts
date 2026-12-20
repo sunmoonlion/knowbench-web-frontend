@@ -77,7 +77,7 @@ const programContract = z.strictObject({
   entrypoint: z.strictObject({ kind: z.literal('script_file'), path: z.string() }),
   environment: programEnvironment,
 })
-const source = z.strictObject({
+export const registeredProgram = z.strictObject({
   source_id: z.uuid(),
   version: z.number().int().positive(),
   kind: z.literal('script'),
@@ -85,9 +85,9 @@ const source = z.strictObject({
   digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
   program_contract: programContract.nullable(),
 })
-export type DirectSource = z.infer<typeof source>
+export type DirectSource = z.infer<typeof registeredProgram>
 export const programState = z.enum(['active', 'disabled', 'withdrawn'])
-const programListing = source.extend({ state: programState, unread: z.boolean() })
+const programListing = registeredProgram.extend({ state: programState, unread: z.boolean() })
 export type ProgramListing = z.infer<typeof programListing>
 type ProgramContract = z.infer<typeof programContract>
 export type SourceInput = Pick<DirectSource, 'kind' | 'name'> & {
@@ -109,7 +109,7 @@ export async function programVersions(id: string, revision: number) {
 }
 export const loadSource = (s: DirectSource) =>
   getJson(
-    source
+    registeredProgram
       .extend({ content: z.string() })
       .refine(
         (row) =>
@@ -119,7 +119,7 @@ export const loadSource = (s: DirectSource) =>
   )
 export const saveSource = (id: string, version: number, body: SourceInput, csrfToken: string) =>
   sendJson(
-    source.refine((row) => row.source_id === id && row.version === version),
+    registeredProgram.refine((row) => row.source_id === id && row.version === version),
     `${sourcePath}/${id}/${version}`,
     { method: 'PUT', body, csrfToken },
   )
@@ -149,8 +149,8 @@ export type ProgramEnvironmentRequest = z.infer<typeof environmentRequest>
 const environmentChoice = z.strictObject({
   resolved: programEnvironment,
   fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
-  latest_version: source.shape.version,
-  latest_digest: source.shape.digest,
+  latest_version: registeredProgram.shape.version,
+  latest_digest: registeredProgram.shape.digest,
   changed: z.array(
     z.enum([
       'name',
@@ -162,7 +162,7 @@ const environmentChoice = z.strictObject({
       'environment',
     ]),
   ),
-  selected_version: source.shape.version.nullable(),
+  selected_version: registeredProgram.shape.version.nullable(),
   available: z.boolean(),
   suspended: z.boolean(),
 })
@@ -226,7 +226,7 @@ export const selectEnvironment = (
   csrfToken: string,
 ) =>
   sendJson(
-    source.refine(
+    registeredProgram.refine(
       (row) =>
         row.source_id === request.source_id &&
         row.version === choice.latest_version + 1 &&

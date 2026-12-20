@@ -183,6 +183,7 @@ it('restores model method history distinctly and approves once without exposing 
       },
     },
   })
+  if (record.call.detail.execution_kind !== 'formal_method_model') throw Error()
   calls = [record]
   page()
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))

@@ -109,6 +109,7 @@ it('程序直调按原回执更新，待核时不补金额或模型，不展示�
     reported_tokens: null,
     model_source: null,
     operation_status: 'unknown',
+    script_usage: { stop_requested: false, container: 'pending', seconds: null },
   }
   const read = vi
     .fn()
@@ -117,6 +118,7 @@ it('程序直调按原回执更新，待核时不补金额或模型，不展示�
       Response.json({
         ...pending,
         operation_status: 'succeeded',
+        script_usage: { stop_requested: false, container: 'ended', seconds: '4' },
         ledger_amount: '0.040000',
         ledger_currency: 'CNY',
       }),
@@ -129,11 +131,27 @@ it('程序直调按原回执更新，待核时不补金额或模型，不展示�
   )
   fireEvent.click(screen.getByText('执行信息'))
   expect(await screen.findByText('结果未知，需核对原调用')).toBeVisible()
+  expect(screen.getByText('退出和用量待核实')).toBeVisible()
   expect(screen.getByText('预算账扣减').nextSibling?.textContent).toBe('待核')
   expect(screen.queryByText('实际回报')).toBeNull()
   fireEvent.click(screen.getByText('重新核对'))
   expect(await screen.findByText('调用成功')).toBeVisible()
   expect(screen.getByText('0.040000 CNY')).toBeVisible()
+  expect(screen.getByText('4 秒')).toBeVisible()
+  expect(screen.getByText('已确认退出')).toBeVisible()
+  for (const bad of [
+    { container: 'pending', seconds: '0' },
+    { container: 'not_started', seconds: '4' },
+    { container: 'ended', seconds: null },
+    { container: 'ended', seconds: '4', pod_uid: 'private' },
+  ]) {
+    expect(
+      executionEvidenceSchema.safeParse({
+        ...pending,
+        script_usage: { ...bad, stop_requested: true },
+      }).success,
+    ).toBe(false)
+  }
   expect(screen.queryByText('已记录操作')).toBeNull()
   expect(read.mock.calls.map(([, init]) => init.method)).toEqual(['GET', 'GET'])
   expect(

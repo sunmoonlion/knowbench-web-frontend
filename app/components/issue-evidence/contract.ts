@@ -1,11 +1,31 @@
 import { z } from 'zod'
 
+export const scriptUsage = z
+  .strictObject({
+    stop_requested: z.boolean(),
+    container: z.enum(['pending', 'ended', 'not_started']),
+    seconds: z
+      .string()
+      .regex(/^(?:0|[1-9][0-9]?)(?:\.[0-9]{1,6})?$/)
+      .nullable(),
+  })
+  .refine((row) =>
+    row.container === 'pending'
+      ? row.seconds === null
+      : row.container === 'not_started'
+        ? row.seconds === '0'
+        : row.seconds !== null,
+  )
+
+export type ScriptUsage = z.infer<typeof scriptUsage>
+
 export const reportedProgram = z
   .strictObject({
     call_id: z.uuid(),
     version: z.number().int().positive().max(2147483647),
     origin: z.enum(['direct', 'method']),
     entry: z.literal('script_file'),
+    usage: scriptUsage.optional(),
     result: z.enum(['not_sent', 'unverified', 'succeeded', 'failed']),
     python: z
       .string()
