@@ -2666,6 +2666,8 @@
     "invalidVersion": "请填写 Python 3 版本，例如 3.13 或 3.13.0。版本号各段不要补零。",
     "invalidDependencies": "每行填写一个固定版本，例如 idna==3.11。最多 64 个包，同一个包只能填写一次。",
     "invalidSchema": "输入和返回都需填写对象类型的 JSON Schema，并将 additionalProperties 设为 false。",
+    "invalidContract": "未保存。请核对输入和返回的 JSON Schema，使用服务支持的格式，移除引用和空字符。用途、接口、入口和环境声明合计不能超过 64 KiB。修改后再保存。",
+    "revisionConflict": "这个版本已被修改或撤回。请先复制要保留的改动，再返回程序列表，打开最新版本核对。",
     "requestStates": {
       "pending": "待受理",
       "reviewing": "已领取，审核中",

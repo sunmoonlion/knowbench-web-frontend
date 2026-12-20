@@ -2,7 +2,8 @@
 
 import { useInfiniteQuery, useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
+import { useHydrated } from '@/lib/common/use-hydrated'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RequestFailure } from '@/components/common/request-failure'
@@ -261,13 +262,8 @@ function OwnerDirectory({ actor }: { actor: string }) {
   )
 }
 
-const subscribe = () => () => {}
 export function PersonalAgents() {
-  const mounted = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  )
+  const mounted = useHydrated()
   const t = useTranslations('personalAgents')
   const { user } = useWorkbench()
   if (!mounted) return <p role="status">{t('loading')}</p>

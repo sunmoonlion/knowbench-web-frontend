@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
+import { WorkbenchError } from '@/lib/workbench/http'
 import {
   programEnvironment,
   saveSource,
@@ -122,7 +123,12 @@ export function ProgramEditor({
   ).success
   const validSchemas =
     closedObjectSchema(edit.input_schema) && closedObjectSchema(edit.output_schema)
+  const status = action.error instanceof WorkbenchError ? action.error.status : undefined
+  const conflict = status === 409
+  const rejected = status === 422 && action.variables === edit
   const canSave =
+    !conflict &&
+    !rejected &&
     !!edit.name.trim() &&
     !!edit.content.trim() &&
     !!edit.purpose.trim() &&
@@ -270,7 +276,9 @@ export function ProgramEditor({
           </Button>
         </div>
       </fieldset>
-      {action.isError && action.variables === edit && (
+      {conflict && <p role="alert">{t('revisionConflict')}</p>}
+      {rejected && <p role="alert">{t('invalidContract')}</p>}
+      {!conflict && !rejected && action.isError && action.variables === edit && (
         <RequestFailure
           error={action.error}
           retry={canSave ? () => action.mutate(edit) : undefined}

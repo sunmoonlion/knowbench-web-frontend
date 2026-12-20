@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { Program } from '@/features/methods/ui/method-skill-center-sources'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import * as api from '@/lib/workbench/method-skill-center'
+import { WorkbenchError } from '@/lib/workbench/http'
 import zh from '@/messages/zh-CN.json'
 
 afterEach(() => vi.restoreAllMocks())
@@ -36,6 +37,35 @@ function editProgram(size: number) {
   })
   return { save, submit }
 }
+
+it.each([422, 409])(
+  'keeps the draft after HTTP %i and does not retry a rejected save',
+  async (status) => {
+    const { save, submit } = editProgram(1)
+    save.mockRejectedValueOnce(
+      new WorkbenchError(status === 422 ? 'invalid_request' : 'idempotency_conflict', status),
+    )
+    fireEvent.click(submit)
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(
+      status === 422 ? zh.directRegistry.invalidContract : zh.directRegistry.revisionConflict,
+    )
+    expect(within(alert).queryByRole('button')).not.toBeInTheDocument()
+    expect(submit).toBeDisabled()
+    expect(screen.getByLabelText(zh.directRegistry.content)).toHaveValue('甲')
+    fireEvent.change(screen.getByLabelText(zh.directRegistry.purpose), {
+      target: { value: '核对日期差' },
+    })
+    expect(save).toHaveBeenCalledTimes(1)
+    if (status === 422) {
+      expect(submit).toBeEnabled()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    } else {
+      expect(submit).toBeDisabled()
+      expect(alert).toBeVisible()
+    }
+  },
+)
 
 it('prevents malformed or duplicate pins and ambiguous Python versions before saving', () => {
   const { save, submit } = editProgram(1)

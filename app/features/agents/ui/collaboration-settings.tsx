@@ -1,7 +1,8 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
+import { useHydrated } from '@/lib/common/use-hydrated'
 import { useTranslations } from 'next-intl'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
@@ -253,14 +254,9 @@ function Settings({ actor }: { actor: string }) {
   )
 }
 
-const subscribe = () => () => {}
 export function CollaborationSettings() {
   const { user } = useWorkbench()
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  )
+  const hydrated = useHydrated()
   const t = useTranslations('collaborationRules')
   if (!hydrated) return <p role="status">{t('loading')}</p>
   if (!user?.actorId) return <RequestFailure error={{ status: 401 }} />

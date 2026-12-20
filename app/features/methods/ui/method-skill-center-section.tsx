@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { ResourceGrants } from '@/components/workbench/resource-grants'
 import { ResourceHistory } from '@/components/workbench/resource-history'
 import { useWorkbench } from '@/lib/workbench/context'
+import { useHydrated } from '@/lib/common/use-hydrated'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { grantKey, type GrantFilters } from '@/lib/workbench/resource-grants'
 import { usageKey, type UsageFilters } from '@/lib/workbench/resource-history'
@@ -43,6 +44,9 @@ type Panel = { kind: ResourceKind; item?: Resource; account?: string }
 export function MethodSkillCenterSection() {
   const { user } = useWorkbench()
   const params = useSearchParams()
+  const ready = useHydrated()
+  const t = useTranslations('capabilities')
+  if (!ready) return <p role="status">{t('loading')}</p>
   const refs = params.getAll('handoff')
   if (refs.length)
     return (

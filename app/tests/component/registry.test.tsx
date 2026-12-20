@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { PlanningMethods } from '@/components/workbench/planning-methods'
 import { MethodSkillCenterSection } from '@/features/methods'
@@ -42,11 +43,11 @@ const resources = (items: registry.Resource[]) => ({
   total: items.length,
   checked_at: '2026-12-16T11:00:00Z',
 })
-function renderPage(view = <MethodSkillCenterSection />) {
+function page(view: React.ReactElement) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
-  return render(
+  return (
     <NextIntlClientProvider locale="zh-CN" messages={zh} timeZone="Asia/Shanghai">
       <QueryClientProvider client={client}>
         <WorkbenchProvider
@@ -57,9 +58,20 @@ function renderPage(view = <MethodSkillCenterSection />) {
           {view}
         </WorkbenchProvider>
       </QueryClientProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   )
 }
+
+function renderPage(view = <MethodSkillCenterSection />) {
+  return render(page(view))
+}
+
+it('keeps center actions off the page until their event handlers are ready', () => {
+  const markup = renderToStaticMarkup(page(<MethodSkillCenterSection />))
+  expect(markup).toContain(zh.capabilities.loading)
+  expect(markup).not.toContain('<button')
+})
+
 afterEach(() => vi.restoreAllMocks())
 
 it('只取本人资源，切换筛选重置翻页，返回后恢复焦点', async () => {

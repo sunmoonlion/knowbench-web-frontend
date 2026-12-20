@@ -2666,6 +2666,8 @@
     "invalidVersion": "Enter a Python 3 version such as 3.13 or 3.13.0. Omit leading zeros.",
     "invalidDependencies": "Pin one package per line, such as idna==3.11. Enter up to 64 packages and list each package only once.",
     "invalidSchema": "Use JSON object schemas for both input and output with additionalProperties set to false.",
+    "invalidContract": "The program was not saved. Check the input and output schemas for unsupported formats, references and null characters. Keep the purpose, schemas, entrypoint and environment within 64 KiB in total. Edit the draft before saving again.",
+    "revisionConflict": "This version has changed or was withdrawn. Copy any edits you want to keep, then return to the program list and check the latest version.",
     "requestStates": {
       "pending": "Waiting for review",
       "reviewing": "Under review",
