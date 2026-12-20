@@ -106,6 +106,13 @@ it('仅从当前程序的最新版本撤回并保留旧版只读', async () => {
     digest: 'sha256:' + 'b'.repeat(64),
     kind: 'script',
     name: '回执',
+    program_contract: {
+      purpose: '核对回执',
+      input_schema: { type: 'object', properties: {}, additionalProperties: false },
+      output_schema: { type: 'object', properties: {}, additionalProperties: false },
+      entrypoint: { kind: 'script_file', path: 'receipt.py' },
+      environment: { runtime: 'python', version: '3.13', dependencies: [] },
+    },
   }
   let rows = [row, { ...row, version: 1 }]
   vi.spyOn(registry, 'searchResources').mockImplementation(async () =>

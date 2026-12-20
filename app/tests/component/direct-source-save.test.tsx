@@ -27,6 +27,12 @@ it.each([87381, 87382])(
     fireEvent.change(screen.getByLabelText(zh.directRegistry.content), {
       target: { value: '甲'.repeat(size) },
     })
+    fireEvent.change(screen.getByLabelText(zh.directRegistry.purpose), {
+      target: { value: '计算测试回执' },
+    })
+    fireEvent.change(screen.getByLabelText(zh.directRegistry.entrypoint), {
+      target: { value: 'receipt.py' },
+    })
     const submit = screen.getByRole('button', {
       name: zh.directRegistry.save.replace('{version}', '1'),
     })
@@ -48,6 +54,21 @@ it.each([87381, 87382])(
       kind: 'script',
       name: '核对',
       digest: 'fixture',
+      program_contract: {
+        purpose: '计算测试回执',
+        input_schema: {
+          type: 'object',
+          properties: { start_date: { type: 'string' } },
+          additionalProperties: false,
+        },
+        output_schema: {
+          type: 'object',
+          properties: { days: { type: 'integer' } },
+          additionalProperties: false,
+        },
+        entrypoint: { kind: 'script_file', path: 'receipt.py' },
+        environment: { runtime: 'python', version: '3.13', dependencies: [] },
+      },
     })
     fireEvent.click(within(alert).getByRole('button', { name: zh.requestFailure.retry }))
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2))

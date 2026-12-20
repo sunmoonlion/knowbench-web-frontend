@@ -2613,7 +2613,8 @@
       "reauth_required": "Reconnect account",
       "missing_dependency": "Connection required",
       "no_operations": "No operations found",
-      "task": "Checked per task"
+      "task": "Checked per task",
+      "missing_contract": "Program contract missing"
     },
     "search": "Search by name, purpose or account",
     "find": "Search",
@@ -2647,7 +2648,14 @@
     "cancel": "Cancel",
     "loading": "Loading…",
     "empty": "No program versions are available.",
-    "revise": "Create new version"
+    "revise": "Create new version",
+    "purpose": "Purpose",
+    "inputSchema": "Input JSON Schema",
+    "outputSchema": "Return JSON Schema",
+    "entrypoint": "Entry file",
+    "pythonVersion": "Python environment version",
+    "dependencies": "Pinned dependencies (one package==version per line)",
+    "missingContract": "This older version has no fixed input, return, entrypoint and environment contract. Review it and save a new structured version before use."
   },
   "expertContinuity": {
     "archived": "Archived. For reference only.",

@@ -2613,7 +2613,8 @@
       "reauth_required": "需重新授权",
       "missing_dependency": "缺少可用连接",
       "no_operations": "未发现可用操作",
-      "task": "按任务核权"
+      "task": "按任务核权",
+      "missing_contract": "缺少程序契约"
     },
     "search": "搜资源名称、用途或账号",
     "find": "搜索",
@@ -2647,7 +2648,14 @@
     "cancel": "取消",
     "loading": "读取中…",
     "empty": "没有可查的程序版本。",
-    "revise": "创建新版本"
+    "revise": "创建新版本",
+    "purpose": "用途",
+    "inputSchema": "输入 JSON Schema",
+    "outputSchema": "返回 JSON Schema",
+    "entrypoint": "程序入口文件",
+    "pythonVersion": "Python 环境版本",
+    "dependencies": "固定依赖（每行一个 package==version）",
+    "missingContract": "这个旧版本没有固定的输入、返回、入口和环境契约。请核对后保存一个结构化新版本，再用于调用。"
   },
   "expertContinuity": {
     "archived": "已归档，仅供查阅",

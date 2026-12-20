@@ -20,7 +20,55 @@ import {
 
 const maxSourceBytes = 256 * 1024
 const sourceKey = [...methodSkillCenterKey, 'sources']
-type Edit = SourceInput & { id: string; version: number }
+type Edit = {
+  id: string
+  version: number
+  kind: 'script'
+  name: string
+  content: string
+  purpose: string
+  input_schema: string
+  output_schema: string
+  entrypoint_path: string
+  python_version: string
+  dependencies: string
+}
+const defaultInput = {
+  type: 'object',
+  properties: {
+    start_date: { type: 'string', format: 'date' },
+    end_date: { type: 'string', format: 'date' },
+  },
+  required: ['start_date', 'end_date'],
+  additionalProperties: false,
+}
+const defaultOutput = {
+  type: 'object',
+  properties: { days: { type: 'integer' } },
+  required: ['days'],
+  additionalProperties: false,
+}
+function toSourceInput(edit: Omit<Edit, 'id' | 'version'>): SourceInput {
+  return {
+    kind: edit.kind,
+    name: edit.name,
+    content: edit.content,
+    program_contract: {
+      purpose: edit.purpose,
+      input_schema: JSON.parse(edit.input_schema),
+      output_schema: JSON.parse(edit.output_schema),
+      entrypoint: { kind: 'script_file', path: edit.entrypoint_path },
+      environment: {
+        runtime: 'python',
+        version: edit.python_version,
+        dependencies: edit.dependencies
+          .split('\n')
+          .map((item) => item.trim())
+          .filter(Boolean),
+      },
+    },
+  }
+}
 function SourceDetail({
   source,
   close,
@@ -49,8 +97,29 @@ function SourceDetail({
     return <RequestFailure error={query.error} retry={() => void query.refetch()} />
   if (!query.data) return <p>{t('loading')}</p>
   const { content } = query.data
+  const contract = source.program_contract
   return (
     <div className="space-y-2">
+      {contract ? (
+        <>
+          <p>{contract.purpose}</p>
+          <p>
+            {t('entrypoint')}: {contract.entrypoint.path}
+          </p>
+          <p>
+            {t('pythonVersion')}: Python {contract.environment.version}
+          </p>
+          <pre className="max-h-48 overflow-auto rounded border p-2 text-xs">
+            {JSON.stringify(
+              { input: contract.input_schema, output: contract.output_schema },
+              null,
+              2,
+            )}
+          </pre>
+        </>
+      ) : (
+        <p role="status">{t('missingContract')}</p>
+      )}
       <p className="font-mono text-xs break-all">
         {source.source_id} · {source.digest}
       </p>
@@ -65,6 +134,12 @@ function SourceDetail({
               kind: source.kind,
               name: source.name,
               content,
+              purpose: contract?.purpose ?? '',
+              input_schema: JSON.stringify(contract?.input_schema ?? defaultInput, null, 2),
+              output_schema: JSON.stringify(contract?.output_schema ?? defaultOutput, null, 2),
+              entrypoint_path: contract?.entrypoint.path ?? source.name,
+              python_version: contract?.environment.version ?? '3.13',
+              dependencies: contract?.environment.dependencies.join('\n') ?? '',
             })
           }
         >
@@ -112,14 +187,28 @@ export function Program({
     gcTime: 0,
   })
   const [edit, setEdit] = useState<Edit | null>(() =>
-    pin ? null : { id: crypto.randomUUID(), version: 1, name: '', content: '', kind: 'script' },
+    pin
+      ? null
+      : {
+          id: crypto.randomUUID(),
+          version: 1,
+          name: '',
+          content: '',
+          kind: 'script',
+          purpose: '',
+          input_schema: JSON.stringify(defaultInput, null, 2),
+          output_schema: JSON.stringify(defaultOutput, null, 2),
+          entrypoint_path: '',
+          python_version: '3.13',
+          dependencies: '',
+        },
   )
   const [selected, select] = useState(pin ? pin.id + '/' + pin.revision : '')
   const [fileError, setFileError] = useState(false)
   const [loadingFile, setLoadingFile] = useState(false)
   const action = useMutation({
-    mutationFn: ({ id, version, kind, name, content }: Edit) =>
-      saveSource(id, version, { kind, name, content }, csrfToken),
+    mutationFn: ({ id, version, ...draft }: Edit) =>
+      saveSource(id, version, toSourceInput(draft), csrfToken),
     onSuccess: async (row) => {
       setEdit(null)
       saved(row)
@@ -132,7 +221,19 @@ export function Program({
     !!edit &&
     !!edit.name.trim() &&
     !!edit.content.trim() &&
+    !!edit.purpose.trim() &&
+    !!edit.entrypoint_path.trim() &&
+    /^3\.(?:1[0-9]|[0-9])(?:\.[0-9]+)?$/.test(edit.python_version) &&
     !contentTooLarge &&
+    (() => {
+      try {
+        JSON.parse(edit.input_schema)
+        JSON.parse(edit.output_schema)
+        return true
+      } catch {
+        return false
+      }
+    })() &&
     !fileError &&
     !loadingFile &&
     !action.isPending
@@ -203,6 +304,64 @@ export function Program({
                   setFileError(false)
                   setEdit({ ...edit, content: e.target.value })
                 }}
+              />
+            </label>
+            <label>
+              {t('purpose')}{' '}
+              <textarea
+                required
+                maxLength={1000}
+                className="block w-full rounded border p-2"
+                value={edit.purpose}
+                onChange={(e) => setEdit({ ...edit, purpose: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('inputSchema')}{' '}
+              <textarea
+                required
+                rows={7}
+                className="block w-full rounded border p-2 font-mono text-sm"
+                value={edit.input_schema}
+                onChange={(e) => setEdit({ ...edit, input_schema: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('outputSchema')}{' '}
+              <textarea
+                required
+                rows={6}
+                className="block w-full rounded border p-2 font-mono text-sm"
+                value={edit.output_schema}
+                onChange={(e) => setEdit({ ...edit, output_schema: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('entrypoint')}{' '}
+              <input
+                required
+                maxLength={200}
+                className="rounded border p-1"
+                value={edit.entrypoint_path}
+                onChange={(e) => setEdit({ ...edit, entrypoint_path: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('pythonVersion')}{' '}
+              <input
+                required
+                className="rounded border p-1"
+                value={edit.python_version}
+                onChange={(e) => setEdit({ ...edit, python_version: e.target.value })}
+              />
+            </label>
+            <label>
+              {t('dependencies')}{' '}
+              <textarea
+                rows={3}
+                className="block w-full rounded border p-2 font-mono text-sm"
+                value={edit.dependencies}
+                onChange={(e) => setEdit({ ...edit, dependencies: e.target.value })}
               />
             </label>
             {(fileError || contentTooLarge) && <p role="alert">{t('fileError')}</p>}

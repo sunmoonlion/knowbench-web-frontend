@@ -20,6 +20,7 @@ const resource = z.strictObject({
     'disconnected',
     'reauth_required',
     'missing_dependency',
+    'missing_contract',
     'no_operations',
     'task',
   ]),
@@ -48,15 +49,31 @@ export function searchResources(filters: ResourceFilters, locale: string, csrfTo
   })
 }
 
-const source = z.object({
+const programContract = z.strictObject({
+  purpose: z.string().min(1).max(1000),
+  input_schema: z.record(z.string(), z.unknown()),
+  output_schema: z.record(z.string(), z.unknown()),
+  entrypoint: z.strictObject({ kind: z.literal('script_file'), path: z.string() }),
+  environment: z.strictObject({
+    runtime: z.literal('python'),
+    version: z.string(),
+    dependencies: z.array(z.string()),
+  }),
+})
+const source = z.strictObject({
   source_id: z.uuid(),
   version: z.number().int().positive(),
   kind: z.literal('script'),
   name: z.string(),
   digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  program_contract: programContract.nullable(),
 })
 export type DirectSource = z.infer<typeof source>
-export type SourceInput = Pick<DirectSource, 'kind' | 'name'> & { content: string }
+type ProgramContract = z.infer<typeof programContract>
+export type SourceInput = Pick<DirectSource, 'kind' | 'name'> & {
+  content: string
+  program_contract: ProgramContract
+}
 const sourcePath = '/api/workbench/method-skill-center/sources'
 export async function programVersions(id: string, revision: number) {
   const versions = await getJson(

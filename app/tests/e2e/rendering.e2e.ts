@@ -610,6 +610,7 @@ test('the resource page leaves method selection and declaration checks to the ex
 test('author registers a standalone script and publishes a second text revision', async ({
   context,
   page,
+  hasTouch,
 }) => {
   await context.addCookies([
     {
@@ -629,6 +630,13 @@ test('author registers a standalone script and publishes a second text revision'
     kind: string
     content: string
     digest: string
+    program_contract: {
+      purpose: string
+      input_schema: Record<string, unknown>
+      output_schema: Record<string, unknown>
+      entrypoint: { kind: 'script_file'; path: string }
+      environment: { runtime: 'python'; version: string; dependencies: string[] }
+    }
   }[] = []
   await page.route('**/api/workbench/method-skill-center/resources/search', (route) => {
     const latest = records.at(-1)
@@ -646,7 +654,7 @@ test('author registers a standalone script and publishes a second text revision'
                 account: null,
                 attention: false,
                 changed_at: null,
-                purpose: '',
+                purpose: latest.program_contract.purpose,
               },
             ]
           : [],
@@ -663,12 +671,13 @@ test('author registers a standalone script and publishes a second text revision'
         json: records
           .slice()
           .reverse()
-          .map(({ source_id, version, name, kind, digest }) => ({
+          .map(({ source_id, version, name, kind, digest, program_contract }) => ({
             source_id,
             version,
             name,
             kind,
             digest,
+            program_contract,
           })),
       })
     const parts = url.pathname.split('/')
@@ -682,7 +691,8 @@ test('author registers a standalone script and publishes a second text revision'
         digest: 'sha256:' + String(version).repeat(64),
       }
       records.push(row)
-      return route.fulfill({ json: row })
+      const { content: _content, ...registered } = row
+      return route.fulfill({ json: registered })
     }
     const row = records.find(
       (row) =>
@@ -694,6 +704,13 @@ test('author registers a standalone script and publishes a second text revision'
   })
   await page.goto('/en/workbench/methods')
   await page.getByRole('button', { name: 'New program' }).click()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true)
+  const activate = async (locator: ReturnType<typeof page.getByLabel>) => {
+    if (hasTouch) await locator.tap()
+    else await locator.click()
+  }
   await page.getByLabel('Load from file').setInputFiles({
     name: 'reconcile.py',
     mimeType: 'text/plain',
@@ -702,17 +719,30 @@ test('author registers a standalone script and publishes a second text revision'
   await expect(page.getByRole('textbox', { name: 'Content', exact: true })).toHaveValue(
     'print(1)\n',
   )
-  await page.getByRole('button', { name: 'Register v1' }).click()
+  await page.getByRole('textbox', { name: 'Purpose', exact: true }).fill('Calculate the difference between two dates.')
+  await page.getByRole('textbox', { name: 'Entry file', exact: true }).fill('reconcile.py')
+  await expect(page.getByRole('button', { name: 'Register v1' })).toBeEnabled()
+  await activate(page.getByRole('button', { name: 'Register v1' }))
   await page.getByRole('button', { name: /reconcile.py.*v1/ }).click()
   await page.getByRole('button', { name: 'Create new version' }).click()
   await page.getByRole('textbox', { name: 'Content', exact: true }).fill('print(2)')
-  await page.getByRole('button', { name: 'Register v2' }).click()
+  await page.getByRole('textbox', { name: 'Purpose', exact: true }).fill('Calculate the business-day difference between two dates.')
+  await activate(page.getByRole('button', { name: 'Register v2' }))
   await expect(page.getByRole('button', { name: /reconcile.py.*v2/ })).toBeVisible()
   expect(records.map((r) => [r.version, r.content])).toEqual([
     [1, 'print(1)\n'],
     [2, 'print(2)'],
   ])
   expect(records[0].source_id).toBe(records[1].source_id)
+  expect(records.map((r) => r.program_contract.purpose)).toEqual([
+    'Calculate the difference between two dates.',
+    'Calculate the business-day difference between two dates.',
+  ])
+  expect(records.map((r) => r.program_contract.entrypoint.path)).toEqual([
+    'reconcile.py',
+    'reconcile.py',
+  ])
+  expect(records.every((r) => r.program_contract.input_schema.type === 'object')).toBe(true)
 })
 
 test('previews a private MCP wording charge before a single explicit request', async ({
