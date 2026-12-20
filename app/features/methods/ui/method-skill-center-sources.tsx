@@ -16,7 +16,8 @@ import {
   type DirectSource,
 } from '@/lib/workbench/method-skill-center'
 
-import { ProgramEditor, type ProgramRevision } from './program-editor'
+import { ProgramEditor } from './program-editor'
+import type { ProgramRevision } from './use-program-draft'
 import { ProgramControls } from './program-controls'
 import { ProgramEnvironmentRequest } from './program-environment-request'
 

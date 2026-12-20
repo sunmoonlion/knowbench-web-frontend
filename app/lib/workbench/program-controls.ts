@@ -1,16 +1,13 @@
 import { z } from 'zod'
 import { getJson, sendJson } from './http'
-import { programState, type DirectSource } from './method-skill-center'
+import { programState, programTarget, type DirectSource } from './method-skill-center'
 
 const base = '/api/workbench/method-skill-center'
 const decision = base + '/program-controls'
 const action = z.enum(['disable', 'resume', 'withdraw', 'delete'])
 export type ProgramAction = z.infer<typeof action>
 const count = z.number().int().nonnegative()
-const target = z.strictObject({
-  source_id: z.uuid(),
-  version: z.number().int().positive(),
-  digest: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+const target = programTarget.extend({
   revision: count,
   state: programState,
 })
@@ -33,6 +30,7 @@ const control = target.extend({
   allowed: z.array(action),
   deletion_blocks: z.array(
     z.enum([
+      'drafts',
       'frozen',
       'trials',
       'tasks',

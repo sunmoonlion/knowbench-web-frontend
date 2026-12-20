@@ -665,6 +665,54 @@ test('author registers a standalone script and publishes a second text revision'
     })
   })
   const checked: number[] = []
+  const work = new Map<string, import('@/lib/workbench/program-drafts').ProgramDraft>()
+  await page.route('**/api/workbench/method-skill-center/program-drafts**', async (route) => {
+    const req = route.request()
+    const parts = new URL(req.url()).pathname.split('/')
+    if (req.method() === 'GET') return route.fulfill({ json: { items: [], more: false } })
+    const data = req.postDataJSON()
+    if (req.method() === 'PUT') {
+      const draft_id = parts.at(-1)!
+      const row = {
+        draft_id,
+        revision: data.revision + 1,
+        stamp: 'b'.repeat(64),
+        updated_at: '2026-12-20T08:00:00Z',
+        origin: data.origin,
+        latest: data.origin,
+        fields: data.fields,
+        operation_id: null,
+        saved: null,
+      }
+      work.set(draft_id, row)
+      return route.fulfill({ json: row })
+    }
+    const before = work.get(parts.at(-2)!)!
+    expect(data.action).toBe('register')
+    expect(data.revision).toBe(before.revision)
+    expect(data.stamp).toBe(before.stamp)
+    const { name, content, purpose, input_schema, output_schema, entrypoint_path, python_version } =
+      before.fields!
+    const version = (before.origin?.version ?? 0) + 1
+    const saved = {
+      source_id: before.origin?.source_id ?? before.draft_id,
+      version,
+      name,
+      kind: 'script',
+      digest: 'sha256:' + String(version).repeat(64),
+      program_contract: {
+        purpose,
+        input_schema: JSON.parse(input_schema),
+        output_schema: JSON.parse(output_schema),
+        entrypoint: { kind: 'script_file' as const, path: entrypoint_path },
+        environment: { runtime: 'python' as const, version: python_version, dependencies: [] },
+      },
+    }
+    records.push({ ...saved, content })
+    return route.fulfill({
+      json: { ...before, fields: null, latest: null, operation_id: data.operation_id, saved },
+    })
+  })
   await page.route('**/api/workbench/method-skill-center/sources**', async (route) => {
     const url = new URL(route.request().url())
     if (url.searchParams.has('revision'))
@@ -688,18 +736,7 @@ test('author registers a standalone script and publishes a second text revision'
     if (checking) parts.pop()
     const version = Number(parts.pop()),
       source_id = parts.pop()!
-    if (route.request().method() === 'PUT') {
-      const row = {
-        ...route.request().postDataJSON(),
-        source_id,
-        version,
-        digest: 'sha256:' + String(version).repeat(64),
-      }
-      records.push(row)
-      const registered = { ...row }
-      delete registered.content
-      return route.fulfill({ json: registered })
-    }
+    expect(route.request().method()).toBe('GET')
     const row = records.find(
       (row) =>
         row.source_id === source_id &&
@@ -735,10 +772,10 @@ test('author registers a standalone script and publishes a second text revision'
   const entry = page.getByRole('textbox', { name: 'Entry file', exact: true })
   await expect(entry).toHaveValue('reconcile.py')
   await entry.fill('../other.py')
-  await expect(page.getByRole('button', { name: 'Register v1' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Save private version v1' })).toBeDisabled()
   await entry.fill('reconcile.py')
-  await expect(page.getByRole('button', { name: 'Register v1' })).toBeEnabled()
-  await activate(page.getByRole('button', { name: 'Register v1' }))
+  await expect(page.getByRole('button', { name: 'Save private version v1' })).toBeEnabled()
+  await activate(page.getByRole('button', { name: 'Save private version v1' }))
   await activate(page.getByRole('button', { name: /reconcile.py.*v1/ }))
   await expect.poll(() => checked.includes(1)).toBe(true)
   await activate(page.getByRole('button', { name: 'Create new version' }))
@@ -746,7 +783,7 @@ test('author registers a standalone script and publishes a second text revision'
   await page
     .getByRole('textbox', { name: 'Purpose', exact: true })
     .fill('Calculate the business-day difference between two dates.')
-  await activate(page.getByRole('button', { name: 'Register v2' }))
+  await activate(page.getByRole('button', { name: 'Save private version v2' }))
   await expect(page.getByRole('button', { name: /reconcile.py.*v2/ })).toBeVisible()
   expect(records.map((r) => [r.version, r.content])).toEqual([
     [1, 'print(1)\n'],

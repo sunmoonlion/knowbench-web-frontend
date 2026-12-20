@@ -473,6 +473,7 @@ function Center({
                     <p>{t('builtinScope')}</p>
                   ) : panel.kind === 'program' ? (
                     <Program
+                      key={owner}
                       pin={pin}
                       grants={grants}
                       records={records}

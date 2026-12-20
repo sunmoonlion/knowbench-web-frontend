@@ -91,11 +91,12 @@ export type DirectSource = z.infer<typeof registeredProgram>
 export const programState = z.enum(['active', 'disabled', 'withdrawn', 'deleting', 'deleted'])
 const programListing = registeredProgram.extend({ state: programState, unread: z.boolean() })
 export type ProgramListing = z.infer<typeof programListing>
-type ProgramContract = z.infer<typeof programContract>
-export type SourceInput = Pick<DirectSource, 'kind' | 'name'> & {
-  content: string
-  program_contract: ProgramContract
-}
+export const programTarget = registeredProgram.pick({
+  source_id: true,
+  version: true,
+  digest: true,
+})
+export type ProgramTarget = z.infer<typeof programTarget>
 const sourcePath = '/api/workbench/method-skill-center/sources'
 export async function programVersions(id: string, revision: number) {
   const versions = await getJson(
@@ -109,7 +110,7 @@ export async function programVersions(id: string, revision: number) {
     throw new Error('Unexpected program revision')
   return versions
 }
-export const loadSource = (s: DirectSource) =>
+export const loadSource = (s: ProgramTarget) =>
   getJson(
     registeredProgram
       .extend({ content: z.string() })
@@ -118,12 +119,6 @@ export const loadSource = (s: DirectSource) =>
           row.source_id === s.source_id && row.version === s.version && row.digest === s.digest,
       ),
     `${sourcePath}/${s.source_id}/${s.version}?digest=${encodeURIComponent(s.digest)}`,
-  )
-export const saveSource = (id: string, version: number, body: SourceInput, csrfToken: string) =>
-  sendJson(
-    registeredProgram.refine((row) => row.source_id === id && row.version === version),
-    `${sourcePath}/${id}/${version}`,
-    { method: 'PUT', body, csrfToken },
   )
 
 const environmentRequest = z.strictObject({

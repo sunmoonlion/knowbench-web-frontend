@@ -1,0 +1,195 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useWorkbench } from '@/lib/workbench/context'
+import { WorkbenchError } from '@/lib/workbench/http'
+import { type DirectSource, type ProgramTarget } from '@/lib/workbench/method-skill-center'
+import {
+  type ProgramDraft,
+  type ProgramFields,
+  type DraftAction,
+  decideDraft,
+  readDraft,
+  sameFields,
+  sameTarget,
+  writeDraft,
+} from '@/lib/workbench/program-drafts'
+import { pendingSubmission } from './pending-submission'
+
+export type ProgramRevision = DirectSource & { content: string }
+const empty = { type: 'object', properties: {}, additionalProperties: false }
+export function programFields(source?: ProgramRevision): ProgramFields {
+  const c = source?.program_contract
+  return {
+    name: source?.name ?? '',
+    content: source?.content ?? '',
+    purpose: c?.purpose ?? '',
+    input_schema: JSON.stringify(c?.input_schema ?? empty, null, 2),
+    output_schema: JSON.stringify(c?.output_schema ?? empty, null, 2),
+    entrypoint_path: c?.entrypoint.path ?? '',
+    python_version: c?.environment.version ?? '3.13',
+    dependencies: c?.environment.dependencies.join('\n') ?? '',
+  }
+}
+export const operationPrefix = (actor: string | undefined) => 'program-draft/' + actor + '/'
+export function useProgramDraft(
+  source: ProgramRevision | undefined,
+  initial: ProgramDraft | undefined,
+  saved: (row: DirectSource) => void,
+  close: () => void,
+) {
+  const { csrfToken, user } = useWorkbench()
+  const [id] = useState(() => initial?.draft_id ?? crypto.randomUUID())
+  const key = operationPrefix(user?.actorId) + id
+  const [base, setBase] = useState(initial)
+  const [origin, setOrigin] = useState<ProgramTarget | null>(
+    () =>
+      initial?.origin ??
+      (source
+        ? { source_id: source.source_id, version: source.version, digest: source.digest }
+        : null),
+  )
+  const [original] = useState(() => initial?.fields ?? programFields(source))
+  const [fields, edit] = useState(original)
+  const [busy, setBusy] = useState<'save' | 'close' | null>(null)
+  const [remote, conflict] = useState<ProgramDraft | null>(null)
+  const [error, fail] = useState<'unsaved' | 'unknown' | 'rejected' | 'missing' | 'storage' | null>(
+    null,
+  )
+  const running = useRef(false)
+  const dirty = base
+    ? !sameFields(base.fields, fields) || !sameTarget(base.origin, origin)
+    : !sameFields(original, fields)
+  const moved = !!base && sameTarget(origin, base.origin) && !sameTarget(origin, base.latest)
+  const oversized = new TextEncoder().encode(fields.content).length > 262144
+  const locked = busy === 'close' || error === 'unknown'
+  const update = (next: ProgramFields) => {
+    if (error === 'rejected' || error === 'unsaved') fail(null)
+    edit(next)
+  }
+  const resolve = useCallback(async () => {
+    const pending = pendingSubmission(key)
+    const op = pending.read()
+    try {
+      const row = await readDraft(id)
+      if (row.operation_id) {
+        if (row.operation_id === op) pending.clear(op)
+        fail(null)
+        if (row.operation_id === op && row.saved) saved(row.saved)
+        else if (row.operation_id === op) close()
+        else conflict(row)
+      } else if (op) fail('unknown')
+      else if (base?.revision === row.revision && base?.stamp === row.stamp) {
+        setBase(row)
+        fail(sameTarget(row.origin, row.latest) ? 'unsaved' : null)
+      } else if (
+        row.revision === (base?.revision ?? 0) + 1 &&
+        sameTarget(origin, row.origin) &&
+        sameFields(row.fields, fields)
+      ) {
+        setBase(row)
+        fail(null)
+      } else {
+        fail(null)
+        conflict(row)
+      }
+    } catch (e) {
+      fail(
+        op
+          ? 'unknown'
+          : e instanceof WorkbenchError && e.status === 404 && base
+            ? 'missing'
+            : 'unsaved',
+      )
+    }
+  }, [base, close, fields, id, key, origin, saved])
+  const flush = useCallback(
+    async (intent: 'save' | 'leave' | DraftAction) => {
+      if (running.current || remote || locked || !user?.actorId || oversized) return
+      running.current = true
+      setBusy(intent === 'save' ? 'save' : 'close')
+      fail(null)
+      const pending = pendingSubmission(key)
+      try {
+        if (pending.read()) return await resolve()
+        let row = base
+        if (!row || dirty) {
+          row = await writeDraft(id, row?.revision ?? 0, origin, fields, csrfToken)
+          setBase(row)
+        }
+        if (intent === 'save') return
+        if (intent === 'leave') return close()
+        if (intent === 'register' && !sameTarget(row.origin, row.latest)) return
+        if (pending.read() === undefined) return fail('storage')
+        const checked = row
+        const result = await pending.submit((op) => decideDraft(checked, intent, op, csrfToken))
+        if (result.saved) saved(result.saved)
+        else close()
+      } catch (e) {
+        if (e instanceof WorkbenchError && e.status === 422) fail('rejected')
+        else if (e instanceof WorkbenchError && [400, 401, 403, 404].includes(e.status ?? 0))
+          fail('unsaved')
+        else await resolve()
+      } finally {
+        running.current = false
+        setBusy(null)
+      }
+    },
+    [
+      base,
+      close,
+      csrfToken,
+      dirty,
+      fields,
+      id,
+      key,
+      locked,
+      origin,
+      oversized,
+      remote,
+      resolve,
+      saved,
+      user?.actorId,
+    ],
+  )
+  useEffect(() => {
+    if (!dirty || busy || error || remote || oversized) return
+    const timer = setTimeout(() => void flush('save'), 650)
+    return () => clearTimeout(timer)
+  }, [dirty, busy, error, remote, oversized, flush])
+  useEffect(() => {
+    if (!dirty && !busy) return
+    const guard = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', guard)
+    return () => window.removeEventListener('beforeunload', guard)
+  }, [dirty, busy])
+  function reconcile(choice: 'mine' | 'remote') {
+    if (!remote?.fields) return
+    setBase(remote)
+    setOrigin(remote.origin)
+    if (choice === 'remote') edit(remote.fields)
+    conflict(null)
+    fail(null)
+  }
+  function rebase() {
+    if (moved && base?.latest) setOrigin(base.latest)
+  }
+  return {
+    id,
+    fields,
+    update,
+    origin,
+    base,
+    dirty,
+    moved,
+    remote,
+    reconcile,
+    rebase,
+    error,
+    locked,
+    busy,
+    oversized,
+    flush,
+    resolve,
+  }
+}
