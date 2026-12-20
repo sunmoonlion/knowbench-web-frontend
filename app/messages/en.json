@@ -2640,6 +2640,7 @@
     "control": {
       "manage": "Manage v{version}",
       "suspended": "The platform has suspended this version. New calls are blocked. Check original receipts for calls already sent.",
+      "environmentSuspended": "The cloud environment for this version is suspended. Check original receipts for calls already sent.",
       "ownerDisabled": "The platform restriction has been lifted. This version remains disabled by the maintainer.",
       "unread": "New decision",
       "checking": "Checking the version and affected uses…",
@@ -2657,6 +2658,8 @@
         "resume": "Resume",
         "suspend": "Platform suspension",
         "reopen": "Platform restriction lifted",
+        "suspend_environment": "Cloud environment suspended",
+        "reopen_environment": "Cloud environment reopened",
         "withdraw": "Withdraw"
       },
       "effect": {
@@ -2716,6 +2719,7 @@
     "resolved": "Verified Python {version}. Additional packages include {dependencies}. The environment fingerprint follows.",
     "selected": "Pinned to v{version}. Run a trial to verify the entry point and outputs. Existing tool bindings are unchanged.",
     "noAccess": "This environment is unavailable. Check your permission and the current environment status.",
+    "environmentSuspended": "This cloud environment is suspended. You can still edit the program. Selection and execution are paused.",
     "editing": "Save or cancel your program edits before choosing an environment.",
     "selecting": "Checking access and saving a new revision…",
     "unknownSelection": "The selection is unconfirmed. Check the request before submitting again.",

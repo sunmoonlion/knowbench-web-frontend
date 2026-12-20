@@ -234,6 +234,7 @@ it.each(['success', 'lost', 'delayed', 'changed'])(
     let view: controls.ProgramControl = {
       ...pin,
       suspended: false,
+      environment_suspended: false,
       state: 'active',
       revision: 0,
       impact_digest: 'e'.repeat(64),
@@ -428,6 +429,7 @@ it.each(['selected', 'delayed', 'revoked', 'changed'])(
       updated_at: '2026-12-20T12:04:00Z',
     }
     const choice: registry.EnvironmentChoice = {
+      suspended: false,
       available: true,
       resolved: environment,
       fingerprint: '8'.repeat(64),

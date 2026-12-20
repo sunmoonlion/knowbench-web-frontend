@@ -120,7 +120,13 @@ function Review({ source, editing }: { source: ProgramListing; editing: boolean 
     <div className="space-y-3 rounded border p-3 text-sm" aria-busy={busy}>
       <p>{t('status', { version: view.version, state: states(view.state) })}</p>
       {view.suspended && view.state !== 'withdrawn' && <p role="status">{t('suspended')}</p>}
-      {view.latest?.action === 'reopen' && view.state === 'disabled' && <p>{t('ownerDisabled')}</p>}
+      {view.environment_suspended && view.state !== 'withdrawn' && (
+        <p role="status">{t('environmentSuspended')}</p>
+      )}
+      {(view.latest?.action === 'reopen' || view.latest?.action === 'reopen_environment') &&
+        view.state === 'disabled' &&
+        !view.environment_suspended &&
+        !view.suspended && <p>{t('ownerDisabled')}</p>}
       {saved && (
         <p role="status">{t('result', { revision: saved.revision, state: states(saved.state) })}</p>
       )}

@@ -154,7 +154,9 @@ export function ProgramEnvironmentRequest({
               {choice.selected_version && (
                 <p role="status">{t('selected', { version: choice.selected_version })}</p>
               )}
-              {!choice.available && <p>{t('noAccess')}</p>}
+              {!choice.available && (
+                <p>{t(choice.suspended ? 'environmentSuspended' : 'noAccess')}</p>
+              )}
               {active && !choice.selected_version && receipt?.state === 'ready' && (
                 <ConfirmSelection
                   key={identity}

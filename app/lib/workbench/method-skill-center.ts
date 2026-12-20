@@ -164,6 +164,7 @@ const environmentChoice = z.strictObject({
   ),
   selected_version: source.shape.version.nullable(),
   available: z.boolean(),
+  suspended: z.boolean(),
 })
 export type EnvironmentChoice = z.infer<typeof environmentChoice>
 const programEnvironmentStatus = z.strictObject({

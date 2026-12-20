@@ -16,12 +16,16 @@ const target = z.strictObject({
 })
 const receipt = target.extend({
   operation_id: z.uuid(),
-  action: z.union([action, z.enum(['suspend', 'reopen'])]),
+  action: z.union([
+    action,
+    z.enum(['suspend', 'reopen', 'suspend_environment', 'reopen_environment']),
+  ]),
   changed_at: z.iso.datetime({ offset: true }),
 })
 export type ProgramReceipt = z.infer<typeof receipt>
 const control = target.extend({
   suspended: z.boolean(),
+  environment_suspended: z.boolean(),
   allowed: z.array(action),
   latest: receipt.nullable(),
   unread: z.boolean(),
@@ -49,7 +53,8 @@ export function reviewProgram(source: Pin) {
     control.refine(
       (row) =>
         same(source, row) &&
-        (!row.suspended || (row.state !== 'active' && !row.allowed.includes('resume'))) &&
+        (!(row.suspended || row.environment_suspended) ||
+          (row.state !== 'active' && !row.allowed.includes('resume'))) &&
         (!row.latest ||
           (same(source, row.latest) &&
             row.revision === row.latest.revision &&

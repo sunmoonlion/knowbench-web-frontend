@@ -2640,6 +2640,7 @@
     "control": {
       "manage": "管理 v{version}",
       "suspended": "平台已紧急禁用此版本。新调用暂停，已发出的调用请查原回执。",
+      "environmentSuspended": "此版本使用的云端环境已停用。新调用暂停，已发出的调用请查原回执。",
       "ownerDisabled": "平台已解除限制。此版本仍按维护者的决定停用。",
       "unread": "有新决定",
       "checking": "正在核对版本和影响范围…",
@@ -2657,6 +2658,8 @@
         "resume": "恢复",
         "suspend": "平台紧急禁用",
         "reopen": "平台解除限制",
+        "suspend_environment": "平台禁用云端环境",
+        "reopen_environment": "平台恢复云端环境",
         "withdraw": "撤下"
       },
       "effect": {
@@ -2716,6 +2719,7 @@
     "resolved": "核验环境为 Python {version}，附加依赖为{dependencies}。下方为环境指纹。",
     "selected": "已为 v{version} 固定此环境。请试跑验证入口和交付，已有工具绑定保持原样。",
     "noAccess": "当前无法使用此环境。请核对使用资格和环境状态。",
+    "environmentSuspended": "平台已停用此云端环境，暂时无法选用或运行。可以继续编辑程序。",
     "editing": "正在编辑程序。请先保存或取消编辑，再核对环境。",
     "selecting": "正在核对资格并保存新版本…",
     "unknownSelection": "选用结果尚未确认。请查询申请进度，避免重复提交。",
