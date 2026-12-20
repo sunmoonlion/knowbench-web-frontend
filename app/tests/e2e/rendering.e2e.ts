@@ -664,6 +664,7 @@ test('author registers a standalone script and publishes a second text revision'
       },
     })
   })
+  const checked: number[] = []
   await page.route('**/api/workbench/method-skill-center/sources**', async (route) => {
     const url = new URL(route.request().url())
     if (url.searchParams.has('revision'))
@@ -681,6 +682,8 @@ test('author registers a standalone script and publishes a second text revision'
           })),
       })
     const parts = url.pathname.split('/')
+    const checking = parts.at(-1) === 'environment-request'
+    if (checking) parts.pop()
     const version = Number(parts.pop()),
       source_id = parts.pop()!
     if (route.request().method() === 'PUT') {
@@ -691,7 +694,8 @@ test('author registers a standalone script and publishes a second text revision'
         digest: 'sha256:' + String(version).repeat(64),
       }
       records.push(row)
-      const { content: _content, ...registered } = row
+      const registered = { ...row }
+      delete registered.content
       return route.fulfill({ json: registered })
     }
     const row = records.find(
@@ -700,13 +704,17 @@ test('author registers a standalone script and publishes a second text revision'
         row.version === version &&
         row.digest === url.searchParams.get('digest'),
     )
+    if (checking && row) {
+      checked.push(row.version)
+      return route.fulfill({ json: { supported: true, request: null } })
+    }
     return route.fulfill({ status: row ? 200 : 404, json: row ?? {} })
   })
   await page.goto('/en/workbench/methods')
   await page.getByRole('button', { name: 'New program' }).click()
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-  ).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  )
   const activate = async (locator: ReturnType<typeof page.getByLabel>) => {
     if (hasTouch) await locator.tap()
     else await locator.click()
@@ -719,14 +727,23 @@ test('author registers a standalone script and publishes a second text revision'
   await expect(page.getByRole('textbox', { name: 'Content', exact: true })).toHaveValue(
     'print(1)\n',
   )
-  await page.getByRole('textbox', { name: 'Purpose', exact: true }).fill('Calculate the difference between two dates.')
-  await page.getByRole('textbox', { name: 'Entry file', exact: true }).fill('reconcile.py')
+  await page
+    .getByRole('textbox', { name: 'Purpose', exact: true })
+    .fill('Calculate the difference between two dates.')
+  const entry = page.getByRole('textbox', { name: 'Entry file', exact: true })
+  await expect(entry).toHaveValue('reconcile.py')
+  await entry.fill('../other.py')
+  await expect(page.getByRole('button', { name: 'Register v1' })).toBeDisabled()
+  await entry.fill('reconcile.py')
   await expect(page.getByRole('button', { name: 'Register v1' })).toBeEnabled()
   await activate(page.getByRole('button', { name: 'Register v1' }))
-  await page.getByRole('button', { name: /reconcile.py.*v1/ }).click()
-  await page.getByRole('button', { name: 'Create new version' }).click()
+  await activate(page.getByRole('button', { name: /reconcile.py.*v1/ }))
+  await expect.poll(() => checked.includes(1)).toBe(true)
+  await activate(page.getByRole('button', { name: 'Create new version' }))
   await page.getByRole('textbox', { name: 'Content', exact: true }).fill('print(2)')
-  await page.getByRole('textbox', { name: 'Purpose', exact: true }).fill('Calculate the business-day difference between two dates.')
+  await page
+    .getByRole('textbox', { name: 'Purpose', exact: true })
+    .fill('Calculate the business-day difference between two dates.')
   await activate(page.getByRole('button', { name: 'Register v2' }))
   await expect(page.getByRole('button', { name: /reconcile.py.*v2/ })).toBeVisible()
   expect(records.map((r) => [r.version, r.content])).toEqual([
@@ -743,6 +760,8 @@ test('author registers a standalone script and publishes a second text revision'
     'reconcile.py',
   ])
   expect(records.every((r) => r.program_contract.input_schema.type === 'object')).toBe(true)
+  expect(records[0].program_contract.input_schema.properties).toEqual({})
+  expect(records[0].program_contract.output_schema.properties).toEqual({})
 })
 
 test('previews a private MCP wording charge before a single explicit request', async ({
@@ -835,44 +854,47 @@ test('previews a private MCP wording charge before a single explicit request', a
       },
     }),
   )
-  await page.route(`**/api/workbench/method-skill-center/connections/${assetId}/operations/wording**`, (route) => {
-    if (route.request().method() === 'GET')
+  await page.route(
+    `**/api/workbench/method-skill-center/connections/${assetId}/operations/wording**`,
+    (route) => {
+      if (route.request().method() === 'GET')
+        return route.fulfill({
+          json: {
+            basis: 'b'.repeat(64),
+            description: 'Original private operation description',
+            role: 'executor',
+            version: '1',
+            provider: 'isolated-provider',
+            model: 'isolated-model',
+            connection: 'owner test account',
+            destination: 'https://model.example.test/v1/responses',
+            maximum: '0.20',
+            currency: 'CNY',
+            price_as_of: '2026-12-20T10:00:00Z',
+            payer: 'personal_external',
+          },
+        })
+      const body = route.request().postDataJSON() as Record<string, unknown>
+      requests.push(body)
       return route.fulfill({
         json: {
-          basis: 'b'.repeat(64),
-          description: 'Original private operation description',
-          role: 'executor',
-          version: '1',
+          revision: 2,
+          operation_id: body.operation_id,
+          task_id: '22222222-2222-4222-8222-222222222222',
+          attempt_id: null,
+          state: 'queued',
+          meter: 'not_called',
+          estimated: null,
+          currency: 'CNY',
+          maximum: '0.20',
           provider: 'isolated-provider',
           model: 'isolated-model',
-          connection: 'owner test account',
-          destination: 'https://model.example.test/v1/responses',
-          maximum: '0.20',
-          currency: 'CNY',
-          price_as_of: '2026-12-20T10:00:00Z',
-          payer: 'personal_external',
+          tokens: null,
+          request_time: '2026-12-20T10:01:00Z',
         },
       })
-    const body = route.request().postDataJSON() as Record<string, unknown>
-    requests.push(body)
-    return route.fulfill({
-      json: {
-        revision: 2,
-        operation_id: body.operation_id,
-        task_id: '22222222-2222-4222-8222-222222222222',
-        attempt_id: null,
-        state: 'queued',
-        meter: 'not_called',
-        estimated: null,
-        currency: 'CNY',
-        maximum: '0.20',
-        provider: 'isolated-provider',
-        model: 'isolated-model',
-        tokens: null,
-        request_time: '2026-12-20T10:01:00Z',
-      },
-    })
-  })
+    },
+  )
   await page.goto('/en/workbench/methods?kind=mcp')
   const open = async (name: string | RegExp) => {
     const button = page.getByRole('button', { name })

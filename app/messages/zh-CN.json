@@ -2655,6 +2655,23 @@
     "entrypoint": "程序入口文件",
     "pythonVersion": "Python 环境版本",
     "dependencies": "固定依赖（每行一个 package==version）",
+    "environmentRequest": "运行环境申请",
+    "requestChecking": "正在核对这个程序版本的环境申请…",
+    "requestEnvironment": "申请准备这个运行环境",
+    "requestState": "环境申请：{state}",
+    "recheckEnvironment": "查询申请进度",
+    "invalidEntry": "请填写相对路径，以 .py 结尾，例如 scripts/run.py。",
+    "invalidSchema": "输入和返回都需填写对象类型的 JSON Schema，并将 additionalProperties 设为 false。",
+    "requestStates": {
+      "pending": "待受理",
+      "preparing": "准备中",
+      "verification": "待核验",
+      "ready": "已就绪，需回到程序版本核对并选用",
+      "unavailable": "暂无法提供",
+      "disabled": "已禁用",
+      "stopped": "已停止"
+    },
+    "none": "无",
     "missingContract": "这个旧版本没有固定的输入、返回、入口和环境契约。请核对后保存一个结构化新版本，再用于调用。"
   },
   "expertContinuity": {

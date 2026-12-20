@@ -2655,6 +2655,23 @@
     "entrypoint": "Entry file",
     "pythonVersion": "Python environment version",
     "dependencies": "Pinned dependencies (one package==version per line)",
+    "environmentRequest": "Runtime environment request",
+    "requestChecking": "Checking this program revision's environment request…",
+    "requestEnvironment": "Request this runtime environment",
+    "requestState": "Environment request: {state}",
+    "recheckEnvironment": "Check request status",
+    "invalidEntry": "Enter a relative path ending in .py, such as scripts/run.py.",
+    "invalidSchema": "Use JSON object schemas for both input and output with additionalProperties set to false.",
+    "requestStates": {
+      "pending": "Waiting for review",
+      "preparing": "Preparing",
+      "verification": "Waiting for verification",
+      "ready": "Ready; return to the program revision to review and select it",
+      "unavailable": "Unavailable",
+      "disabled": "Disabled",
+      "stopped": "Stopped"
+    },
+    "none": "None",
     "missingContract": "This older version has no fixed input, return, entrypoint and environment contract. Review it and save a new structured version before use."
   },
   "expertContinuity": {

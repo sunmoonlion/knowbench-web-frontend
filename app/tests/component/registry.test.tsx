@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, expect, it, vi } from 'vitest'
 import { PlanningMethods } from '@/components/workbench/planning-methods'
 import { MethodSkillCenterSection } from '@/features/methods'
+import { Program } from '@/features/methods/ui/method-skill-center-sources'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
 import * as planning from '@/lib/workbench/planning-methods'
@@ -137,6 +138,117 @@ it('仅从当前程序的最新版本撤回并保留旧版只读', async () => {
   fireEvent.click(button)
   await screen.findByText(zh.methodSkillCenter.empty)
   expect(withdraw).toHaveBeenCalledWith(row, 'csrf')
+})
+
+it.each(['success', 'lost'])(
+  '环境申请固定到当前程序版本，回执 %s 后只查询原申请',
+  async (response) => {
+    const row: registry.DirectSource = {
+      source_id: asset_id,
+      version: 4,
+      digest: 'sha256:' + 'c'.repeat(64),
+      kind: 'script',
+      name: '日期差',
+      program_contract: {
+        purpose: '计算两日期间的自然日',
+        input_schema: { type: 'object', properties: {}, additionalProperties: false },
+        output_schema: { type: 'object', properties: {}, additionalProperties: false },
+        entrypoint: { kind: 'script_file', path: 'date-diff.py' },
+        environment: {
+          runtime: 'python',
+          version: '3.12',
+          dependencies: ['python-dateutil==2.9.0.post0'],
+        },
+      },
+    }
+    const request: registry.ProgramEnvironmentRequest = {
+      request_id: '39ecab84-4f32-4fb2-8b1d-e257ac5828e1',
+      source_id: row.source_id,
+      version: row.version,
+      digest: row.digest,
+      environment: row.program_contract!.environment,
+      state: 'pending',
+      public_reason: null,
+      revision: 1,
+      submitted_at: '2026-12-20T12:00:00Z',
+      updated_at: '2026-12-20T12:00:00Z',
+    }
+    vi.spyOn(registry, 'programVersions').mockResolvedValue([row])
+    vi.spyOn(registry, 'loadSource').mockResolvedValue({ ...row, content: 'print(1)' })
+    const check = vi
+      .spyOn(registry, 'getProgramEnvironmentRequest')
+      .mockResolvedValueOnce({ supported: false, request: null })
+      .mockResolvedValue({ supported: false, request })
+    const submit = vi.spyOn(registry, 'submitProgramEnvironmentRequest').mockResolvedValue(request)
+    if (response === 'lost') submit.mockRejectedValueOnce(new Error('response lost'))
+    renderPage(
+      <Program
+        pin={{ id: row.source_id, revision: row.version }}
+        grants={vi.fn()}
+        records={vi.fn()}
+        saved={vi.fn()}
+        close={vi.fn()}
+      />,
+    )
+    await screen.findByRole('button', { name: /日期差 · v4/ })
+    expect(
+      await screen.findByRole('button', { name: zh.directRegistry.requestEnvironment }),
+    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: zh.directRegistry.requestEnvironment }))
+    await screen.findByText(/环境申请：待受理/)
+    expect(check).toHaveBeenCalledWith(row)
+    if (response === 'lost') expect(check).toHaveBeenCalledTimes(2)
+    const calls = check.mock.calls.length
+    check.mockResolvedValueOnce({
+      supported: false,
+      request: { ...request, state: 'preparing', revision: 2 },
+    })
+    fireEvent.click(
+      await screen.findByRole('button', { name: zh.directRegistry.recheckEnvironment }),
+    )
+    await screen.findByText(
+      zh.directRegistry.requestState.replace('{state}', zh.directRegistry.requestStates.preparing),
+    )
+    expect(check).toHaveBeenCalledTimes(calls + 1)
+    expect(submit).toHaveBeenCalledTimes(1)
+    expect(submit).toHaveBeenCalledWith(row, expect.any(String), 'csrf')
+  },
+)
+
+it('使用执行服务公布的环境支持状态，不重复维护版本判断', async () => {
+  const row: registry.DirectSource = {
+    source_id: asset_id,
+    version: 1,
+    digest: 'sha256:' + 'd'.repeat(64),
+    kind: 'script',
+    name: '日期差',
+    program_contract: {
+      purpose: '计算自然日差',
+      input_schema: { type: 'object', properties: {}, additionalProperties: false },
+      output_schema: { type: 'object', properties: {}, additionalProperties: false },
+      entrypoint: { kind: 'script_file', path: 'date-diff.py' },
+      environment: { runtime: 'python', version: '3.13', dependencies: [] },
+    },
+  }
+  vi.spyOn(registry, 'programVersions').mockResolvedValue([row])
+  vi.spyOn(registry, 'loadSource').mockResolvedValue({ ...row, content: 'print(1)' })
+  const check = vi
+    .spyOn(registry, 'getProgramEnvironmentRequest')
+    .mockResolvedValue({ supported: true, request: null })
+  const submit = vi.spyOn(registry, 'submitProgramEnvironmentRequest')
+  renderPage(
+    <Program
+      pin={{ id: row.source_id, revision: row.version }}
+      grants={vi.fn()}
+      records={vi.fn()}
+      saved={vi.fn()}
+      close={vi.fn()}
+    />,
+  )
+  await screen.findByRole('button', { name: /日期差 · v1/ })
+  await waitFor(() => expect(check).toHaveBeenCalledWith(row))
+  expect(screen.queryByRole('button', { name: zh.directRegistry.requestEnvironment })).toBeNull()
+  expect(submit).not.toHaveBeenCalled()
 })
 
 it('uses the current question and hands its exact version to the planning draft on selection', async () => {

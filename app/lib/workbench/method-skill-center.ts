@@ -89,7 +89,12 @@ export async function programVersions(id: string, revision: number) {
 }
 export const loadSource = (s: DirectSource) =>
   getJson(
-    source.extend({ content: z.string() }),
+    source
+      .extend({ content: z.string() })
+      .refine(
+        (row) =>
+          row.source_id === s.source_id && row.version === s.version && row.digest === s.digest,
+      ),
     `${sourcePath}/${s.source_id}/${s.version}?digest=${encodeURIComponent(s.digest)}`,
   )
 export const withdrawSource = (s: DirectSource, csrfToken: string) =>
@@ -99,7 +104,75 @@ export const withdrawSource = (s: DirectSource, csrfToken: string) =>
     { method: 'DELETE', csrfToken },
   )
 export const saveSource = (id: string, version: number, body: SourceInput, csrfToken: string) =>
-  sendJson(source, `${sourcePath}/${id}/${version}`, { method: 'PUT', body, csrfToken })
+  sendJson(
+    source.refine((row) => row.source_id === id && row.version === version),
+    `${sourcePath}/${id}/${version}`,
+    { method: 'PUT', body, csrfToken },
+  )
+
+const environmentRequest = z.strictObject({
+  request_id: z.uuid(),
+  source_id: z.uuid(),
+  version: z.number().int().positive(),
+  digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+  environment: programContract.shape.environment,
+  state: z.enum([
+    'pending',
+    'preparing',
+    'verification',
+    'ready',
+    'unavailable',
+    'disabled',
+    'stopped',
+  ]),
+  public_reason: z.string().max(1000).nullable(),
+  revision: z.number().int().positive(),
+  submitted_at: z.iso.datetime({ offset: true }),
+  updated_at: z.iso.datetime({ offset: true }),
+})
+export type ProgramEnvironmentRequest = z.infer<typeof environmentRequest>
+const programEnvironmentStatus = z.strictObject({
+  supported: z.boolean(),
+  request: environmentRequest.nullable(),
+})
+export type ProgramEnvironmentStatus = z.infer<typeof programEnvironmentStatus>
+function matchesRequest(s: DirectSource, request: ProgramEnvironmentRequest) {
+  const environment = s.program_contract?.environment
+  return (
+    !!environment &&
+    request.source_id === s.source_id &&
+    request.version === s.version &&
+    request.digest === s.digest &&
+    request.environment.runtime === environment.runtime &&
+    request.environment.version === environment.version &&
+    request.environment.dependencies.length === environment.dependencies.length &&
+    request.environment.dependencies.every((item, i) => item === environment.dependencies[i])
+  )
+}
+export const getProgramEnvironmentRequest = (s: DirectSource) =>
+  getJson(
+    programEnvironmentStatus.refine(({ request }) => !request || matchesRequest(s, request)),
+    `${sourcePath}/${s.source_id}/${s.version}/environment-request?digest=${encodeURIComponent(s.digest)}`,
+  )
+export const submitProgramEnvironmentRequest = (
+  s: DirectSource,
+  operationId: string,
+  csrfToken: string,
+) =>
+  sendJson(
+    environmentRequest.refine((request) => matchesRequest(s, request)),
+    '/api/workbench/method-skill-center/environment-requests',
+    {
+      method: 'POST',
+      csrfToken,
+      body: {
+        operation_id: operationId,
+        source_id: s.source_id,
+        version: s.version,
+        digest: s.digest,
+      },
+    },
+  )
 
 const discovery = '/api/workbench/method-skill-center/skill-discovery'
 const discoverySettings = z.strictObject({
