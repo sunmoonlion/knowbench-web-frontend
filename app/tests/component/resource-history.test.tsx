@@ -325,6 +325,43 @@ it.each(['read', 'used'] as const)(
   },
 )
 
+it.each(['direct', 'codex'] as const)(
+  'matches expert %s filters, summary and execution evidence',
+  async (mode) => {
+    const scene = 'expert'
+    const search = vi
+      .spyOn(api, 'usagePage')
+      .mockResolvedValue({ ...page, items: [{ ...item, scene, mode }] })
+    vi.spyOn(api, 'usageDetail').mockResolvedValue({
+      ...detail,
+      scene,
+      mode,
+      turn_id: mode === 'codex' ? 'turn-1' : null,
+    })
+    render(fixture()())
+    await click(t.filter)
+    fireEvent.change(screen.getByLabelText(t.field.scene), { target: { value: scene } })
+    fireEvent.change(screen.getByLabelText(t.field.mode), { target: { value: mode } })
+    fireEvent.submit(screen.getByRole('searchbox').closest('form')!)
+    await waitFor(() =>
+      expect(search).toHaveBeenLastCalledWith(expect.objectContaining({ scene, mode }), 'csrf'),
+    )
+    await click(t.detail)
+    fireEvent.click(await screen.findByText(t.execution))
+    expect(
+      screen.getByText([t.scene.expert, t.mode[mode], item.account, item.step].join(' · ')),
+    ).toBeVisible()
+    for (const [field, value] of [
+      [t.field.scene, t.scene.expert],
+      [t.field.mode, t.mode[mode]],
+    ]) {
+      expect(screen.getByText(field, { selector: 'dt' }).nextElementSibling).toHaveTextContent(
+        value,
+      )
+    }
+  },
+)
+
 it('shows the original package version and asset next to its receipt after removal', async () => {
   const script = {
     ...detail,

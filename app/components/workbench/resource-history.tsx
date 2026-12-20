@@ -615,6 +615,8 @@ function Execution({ row }: { row: UsageDetail }) {
       <summary className={action + ' cursor-pointer py-2'}>{t('execution')}</summary>
       <dl className="space-y-1">
         <Line label="record" value={row.record_id} />
+        <Line label="scene" value={t('scene.' + row.scene)} />
+        <Line label="mode" value={t('mode.' + row.mode)} />
         {row.trial_id ? (
           <Line label="trial" value={row.trial_id} />
         ) : (

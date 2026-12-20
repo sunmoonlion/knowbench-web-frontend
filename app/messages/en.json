@@ -3495,8 +3495,8 @@
       "trial": "Program trial"
     },
     "mode": {
-      "direct": "Direct",
-      "codex": "Via Codex"
+      "direct": "Direct use by the project runtime",
+      "codex": "Native use by Codex"
     },
     "status": {
       "pending": "Pending",

@@ -3491,8 +3491,8 @@
       "trial": "程序试跑"
     },
     "mode": {
-      "direct": "运行器直调",
-      "codex": "Codex 调用"
+      "direct": "项目 runtime 直接使用",
+      "codex": "Codex 原生使用"
     },
     "status": {
       "pending": "待处理",
