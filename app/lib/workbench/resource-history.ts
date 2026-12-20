@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { draftTarget } from './program-trials'
 import { connectorApproval } from './capabilities'
 import { getJson, sendJson, seg } from './http'
 import { formalMethodReferenceSchema } from './formal-method-reference'
@@ -84,6 +85,7 @@ const page = z.strictObject({
 })
 export const detail = item.extend({
   trial_id: id.optional(),
+  draft: draftTarget.optional(),
   project_id: id.nullable(),
   environment_id: id.nullable(),
   control: str,
@@ -102,7 +104,7 @@ export const detail = item.extend({
   skill_read_id: id.nullable(),
   authorization_id: id.nullable(),
   authorization_revision: count.nullable(),
-  authority: z.enum(['read', 'method', 'selection', 'version', 'platform', 'unknown']),
+  authority: z.enum(['read', 'method', 'selection', 'version', 'draft', 'platform', 'unknown']),
   decision: z.enum([
     'early',
     'reused',

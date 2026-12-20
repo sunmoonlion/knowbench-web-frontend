@@ -1,7 +1,44 @@
 import { z } from 'zod'
 import { getJson, sendJson } from './http'
-import { programTarget, type ProgramTarget } from './method-skill-center'
+import { programTarget, registeredProgram } from './method-skill-center'
 
+import { sameTarget, type ProgramDraft } from './program-drafts'
+
+export const draftTarget = z.strictObject({
+  draft_id: z.uuid(),
+  revision: z.int().positive(),
+  stamp: z.string().regex(/^[0-9a-f]{64}$/),
+  digest: programTarget.shape.digest,
+})
+const candidate = draftTarget.extend({
+  name: registeredProgram.shape.name,
+  kind: registeredProgram.shape.kind,
+  program_contract: registeredProgram.shape.program_contract.unwrap(),
+  origin: programTarget.nullable(),
+})
+const checked = z.strictObject({ source: candidate, baseline: z.boolean() })
+export type DraftSource = z.infer<typeof candidate>
+export function readCandidate(
+  draft: Pick<ProgramDraft, 'draft_id' | 'revision' | 'stamp' | 'origin'>,
+) {
+  const { draft_id, revision, stamp, origin } = draft
+  const params = new URLSearchParams({ revision: String(revision), stamp })
+  return getJson(
+    checked.refine(
+      ({ source: row }) =>
+        row.draft_id === draft_id &&
+        row.revision === revision &&
+        row.stamp === stamp &&
+        sameTarget(origin, row.origin),
+    ),
+    '/api/workbench/method-skill-center/program-drafts/' +
+      encodeURIComponent(draft_id) +
+      '/candidate?' +
+      params,
+  )
+}
+const subject = z.union([programTarget, draftTarget])
+export type TrialTarget = z.infer<typeof subject>
 const root = '/api/workbench/method-skill-center/program-trials'
 const fields = z.record(z.string(), z.unknown())
 const amount = z.string().min(1)
@@ -28,7 +65,7 @@ const receipt = z
     attempt_id: z.uuid().nullable(),
     event_id: z.uuid().nullable(),
     created_at: z.iso.datetime({ offset: true }),
-    source: programTarget,
+    source: subject,
     state: z.enum(['queued', 'running', 'stopping', 'stopped', 'succeeded', 'failed', 'unknown']),
     entry: z.enum(['function', 'cli', 'script_file']),
     arguments: fields,
@@ -52,7 +89,7 @@ const receipt = z
       : row.actual === null && row.comparison !== 'matched' && row.comparison !== 'different',
   )
 export type TrialReceipt = z.infer<typeof receipt>
-export type TrialSample = ProgramTarget & {
+export type TrialSample = TrialTarget & {
   trial_id: string
   arguments: Record<string, unknown>
   expected: Record<string, unknown> | null
@@ -62,22 +99,24 @@ export type TrialCursor =
   | { before: string; trial_id?: never }
 export type TrialReview = { sample: TrialSample; offer: z.infer<typeof offer> }
 
-export function trialTarget({ source_id, version, digest }: ProgramTarget) {
+export function trialTarget(source: TrialTarget): TrialTarget {
+  if ('draft_id' in source) {
+    const { draft_id, revision, stamp, digest } = source
+    return { draft_id, revision, stamp, digest }
+  }
+  const { source_id, version, digest } = source
   return { source_id, version, digest }
 }
-function query({ source_id, version, digest }: ProgramTarget, cursor?: TrialCursor) {
-  const params = new URLSearchParams({ source_id, version: String(version), digest })
+function query(target: TrialTarget, cursor?: TrialCursor) {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(trialTarget(target))) params.set(key, String(value))
   if (cursor?.trial_id) params.set('trial_id', cursor.trial_id)
   if (cursor?.before) params.set('before', cursor.before)
   return params.toString()
 }
-function scoped(target: ProgramTarget, trial?: string) {
+function scoped(target: TrialTarget, trial?: string) {
   return receipt.refine(
-    (row) =>
-      row.source.source_id === target.source_id &&
-      row.source.version === target.version &&
-      row.source.digest === target.digest &&
-      (!trial || row.trial_id === trial),
+    (row) => query(row.source) === query(target) && (!trial || row.trial_id === trial),
   )
 }
 export async function reviewTrial(sample: TrialSample, csrfToken: string): Promise<TrialReview> {
@@ -94,7 +133,7 @@ export function approveTrial({ sample, offer }: TrialReview, csrfToken: string) 
     body: { ...sample, basis: offer.basis },
   })
 }
-export function readTrial(target: ProgramTarget, cursor?: TrialCursor) {
+export function readTrial(target: TrialTarget, cursor?: TrialCursor) {
   const schema = scoped(target, cursor?.trial_id)
   return getJson(cursor?.trial_id ? schema : schema.nullable(), root + '?' + query(target, cursor))
 }

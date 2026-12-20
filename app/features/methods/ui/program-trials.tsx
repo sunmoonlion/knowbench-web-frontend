@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type FormEvent } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
@@ -12,6 +12,8 @@ import { usageKey } from '@/lib/workbench/resource-history'
 import { type ProgramListing } from '@/lib/workbench/method-skill-center'
 import {
   approveTrial,
+  readCandidate,
+  type DraftSource,
   readTrial,
   reviewTrial,
   trialTarget,
@@ -40,13 +42,62 @@ export function ProgramTrials({ source, editing }: { source: ProgramListing; edi
   )
 }
 
-function TrialPanel({ source, editing }: { source: ProgramListing; editing: boolean }) {
+export function DraftTrials({ draft }: { draft: Parameters<typeof readCandidate>[0] }) {
+  const t = useTranslations('programTrial')
+  const { user } = useWorkbench()
+  const [open, toggle] = useState(false)
+  const candidate = useQuery({
+    queryKey: ['draft-candidate', user?.actorId, draft.draft_id, draft.revision, draft.stamp],
+    queryFn: () => readCandidate(draft),
+    enabled: open && !!user?.actorId,
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  })
+  return (
+    <section className="min-w-0 space-y-3">
+      <Button
+        type="button"
+        variant="outline"
+        className="min-h-11"
+        aria-expanded={open}
+        onClick={() => toggle(!open)}
+      >
+        {t('draftTitle', { revision: draft.revision })}
+      </Button>
+      {open &&
+        (candidate.isError ? (
+          <RequestFailure error={candidate.error} retry={() => void candidate.refetch()} />
+        ) : candidate.data ? (
+          <TrialPanel
+            source={candidate.data.source}
+            needsGrant={!candidate.data.baseline}
+            editing={false}
+          />
+        ) : (
+          <p role="status">{t('loadingCandidate')}</p>
+        ))}
+    </section>
+  )
+}
+
+function TrialPanel({
+  source,
+  editing,
+  needsGrant = false,
+}: {
+  source: ProgramListing | DraftSource
+  editing: boolean
+  needsGrant?: boolean
+}) {
   const t = useTranslations('programTrial')
   const { csrfToken, user } = useWorkbench()
   const owner = user?.actorId
   const client = useQueryClient()
+  const draft = 'draft_id' in source
+  const launch = useTranslations('directRegistry.launch')
   const pending = pendingSubmission(
-    ['program-trial', owner, source.source_id, source.version, source.digest].join('/'),
+    ['program-trial', owner, ...Object.values(trialTarget(source))].join('/'),
   )
   const [unresolved, setUnresolved] = useState(pending.read)
   const [expected, compare] = useState(false)
@@ -56,7 +107,7 @@ function TrialPanel({ source, editing }: { source: ProgramListing; editing: bool
   const [error, fail] = useState<unknown>()
   const running = useRef(false)
   const contract = source.program_contract!
-  const available = source.state === 'active' && !editing && !!owner
+  const available = (draft ? !needsGrant : source.state === 'active') && !editing && !!owner
   const blocked = busy || unresolved !== null || !available
   function receive(row: TrialReceipt) {
     const exact = { trial_id: row.trial_id }
@@ -118,7 +169,12 @@ function TrialPanel({ source, editing }: { source: ProgramListing; editing: bool
       className="min-w-0 space-y-4 rounded-lg border p-3 text-sm [overflow-wrap:anywhere]"
       aria-busy={busy}
     >
+      {draft && <p>{t('draftScope')}</p>}
       <p>{t('scope')}</p>
+      <p>
+        {launch(contract.entrypoint.kind)} · {contract.entrypoint.path} · Python{' '}
+        {contract.environment.version}
+      </p>
       {available ? (
         <form onSubmit={preview} autoComplete="off">
           <fieldset className="min-w-0 space-y-2" disabled={blocked || !!review}>
@@ -145,12 +201,14 @@ function TrialPanel({ source, editing }: { source: ProgramListing; editing: bool
           </fieldset>
         </form>
       ) : (
-        <p>{t(editing ? 'editing' : 'inactive')}</p>
+        <p>{t(needsGrant ? 'needsGrant' : editing ? 'editing' : 'inactive')}</p>
       )}
       {review && available && (
         <div className="space-y-3 rounded-md border p-3">
           <h4 className="font-medium">
-            {t('confirm', { name: source.name, version: source.version })}
+            {draft
+              ? t('confirmDraft', { name: source.name, revision: source.revision })
+              : t('confirm', { name: source.name, version: source.version })}
           </h4>
           <Values label={t('arguments')} value={review.sample.arguments} />
           {review.sample.expected ? (

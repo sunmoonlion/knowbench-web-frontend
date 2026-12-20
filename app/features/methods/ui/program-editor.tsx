@@ -8,6 +8,7 @@ import { programEnvironment, type DirectSource } from '@/lib/workbench/method-sk
 import { type ProgramDraft } from '@/lib/workbench/program-drafts'
 import { useInspection, InspectionPanel } from './program-inspection'
 import { ProgramAssistance } from './program-assistance'
+import { DraftTrials } from './program-trials'
 import { ProgramLaunch } from './program-launch'
 import { validLaunch } from '@/lib/workbench/program-launch'
 import { DraftDiff, DraftShelf, VersionReview } from './program-draft-review'
@@ -404,6 +405,7 @@ function Editor({
           </div>
         )}
       </form>
+      {base && !dirty && canSave && <DraftTrials key={base.stamp} draft={base} />}
     </>
   )
 }

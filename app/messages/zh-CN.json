@@ -2641,6 +2641,12 @@
     "updateAvailable": "有更新"
   },
   "programTrial": {
+    "draftTitle": "试跑草稿 · 修订 {revision}",
+    "draftRevision": "草稿修订 {revision}",
+    "confirmDraft": "确认试跑 {name} · 草稿修订 {revision}",
+    "loadingCandidate": "正在核对已保存的草稿…",
+    "draftScope": "只试跑本次保存的内容，不登记版本。改稿或登记后，可从使用记录查回原试跑。",
+    "needsGrant": "这份草稿需要专用环境。请先登记版本，申请并选用环境后再试跑。",
     "title": "试跑与记录 · v{version}",
     "scope": "只用隔离样例，不调用模型，不连接真实资料或外部服务。请勿填写凭据和个人信息。工坊采用时还需按工具的实际输入和交付重新验证。",
     "editing": "编辑期间可以查回原记录。请先保存或退出编辑，再试跑固定版本。",
@@ -3487,6 +3493,7 @@
       "method": "任务范围",
       "selection": "会话选择",
       "version": "指定版本",
+      "draft": "草稿试跑授权",
       "platform": "平台能力",
       "unknown": "依据不足"
     },

@@ -2641,6 +2641,12 @@
     "updateAvailable": "Update available"
   },
   "programTrial": {
+    "draftTitle": "Test draft · revision {revision}",
+    "draftRevision": "Draft revision {revision}",
+    "confirmDraft": "Test {name} · draft revision {revision}",
+    "loadingCandidate": "Checking the saved draft…",
+    "draftScope": "This trial runs the saved revision without registering a version. After editing or registering, find the original trial in usage history.",
+    "needsGrant": "This draft requires a dedicated environment. Register a version, request an environment, then select it to run a trial.",
     "title": "Trials and receipts · v{version}",
     "scope": "Use isolated samples only. No model, live data or external services are used. Exclude credentials and personal data. Verify real tool inputs and delivery separately in the studio.",
     "editing": "History remains available. Save or close your edit before testing a fixed version.",
@@ -3487,6 +3493,7 @@
       "method": "Task scope",
       "selection": "Session selection",
       "version": "Pinned version",
+      "draft": "Draft trial approval",
       "platform": "Platform",
       "unknown": "Insufficient evidence"
     },

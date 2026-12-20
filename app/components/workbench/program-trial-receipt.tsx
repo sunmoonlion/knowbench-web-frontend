@@ -6,22 +6,20 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
-import { methodSkillCenterKey, type ProgramTarget } from '@/lib/workbench/method-skill-center'
+import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import { usageKey } from '@/lib/workbench/resource-history'
 import {
   readTrial,
   stopTrial,
   trialTarget,
+  type TrialTarget,
   type TrialCursor,
   type TrialReceipt,
 } from '@/lib/workbench/program-trials'
 import { ReportRuntimeIssue } from './report-runtime-issue'
 
-export const receiptKey = (
-  owner: string | undefined,
-  target: ProgramTarget,
-  cursor?: TrialCursor,
-) => [...methodSkillCenterKey, 'program-trials', owner, trialTarget(target), cursor] as const
+export const receiptKey = (owner: string | undefined, target: TrialTarget, cursor?: TrialCursor) =>
+  [...methodSkillCenterKey, 'program-trials', owner, trialTarget(target), cursor] as const
 
 export function Values({ label, value }: { label: string; value: Record<string, unknown> }) {
   return (
@@ -42,7 +40,7 @@ export function TrialHistory({
   cursor,
   navigate,
 }: {
-  target: ProgramTarget
+  target: TrialTarget
   cursor?: TrialCursor
   navigate?: (next?: TrialCursor) => void
 }) {
@@ -125,8 +123,11 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
     <div className="min-w-0 space-y-3 text-sm">
       <div className="space-y-1">
         <p>
-          {new Date(row.created_at).toLocaleString(locale)} · v{row.source.version} ·{' '}
-          {launch(row.entry)} · Python {row.environment}
+          {new Date(row.created_at).toLocaleString(locale)} ·{' '}
+          {'draft_id' in row.source
+            ? t('draftRevision', { revision: row.source.revision })
+            : 'v' + row.source.version}{' '}
+          · {launch(row.entry)} · Python {row.environment}
         </p>
         <p>
           {t('trialId')} <span className="font-mono text-xs">{row.trial_id}</span>

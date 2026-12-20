@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, expect, it, vi } from 'vitest'
-import { ProgramTrials } from '@/features/methods/ui/program-trials'
+import { DraftTrials, ProgramTrials } from '@/features/methods/ui/program-trials'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import { type ProgramListing } from '@/lib/workbench/method-skill-center'
 import {
@@ -43,7 +43,15 @@ const source: ProgramListing = {
 const pin = trialTarget(source)
 const charge = { maximum: '0.91', currency: 'CNY', payment: 'budget' } as const
 const root = '/api/workbench/method-skill-center/program-trials'
-function page(version = source) {
+const draft = { draft_id: source.source_id, revision: 2, stamp: 'f'.repeat(64), origin: null }
+const candidate = {
+  ...draft,
+  name: source.name,
+  kind: source.kind,
+  digest: source.digest,
+  program_contract: source.program_contract,
+}
+function page(version = source, editingDraft = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={zh} timeZone="Asia/Shanghai">
@@ -53,7 +61,11 @@ function page(version = source) {
           csrfToken="csrf"
           locale="zh-CN"
         >
-          <ProgramTrials source={version} editing={false} />
+          {editingDraft ? (
+            <DraftTrials draft={draft} />
+          ) : (
+            <ProgramTrials source={version} editing={false} />
+          )}
         </WorkbenchProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>,
@@ -200,6 +212,72 @@ it('rejects a result for a different program version or a different trial', asyn
     code: 'contract_invalid',
   })
   await expect(readTrial(pin, { trial_id: crypto.randomUUID() })).rejects.toMatchObject({
+    code: 'contract_invalid',
+  })
+})
+
+it('checks the saved draft on demand and never sends code or registration data with the sample', async () => {
+  const requests: string[] = []
+  const posts: TrialSample[] = []
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    requests.push(path)
+    const url = new URL(path, 'http://localhost')
+    if (url.pathname.endsWith('/candidate'))
+      return Response.json({ source: candidate, baseline: true })
+    if (init.method === 'GET') return Response.json(null)
+    const body = JSON.parse(String(init.body)) as TrialSample
+    posts.push(body)
+    if (path === root + '/review')
+      return Response.json({
+        ...charge,
+        trial_id: body.trial_id,
+        basis: 'e'.repeat(64),
+        environment: 'local',
+        revision: 1,
+        program_epoch: 0,
+        per_container_second: '0.01',
+        maximum_seconds: 91,
+      })
+    return Response.json({ ...trial(), trial_id: body.trial_id, source: trialTarget(candidate) })
+  })
+  page(source, true)
+  expect(requests).toEqual([])
+  await click(/试跑草稿/)
+  await screen.findByText(t.empty)
+  expect(requests[0]).toContain('/' + draft.draft_id + '/candidate?revision=2&stamp=' + draft.stamp)
+  expect(requests[1]).toContain('draft_id=' + draft.draft_id)
+  expect(posts).toHaveLength(0)
+  fireEvent.change(screen.getByLabelText(/start ·/), { target: { value: '2026-01-01' } })
+  fireEvent.change(screen.getByLabelText(/end ·/), { target: { value: '2026-01-03' } })
+  await click(t.review)
+  expect(await screen.findByText('确认试跑 days · 草稿修订 2')).toBeVisible()
+  await click(t.approve)
+  await waitFor(() => expect(posts).toHaveLength(2))
+  expect(posts[0]).toEqual({
+    ...trialTarget(candidate),
+    trial_id: expect.any(String),
+    arguments: { start: '2026-01-01', end: '2026-01-03' },
+    expected: null,
+  })
+  expect(posts[1]).toEqual({ ...posts[0], basis: 'e'.repeat(64) })
+})
+
+it('blocks a non-baseline candidate and ignores registered or stale trial responses', async () => {
+  vi.stubGlobal('fetch', async (path: string) =>
+    Response.json(path.includes('/candidate?') ? { source: candidate, baseline: false } : null),
+  )
+  page(source, true)
+  await click(/试跑草稿/)
+  expect(await screen.findByText(t.needsGrant)).toBeVisible()
+  expect(screen.queryByRole('button', { name: t.review })).toBeNull()
+  vi.stubGlobal('fetch', async () => Response.json(trial()))
+  await expect(readTrial(trialTarget(candidate))).rejects.toMatchObject({
+    code: 'contract_invalid',
+  })
+  vi.stubGlobal('fetch', async () =>
+    Response.json({ ...trial(), source: { ...trialTarget(candidate), revision: 1 } }),
+  )
+  await expect(readTrial(trialTarget(candidate))).rejects.toMatchObject({
     code: 'contract_invalid',
   })
 })

@@ -452,6 +452,11 @@ function RecordDetail({
   const row = query.data
   if (!row) return <p role="status">{t('loading')}</p>
   if (pinned) return <UsageEvidence row={row} />
+  const trialSubject =
+    row.draft ??
+    (row.asset_id && row.version && row.evidence
+      ? { source_id: row.asset_id, version: Number(row.version), digest: row.evidence }
+      : null)
   const href = row.project_id
     ? routes.projectConversation(locale, row.project_id, row.session_id)
     : routes.chat(locale, row.session_id)
@@ -464,7 +469,8 @@ function RecordDetail({
       <RelatedCalls row={row} owner={owner} />
       <div className="flex flex-wrap items-center gap-x-4">
         {row.scene === 'trial' ? (
-          row.trial_id && (
+          row.trial_id &&
+          trialSubject && (
             <button
               type="button"
               className={action}
@@ -509,11 +515,8 @@ function RecordDetail({
           {t(uncertain ? 'retry' : row.hidden ? 'restore' : 'hide')}
         </button>
       </div>
-      {trialOpen && row.trial_id && row.asset_id && row.version && row.evidence && (
-        <TrialHistory
-          target={{ source_id: row.asset_id, version: Number(row.version), digest: row.evidence }}
-          cursor={{ trial_id: row.trial_id }}
-        />
+      {trialOpen && row.trial_id && trialSubject && (
+        <TrialHistory target={trialSubject} cursor={{ trial_id: row.trial_id }} />
       )}
       {stale && <p role="alert">{t('conflict')}</p>}
       {uncertain && <p role="alert">{t('uncertain')}</p>}
