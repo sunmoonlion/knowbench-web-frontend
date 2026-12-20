@@ -2299,6 +2299,7 @@
     "saving": "正在保存…",
     "thisRun": "本次能力",
     "reload": "刷新状态",
+    "toolLimit": "本次已选 {selected} 项操作，最多可选 {limit} 项。达到上限后，请先取消一项。",
     "selectionHint": "按本次需要选择工具和技能。保存后从下一轮生效，任务不会自动启动。",
     "methodFrozen": "当前会话的工具选择已锁定。",
     "preparation": "本轮准备",
@@ -3937,6 +3938,13 @@
     "scope": "为 {name} 修改本账号的说明。原生定义和权限保持不变。"
   },
   "connectionOperations": {
+    "group": "按用途浏览",
+    "noMatch": "没有匹配的操作，请换个名称或用途再试。",
+    "empty": "这条连接暂无可见操作。",
+    "snapshot": "仅在已保存的清单中找到 {count} 项，当前清单仍待核实。",
+    "previous": "上一页操作",
+    "next": "下一页操作",
+    "page": "第 {page} / {pages} 页",
     "show": "查看操作 · 本账号可见 {visible} 项，可选 {eligible} 项",
     "account": "账号 {account} · 连接修订 {revision}",
     "destination": "调用时将参数发送至 {url}",

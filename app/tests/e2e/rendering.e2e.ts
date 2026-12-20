@@ -909,6 +909,8 @@ async function privateWording(page: Page, hasTouch: boolean, lost: boolean) {
           [toolKey]: {
             effect: 'read',
             eligibility: 'active',
+            resource_fields: [],
+            attachment_field: null,
             descriptor_digest: descriptor,
             label: { source: 'native', revision: 0, audience: 'personal', wording: null },
           },

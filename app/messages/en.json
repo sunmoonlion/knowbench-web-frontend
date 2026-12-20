@@ -2304,6 +2304,7 @@
     "saving": "Saving…",
     "thisRun": "Capabilities for this conversation",
     "reload": "Refresh status",
+    "toolLimit": "{selected} of {limit} operations selected. At the limit, clear one before adding another.",
     "selectionHint": "Select the tools and Skills for this conversation. Changes apply on the next turn without starting work.",
     "methodFrozen": "Tool selection is locked for this conversation.",
     "preparation": "Turn preparation",
@@ -3941,6 +3942,13 @@
     "scope": "Edit {name} for this account. The native definition and access stay unchanged."
   },
   "connectionOperations": {
+    "group": "Browse by purpose",
+    "noMatch": "No matches. Try a different operation name or purpose.",
+    "empty": "No operations are visible on this connection.",
+    "snapshot": "{count} matches in the saved list. The current list has yet to be verified.",
+    "previous": "Previous operations",
+    "next": "Next operations",
+    "page": "Page {page} of {pages}",
     "show": "View operations · {visible} visible to this account, {eligible} selectable",
     "account": "Account {account} · Connection revision {revision}",
     "destination": "Operation arguments are sent to {url}",

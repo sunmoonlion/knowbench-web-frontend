@@ -1,6 +1,5 @@
 'use client'
-import { OperationCaption } from '@/components/workbench/operation-caption'
-import { LookupTerms } from '@/components/workbench/lookup-evidence'
+import { OperationBrowser } from './operation-browser'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { MaintenanceLinks } from './maintenance-links'
@@ -263,25 +262,24 @@ function SelectionForm({
       ) : null}
       <fieldset disabled={!value.editable || save.isPending} className="space-y-2">
         <legend className="font-medium">{t('connections')}</legend>
-        {value.available_tools.map((tool) => (
-          <label key={tool.key} className="flex items-start gap-2 rounded border p-2">
-            <input
-              type="checkbox"
-              checked={tools.includes(tool.key)}
-              disabled={tool.status !== 'active' && !tools.includes(tool.key)}
-              onChange={(e) => setTools(toggle(tools, tool.key, e.target.checked))}
-            />
-            <span>
-              <OperationCaption name={tool.name} label={tool.label} />
-              <small className="text-muted-foreground block">
-                {tool.connection_name} · {tool.account_label}
-              </small>
-              <LookupTerms scope={tool.browser ?? tool.local} />
-              {tool.status === 'operation_unavailable' ? (
-                <small className="block text-amber-700">{t('issue.operation_unavailable')}</small>
-              ) : null}
-            </span>
-          </label>
+        {value.operation_accounts.length > 0 && (
+          <p role="status">{t('toolLimit', { selected: tools.length, limit: value.tool_limit })}</p>
+        )}
+        {value.operation_accounts.map((account) => (
+          <OperationBrowser
+            key={account.connection_id}
+            account={account.account_label}
+            service={account.connection_name}
+            revision={account.revision}
+            url={account.url}
+            listing={account.listing}
+            rows={account.tools.map((tool) => ({ tool, review: tool }))}
+            choice={{
+              selected: tools,
+              limit: value.tool_limit,
+              change: (key, on) => setTools(toggle(tools, key, on)),
+            }}
+          />
         ))}
       </fieldset>
       <fieldset disabled={!value.editable || save.isPending} className="space-y-2">
@@ -326,7 +324,9 @@ function SelectionForm({
           onChange={setFormalMethods}
         />
       ) : null}
-      {!value.available_tools.length && !value.available_skills.length ? <p>{t('empty')}</p> : null}
+      {!value.operation_accounts.length && !value.available_skills.length ? (
+        <p>{t('empty')}</p>
+      ) : null}
       <label className="block">
         {t('purpose')}
         <input

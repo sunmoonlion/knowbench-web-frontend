@@ -229,12 +229,13 @@ export const assetSchema = z
   .strict()
 export type Asset = z.infer<typeof assetSchema>
 const hash = z.string().regex(/^[a-f0-9]{64}$/)
+const listingStatus = z.enum(['fetching', 'incomplete', 'complete', 'unknown', 'stale'])
 export const refreshReceipt = z.strictObject({
   connection_id: z.uuid(),
   discovery_id: z.uuid(),
   revision: z.number().int().positive(),
   publication_revision: z.number().int().positive().nullable(),
-  status: z.enum(['fetching', 'incomplete', 'complete', 'unknown', 'stale']),
+  status: listingStatus,
   last_checked_at: z.iso.datetime({ offset: true }).nullable(),
   finished_at: z.iso.datetime({ offset: true }).nullable(),
   held: z.array(z.string()),
@@ -478,6 +479,19 @@ const skillHistory = z.strictObject({
 export type SkillHistory = z.infer<typeof skillHistory>
 export type Edition = z.infer<typeof edition>
 const switchSchema = z.strictObject({ pin: skillPin, difference: z.string() })
+const operationTerms = z.strictObject({
+  descriptor_digest: operationDigest,
+  resource_fields: z.array(z.strictObject({ role: z.string(), path: z.array(z.string()) })),
+  attachment_field: z.string().nullable(),
+  browser: browserScope.nullish(),
+  local: localScope.nullish(),
+})
+const operationReview = operationTerms.extend({
+  label: operationLabel.nullish(),
+  effect: z.enum(['read', 'write', 'send']).nullable(),
+  eligibility: z.enum(['active', 'inactive', 'unverified', 'held']),
+})
+export type OperationReview = z.infer<typeof operationReview>
 export const installationSchema = z
   .object({
     asset: assetSchema.nullable(),
@@ -489,29 +503,16 @@ export const installationSchema = z
     affected_sessions: affectedSessions.default([]),
     operation_evidence: z.record(
       z.string(),
-      z.strictObject({
-        label: operationLabel.nullish(),
-        has_wording_turn: z.boolean().optional(),
-        descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
-        effect: z.enum(['read', 'write', 'send']).nullable(),
-        browser: browserScope.nullish(),
-        local: localScope.nullish(),
-        eligibility: z.enum(['active', 'inactive', 'unverified', 'held']),
-      }),
+      operationReview.extend({ has_wording_turn: z.boolean().optional() }),
     ),
     requirements: z.array(
-      z.strictObject({
+      operationTerms.extend({
         url: z.string(),
         name: z.string(),
         service: z.string(),
-        descriptor_digest: operationDigest,
         effect: z.enum(['read', 'write', 'send']),
         argument_fields: z.array(z.string()),
         open_arguments: z.boolean(),
-        resource_fields: z.array(z.strictObject({ role: z.string(), path: z.array(z.string()) })),
-        attachment_field: z.string().nullable(),
-        browser: browserScope.nullish(),
-        local: localScope.nullish(),
       }),
     ),
     next_service: z.uuid().nullish(),
@@ -611,16 +612,16 @@ export const selectionSchema = z
     applied_revision: z.number().nullable(),
     preparation: z.string(),
     issues: z.array(z.object({ ref: z.string(), code: z.string() }).strict()),
-    available_tools: z.array(
-      tool.extend({
-        label: operationLabel.nullish(),
-        key: z.string(),
+    tool_limit: z.int().positive(),
+    operation_accounts: z.array(
+      z.strictObject({
         connection_id: z.uuid(),
-        browser: browserScope.nullish(),
-        local: localScope.nullish(),
+        revision: z.int().positive(),
         connection_name: z.string(),
         account_label: z.string(),
-        status: z.string(),
+        url: z.string(),
+        listing: listingStatus.nullable(),
+        tools: z.array(tool.extend({ key: z.string(), ...operationReview.shape })),
       }),
     ),
     available_skills: z.array(assetSchema),

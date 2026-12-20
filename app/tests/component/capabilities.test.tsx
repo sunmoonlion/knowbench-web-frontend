@@ -237,6 +237,8 @@ beforeEach(() => {
             [catalog.assets[0].detail.tools[0].key]: {
               effect: 'send',
               eligibility: 'active',
+              resource_fields: [{ role: 'recipient', path: ['to'] }],
+              attachment_field: null,
               descriptor_digest: 'c'.repeat(64),
               label,
             },
@@ -893,7 +895,7 @@ it('explains a withdrawn operation without presenting the account as disconnecte
   const [need] = selection.available_skills[0].detail.dependency_status!
   need.status = 'connection_inactive'
   need.candidates[0].status = 'operation_unavailable'
-  selection.available_tools[0].status = 'operation_unavailable'
+  selection.operation_accounts[0].tools[0].eligibility = 'unverified'
   page(<CapabilityPanel sessionId={fixtures.Selection.session_id} />)
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(zh.capabilities.thisRun) }))
   expect(
@@ -951,12 +953,14 @@ it('shows pending operations without opening the panel, then approves exact acco
 })
 
 it('explains unavailable operation scope and prevents new selection while allowing removal', async () => {
-  const tool = selection.available_tools[0]
-  tool.status = 'operation_unavailable'
+  const tool = selection.operation_accounts[0].tools[0]
+  tool.eligibility = 'unverified'
   selection.tools = [tool.key]
   page(<CapabilityPanel sessionId={selection.session_id} />)
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(zh.capabilities.thisRun) }))
-  expect(await screen.findByText(zh.capabilities.issue.operation_unavailable)).toBeInTheDocument()
+  expect(
+    await screen.findByText(zh.connectionOperations.unverified, { exact: false }),
+  ).toBeInTheDocument()
   const checkbox = screen.getByRole('checkbox', { name: /Office mail/ })
   expect(checkbox).toBeChecked()
   expect(checkbox).not.toBeDisabled()
@@ -975,7 +979,7 @@ it('keeps frozen method selections read-only', async () => {
 })
 
 it('lets the user remove disabled selections and save a revision-bound empty scope', async () => {
-  selection.available_tools[0].status = 'disabled'
+  selection.operation_accounts[0].tools[0].eligibility = 'inactive'
   page(<CapabilityPanel sessionId={fixtures.Selection.session_id} />)
   fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
   fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.clearSelection }))
@@ -1861,12 +1865,78 @@ it('keeps defaults scoped to the connection and mode, and never silently drops e
   expect(box(0, t.work)).not.toBeChecked()
 })
 
+it('keeps draft choices and browse position through a cross-group search without saving', async () => {
+  const original = selection.operation_accounts[0],
+    t = zh.connectionOperations
+  const base = original.tools[0]
+  original.tools = Array.from({ length: 13 }, (_, i) => ({
+    ...base,
+    key: 'item-' + i,
+    name: 'shipment_' + i,
+    label: {
+      audience: 'personal',
+      revision: 1,
+      source: 'owner',
+      wording: {
+        title: '办理 ' + i,
+        purpose: i === 0 ? '签收日期' : '核对订单',
+        category: i < 2 ? '收件' : '发货',
+      },
+    },
+  }))
+  selection.tools = []
+  selection.tool_limit = 1
+  page(<CapabilityPanel sessionId={selection.session_id} />)
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(zh.capabilities.thisRun) }))
+  const group = await screen.findByRole('combobox', { name: t.group })
+  const check = (name: RegExp) => screen.getByRole('checkbox', { name })
+  fireEvent.change(group, { target: { value: '发货' } })
+  fireEvent.click(screen.getByRole('button', { name: t.next }))
+  fireEvent.click(check(/shipment_12/))
+  const input = screen.getByRole('searchbox', { name: t.search })
+  fireEvent.change(input, { target: { value: '签收日期' } })
+  expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false)
+  expect(check(/shipment_0/)).toBeDisabled()
+  expect(screen.getByText('找到 1 项')).toBeVisible()
+  expect(check(/shipment_0/)).toHaveAccessibleName(/收件 · 本人已纠正/)
+  fireEvent.click(screen.getByRole('button', { name: t.clear }))
+  expect(screen.getByRole('combobox', { name: t.group })).toHaveValue('发货')
+  expect(check(/shipment_12/)).toBeChecked()
+  expect(screen.getByText('第 2 / 2 页')).toBeVisible()
+  expect(writes).toHaveLength(0)
+})
+
+it('reports an interrupted account separately from a complete empty search and rejects flat lists', async () => {
+  const t = zh.connectionOperations,
+    original = selection.operation_accounts[0]
+  expect(selectionSchema.safeParse({ ...selection, available_tools: [] }).success).toBe(false)
+  original.listing = 'incomplete'
+  original.tools[0].eligibility = 'held'
+  selection.tools = []
+  page(<CapabilityPanel sessionId={selection.session_id} />)
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(zh.capabilities.thisRun) }))
+  expect(await screen.findByText(zh.connectionRefresh.incomplete)).toBeVisible()
+  expect(screen.getByRole('checkbox', { name: /Office mail/ })).toBeDisabled()
+  fireEvent.change(screen.getByRole('searchbox', { name: t.search }), {
+    target: { value: 'missing' },
+  })
+  expect(screen.getByText(/仅在已保存的清单中找到 0 项/)).toBeVisible()
+  expect(screen.queryByText(t.noMatch)).toBeNull()
+  expect(writes).toHaveLength(0)
+})
+
 it('keeps native input and response contracts separate from the reviewed operation effect', async () => {
   const t = zh.connectionOperations
   const asset = catalog.assets[0]
   const key = asset.detail.tools[0].key
   Object.assign(catalog.operation_evidence, {
-    [key]: { effect: 'send', eligibility: 'active', descriptor_digest: 'c'.repeat(64) },
+    [key]: {
+      effect: 'send',
+      eligibility: 'active',
+      resource_fields: [{ role: 'recipient', path: ['to'] }],
+      attachment_field: null,
+      descriptor_digest: 'c'.repeat(64),
+    },
   })
   page(<Installation kind="connection" pin={asset} handoff={null} done={vi.fn()} />)
   fireEvent.click(await screen.findByText(/查看操作 · 本账号可见 1 项，可选 1 项/))
@@ -1875,7 +1945,7 @@ it('keeps native input and response contracts separate from the reviewed operati
   expect(screen.getByText(/"receipt"/)).toBeVisible()
   const search = screen.getByRole('searchbox', { name: t.search })
   fireEvent.change(search, { target: { value: 'missing' } })
-  expect(screen.getByText('找到 0 项')).toBeVisible()
+  expect(screen.getByText(t.noMatch)).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: t.clear }))
   fireEvent.change(search, { target: { value: 'ONE NOTICE' } })
   expect(screen.getByText('找到 1 项')).toBeVisible()
@@ -2251,6 +2321,8 @@ it('keeps the original operation and policy after correcting a private descripti
     [tool.key]: {
       effect: 'send',
       eligibility: 'active',
+      resource_fields: [{ role: 'recipient', path: ['to'] }],
+      attachment_field: null,
       descriptor_digest: 'c'.repeat(64),
       label: { source: 'native', revision: 0, audience: 'personal', wording: null },
     },
@@ -2290,6 +2362,8 @@ async function openPrivateOperation() {
     [tool.key]: {
       effect: 'send',
       eligibility: 'active',
+      resource_fields: [{ role: 'recipient', path: ['to'] }],
+      attachment_field: null,
       descriptor_digest: 'c'.repeat(64),
       label: { source: 'native', revision: 0, audience: 'personal', wording: null },
     },

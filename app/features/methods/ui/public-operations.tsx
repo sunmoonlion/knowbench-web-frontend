@@ -1,5 +1,5 @@
 'use client'
-import { OperationCaption } from '@/components/workbench/operation-caption'
+import { OperationCaption, OperationDefinition } from '@/components/workbench/operation-caption'
 
 import { LookupTerms } from '@/components/workbench/lookup-evidence'
 import { useQuery } from '@tanstack/react-query'
@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import { getPublicOperations, type ConnectionService } from '@/lib/workbench/capabilities'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
-import { OperationDefinition } from './connection-operations'
 
 export function PublicOperations({
   service,

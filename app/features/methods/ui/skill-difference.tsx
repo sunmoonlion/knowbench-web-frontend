@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { OperationResources } from '@/components/workbench/operation-caption'
 import { LookupTerms } from '@/components/workbench/lookup-evidence'
 import { programKey, ProgramIdentity } from '@/components/workbench/skill-programs'
 import type * as api from '@/lib/workbench/capabilities'
@@ -31,15 +32,7 @@ function Transfer({
       {fields.length > 0 && <p>{t('transferFields', { fields: fields.join(', ') })}</p>}
       {op.open_arguments && <p>{t('moreFields')}</p>}
       {!op.open_arguments && fields.length === 0 && <p>{t('noFields')}</p>}
-      {op.resource_fields.map((resource) => (
-        <p key={resource.role}>
-          {resource.role === 'recipient'
-            ? t('recipient', { path: resource.path.join('.') })
-            : t('resource', { role: resource.role, path: resource.path.join('.') })}
-        </p>
-      ))}
-      {op.attachment_field && <p>{t('attachment', { field: op.attachment_field })}</p>}
-      {op.effect === 'send' && <p>{t('confirmRecipient')}</p>}
+      <OperationResources op={op} />
       {!need.descriptor_digest && <p>{t('unpinned')}</p>}
     </div>
   )

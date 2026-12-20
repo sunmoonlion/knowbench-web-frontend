@@ -284,6 +284,7 @@ export function Installation({
               <ConnectionOperations
                 asset={asset}
                 evidence={query.data.operation_evidence}
+                listing={query.data.refresh?.status}
                 added={query.data.refresh?.changes
                   .filter((c) => c.kind === 'added')
                   .map((c) => c.name)}
