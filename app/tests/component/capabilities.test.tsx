@@ -206,15 +206,7 @@ beforeEach(() => {
           return Response.json(calls.calls[0])
         }
         if (path.endsWith('/cancel')) {
-          if (
-            ['formal_script', 'registry_script'].includes(
-              calls.calls[0].detail.execution_kind ?? '',
-            )
-          ) {
-            calls.calls[0].detail.result = { stop_requested: true }
-          } else {
-            calls.calls[0].status = 'failed'
-          }
+          calls.calls[0].detail.result = { stop_requested: true }
           return Response.json(calls.calls[0])
         }
         if (path.endsWith('/operations/wording')) {
@@ -585,7 +577,7 @@ it.each(['current', 'changed', 'lost', 'revoked', 'held', 'wrong-path'])(
   },
 )
 
-it('shows script artifacts as downloads and can stop a running script', async () => {
+it('shows a pending stop without claiming the Skill script has exited', async () => {
   const call = calls.calls[0]
   call.detail.execution_kind = 'skill_script'
   call.status = 'dispatching'
@@ -595,6 +587,9 @@ it('shows script artifacts as downloads and can stop a running script', async ()
   await waitFor(() =>
     expect(writes.some((write) => write.path.endsWith(`/${call.id}/cancel`))).toBe(true),
   )
+  expect(await screen.findByText(zh.capabilities.skillStopPending)).toBeVisible()
+  expect(screen.getByRole('button', { name: zh.capabilities.stopScript })).toBeDisabled()
+  expect(screen.queryByText(zh.capabilities.scriptStopping)).toBeNull()
 })
 
 function quotedScript(
@@ -779,32 +774,41 @@ it('shows the registered instruction, destination and maximum before approval', 
   await waitFor(() => expect(writes.some((w) => w.path.endsWith('/decision'))).toBe(true))
 })
 
-it('returns a script result with a real artifact download URL', async () => {
-  const call = calls.calls[0]
-  call.detail.execution_kind = 'skill_script'
-  call.status = 'succeeded'
-  call.detail.result = {
-    exit_code: 0,
-    stdout: '42',
-    stderr: '',
-    timed_out: false,
-    capture: { stdout: 'complete', stderr: 'complete' },
-    artifacts: [
-      {
-        path: 'answer.txt',
-        sha256: 'a'.repeat(64),
-        download_url: `/api/workbench/capability-calls/${call.id}/artifacts/0`,
-      },
-    ],
-  }
-  page(<CapabilityPanel sessionId={selection.session_id} />)
-  fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
-  expect(await screen.findByRole('link', { name: '下载 answer.txt' })).toHaveAttribute(
-    'href',
-    `/api/workbench/capability-calls/${call.id}/artifacts/0`,
-  )
-  expect(screen.getByText('42')).toBeInTheDocument()
-})
+it.each([false, true])(
+  'keeps the script result and download after a stop request (%s)',
+  async (stopped) => {
+    const call = calls.calls[0]
+    call.detail.execution_kind = 'skill_script'
+    call.status = 'succeeded'
+    call.detail.result = {
+      ...(stopped ? { stop_requested: true } : {}),
+      exit_code: 0,
+      stdout: '42',
+      stderr: '',
+      timed_out: false,
+      capture: { stdout: 'complete', stderr: 'complete' },
+      artifacts: [
+        {
+          path: 'answer.txt',
+          sha256: 'a'.repeat(64),
+          download_url: `/api/workbench/capability-calls/${call.id}/artifacts/0`,
+        },
+      ],
+    }
+    page(<CapabilityPanel sessionId={selection.session_id} />)
+    fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
+    expect(await screen.findByRole('link', { name: '下载 answer.txt' })).toHaveAttribute(
+      'href',
+      `/api/workbench/capability-calls/${call.id}/artifacts/0`,
+    )
+    expect(screen.getByText('42')).toBeInTheDocument()
+    if (stopped) expect(screen.getByText(zh.capabilities.skillStopRecorded)).toBeVisible()
+    expect(screen.queryByText(/stop_requested/)).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: zh.capabilities.stopScript }),
+    ).not.toBeInTheDocument()
+  },
+)
 
 it('lists connection tools, confirms local disconnection, and keeps a return path', async () => {
   queryString = 'handoff=' + handoff

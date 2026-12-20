@@ -2494,6 +2494,8 @@
     "uninstallWarning": "Uninstalling blocks further use in conversations and method steps. Past call records and version contents are retained. Active tasks may need reconfiguration.",
     "confirmUninstall": "Confirm uninstall",
     "scriptsSupported": "Python, Shell and Node scripts can run in an isolated cloud container, without network or local project access. Additional dependencies require separate setup.",
+    "skillStopPending": "Stop requested. Waiting for the script execution receipt.",
+    "skillStopRecorded": "A stop was requested. Check the actual execution result for this script.",
     "scriptStopping": "Stop requested. Waiting for the container to exit and its usage to settle.",
     "scriptStopRecorded": "Stop request recorded. Check the original attempt for container exit and measured usage.",
     "scriptRunning": "The script is running in an isolated container. Results update automatically.",

@@ -76,6 +76,7 @@ export function CapabilityActionCard({
   const isScript = ['skill_script', 'formal_script', 'registry_script'].includes(
     call.detail.execution_kind ?? '',
   )
+  const skillScript = call.detail.execution_kind === 'skill_script'
   const running = isScript && call.status === 'dispatching'
   const result = call.detail.result
   const stopRequested =
@@ -85,7 +86,10 @@ export function CapabilityActionCard({
     'stop_requested' in result &&
     result.stop_requested === true
   const renderResult =
-    showResult && !running && call.detail.execution_kind !== 'formal_method_model'
+    showResult &&
+    !running &&
+    call.detail.execution_kind !== 'formal_method_model' &&
+    (!stopRequested || skillScript)
   const scriptResult = isScript ? api.scriptResultSchema.safeParse(call.detail.result) : null
   const t = useTranslations('capabilities'),
     { csrfToken, locale } = useWorkbench(),
@@ -542,7 +546,15 @@ export function CapabilityActionCard({
       ) : null}
       {running ? (
         <div className="space-y-2">
-          <p role="status">{t(stopRequested ? 'scriptStopping' : 'scriptRunning')}</p>
+          <p role="status">
+            {t(
+              stopRequested
+                ? skillScript
+                  ? 'skillStopPending'
+                  : 'scriptStopping'
+                : 'scriptRunning',
+            )}
+          </p>
           <Button
             variant="outline"
             disabled={stopRequested || stop.isPending || stop.isError}
@@ -555,8 +567,9 @@ export function CapabilityActionCard({
         <p role="status">{t('unknownOutcome')}</p>
       ) : null}
       {stopRequested && !running ? (
-        <p>{t('scriptStopRecorded')}</p>
-      ) : renderResult && scriptResult?.success ? (
+        <p>{t(skillScript ? 'skillStopRecorded' : 'scriptStopRecorded')}</p>
+      ) : null}
+      {renderResult && scriptResult?.success ? (
         <div className="space-y-2 text-sm">
           <p>{t('scriptExit', { code: scriptResult.data.exit_code ?? '—' })}</p>
           {scriptResult.data.timed_out ? <p role="status">{t('scriptTimeout')}</p> : null}
@@ -583,7 +596,7 @@ export function CapabilityActionCard({
             </a>
           ))}
         </div>
-      ) : renderResult && !pending && call.detail.result != null ? (
+      ) : renderResult && !stopRequested && !pending && call.detail.result != null ? (
         <details>
           <summary>{t('result')}</summary>
           <pre className="max-h-64 overflow-auto text-xs whitespace-pre-wrap">
