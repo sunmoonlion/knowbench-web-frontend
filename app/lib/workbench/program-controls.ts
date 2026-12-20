@@ -28,6 +28,7 @@ const control = target.extend({
   suspended: z.boolean(),
   environment_suspended: z.boolean(),
   allowed: z.array(action),
+  skill_editions: count,
   deletion_blocks: z.array(
     z.enum([
       'drafts',

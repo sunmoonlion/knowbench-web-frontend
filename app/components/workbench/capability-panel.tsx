@@ -10,6 +10,7 @@ import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
 import * as api from '@/lib/workbench/capabilities'
 import { SkillConnections } from './skill-connections'
+import { SkillPrograms } from './skill-programs'
 import { CapabilityActionCard, PendingConnectorAction } from './capability-action-card'
 import { FormalMethodSelection } from './formal-method-selection'
 import { ResourcePermissions } from './resource-permissions'
@@ -309,6 +310,10 @@ function SelectionForm({
               </span>
             </label>
             <SkillConnections dependencies={skill.detail.dependency_status} />
+            <SkillPrograms
+              needs={skill.detail.program_requirements}
+              status={skill.detail.program_status}
+            />
           </div>
         ))}
       </fieldset>

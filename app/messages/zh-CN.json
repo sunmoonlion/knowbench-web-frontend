@@ -2226,6 +2226,17 @@
     "dependenciesCount": "依赖 {count} 个工具",
     "instructions": "技能正文",
     "manageDependencies": "管理依赖连接",
+    "centerProgram": "中心程序",
+    "programNeeds": "需要的中心程序 · {count} 项",
+    "programMatched": "已匹配的程序 · {count} 项",
+    "programIdentity": "程序标识与版本",
+    "programContent": "内容摘要",
+    "programInterface": "接口摘要",
+    "programMatch": {
+      "matched": "版本和接口已匹配。使用时还需核对本次授权和运行条件。",
+      "different": "内容或接口有变化。请核对本版要求，暂不能按此用途调用。",
+      "unavailable": "当前找不到可用的指定版本。可保留需求，使用前再补齐。"
+    },
     "dependencyDeclarationHint": "声明只说明需要哪些操作。使用时再选账号、核对授权。",
     "origin": { "declared": "包内声明", "confirmed": "本人补录", "unverified": "来源待核" },
     "purposeMissing": "未说明具体用途",
@@ -2886,6 +2897,7 @@
         "resume": "恢复 v{version} 前将重查使用资格和执行环境。原任务不会自动重启，旧确认不能再次使用。",
         "withdraw": "撤下 v{version} 会停止新引用和本版未办结的环境申请。已启动的环境自检和其他申请不受影响。没有继续使用保障的绑定不能再发起调用。撤下后不能恢复，其他版本保留。"
       },
+      "skillEditions": "本人已安装的 Skill 中有 {count} 个版本引用此程序版本。停止后保留需求，相关用法需重新核对。",
       "references": "本人登记的直接引用有 {frozen} 个，具有撤下后继续使用保障的有 {guaranteed} 个。未办结的环境申请有 {requests} 份。",
       "work": "相关未完任务 {tasks} 项，在途或待核调用 {calls} 次，费用待核 {unsettled} 笔。",
       "scope": "仅统计当前可核的记录。未送交的工坊草稿需在工坊核对。原版本、历史和费用凭据保留。",
@@ -4177,13 +4189,13 @@
     "cancel": "取消发送",
     "empty": "选中片段没有进一步的资源建议。",
     "different": "这条记录属于其他预览或目录，请核对原请求。",
-    "resource": "选择对应的操作",
+    "resource": "选择对应的操作或中心程序",
     "select": "由本人选择",
     "accept": "采纳到本次预览",
     "ignore": "忽略",
     "undo": "重新查看",
     "accepted": "已加到本次预览，确认安装后生效。可在补录处移除，修改用途后按本人填写保存。",
-    "manual": "当前没有其他可选操作。请核对已填写的内容，仍可跳过建议并安装。"
+    "manual": "当前没有其他可选操作或程序。请核对已填写的内容，仍可跳过建议并安装。"
   },
   "skillImport": {
     "switch": "确认保存并切换版本",
@@ -4206,9 +4218,10 @@
     "nested": "发现其他独立入口。请改选具体目录或上传只含一份技能的包。",
     "known": "已有匹配操作，使用时仍需核权",
     "missing": "暂无匹配的操作，仍可安装",
+    "addProgram": "本人补录中心程序 · 已选 {count} 项",
     "addOperation": "本人补录操作 · 已选 {count} 项",
     "operationPurpose": "什么时候需要 {name}？",
-    "resetOperations": "可用操作有变化，清空补录后重选",
+    "resetOperations": "可用操作或程序有变化，清空补录后重选",
     "scope": "新安装的技能默认启用。已有版本保持原状态。安装不会授予账号权限，也不会执行操作。",
     "confirm": "确认安装",
     "pending": "上一次安装还在等待核实。请先查回原结果。",

@@ -241,6 +241,7 @@ function Confirm({
           requests: impact.requests,
         })}
       </p>
+      {view.skill_editions > 0 && <p>{t('skillEditions', { count: view.skill_editions })}</p>}
       <p>{t('work', { tasks: impact.tasks, calls: impact.calls, unsettled: impact.unsettled })}</p>
       <p>{t(action === 'delete' ? 'deleteScope' : 'scope')}</p>
       {impact.unverified && <p>{t('unverified')}</p>}

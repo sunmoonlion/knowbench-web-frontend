@@ -72,7 +72,7 @@ const record = {
 const clients: QueryClient[] = []
 const button = (name: string) => screen.getByRole('button', { name })
 const actor = crypto.randomUUID()
-function show(confirm = vi.fn()) {
+function show(confirm = vi.fn(), preview: SkillPage = page) {
   const client = new QueryClient()
   clients.push(client)
   const view = render(
@@ -85,8 +85,8 @@ function show(confirm = vi.fn()) {
         >
           <SkillAdviceHistory />
           <SkillReview
-            page={page}
-            item={item}
+            page={preview}
+            item={preview.candidates[0]}
             scriptsEnabled
             options={[option]}
             locked={false}
@@ -168,6 +168,59 @@ it('quotes only explicit lines and saves adoption only on installation', async (
     }),
   )
   expect(send).toHaveBeenCalledTimes(3)
+})
+
+const program = {
+  name: '多仓订单履约核对',
+  source_id: crypto.randomUUID(),
+  version: 2,
+  digest: 'sha256:' + 'e'.repeat(64),
+  contract_digest: 'sha256:' + '1'.repeat(64),
+  entry: 'fulfillment.py',
+  purpose: '核对签收',
+}
+it('distinguishes a missing declaration from a confirmed program and preserves the adopted line', async () => {
+  network()
+  const pin = {
+    source_id: program.source_id,
+    digest: program.digest,
+    contract_digest: program.contract_digest,
+    version: 1,
+  }
+  const declared = { ...pin, purpose: '仅核对退货' }
+  const { confirm } = show(vi.fn(), {
+    ...page,
+    program_options: [{ ...program, version: 1 }, program],
+    candidates: [
+      {
+        ...item,
+        program_requirements: [declared],
+        program_status: [{ ...pin, status: 'different', name: null }],
+      },
+    ],
+  })
+  expect(screen.getByText(zh.capabilities.programMatch.different)).toBeVisible()
+  expect(screen.getByText(declared.purpose)).toBeVisible()
+  selectLines()
+  fireEvent.click(await screen.findByText(t.send))
+  const select = (await screen.findByRole('combobox')) as HTMLSelectElement
+  expect(select.options).toHaveLength(3)
+  expect(select.options[2].text).toContain(program.source_id)
+  fireEvent.change(select, { target: { value: select.options[2].value } })
+  fireEvent.click(button(t.accept))
+  fireEvent.click(button(zh.skillImport.confirm))
+  expect(confirm).toHaveBeenCalledWith(
+    expect.objectContaining({
+      tool_requirements: [],
+      program_requirements: [declared, { ...pin, version: 2, purpose }],
+      adoptions: [{ operation_id: expect.any(String), proof, index: 0, program: 1 }],
+    }),
+  )
+  fireEvent.click(screen.getByText(/本人补录中心程序/))
+  const input = screen.getByRole('textbox', { name: /什么时候需要\s*多仓订单履约核对/ })
+  fireEvent.change(input, { target: { value: '另行核对超卖' } })
+  fireEvent.click(button(zh.skillImport.confirm))
+  expect(confirm.mock.calls[1][0]).not.toHaveProperty('adoptions')
 })
 
 it('does not replace an entered purpose if advice arrives late', async () => {

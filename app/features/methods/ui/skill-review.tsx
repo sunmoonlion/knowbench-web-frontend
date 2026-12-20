@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Adoption } from '@/lib/workbench/skill-suggestions'
+import { SkillPrograms, programKey, ProgramIdentity } from '@/components/workbench/skill-programs'
 import { SkillSuggestions } from './skill-suggestions'
 import type * as api from '@/lib/workbench/capabilities'
 
@@ -12,7 +13,14 @@ const input = 'mt-1 w-full min-w-0 rounded-lg border bg-background px-3 py-2 tex
 const identity = (item: api.ToolRequirement) => JSON.stringify([item.url, item.name])
 
 type Extra = Record<string, { purpose: string; source?: Adoption }>
-const optionKey = (o: api.DependencyOption) => JSON.stringify([o.url, o.name, o.descriptor_digest])
+type Choice = api.DependencyOption | api.ProgramOption
+const optionKey = (o: Choice) =>
+  'source_id' in o ? programKey(o) : JSON.stringify([o.url, o.name, o.descriptor_digest])
+const optionLabel = (o: Choice) =>
+  ('source_id' in o
+    ? [o.name, 'v' + o.version, o.entry, o.source_id, o.digest, o.contract_digest]
+    : [o.service, o.name, o.url, o.descriptor_digest]
+  ).join(' · ')
 const sameOperation = (a: api.ToolRequirement, b: api.ToolRequirement) =>
   identity(a) === identity(b) &&
   a.descriptor_digest === b.descriptor_digest &&
@@ -21,15 +29,9 @@ const sameOperation = (a: api.ToolRequirement, b: api.ToolRequirement) =>
 function OperationRequirements({
   declared,
   options,
-  choices,
-  additional,
-  set,
 }: {
   declared: api.ToolRequirement[]
   options: api.DependencyOption[]
-  choices: api.DependencyOption[]
-  additional: Extra
-  set: (value: Extra) => void
 }) {
   const c = useTranslations('capabilities')
   const t = useTranslations('skillImport')
@@ -81,59 +83,80 @@ function OperationRequirements({
           {ready.map((r) => show(r, true))}
         </details>
       )}
-      {!!choices.length && (
-        <details>
-          <summary className="min-h-11 cursor-pointer py-3">
-            {t('addOperation', { count: Object.keys(additional).length })}
-          </summary>
-          {choices.map((tool) => {
-            const key = optionKey(tool)
-            const checked = Object.hasOwn(additional, key)
-            return (
-              <div key={key} className="space-y-2 border-t py-2">
-                <label className="flex min-h-11 items-start gap-2">
-                  <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={checked}
-                    onChange={(e) => {
-                      const next = { ...additional }
-                      if (e.target.checked) next[key] = { purpose: '' }
-                      else delete next[key]
-                      set(next)
-                    }}
-                  />
-                  <span>
-                    {tool.service} · {tool.name}
-                    <small className="text-muted-foreground block break-all">{tool.url}</small>
-                  </span>
-                </label>
-                {checked && (
-                  <label className="block">
-                    {t('operationPurpose', { name: tool.name })}
-                    <input
-                      className={input}
-                      required
-                      maxLength={300}
-                      value={additional[key].purpose}
-                      onChange={(e) => set({ ...additional, [key]: { purpose: e.target.value } })}
-                    />
-                    <small className="text-muted-foreground block break-all">
-                      {c('operationPin')} · {tool.descriptor_digest}
-                    </small>
-                  </label>
-                )}
-              </div>
-            )
-          })}
-        </details>
-      )}
-      {Object.keys(additional).some((k) => !choices.some((v) => optionKey(v) === k)) && (
-        <button type="button" className="min-h-11 underline" onClick={() => set({})}>
-          {t('resetOperations')}
-        </button>
-      )}
     </>
+  )
+}
+
+function ManualChoices({
+  choices,
+  additional,
+  set,
+}: {
+  choices: Choice[]
+  additional: Extra
+  set: (value: Extra) => void
+}) {
+  const c = useTranslations('capabilities')
+  const t = useTranslations('skillImport')
+  if (!choices.length) return null
+  return (
+    <details>
+      <summary className="min-h-11 cursor-pointer py-3">
+        {t('source_id' in choices[0] ? 'addProgram' : 'addOperation', {
+          count: choices.filter((o) => Object.hasOwn(additional, optionKey(o))).length,
+        })}
+      </summary>
+      {choices.map((tool) => {
+        const key = optionKey(tool)
+        const checked = Object.hasOwn(additional, key)
+        return (
+          <div key={key} className="space-y-2 border-t py-2">
+            <label className="flex min-h-11 items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={checked}
+                onChange={(e) => {
+                  const next = { ...additional }
+                  if (e.target.checked) next[key] = { purpose: '' }
+                  else delete next[key]
+                  set(next)
+                }}
+              />
+              {'source_id' in tool ? (
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {tool.name} · v{tool.version} · {tool.entry}
+                  <small className="text-muted-foreground block">{tool.purpose}</small>
+                </span>
+              ) : (
+                <span>
+                  {tool.service} · {tool.name}
+                  <small className="text-muted-foreground block break-all">{tool.url}</small>
+                </span>
+              )}
+            </label>
+            {'source_id' in tool && <ProgramIdentity pin={tool} />}
+            {checked && (
+              <label className="block">
+                {t('operationPurpose', { name: tool.name })}
+                <input
+                  className={input}
+                  required
+                  maxLength={300}
+                  value={additional[key].purpose}
+                  onChange={(e) => set({ ...additional, [key]: { purpose: e.target.value } })}
+                />
+                {'descriptor_digest' in tool && (
+                  <small className="text-muted-foreground block break-all">
+                    {c('operationPin')} · {tool.descriptor_digest}
+                  </small>
+                )}
+              </label>
+            )}
+          </div>
+        )
+      })}
+    </details>
   )
 }
 
@@ -161,18 +184,46 @@ export function SkillReview({
       ? []
       : options.filter((o) => !declared.some((r) => identity(r) === identity(o)))
   const chosen = choices.filter((o) => Object.hasOwn(additional, optionKey(o)))
-  const adoptions = chosen.flatMap((o, index) => {
-    const source = additional[optionKey(o)].source
-    return source ? [{ ...source, requirement: declared.length + index }] : []
-  })
+  const required = item.program_requirements ?? []
+  const programs =
+    page.kind === 'platform'
+      ? []
+      : (page.program_options ?? []).filter(
+          (o) => !required.some((r) => r.source_id === o.source_id && r.version === o.version),
+        )
+  const picked = programs.filter((o) => Object.hasOwn(additional, optionKey(o)))
+  const adoptions = [
+    ...chosen.flatMap((o, index) => {
+      const source = additional[optionKey(o)].source
+      return source ? [{ ...source, requirement: declared.length + index }] : []
+    }),
+    ...picked.flatMap((o, index) => {
+      const source = additional[optionKey(o)].source
+      return source ? [{ ...source, program: required.length + index }] : []
+    }),
+  ]
+  const programNeeds = [
+    ...required,
+    ...picked.map((o) => ({
+      source_id: o.source_id,
+      version: o.version,
+      digest: o.digest,
+      contract_digest: o.contract_digest,
+      purpose: additional[optionKey(o)].purpose.trim(),
+    })),
+  ]
   const extra = chosen.map((o) => ({
     url: o.url,
     name: o.name,
     descriptor_digest: o.descriptor_digest,
     purpose: additional[optionKey(o)].purpose.trim(),
   }))
+  const stale = extra.length + picked.length !== Object.keys(additional).length
   const invalid =
-    extra.length !== Object.keys(additional).length ||
+    stale ||
+    programNeeds.length > 30 ||
+    adoptions.length > 30 ||
+    programNeeds.some((p) => !p.purpose) ||
     extra.some((o) => !o.purpose) ||
     declared.length + extra.length > 30
   const version = item.version ?? page.commit
@@ -193,6 +244,7 @@ export function SkillReview({
           ...(!item.description && { description: missing('description') }),
           ...(!version && { version: missing('version') }),
           tool_requirements: [...declared, ...extra],
+          ...(programNeeds.length ? { program_requirements: programNeeds } : {}),
           ...(adoptions.length ? { adoptions } : {}),
         })
       }}
@@ -200,7 +252,12 @@ export function SkillReview({
       {item.comparison && (
         <SkillDifference
           current={item.comparison.current}
-          candidate={{ ...item, version: version ?? '' }}
+          candidate={{
+            ...item,
+            requirements: [...declared, ...extra],
+            program_requirements: programNeeds,
+            version: version ?? '',
+          }}
         />
       )}
       <details open>
@@ -277,11 +334,11 @@ export function SkillReview({
             <SkillSuggestions
               item={item}
               preview={page.preview_id}
-              choices={choices
+              choices={[...choices, ...programs]
                 .filter((o) => !Object.hasOwn(additional, optionKey(o)))
                 .map((o) => ({
                   key: optionKey(o),
-                  label: [o.service, o.name, o.url, o.descriptor_digest].join(' · '),
+                  label: optionLabel(o),
                 }))}
               selected={adoptions}
               adopt={(key, purpose, source) =>
@@ -291,13 +348,15 @@ export function SkillReview({
               }
             />
           )}
-          <OperationRequirements
-            declared={declared}
-            options={options}
-            choices={choices}
-            additional={additional}
-            set={set}
-          />
+          <OperationRequirements declared={declared} options={options} />
+          <SkillPrograms needs={required} status={item.program_status} />
+          <ManualChoices choices={choices} additional={additional} set={set} />
+          <ManualChoices choices={programs} additional={additional} set={set} />
+          {stale && (
+            <button type="button" className="min-h-11 underline" onClick={() => set({})}>
+              {t('resetOperations')}
+            </button>
+          )}
           <p>{t('scope')}</p>
           {page.kind === 'repository' && !item.comparison && <p>{t('tracking')}</p>}
           <Button disabled={locked || invalid} type="submit">
@@ -314,9 +373,16 @@ export function SkillDifference({
   candidate,
 }: {
   current: api.Edition
-  candidate: Pick<Candidate, 'files' | 'requirements' | 'scripts' | 'version' | 'description'>
+  candidate: Pick<
+    Candidate,
+    'files' | 'requirements' | 'program_requirements' | 'scripts' | 'version' | 'description'
+  >
 }) {
   const t = useTranslations('skillVersions')
+  const prior = current.program_requirements ?? []
+  const next = candidate.program_requirements ?? []
+  const changed = (a: api.ProgramNeed[], b: api.ProgramNeed[]) =>
+    a.filter((p) => !b.some((o) => programKey(o) === programKey(p) && o.purpose === p.purpose))
   const before = new Map(current.files.map((f) => [f.path, f.sha256]))
   const after = new Map(candidate.files.map((f) => [f.path, f.sha256]))
   const files = [...new Set([...before.keys(), ...after.keys()])].filter(
@@ -354,6 +420,15 @@ export function SkillDifference({
           {r.purpose && <span className="block">{r.purpose}</span>}
           {r.descriptor_digest && <small className="block break-all">{r.descriptor_digest}</small>}
         </p>
+      ))}
+      {[
+        ...changed(next, prior).map((p) => ({ p, action: t('added') })),
+        ...changed(prior, next).map((p) => ({ p, action: t('removed') })),
+      ].map(({ p, action }) => (
+        <div key={action + programKey(p)}>
+          {action} · {p.purpose}
+          <ProgramIdentity pin={p} />
+        </div>
       ))}
       {candidate.scripts
         .filter((k) => files.includes(k))

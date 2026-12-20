@@ -2226,6 +2226,17 @@
     "dependenciesCount": "Requires {count} tools",
     "instructions": "Skill instructions",
     "manageDependencies": "Manage dependency connections",
+    "centerProgram": "Center program",
+    "programNeeds": "Required programs · {count}",
+    "programMatched": "Matched programs · {count}",
+    "programIdentity": "Program ID and version",
+    "programContent": "Content digest",
+    "programInterface": "Interface digest",
+    "programMatch": {
+      "matched": "Version and interface match. Check access and runtime availability before use.",
+      "different": "Content or interface changed. Review this requirement before use.",
+      "unavailable": "The requested version is unavailable. You can keep the requirement and resolve it before use."
+    },
     "dependencyDeclarationHint": "Declarations describe which operations are needed. Choose an account and verify access when using them.",
     "origin": {
       "declared": "Declared by the Skill",
@@ -2890,6 +2901,7 @@
         "resume": "Resuming v{version} checks access and the environment again. It does not restart work or reuse earlier approvals.",
         "withdraw": "Withdrawing v{version} stops new references and closes its open environment request. Checks already started and other requests continue. Existing bindings need an explicit right to continue. Withdrawal is permanent and affects only this version."
       },
+      "skillEditions": "{count} installed Skill versions refer to this revision. Stopping it preserves their requirements. Check the affected uses before continuing.",
       "references": "Your registered direct references total {frozen}, with {guaranteed} guaranteed to continue after withdrawal. Open environment requests total {requests}.",
       "work": "There are {tasks} open tasks, {calls} calls in progress or under review and {unsettled} charges to check.",
       "scope": "Counts cover verifiable records. Check unsubmitted drafts in the studio. Version history and billing receipts are retained.",
@@ -4181,13 +4193,13 @@
     "cancel": "Cancel",
     "empty": "No additional needs identified in this excerpt.",
     "different": "This receipt belongs to another preview or folder. Check the original request.",
-    "resource": "Choose the matching operation",
+    "resource": "Choose the matching operation or program",
     "select": "Select an operation",
     "accept": "Add to this preview",
     "ignore": "Ignore",
     "undo": "Review again",
     "accepted": "Added to the preview. Confirm installation to save. You can remove it under additional operations. Editing the purpose makes it a manual entry.",
-    "manual": "No other operations are available. Check any manual entries, or skip and install."
+    "manual": "No other operations or programs are available. Check any manual entries, or skip and install."
   },
   "skillImport": {
     "switch": "Save and switch version",
@@ -4210,9 +4222,10 @@
     "nested": "Other Skill entries were found. Choose a more specific directory or upload one Skill.",
     "known": "Matching operation available. Access is checked at use.",
     "missing": "No matching operation yet. You can still install.",
+    "addProgram": "Add center programs · {count} selected",
     "addOperation": "Add operations manually · {count} selected",
     "operationPurpose": "When do you need {name}?",
-    "resetOperations": "Available operations changed. Clear your entries to choose again.",
+    "resetOperations": "Available operations or programs changed. Clear your entries to choose again.",
     "scope": "New Skills start enabled. Existing versions keep their state. Installation grants no account access and runs no actions.",
     "confirm": "Confirm installation",
     "pending": "A previous installation is unconfirmed. Check its original result.",

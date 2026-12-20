@@ -89,6 +89,32 @@ const editionOperation = skillOperation.extend({
     .optional(),
 })
 export type ToolRequirement = z.infer<typeof skillOperation>
+
+const programHash = z.string().regex(/^sha256:[0-9a-f]{64}$/)
+const programPin = z.strictObject({
+  source_id: z.uuid(),
+  version: z.int().positive(),
+  digest: programHash,
+  contract_digest: programHash,
+})
+const programNeed = programPin.extend({ purpose: z.string().min(1).max(300) })
+const programOption = programPin.extend({
+  name: z.string(),
+  entry: z.string(),
+  purpose: z.string(),
+})
+const programMatch = programPin.extend({
+  name: z.string().nullable(),
+  status: z.enum(['matched', 'different', 'unavailable']),
+})
+const editionProgram = programNeed.extend({
+  origin: z.enum(['confirmed', 'declared']),
+  suggestion: editionOperation.shape.suggestion,
+})
+export type ProgramNeed = z.infer<typeof programNeed>
+export type ProgramMatch = z.infer<typeof programMatch>
+export type ProgramOption = z.infer<typeof programOption>
+export type EditionProgram = z.infer<typeof editionProgram>
 export const skillDependencySchema = z
   .object({
     service_url: z.string(),
@@ -177,6 +203,8 @@ const detail = z
       .array(editionOperation.extend({ connection_id: z.uuid().nullish() }))
       .optional(),
     dependency_status: z.array(skillDependencySchema).optional(),
+    program_requirements: z.array(editionProgram).optional(),
+    program_status: z.array(programMatch).optional(),
     format: z.string().optional(),
     source: z
       .object({ repository: z.string(), commit: z.string(), path: z.string() })
@@ -429,6 +457,7 @@ const edition = z.strictObject({
   imported_from: z.enum(['repository', 'written', 'zip', 'markdown', 'platform']).nullable(),
   files: z.array(skillFile),
   tools: z.array(editionOperation),
+  program_requirements: z.array(editionProgram).optional(),
 })
 const skillHistory = z.strictObject({
   observation: z
@@ -1208,6 +1237,7 @@ const previewSchema = z.strictObject({
   expires_at: z.iso.datetime({ offset: true }),
   count: z.int().nonnegative(),
   total: z.int().nonnegative(),
+  program_options: z.array(programOption).optional(),
   candidates: z.array(
     z.strictObject({
       path: z.string(),
@@ -1221,6 +1251,8 @@ const previewSchema = z.strictObject({
       nested: z.array(z.string()),
       comparison: z.strictObject({ current: edition, switch: switchSchema }).nullish(),
       requirements: z.array(skillOperation),
+      program_requirements: z.array(programNeed).optional(),
+      program_status: z.array(programMatch).optional(),
     }),
   ),
 })
@@ -1240,7 +1272,11 @@ export type SkillConfirmation = {
   description?: string
   version?: string
   tool_requirements: ToolRequirement[]
-  adoptions?: { operation_id: string; proof: string; index: number; requirement: number }[]
+  program_requirements?: ProgramNeed[]
+  adoptions?: ({ operation_id: string; proof: string; index: number } & (
+    | { requirement: number }
+    | { program: number }
+  ))[]
 }
 export const skillImports = base + '/method-skill-center/skill-imports'
 export const importPath = (id: string) => skillImports + '/' + encodeURIComponent(id)

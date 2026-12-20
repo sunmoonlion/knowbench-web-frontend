@@ -30,6 +30,7 @@ import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import { useImportOperation, type ImportOperation } from './import-operation'
 import { SkillImporter } from './skill-importer'
 import { SkillConnections } from '@/components/workbench/skill-connections'
+import { SkillPrograms, programKey } from '@/components/workbench/skill-programs'
 
 function installationKey(
   owner: string | undefined,
@@ -296,15 +297,27 @@ export function Installation({
                 })}
               </p>
               <SkillConnections dependencies={asset.detail.dependency_status} />
-              {asset.detail.tool_requirements?.map(
+              <SkillPrograms
+                needs={asset.detail.program_requirements}
+                status={asset.detail.program_status}
+              />
+              {[
+                ...(asset.detail.tool_requirements ?? []),
+                ...(asset.detail.program_requirements ?? []),
+              ].map(
                 (r) =>
                   r.suggestion && (
                     <details
                       className="text-sm [overflow-wrap:anywhere]"
-                      key={JSON.stringify([r.url, r.name])}
+                      key={'source_id' in r ? programKey(r) : JSON.stringify([r.url, r.name])}
                     >
                       <summary className="min-h-11 cursor-pointer py-3">
-                        {t('evidence', { name: r.name })}
+                        {t('evidence', {
+                          name:
+                            'source_id' in r
+                              ? t('centerProgram') + ' · v' + r.version + ' · ' + r.source_id
+                              : r.name,
+                        })}
                       </summary>
                       <p>
                         {r.suggestion.resource} · {r.purpose}

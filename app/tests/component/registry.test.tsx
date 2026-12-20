@@ -240,6 +240,7 @@ it('holds deletion while charges are unresolved and follows a lost reply through
     environment_suspended: false,
     allowed: ['withdraw'],
     impact_digest: 'a'.repeat(64),
+    skill_editions: 0,
     deletion_blocks: ['unsettled', 'retention'],
     unread: false,
     latest: null,
@@ -358,6 +359,7 @@ it.each(['success', 'lost', 'delayed', 'changed'])(
       unread: false,
       latest: null,
       allowed: ['disable', 'withdraw'],
+      skill_editions: 2,
       deletion_blocks: ['frozen', 'tasks', 'calls', 'unsettled', 'unverified'],
       impact: {
         frozen: 2,
