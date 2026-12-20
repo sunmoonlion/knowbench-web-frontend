@@ -74,9 +74,10 @@ export function SkillNotice({
             <p>
               {t('completed.' + saved.action)} · {saved.revision}
             </p>
+            {saved.action === 'enable' && <p>{t('enabledScope')}</p>}
             {saved.uses.length > 0 && (
               <>
-                <p>{t('inflight')}</p>
+                {saved.action !== 'enable' && <p>{t('inflight')}</p>}
                 <p>{t('atDecision')}</p>
                 <Uses items={saved.uses} />
                 {saved.current_uses.length > 0 && (
@@ -373,7 +374,7 @@ export function SkillDecisions(props: Props) {
                   <summary>{t('uses', { count: details.uses.length })}</summary>
                   <Uses items={details.uses} />
                 </details>
-                {details.uses.length > 0 && <p>{t('inflight')}</p>}
+                {details.uses.length > 0 && choice.action !== 'enable' && <p>{t('inflight')}</p>}
                 {user?.actorId && <GrantImpact owner={user.actorId} asset={asset.id} />}
                 {save.isError ? (
                   <RequestFailure

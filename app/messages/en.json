@@ -4093,6 +4093,7 @@
     "unconfirmed": "Revocation is unconfirmed. Check with the provider."
   },
   "skillVersions": {
+    "enabledScope": "Tasks do not resume automatically. Review the version and permissions in the original task. Withdrawn permissions remain revoked.",
     "permission": {
       "read": "Requires read permission. The service receives the query parameters.",
       "write": "Requires write permission. This operation can change data on the destination service.",
@@ -4134,6 +4135,7 @@
     },
     "progress": {
       "selected": "Selected, pending dispatch",
+      "review_required": "Previously selected. Review the version and permissions at the original step before use.",
       "pinned": "Pinned version, no call yet",
       "pending_dispatch": "Pending dispatch",
       "not_dispatched": "Not dispatched",
@@ -4152,7 +4154,7 @@
     "edit": "Edit instructions",
     "upload": "Upload new version",
     "review": {
-      "enable": "Files will be checked before enabling. Existing work will stay paused.",
+      "enable": "Files in each version will be checked. Review the version and permissions in the original task before use. Withdrawn permissions will stay revoked and tasks will not resume automatically.",
       "disable": "Disable all versions of this installation.",
       "switch": "Review the retained version and files.",
       "follow": "Only read public repository metadata and files. Never switch automatically.",

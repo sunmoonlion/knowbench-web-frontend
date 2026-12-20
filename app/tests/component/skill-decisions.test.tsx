@@ -34,15 +34,16 @@ it('distinguishes the pinned step and original approval from the latest call res
     uses: [step, call],
     current_uses: [{ ...call, status: 'not_dispatched' }],
   }
-  render(
+  const view = (receipt: Omit<typeof saved, 'action'> & { action: 'disable' | 'enable' }) => (
     <NextIntlClientProvider locale="zh-CN" messages={zh} timeZone="UTC">
       <QueryClientProvider client={new QueryClient()}>
         <WorkbenchProvider csrfToken="csrf" locale="zh-CN">
-          <SkillNotice saved={saved} finished={vi.fn()} />
+          <SkillNotice saved={receipt} finished={vi.fn()} />
         </WorkbenchProvider>
       </QueryClientProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   )
+  const { rerender } = render(view(saved))
   expect(screen.getByText(t.atDecision)).toBeVisible()
   expect(screen.getByText(t.currentCalls)).toBeVisible()
   const [planned, approval, result] = screen.getAllByRole('listitem')
@@ -52,4 +53,17 @@ it('distinguishes the pinned step and original approval from the latest call res
   expect(approval).toHaveTextContent(t.progress.awaiting_approval)
   expect(result).toHaveTextContent(t.progress.not_dispatched)
   for (const entry of [approval, result]) expect(entry).toHaveTextContent(call.call_id.slice(0, 8))
+
+  rerender(
+    view({
+      ...saved,
+      action: 'enable',
+      uses: [{ ...step, status: 'review_required' }],
+      current_uses: [],
+    }),
+  )
+  expect(screen.getByText(t.enabledScope)).toBeVisible()
+  expect(screen.getByRole('listitem')).toHaveTextContent(t.progress.review_required)
+  expect(screen.queryByText(t.inflight)).not.toBeInTheDocument()
+  expect(screen.queryByText(t.currentCalls)).not.toBeInTheDocument()
 })
