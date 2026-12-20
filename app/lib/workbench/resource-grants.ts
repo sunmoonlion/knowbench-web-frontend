@@ -15,6 +15,8 @@ const state = z.enum([
   'expired',
   'ended',
   'disabled',
+  'reauth_required',
+  'disconnected',
   'dependency',
   'required',
   'refused',
@@ -54,7 +56,13 @@ const page = z.strictObject({
   matched: z.number().int().nonnegative(),
   unverified: z.number().int().nonnegative(),
   gaps: z.array(
-    z.strictObject({ name: z.string(), state, task_id: id.nullable(), asset_id: id.nullable() }),
+    z.strictObject({
+      name: z.string(),
+      account: str,
+      state,
+      task_id: id.nullable(),
+      asset_id: id.nullable(),
+    }),
   ),
   items: z.array(grant),
   cursor: str,

@@ -323,6 +323,56 @@ it('counts one decision covering two paths, opens its exact receipts and resets 
   expect(screen.queryByText(new RegExp(grant))).toBeNull()
 })
 
+it('opens only the account that needs authorization from the current grants view', async () => {
+  const account = crypto.randomUUID()
+  const queries = vi.spyOn(registry, 'searchResources').mockResolvedValue({
+    items: [],
+    total: 0,
+    revision: 'b'.repeat(64),
+    checked_at: item.at,
+  })
+  const requests: string[] = []
+  vi.stubGlobal('fetch', async (url: string) => {
+    requests.push(String(url))
+    return Response.json({
+      checked_at: item.at,
+      matched: 0,
+      unverified: 0,
+      cursor: null,
+      items: [],
+      gaps: [
+        {
+          name: 'Office',
+          account: 'Project inbox',
+          asset_id: account,
+          task_id: null,
+          state: 'reauth_required',
+        },
+      ],
+    })
+  })
+  render(fixture()(owner, true))
+  await click(zh.methodSkillCenter.tabs.grants)
+  expect(await screen.findByText(/Project inbox/)).toBeVisible()
+  await click(zh.resourceGrants.openAccount)
+  await waitFor(() =>
+    expect(queries.mock.lastCall?.[0]).toMatchObject({
+      kind: 'mcp',
+      asset_id: account,
+      page: 1,
+      term: '',
+      attention: false,
+    }),
+  )
+  expect(screen.getByRole('button', { name: zh.methodSkillCenter.tabs.resources })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  expect(await screen.findByRole('alert')).toHaveTextContent(zh.methodSkillCenter.changed)
+  expect(requests).toHaveLength(1)
+  expect(requests[0]).toMatch(/grants\/search$/)
+})
+
 it.each(['read', 'used'] as const)(
   'keeps the %s Skill and each downstream receipt distinct',
   async (status) => {

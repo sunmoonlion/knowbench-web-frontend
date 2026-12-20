@@ -3369,6 +3369,7 @@
     "intro": "这里分列本人接入资格、平台许可和本次授权。试跑回工坊核对，资料权属回 KnowBase 办理。",
     "qualification": "选用后仍需核对本次授权和审批，新操作不会自动开放。",
     "gaps": "待处理的权限问题",
+    "openAccount": "查看账号",
     "count": "符合条件 {count} 项，当前查询范围待核实 {pending} 项",
     "empty": "此范围暂无可列项。可切换到已失效或全部查看。",
     "loading": "正在核对本人授权…",
@@ -3416,6 +3417,8 @@
       "ended": "已结束",
       "disabled": "已停用",
       "dependency": "缺少依赖",
+      "reauth_required": "需重新授权",
+      "disconnected": "已断开",
       "required": "尚需授权",
       "refused": "已拒绝"
     },
@@ -3561,6 +3564,7 @@
     },
     "current": {
       "withdrawn": "已收回或停用",
+      "reauth_required": "需重新授权",
       "changed": "依据已变化",
       "ended": "本次范围已结束",
       "expired": "已过期",

@@ -265,6 +265,7 @@ function Pager({
 }
 
 function Results({
+  openAccount,
   owner,
   filters,
   records,
@@ -272,6 +273,7 @@ function Results({
   owner: string
   filters: GrantFilters
   records: Records
+  openAccount?: (id: string) => void
 }) {
   const t = useTranslations('resourceGrants')
   const { locale } = useWorkbench()
@@ -291,9 +293,15 @@ function Results({
       {!!data.gaps.length && (
         <div className="bg-muted rounded-lg p-3 [overflow-wrap:anywhere]">
           <h3 className="font-semibold">{t('gaps')}</h3>
-          {data.gaps.map((gap, i) => (
-            <div key={gap.name + i}>
-              {gap.name} · {t('state.' + gap.state)}
+          {data.gaps.map(({ asset_id, ...gap }, i) => (
+            <div key={asset_id ?? gap.name + i}>
+              {gap.name}
+              {gap.account && ' · ' + gap.account} · {t('state.' + gap.state)}
+              {gap.state === 'reauth_required' && asset_id && openAccount && (
+                <button type="button" className={action} onClick={() => openAccount(asset_id)}>
+                  {t('openAccount')}
+                </button>
+              )}
               {gap.task_id && (
                 <Link
                   className={action}
@@ -331,6 +339,7 @@ function Results({
 }
 
 export function ResourceGrants({
+  openAccount,
   onClear,
   owner,
   initial,
@@ -340,6 +349,7 @@ export function ResourceGrants({
   initial: GrantFilters
   onClear?: () => void
   records: Records
+  openAccount?: (id: string) => void
 }) {
   const t = useTranslations('resourceGrants')
   const [filters, set] = useState<GrantFilters>(initial)
@@ -425,7 +435,13 @@ export function ResourceGrants({
           </Button>
         </div>
       </form>
-      <Results key={JSON.stringify(filters)} owner={owner} filters={filters} records={records} />
+      <Results
+        key={JSON.stringify(filters)}
+        openAccount={openAccount}
+        owner={owner}
+        filters={filters}
+        records={records}
+      />
     </div>
   )
 }

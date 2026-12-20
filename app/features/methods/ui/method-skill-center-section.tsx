@@ -139,7 +139,8 @@ function Center({
     report(t('imported'))
     requestAnimationFrame(() => heading.current?.focus())
   }
-  function connected(id: string) {
+  function openAccount(id: string) {
+    setTab('resources')
     type('')
     change({ kind: 'mcp', asset_id: id, attention: false, term: '' })
     open({ kind: 'mcp', account: id })
@@ -215,7 +216,7 @@ function Center({
           {t('refresh')}
         </Button>
       </header>
-      {operation && <AuthorizationResult operation={operation} handoff={null} open={connected} />}
+      {operation && <AuthorizationResult operation={operation} handoff={null} open={openAccount} />}
       <div className="flex flex-wrap gap-2">
         {(['resources', 'grants', 'usage'] as const).map((k) => (
           <Button
@@ -243,6 +244,7 @@ function Center({
           key={JSON.stringify(grantScope)}
           owner={owner}
           initial={grantScope}
+          openAccount={handoff ? undefined : openAccount}
           records={records}
           onClear={clear}
         />
@@ -500,7 +502,7 @@ function Center({
                   ) : (
                     <Installation
                       imported={handoff ? undefined : imported}
-                      connected={handoff ? undefined : connected}
+                      connected={handoff ? undefined : openAccount}
                       refreshed={refreshed}
                       connectionChanged={connectionChanged}
                       skillChanged={skillChanged}

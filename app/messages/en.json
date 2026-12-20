@@ -3373,6 +3373,7 @@
     "intro": "Review your installations, licenses and task grants here. Review trials in KnowLab and data access in KnowBase.",
     "qualification": "Selecting an installation still requires task permissions and approval. New operations stay closed.",
     "gaps": "Access issues to review",
+    "openAccount": "View account",
     "count": "{count} matches, {pending} awaiting verification in this search",
     "empty": "No entries in this view. Check inactive grants or all entries.",
     "loading": "Checking your grants…",
@@ -3420,6 +3421,8 @@
       "ended": "Ended",
       "disabled": "Disabled",
       "dependency": "Missing dependency",
+      "reauth_required": "Reauthorization required",
+      "disconnected": "Disconnected",
       "required": "Grant needed",
       "refused": "Refused"
     },
@@ -3565,6 +3568,7 @@
     },
     "current": {
       "withdrawn": "Withdrawn or disabled",
+      "reauth_required": "Reauthorization required",
       "changed": "Terms changed",
       "ended": "Scope ended",
       "expired": "Expired",
