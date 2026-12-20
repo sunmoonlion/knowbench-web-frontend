@@ -2230,7 +2230,7 @@
       "selected": "Tool selected for this run; operations still require approval",
       "selection_required": "This operation is unselected. Choose an account when needed.",
       "connection_required": "Connect a service account before using this operation.",
-      "connection_inactive": "Related connections are disabled or disconnected"
+      "connection_inactive": "This operation is unavailable on all matching accounts"
     },
     "dependencyWhenNeeded": "Steps that do not use these operations can continue. Check the account and permission when a step needs them.",
     "dependencyAccounts": "Operations with available accounts · {count}",
@@ -2411,6 +2411,7 @@
     "revokeAtProvider": "Revocation is unconfirmed. Check with the provider.",
     "state": {
       "active": "Available",
+      "operation_unavailable": "Operation unavailable. Check the operation and execution location in the connection details.",
       "disabled": "Disabled",
       "disconnected": "Disconnected",
       "connecting": "Connecting",
@@ -2619,7 +2620,7 @@
       "deleted": "Source code deleted",
       "disconnected": "Disconnected or removed",
       "reauth_required": "Reconnect account",
-      "missing_dependency": "Connection required",
+      "missing_dependency": "Some operations are unavailable",
       "no_operations": "No operations found",
       "task": "Checked per task",
       "missing_contract": "Program contract missing"

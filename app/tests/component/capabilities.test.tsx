@@ -856,6 +856,23 @@ it('imports a pure instruction skill with explicitly chosen connection dependenc
   })
 })
 
+it('explains a withdrawn operation without presenting the account as disconnected', async () => {
+  const [need] = selection.available_skills[0].detail.dependency_status!
+  need.status = 'connection_inactive'
+  need.candidates[0].status = 'operation_unavailable'
+  selection.available_tools[0].status = 'operation_unavailable'
+  page(<CapabilityPanel sessionId={fixtures.Selection.session_id} />)
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(zh.capabilities.thisRun) }))
+  expect(
+    await screen.findByText(zh.capabilities.dependencyStatus.connection_inactive),
+  ).toBeVisible()
+  expect(
+    screen.getByText(zh.capabilities.state.operation_unavailable, { exact: false }),
+  ).toBeVisible()
+  expect(screen.queryByText(/operation_unavailable/)).not.toBeInTheDocument()
+  expect(writes).toHaveLength(0)
+})
+
 it('shows the account requirement without automatically selecting its tool', async () => {
   selection.tools = []
   selection.skills = []

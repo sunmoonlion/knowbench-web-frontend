@@ -2230,7 +2230,7 @@
       "selected": "本次已选工具，具体操作仍须审批",
       "selection_required": "本次尚未选择此操作，使用时再选账号",
       "connection_required": "使用此操作前需连接服务账号",
-      "connection_inactive": "相关连接已停用或断开"
+      "connection_inactive": "所有匹配的账号都暂时无法使用这项操作"
     },
     "dependencyWhenNeeded": "不依赖以下操作的步骤可以继续。需要调用时再核对账号和授权。",
     "dependencyAccounts": "有可用账号的操作 · {count} 项",
@@ -2410,6 +2410,7 @@
     "revokeAtProvider": "服务方撤销结果尚未确认，请到服务方核对。",
     "state": {
       "active": "可用",
+      "operation_unavailable": "操作暂不可用，请在连接详情核对操作和执行位置",
       "disabled": "已停用",
       "disconnected": "已断开",
       "connecting": "连接中",
@@ -2619,7 +2620,7 @@
       "deleted": "源码已删除",
       "disconnected": "已断开或卸载",
       "reauth_required": "需重新授权",
-      "missing_dependency": "缺少可用连接",
+      "missing_dependency": "有操作暂不可用",
       "no_operations": "未发现可用操作",
       "task": "按任务核权",
       "missing_contract": "缺少程序契约"
