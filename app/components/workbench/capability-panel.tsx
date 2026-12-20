@@ -182,14 +182,14 @@ function SelectionForm({
         (a) => a.id === id && a.revision === revision && a.status === 'active',
       ),
   )
+  const skillName = (skill: api.Selection['available_skills'][number]) =>
+    skill.detail.display_name ?? skill.name
   const names = (scope: Record<string, number>) =>
     Object.entries(scope)
-      .map(
-        ([id, revision]) =>
-          (value.available_skills.find((s) => s.id === id)?.name ?? id.slice(0, 8)) +
-          ' · r' +
-          revision,
-      )
+      .map(([id, revision]) => {
+        const skill = value.available_skills.find((s) => s.id === id)
+        return t('selectionSkill', { name: skill ? skillName(skill) : id.slice(0, 8), revision })
+      })
       .join(' / ') || '—'
   function load(next: api.Selection) {
     setTools(next.tools)
@@ -229,7 +229,7 @@ function SelectionForm({
     >
       <p className="text-muted-foreground">{t('selectionHint')}</p>
       {changed && (
-        <div role="alert" className="space-y-2">
+        <div role="alert" className="space-y-2 [overflow-wrap:anywhere]">
           <p>{t('selectionChanged', { base, revision: value.revision })}</p>
           <p>{t('draftSkills', { names: names(pins) })}</p>
           <p>{t('savedSkills', { names: names(value.skill_revisions) })}</p>
@@ -303,8 +303,8 @@ function SelectionForm({
                   setPins(next)
                 }}
               />
-              <span>
-                {skill.name} · {skill.detail.version}
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {skillName(skill)} · {skill.detail.version}
                 <small className="text-muted-foreground block">{skill.detail.description}</small>
               </span>
             </label>

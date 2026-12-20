@@ -6,8 +6,37 @@ import type { SkillDependency } from '@/lib/workbench/capabilities'
 export function SkillConnections({ dependencies }: { dependencies?: SkillDependency[] }) {
   const t = useTranslations('capabilities')
   if (!dependencies?.length) return null
+  const ready: SkillDependency[] = []
+  const missing: SkillDependency[] = []
+  for (const dependency of dependencies) {
+    if (dependency.status === 'selected' || dependency.status === 'available')
+      ready.push(dependency)
+    else missing.push(dependency)
+  }
   return (
-    <ul className="space-y-2 text-sm">
+    <div className="space-y-2 text-sm">
+      {missing.length > 0 && (
+        <>
+          <p>{t('dependencyWhenNeeded')}</p>
+          <ConnectionList dependencies={missing} />
+        </>
+      )}
+      {ready.length > 0 && (
+        <details>
+          <summary className="min-h-11 cursor-pointer py-3">
+            {t('dependencyAccounts', { count: ready.length })}
+          </summary>
+          <ConnectionList dependencies={ready} />
+        </details>
+      )}
+    </div>
+  )
+}
+
+function ConnectionList({ dependencies }: { dependencies: SkillDependency[] }) {
+  const t = useTranslations('capabilities')
+  return (
+    <ul className="space-y-2">
       {dependencies.map((dependency, index) => (
         <li
           key={`${dependency.service_url}-${dependency.tool_name}-${index}`}

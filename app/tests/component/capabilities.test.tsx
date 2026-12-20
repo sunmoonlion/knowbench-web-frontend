@@ -858,6 +858,9 @@ it('imports a pure instruction skill with explicitly chosen connection dependenc
 
 it('shows the account requirement without automatically selecting its tool', async () => {
   selection.tools = []
+  selection.skills = []
+  selection.skill_revisions = {}
+  selection.available_skills[0].detail.display_name = '周报提纲'
   selection.available_skills[0].detail.dependency_status![0].status = 'selection_required'
   page(<CapabilityPanel sessionId={fixtures.Selection.session_id} />)
   fireEvent.click(await screen.findByRole('button', { name: new RegExp(zh.capabilities.thisRun) }))
@@ -865,7 +868,17 @@ it('shows the account requirement without automatically selecting its tool', asy
     await screen.findByText(zh.capabilities.dependencyStatus.selection_required),
   ).toBeInTheDocument()
   expect(screen.getByRole('checkbox', { name: /Office mail/ })).not.toBeChecked()
+  expect(screen.getByText(zh.capabilities.dependencyWhenNeeded)).toBeVisible()
   expect(writes).toHaveLength(0)
+  fireEvent.click(screen.getByRole('checkbox', { name: /周报提纲 · 1/ }))
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.saveSelection }))
+  const asset = selection.available_skills[0]
+  await waitFor(() =>
+    expect(writes[0]?.body).toMatchObject({
+      tools: [],
+      skill_revisions: { [asset.id]: asset.revision },
+    }),
+  )
 })
 
 it('shows pending operations without opening the panel, then approves exact account and digest', async () => {
