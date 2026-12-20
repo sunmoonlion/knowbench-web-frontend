@@ -3,18 +3,13 @@
 import { useState, useRef } from 'react'
 import { useTranslations, useFormatter } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { useWorkbench } from '@/lib/workbench/context'
+import { useEditor } from '../host'
 import {
-  authorizeAssistance,
-  reviewAssistance,
-  readAssistance,
-  decideAssistance,
   type AssistanceAction,
   type AssistanceRequest,
   type AssistanceQuote,
   type AssistanceReceipt,
-} from '@/lib/workbench/program-assistance'
-import { readDraft } from '@/lib/workbench/program-drafts'
+} from '@/lib/program-editor/assistance'
 import { pendingSubmission } from './pending-submission'
 import { TurnPrice } from './turn-receipt'
 import type { useProgramDraft } from './use-program-draft'
@@ -32,7 +27,15 @@ const textStyle =
 
 export function ProgramAssistance({ draft, disabled, canExplain, onBusy }: Props) {
   const t = useTranslations('programAssistance')
-  const { user, csrfToken } = useWorkbench()
+  const {
+    user,
+    csrfToken,
+    readDraft,
+    reviewAssistance,
+    readAssistance,
+    authorizeAssistance,
+    decideAssistance,
+  } = useEditor()
   const [form, show] = useState<AssistanceAction>()
   const [view, display] = useState<View>()
   const [message, notify] = useState<'empty' | 'unavailable' | 'unknown' | 'storage' | 'conflict'>()

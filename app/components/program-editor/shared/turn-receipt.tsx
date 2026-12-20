@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import type { z } from 'zod'
-import type { personalOffer, turnReceipt } from '@/lib/workbench/bounded-turn'
+import type { personalOffer, turnReceipt } from '@/lib/program-editor/bounded-turn'
 
 type Offer = z.infer<typeof personalOffer>
 type Receipt = z.infer<typeof turnReceipt>

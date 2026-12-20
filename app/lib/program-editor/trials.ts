@@ -1,0 +1,86 @@
+import { z } from 'zod'
+import { programTarget, registeredProgram } from './sources'
+
+export const draftTarget = z.strictObject({
+  draft_id: z.uuid(),
+  revision: z.int().positive(),
+  stamp: z.string().regex(/^[0-9a-f]{64}$/),
+  digest: programTarget.shape.digest,
+})
+const candidate = draftTarget.extend({
+  name: registeredProgram.shape.name,
+  kind: registeredProgram.shape.kind,
+  program_contract: registeredProgram.shape.program_contract.unwrap(),
+  origin: programTarget.nullable(),
+})
+export const checked = z.strictObject({ source: candidate, baseline: z.boolean() })
+export type DraftSource = z.infer<typeof candidate>
+const subject = z.union([programTarget, draftTarget])
+export type TrialTarget = z.infer<typeof subject>
+const fields = z.record(z.string(), z.unknown())
+const amount = z.string().min(1)
+const charge = {
+  payment: z.enum(['budget', 'simulation']),
+  currency: z.literal('CNY'),
+  maximum: amount,
+  environment: z.string(),
+}
+export const offer = z.strictObject({
+  ...charge,
+  trial_id: z.uuid(),
+  basis: z.string().regex(/^[a-f0-9]{64}$/),
+  revision: z.number().int(),
+  program_epoch: z.number().int().nonnegative(),
+  maximum_seconds: z.number().int().positive(),
+  per_container_second: amount,
+})
+export const receipt = z
+  .strictObject({
+    ...charge,
+    trial_id: z.uuid(),
+    task_id: z.uuid(),
+    attempt_id: z.uuid().nullable(),
+    event_id: z.uuid().nullable(),
+    created_at: z.iso.datetime({ offset: true }),
+    source: subject,
+    state: z.enum(['queued', 'running', 'stopping', 'stopped', 'succeeded', 'failed', 'unknown']),
+    entry: z.enum(['function', 'cli', 'script_file']),
+    arguments: fields,
+    expected: fields.nullable(),
+    actual: fields.nullable(),
+    comparison: z.enum(['none', 'pending', 'matched', 'different', 'unavailable']),
+    amount: amount.nullable(),
+    seconds: amount.nullable(),
+    exit_code: z.number().int().nullable(),
+    failure: z.enum(['authority', 'execution', 'delivery', 'timeout', 'unconfirmed']).nullable(),
+    can_stop: z.boolean(),
+    has_older: z.boolean(),
+  })
+  .refine((row) =>
+    row.state === 'succeeded'
+      ? row.actual !== null &&
+        row.amount !== null &&
+        row.seconds !== null &&
+        row.exit_code === 0 &&
+        row.failure === null
+      : row.actual === null && row.comparison !== 'matched' && row.comparison !== 'different',
+  )
+export type TrialReceipt = z.infer<typeof receipt>
+export type TrialSample = TrialTarget & {
+  trial_id: string
+  arguments: Record<string, unknown>
+  expected: Record<string, unknown> | null
+}
+export type TrialCursor =
+  | { trial_id: string; before?: never }
+  | { before: string; trial_id?: never }
+export type TrialReview = { sample: TrialSample; offer: z.infer<typeof offer> }
+
+export function trialTarget(source: TrialTarget): TrialTarget {
+  if ('draft_id' in source) {
+    const { draft_id, revision, stamp, digest } = source
+    return { draft_id, revision, stamp, digest }
+  }
+  const { source_id, version, digest } = source
+  return { source_id, version, digest }
+}

@@ -1,4 +1,4 @@
-import type { Inspection } from '@/lib/workbench/program-inspection'
+import type { Inspection } from '@/lib/program-editor/inspection'
 
 export const inspected: Inspection = {
   candidate_id: 'b18a9251-c4ec-42d9-91a2-39cfa6fa2101',

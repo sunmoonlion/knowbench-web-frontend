@@ -4,22 +4,16 @@ import { useState } from 'react'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { RequestFailure } from '@/components/common/request-failure'
-import { useWorkbench } from '@/lib/workbench/context'
-import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
-import { usageKey } from '@/lib/workbench/resource-history'
+import { useEditor, RequestFailure, notifyUsage, receiptPrefix } from '../host'
 import {
-  readTrial,
-  stopTrial,
   trialTarget,
   type TrialTarget,
   type TrialCursor,
   type TrialReceipt,
-} from '@/lib/workbench/program-trials'
-import { ReportRuntimeIssue } from './report-runtime-issue'
+} from '@/lib/program-editor/trials'
 
 export const receiptKey = (owner: string | undefined, target: TrialTarget, cursor?: TrialCursor) =>
-  [...methodSkillCenterKey, 'program-trials', owner, trialTarget(target), cursor] as const
+  [...receiptPrefix, 'program-trials', owner, trialTarget(target), cursor] as const
 
 export function Values({ label, value }: { label: string; value: Record<string, unknown> }) {
   return (
@@ -44,7 +38,7 @@ export function TrialHistory({
   cursor?: TrialCursor
   navigate?: (next?: TrialCursor) => void
 }) {
-  const { user } = useWorkbench()
+  const { user, readTrial } = useEditor()
   const t = useTranslations('programTrial')
   const key = receiptKey(user?.actorId, target, cursor)
   const query = useQuery({
@@ -104,7 +98,7 @@ export function TrialHistory({
 }
 
 function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
-  const { locale, user, csrfToken } = useWorkbench()
+  const { locale, user, csrfToken, stopTrial, afterReceipt } = useEditor()
   const t = useTranslations('programTrial')
   const launch = useTranslations('directRegistry.launch')
   const client = useQueryClient()
@@ -116,7 +110,7 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
     onSettled: () => {
       setConfirm(undefined)
       refresh()
-      if (user?.actorId) void client.invalidateQueries({ queryKey: usageKey(user.actorId) })
+      if (user?.actorId) notifyUsage(client, user.actorId)
     },
   })
   return (
@@ -198,7 +192,7 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
         {row.expected && <Values label={t('expected')} value={row.expected} />}
         {row.actual && <Values label={t('actual')} value={row.actual} />}
       </div>
-      {row.event_id && <ReportRuntimeIssue task={row.task_id} event={row.event_id} />}
+      {afterReceipt(row)}
     </div>
   )
 }

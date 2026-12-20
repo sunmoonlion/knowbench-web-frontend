@@ -2,14 +2,14 @@
 
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import type { ProgramFields } from '@/lib/workbench/program-drafts'
+import type { ProgramFields } from '@/lib/program-editor/drafts'
 import {
   fieldsOf,
   mappedFields,
   versionLaunch,
   type Entrypoint,
   type Launch,
-} from '@/lib/workbench/program-launch'
+} from '@/lib/program-editor/launch'
 
 const control = 'block min-h-11 min-w-0 w-full rounded border bg-background p-2'
 

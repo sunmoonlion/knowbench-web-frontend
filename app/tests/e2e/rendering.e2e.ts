@@ -680,7 +680,7 @@ test('author registers a standalone script and publishes a second text revision'
       },
     })
   })
-  const work = new Map<string, import('@/lib/workbench/program-drafts').ProgramDraft>()
+  const work = new Map<string, import('@/lib/program-editor/drafts').ProgramDraft>()
   await page.route('**/api/workbench/method-skill-center/program-drafts**', async (route) => {
     const req = route.request()
     const parts = new URL(req.url()).pathname.split('/')

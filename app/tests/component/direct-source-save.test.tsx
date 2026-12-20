@@ -1,3 +1,6 @@
+import type { AssistanceReceipt, AssistanceQuote } from '@/lib/program-editor/assistance'
+import type { ProgramDraft, ProgramFields } from '@/lib/program-editor/drafts'
+import type { Inspection } from '@/lib/program-editor/inspection'
 import * as drafting from '@/lib/workbench/program-assistance'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -19,9 +22,9 @@ const t = zh.directRegistry
 function snapshot(
   id: string,
   revision: number,
-  origin: api.ProgramDraft['origin'],
-  fields: api.ProgramFields,
-): api.ProgramDraft {
+  origin: ProgramDraft['origin'],
+  fields: ProgramFields,
+): ProgramDraft {
   return {
     draft_id: id,
     revision: revision + 1,
@@ -222,7 +225,7 @@ it.each([87381, 87382])(
 
 it("never replaces the author's edits or newer candidate with a late inspection", async () => {
   const { inspect, save, submit } = await editProgram(0)
-  let finish!: (r: review.Inspection) => void
+  let finish!: (r: Inspection) => void
   inspect.mockImplementationOnce(
     () =>
       new Promise((resolve) => {
@@ -297,7 +300,7 @@ it('retains the last good file if replacement fails and never saves the broken f
 
 it('ignores a slow file even when it arrives after the replacement and an author edit', async () => {
   const { inspect, submit } = await editProgram(0)
-  let late!: (r: review.Inspection) => void
+  let late!: (r: Inspection) => void
   inspect.mockImplementationOnce(
     () =>
       new Promise((resolve) => {
@@ -318,7 +321,7 @@ it('ignores a slow file even when it arrives after the replacement and an author
 
 const ai = zh.programAssistance
 const button = (name: string) => screen.getByRole('button', { name })
-const offer: drafting.AssistanceQuote = {
+const offer: AssistanceQuote = {
   basis: 'a'.repeat(64),
   role: 'executor',
   version: '1',
@@ -332,7 +335,7 @@ const offer: drafting.AssistanceQuote = {
   price_as_of: '2026-12-20',
   material: { action: 'revise', excerpt: '甲', requirements: '日期差' },
 }
-function proposal(id: string, operation: string): drafting.AssistanceReceipt {
+function proposal(id: string, operation: string): AssistanceReceipt {
   return {
     draft_id: id,
     operation_id: operation,

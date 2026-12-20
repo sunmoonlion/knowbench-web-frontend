@@ -1,6 +1,12 @@
 import { z } from 'zod'
-import fields from '@/contracts/provider-locks/program-environment.json'
-import { entrypoint } from './program-launch'
+import {
+  programEnvironment,
+  programContract,
+  programListing,
+  registeredProgram,
+  type ProgramTarget,
+  type DirectSource,
+} from '@/lib/program-editor/sources'
 import { getJson, sendJson } from './http'
 export const methodSkillCenterKey = ['workbench-method-skill-center'] as const
 export const resourcePages = (owner: string | undefined, locale: string) =>
@@ -56,48 +62,6 @@ export function searchResources(filters: ResourceFilters, locale: string, csrfTo
   })
 }
 
-export const programEnvironment = z.strictObject({
-  runtime: z.literal('python'),
-  version: z.string().regex(new RegExp(fields.version.pattern)),
-  dependencies: z
-    .array(z.string().regex(new RegExp(fields.dependencies.items.pattern)))
-    .max(fields.dependencies.maxItems)
-    .refine((pins) => {
-      const names = pins.map((pin) =>
-        pin
-          .split('==')[0]
-          .toLowerCase()
-          .replace(/[-_.]+/g, '-'),
-      )
-      return new Set(names).size === names.length
-    }),
-})
-
-const programContract = z.strictObject({
-  purpose: z.string().min(1).max(1000),
-  input_schema: z.record(z.string(), z.unknown()),
-  output_schema: z.record(z.string(), z.unknown()),
-  entrypoint,
-  environment: programEnvironment,
-})
-export const registeredProgram = z.strictObject({
-  source_id: z.uuid(),
-  version: z.number().int().positive(),
-  kind: z.literal('script'),
-  name: z.string(),
-  digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
-  program_contract: programContract.nullable(),
-})
-export type DirectSource = z.infer<typeof registeredProgram>
-export const programState = z.enum(['active', 'disabled', 'withdrawn', 'deleting', 'deleted'])
-const programListing = registeredProgram.extend({ state: programState, unread: z.boolean() })
-export type ProgramListing = z.infer<typeof programListing>
-export const programTarget = registeredProgram.pick({
-  source_id: true,
-  version: true,
-  digest: true,
-})
-export type ProgramTarget = z.infer<typeof programTarget>
 const sourcePath = '/api/workbench/method-skill-center/sources'
 export async function programVersions(id: string, revision: number) {
   const versions = await getJson(

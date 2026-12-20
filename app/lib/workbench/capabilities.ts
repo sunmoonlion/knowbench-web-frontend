@@ -1,9 +1,9 @@
-import { personalOffer, turnReceipt } from './bounded-turn'
+import { personalOffer, turnReceipt } from '@/lib/program-editor/bounded-turn'
 import {
   formalMethodSelectionsSchema,
   formalMethodReferenceSchema,
 } from './formal-method-reference'
-import { registeredProgram } from './method-skill-center'
+import { registeredProgram } from '@/lib/program-editor/sources'
 import { changeReceipt, affectedSessions } from './connection-changes'
 import { withHandoff } from './resource-handoffs'
 import { z } from 'zod'

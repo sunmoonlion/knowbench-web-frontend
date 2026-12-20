@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { getJson, sendJson } from './http'
-import { programState, programTarget, type DirectSource } from './method-skill-center'
+import { programState, programTarget, type DirectSource } from '@/lib/program-editor/sources'
 
 const base = '/api/workbench/method-skill-center'
 const decision = base + '/program-controls'

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { draftTarget } from './program-trials'
+import { draftTarget } from '@/lib/program-editor/trials'
 import { connectorApproval } from './capabilities'
 import { getJson, sendJson, seg } from './http'
 import { formalMethodReferenceSchema } from './formal-method-reference'

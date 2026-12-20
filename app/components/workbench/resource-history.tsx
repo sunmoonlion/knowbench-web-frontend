@@ -11,7 +11,7 @@ import { ReadApprovalControl } from '@/components/workbench/read-approval-contro
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { ResourceLink } from './resource-link'
-import { TrialHistory } from './program-trial-receipt'
+import { TrialHistory } from '@/components/program-editor/shared/program-trial-receipt'
 import { routes } from '@/lib/workbench/routes'
 import {
   resources,

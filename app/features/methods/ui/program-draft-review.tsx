@@ -3,64 +3,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { sameLaunch } from '@/lib/workbench/program-launch'
+import { DraftDiff } from '@/components/program-editor/shared/draft-diff'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
+import { loadSource } from '@/lib/workbench/method-skill-center'
+import { listDrafts, readDraft } from '@/lib/workbench/program-drafts'
+import type { ProgramTarget, DirectSource } from '@/lib/program-editor/sources'
+import type { DraftSummary, ProgramDraft, ProgramFields } from '@/lib/program-editor/drafts'
 import {
-  loadSource,
-  type ProgramTarget,
-  type DirectSource,
-} from '@/lib/workbench/method-skill-center'
-import {
-  listDrafts,
-  readDraft,
-  type DraftSummary,
-  type ProgramDraft,
-  type ProgramFields,
-} from '@/lib/workbench/program-drafts'
-import { operationPrefix, programFields } from './use-program-draft'
-import { pendingSubmission } from './pending-submission'
-
-export const fieldLabels = {
-  launch: 'launch.title',
-  name: 'name',
-  purpose: 'purpose',
-  content: 'content',
-  input_schema: 'inputSchema',
-  output_schema: 'outputSchema',
-  entrypoint_path: 'entrypoint',
-  python_version: 'pythonVersion',
-  dependencies: 'dependencies',
-} as const
-export function DraftDiff({ mine, theirs }: { mine: ProgramFields; theirs: ProgramFields }) {
-  const t = useTranslations('directRegistry')
-  const keys = (Object.keys(fieldLabels) as (keyof typeof fieldLabels)[]).filter((k) =>
-    k === 'launch' ? !sameLaunch(mine.launch, theirs.launch) : mine[k] !== theirs[k],
-  )
-  return (
-    <div className="space-y-2 text-sm">
-      {!keys.length && <p>{t('draft.identical')}</p>}
-      {keys.map((key) => (
-        <div key={key}>
-          <p className="font-medium">{t(fieldLabels[key])}</p>
-          <div className="grid min-w-0 gap-2 sm:grid-cols-2">
-            {(['mine', 'theirs'] as const).map((side) => (
-              <div key={side} className="min-w-0">
-                <p>{t('draft.' + side)}</p>
-                <pre className="max-h-44 overflow-auto rounded border p-2 [overflow-wrap:anywhere] whitespace-pre-wrap">
-                  {key === 'launch'
-                    ? JSON.stringify((side === 'mine' ? mine : theirs).launch, null, 2)
-                    : (side === 'mine' ? mine : theirs)[key] || '—'}
-                </pre>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
+  operationPrefix,
+  programFields,
+} from '@/components/program-editor/shared/use-program-draft'
+import { pendingSubmission } from '@/components/program-editor/shared/pending-submission'
 
 export function VersionReview({
   target,

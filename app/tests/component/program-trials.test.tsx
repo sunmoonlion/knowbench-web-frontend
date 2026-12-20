@@ -2,15 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, expect, it, vi } from 'vitest'
-import { DraftTrials, ProgramTrials } from '@/features/methods/ui/program-trials'
+import { DraftTrials } from '@/components/program-editor/shared/program-trials'
+import { ProgramTrials } from '@/features/methods/ui/program-trials'
 import { WorkbenchProvider } from '@/lib/workbench/context'
-import { type ProgramListing } from '@/lib/workbench/method-skill-center'
-import {
-  readTrial,
-  trialTarget,
-  type TrialReceipt,
-  type TrialSample,
-} from '@/lib/workbench/program-trials'
+import { type ProgramListing } from '@/lib/program-editor/sources'
+import { trialTarget, type TrialReceipt, type TrialSample } from '@/lib/program-editor/trials'
+import { readTrial } from '@/lib/workbench/program-trials'
 import zh from '@/messages/zh-CN.json'
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))

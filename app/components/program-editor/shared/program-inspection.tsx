@@ -3,20 +3,15 @@
 import { useEffect, useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { useWorkbench } from '@/lib/workbench/context'
+import { useEditor } from '../host'
 import {
   filename as fileName,
   detail,
   type ProgramFields,
   type Detail,
-} from '@/lib/workbench/program-drafts'
-import {
-  inspectProgram,
-  type Inspection,
-  fillDetails,
-  suggestions,
-} from '@/lib/workbench/program-inspection'
-import { fieldLabels } from './program-draft-review'
+} from '@/lib/program-editor/drafts'
+import { type Inspection, fillDetails, suggestions } from '@/lib/program-editor/inspection'
+import { fieldLabels } from './draft-diff'
 
 type Apply = (change: (previous: ProgramFields) => ProgramFields) => void
 type Result = {
@@ -31,7 +26,7 @@ export function useInspection(
   paused: boolean,
   oversized: boolean,
 ) {
-  const { csrfToken } = useWorkbench()
+  const { csrfToken, inspectProgram } = useEditor()
   const [result, received] = useState<Result>()
   const [upload, select] = useState<File>()
   const [fileError, fail] = useState<'fileError' | 'invalid' | 'unsupported' | 'limit' | 'failed'>()
@@ -90,7 +85,7 @@ export function useInspection(
       controller.abort()
       clearTimeout(timer)
     }
-  }, [apply, content, filename, current, paused, csrfToken, upload, oversized])
+  }, [apply, content, filename, current, paused, csrfToken, upload, oversized, inspectProgram])
   return {
     row: current,
     retry: () => received(undefined),

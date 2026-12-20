@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import { approveWording, reviewWording, type WordingTarget } from '@/lib/workbench/capabilities'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
-import { TurnPrice } from './turn-receipt'
-import { pendingSubmission } from './pending-submission'
+import { TurnPrice } from '@/components/program-editor/shared/turn-receipt'
+import { pendingSubmission } from '@/components/program-editor/shared/pending-submission'
 
 export function WordingRequest({
   id,

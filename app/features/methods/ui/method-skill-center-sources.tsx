@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import type { ProgramListing, DirectSource } from '@/lib/program-editor/sources'
 import { Button } from '@/components/ui/button'
 import { CrossAppLink } from '@/components/common/cross-app-link'
 import { RequestFailure } from '@/components/common/request-failure'
@@ -11,15 +12,13 @@ import { type UsageFilters } from '@/lib/workbench/resource-history'
 import {
   programVersions,
   loadSource,
-  type ProgramListing,
   methodSkillCenterKey,
-  type DirectSource,
 } from '@/lib/workbench/method-skill-center'
 
 import { ProgramEditor } from './program-editor'
 import { ProgramTrials } from './program-trials'
-import { LaunchSummary } from './program-launch'
-import type { ProgramRevision } from './use-program-draft'
+import { LaunchSummary } from '@/components/program-editor/shared/program-launch'
+import type { ProgramRevision } from '@/components/program-editor/shared/use-program-draft'
 import { ProgramControls } from './program-controls'
 import { ProgramEnvironmentRequest } from './program-environment-request'
 

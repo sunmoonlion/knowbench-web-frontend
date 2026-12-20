@@ -1,22 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useWorkbench } from '@/lib/workbench/context'
-import { WorkbenchError } from '@/lib/workbench/http'
-import { type DirectSource, type ProgramTarget } from '@/lib/workbench/method-skill-center'
+import { useEditor } from '../host'
+import { WorkbenchError } from '../error'
+import { type DirectSource, type ProgramTarget } from '@/lib/program-editor/sources'
 import {
   type ProgramDraft,
   detail,
   type ProgramFields,
   type DraftAction,
-  decideDraft,
-  readDraft,
   sameFields,
   sameTarget,
-  writeDraft,
-} from '@/lib/workbench/program-drafts'
-import { schema } from '@/lib/workbench/program-inspection'
-import { versionLaunch } from '@/lib/workbench/program-launch'
+} from '@/lib/program-editor/drafts'
+import { schema } from '@/lib/program-editor/inspection'
+import { versionLaunch } from '@/lib/program-editor/launch'
 import { pendingSubmission } from './pending-submission'
 
 export type ProgramRevision = DirectSource & { content: string }
@@ -40,11 +37,12 @@ export const operationPrefix = (actor: string | undefined) => 'program-draft/' +
 export function useProgramDraft(
   source: ProgramRevision | undefined,
   initial: ProgramDraft | undefined,
-  saved: (row: DirectSource) => void,
+  saved: ((row: DirectSource) => void) | undefined,
   close: () => void,
+  preset?: { id: string; fields: ProgramFields },
 ) {
-  const { csrfToken, user } = useWorkbench()
-  const [id] = useState(() => initial?.draft_id ?? crypto.randomUUID())
+  const { csrfToken, user, readDraft, writeDraft, decideDraft } = useEditor()
+  const [id] = useState(() => initial?.draft_id ?? preset?.id ?? crypto.randomUUID())
   const key = operationPrefix(user?.actorId) + id
   const [base, setBase] = useState(initial)
   const [origin, setOrigin] = useState<ProgramTarget | null>(
@@ -54,7 +52,7 @@ export function useProgramDraft(
         ? { source_id: source.source_id, version: source.version, digest: source.digest }
         : null),
   )
-  const [original] = useState(() => initial?.fields ?? programFields(source))
+  const [original] = useState(() => initial?.fields ?? preset?.fields ?? programFields(source))
   const [fields, edit] = useState(original)
   const [busy, setBusy] = useState<'save' | 'close' | null>(null)
   const [remote, conflict] = useState<ProgramDraft | null>(null)
@@ -85,7 +83,7 @@ export function useProgramDraft(
       if (row.operation_id) {
         if (row.operation_id === op) pending.clear(op)
         fail(null)
-        if (row.operation_id === op && row.saved) saved(row.saved)
+        if (row.operation_id === op && row.saved) saved?.(row.saved)
         else if (row.operation_id === op) close()
         else conflict(row)
       } else if (op) fail('unknown')
@@ -112,9 +110,10 @@ export function useProgramDraft(
             : 'unsaved',
       )
     }
-  }, [base, close, fields, id, key, origin, saved])
+  }, [base, close, fields, id, key, origin, saved, readDraft])
   const flush = useCallback(
     async (intent: 'save' | 'leave' | DraftAction) => {
+      if (intent === 'register' && !saved) return
       if (running.current || remote || locked || !user?.actorId || oversized) return
       running.current = true
       setBusy(intent === 'save' ? 'save' : 'close')
@@ -133,7 +132,7 @@ export function useProgramDraft(
         if (pending.read() === undefined) return fail('storage')
         const checked = row
         const result = await pending.submit((op) => decideDraft(checked, intent, op, csrfToken))
-        if (result.saved) saved(result.saved)
+        if (result.saved) saved?.(result.saved)
         else close()
       } catch (e) {
         if (e instanceof WorkbenchError && e.status === 422) fail('rejected')
@@ -149,6 +148,8 @@ export function useProgramDraft(
       base,
       close,
       csrfToken,
+      writeDraft,
+      decideDraft,
       dirty,
       fields,
       id,

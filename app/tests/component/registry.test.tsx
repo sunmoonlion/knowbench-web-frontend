@@ -13,6 +13,7 @@ import * as controls from '@/lib/workbench/program-controls'
 import { inspected } from '../fixtures/program-inspection'
 import * as review from '@/lib/workbench/program-inspection'
 import * as drafts from '@/lib/workbench/program-drafts'
+import type { ProgramListing } from '@/lib/program-editor/sources'
 import * as registry from '@/lib/workbench/method-skill-center'
 import * as api from '@/lib/workbench/capabilities'
 import * as records from '@/lib/workbench/resource-history'
@@ -119,7 +120,7 @@ it('只取本人资源，切换筛选重置翻页，返回后恢复焦点', asyn
 it.each(['success', 'lost', 'delayed'])(
   '环境申请固定到当前程序版本，回执 %s 后只查询原申请',
   async (response) => {
-    const row: registry.ProgramListing = {
+    const row: ProgramListing = {
       state: 'active',
       unread: false,
       source_id: asset_id,
@@ -210,7 +211,7 @@ it.each(['success', 'lost', 'delayed'])(
   },
 )
 
-const baselineProgram: registry.ProgramListing = {
+const baselineProgram: ProgramListing = {
   state: 'active',
   unread: false,
   source_id: asset_id,

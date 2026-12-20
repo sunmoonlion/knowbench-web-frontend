@@ -1,0 +1,43 @@
+'use client'
+import { useTranslations } from 'next-intl'
+import { sameLaunch } from '@/lib/program-editor/launch'
+import type { ProgramFields } from '@/lib/program-editor/drafts'
+export const fieldLabels = {
+  launch: 'launch.title',
+  name: 'name',
+  purpose: 'purpose',
+  content: 'content',
+  input_schema: 'inputSchema',
+  output_schema: 'outputSchema',
+  entrypoint_path: 'entrypoint',
+  python_version: 'pythonVersion',
+  dependencies: 'dependencies',
+} as const
+export function DraftDiff({ mine, theirs }: { mine: ProgramFields; theirs: ProgramFields }) {
+  const t = useTranslations('directRegistry')
+  const keys = (Object.keys(fieldLabels) as (keyof typeof fieldLabels)[]).filter((k) =>
+    k === 'launch' ? !sameLaunch(mine.launch, theirs.launch) : mine[k] !== theirs[k],
+  )
+  return (
+    <div className="space-y-2 text-sm">
+      {!keys.length && <p>{t('draft.identical')}</p>}
+      {keys.map((key) => (
+        <div key={key}>
+          <p className="font-medium">{t(fieldLabels[key])}</p>
+          <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+            {(['mine', 'theirs'] as const).map((side) => (
+              <div key={side} className="min-w-0">
+                <p>{t('draft.' + side)}</p>
+                <pre className="max-h-44 overflow-auto rounded border p-2 [overflow-wrap:anywhere] whitespace-pre-wrap">
+                  {key === 'launch'
+                    ? JSON.stringify((side === 'mine' ? mine : theirs).launch, null, 2)
+                    : (side === 'mine' ? mine : theirs)[key] || '—'}
+                </pre>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}

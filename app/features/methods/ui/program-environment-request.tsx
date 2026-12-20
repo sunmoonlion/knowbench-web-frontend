@@ -3,14 +3,13 @@
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import type { ProgramListing, DirectSource } from '@/lib/program-editor/sources'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
-import { pendingSubmission } from './pending-submission'
+import { pendingSubmission } from '@/components/program-editor/shared/pending-submission'
 import {
   methodSkillCenterKey,
-  type DirectSource,
-  type ProgramListing,
   type EnvironmentChoice,
   getProgramEnvironmentRequest,
   selectEnvironment,

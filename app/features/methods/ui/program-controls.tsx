@@ -3,14 +3,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import type { ProgramListing } from '@/lib/program-editor/sources'
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
-import {
-  methodSkillCenterKey,
-  resourcePages,
-  type ProgramListing,
-} from '@/lib/workbench/method-skill-center'
+import { methodSkillCenterKey, resourcePages } from '@/lib/workbench/method-skill-center'
 import {
   reviewProgram,
   controlProgram,
@@ -20,7 +17,7 @@ import {
   type ProgramReceipt,
   type ProgramControl,
 } from '@/lib/workbench/program-controls'
-import { pendingSubmission } from './pending-submission'
+import { pendingSubmission } from '@/components/program-editor/shared/pending-submission'
 
 export function ProgramControls({ source, editing }: { source: ProgramListing; editing: boolean }) {
   const t = useTranslations('directRegistry.control')

@@ -1,4 +1,4 @@
-import { WorkbenchError } from '@/lib/workbench/http'
+import { WorkbenchError } from '../error'
 
 // The key includes the actor and immutable target revision. Never persist the payload.
 export function pendingSubmission(key: string) {
