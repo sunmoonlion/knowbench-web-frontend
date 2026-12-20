@@ -2673,13 +2673,34 @@
       "reviewing": "已领取，审核中",
       "preparing": "准备中",
       "verification": "待核验",
-      "ready": "已就绪，需回到程序版本核对并选用",
+      "ready": "已就绪",
       "unavailable": "暂无法提供",
       "disabled": "已禁用",
       "stopped": "已停止"
     },
     "none": "无",
-    "missingContract": "这个旧版本没有固定的输入、返回、入口和环境契约。请核对后保存一个结构化新版本，再用于调用。"
+    "missingContract": "这个旧版本没有固定的输入、返回、入口和环境契约。请核对后保存一个结构化新版本，再用于调用。",
+    "resolved": "核验环境为 Python {version}，附加依赖为{dependencies}。下方为环境指纹。",
+    "selected": "已为 v{version} 固定此环境。请试跑验证入口和交付，已有工具绑定保持原样。",
+    "noAccess": "当前无法使用此环境。请核对使用资格和环境状态。",
+    "editing": "正在编辑程序。请先保存或取消编辑，再核对环境。",
+    "selecting": "正在核对资格并保存新版本…",
+    "unknownSelection": "选用结果尚未确认。请查询申请进度，避免重复提交。",
+    "reviewEnvironment": "核对并选用",
+    "compareVersions": "申请来自 v{original}，最新为 v{latest}。两版差异涉及{changes}。",
+    "changes": {
+      "content": "正文",
+      "name": "名称",
+      "purpose": "用途",
+      "entrypoint": "入口",
+      "environment": "环境要求",
+      "input_schema": "输入",
+      "output_schema": "返回"
+    },
+    "sameVersion": "版本号",
+    "newRevision": "将沿用申请时 v{original} 的正文和接口，另存为 v{version}。其他版本的修改不会自动合并，现有版本及工具绑定保留。保存后需重新试跑。",
+    "confirmEnvironment": "确认另存为 v{version}",
+    "selectionChanged": "未保存。请核对最新版本和使用资格，再决定是否选用。"
   },
   "expertContinuity": {
     "archived": "已归档，仅供查阅",

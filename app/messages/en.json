@@ -2673,13 +2673,34 @@
       "reviewing": "Under review",
       "preparing": "Preparing",
       "verification": "Waiting for verification",
-      "ready": "Ready; return to the program revision to review and select it",
+      "ready": "Ready for selection",
       "unavailable": "Unavailable",
       "disabled": "Disabled",
       "stopped": "Stopped"
     },
     "none": "None",
-    "missingContract": "This older version has no fixed input, return, entrypoint and environment contract. Review it and save a new structured version before use."
+    "missingContract": "This older version has no fixed input, return, entrypoint and environment contract. Review it and save a new structured version before use.",
+    "resolved": "Verified Python {version}. Additional packages include {dependencies}. The environment fingerprint follows.",
+    "selected": "Pinned to v{version}. Run a trial to verify the entry point and outputs. Existing tool bindings are unchanged.",
+    "noAccess": "This environment is unavailable. Check your permission and the current environment status.",
+    "editing": "Save or cancel your program edits before choosing an environment.",
+    "selecting": "Checking access and saving a new revision…",
+    "unknownSelection": "The selection is unconfirmed. Check the request before submitting again.",
+    "reviewEnvironment": "Review and select",
+    "compareVersions": "The request is for v{original}. The latest is v{latest}. Differences include {changes}.",
+    "changes": {
+      "content": "code",
+      "name": "name",
+      "purpose": "purpose",
+      "entrypoint": "entry point",
+      "environment": "environment requirements",
+      "input_schema": "inputs",
+      "output_schema": "outputs"
+    },
+    "sameVersion": "revision number only",
+    "newRevision": "Save the code and interface of v{original} as v{version}. Changes from other versions will stay separate. Existing versions and tool bindings are preserved. Run a new trial after saving.",
+    "confirmEnvironment": "Save as v{version}",
+    "selectionChanged": "The selection was not saved. Review the current revision and your permission before choosing again."
   },
   "expertContinuity": {
     "archived": "Archived. For reference only.",

@@ -27,11 +27,15 @@ function SourceDetail({
   close,
   latest,
   onEdit,
+  saved,
+  editing,
 }: {
   source: DirectSource
   close: () => void
   latest: boolean
   onEdit: (d: ProgramRevision) => void
+  saved: (row: DirectSource) => void
+  editing: boolean
 }) {
   const t = useTranslations('directRegistry')
   const { csrfToken, user, locale } = useWorkbench()
@@ -81,7 +85,7 @@ function SourceDetail({
         {source.source_id} · {source.digest}
       </p>
       <pre className="max-h-64 overflow-auto rounded border p-2 text-sm">{content}</pre>
-      {contract && <ProgramEnvironmentRequest source={source} />}
+      {contract && <ProgramEnvironmentRequest source={source} saved={saved} editing={editing} />}
       {latest && (
         <Button variant="outline" onClick={() => onEdit(revision)}>
           {t('revise')}
@@ -191,6 +195,8 @@ export function Program({
                   close={close}
                   latest={!edit && pin.revision === row.version}
                   onEdit={setEdit}
+                  saved={saved}
+                  editing={!!edit}
                 />
               )}
             </article>

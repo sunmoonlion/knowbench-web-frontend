@@ -706,7 +706,7 @@ test('author registers a standalone script and publishes a second text revision'
     )
     if (checking && row) {
       checked.push(row.version)
-      return route.fulfill({ json: { supported: true, request: null } })
+      return route.fulfill({ json: { choice: null, supported: true, request: null } })
     }
     return route.fulfill({ status: row ? 200 : 404, json: row ?? {} })
   })

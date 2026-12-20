@@ -148,9 +148,30 @@ const environmentRequest = z.strictObject({
   updated_at: z.iso.datetime({ offset: true }),
 })
 export type ProgramEnvironmentRequest = z.infer<typeof environmentRequest>
+const environmentChoice = z.strictObject({
+  resolved: programEnvironment,
+  fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  latest_version: source.shape.version,
+  latest_digest: source.shape.digest,
+  changed: z.array(
+    z.enum([
+      'name',
+      'content',
+      'purpose',
+      'entrypoint',
+      'input_schema',
+      'output_schema',
+      'environment',
+    ]),
+  ),
+  selected_version: source.shape.version.nullable(),
+  available: z.boolean(),
+})
+export type EnvironmentChoice = z.infer<typeof environmentChoice>
 const programEnvironmentStatus = z.strictObject({
   supported: z.boolean(),
   request: environmentRequest.nullable(),
+  choice: environmentChoice.nullable(),
 })
 export type ProgramEnvironmentStatus = z.infer<typeof programEnvironmentStatus>
 function matchesRequest(s: DirectSource, request: ProgramEnvironmentRequest) {
@@ -168,7 +189,15 @@ function matchesRequest(s: DirectSource, request: ProgramEnvironmentRequest) {
 }
 export const getProgramEnvironmentRequest = (s: DirectSource) =>
   getJson(
-    programEnvironmentStatus.refine(({ request }) => !request || matchesRequest(s, request)),
+    programEnvironmentStatus.refine(
+      ({ request, choice }) =>
+        (!request || matchesRequest(s, request)) &&
+        (!choice ||
+          (choice.latest_version >= s.version &&
+            (request
+              ? !choice.selected_version || choice.selected_version > s.version
+              : choice.selected_version === s.version))),
+    ),
     `${sourcePath}/${s.source_id}/${s.version}/environment-request?digest=${encodeURIComponent(s.digest)}`,
   )
 export const submitProgramEnvironmentRequest = (
@@ -187,6 +216,37 @@ export const submitProgramEnvironmentRequest = (
         source_id: s.source_id,
         version: s.version,
         digest: s.digest,
+      },
+    },
+  )
+
+export const selectEnvironment = (
+  request: ProgramEnvironmentRequest,
+  choice: EnvironmentChoice,
+  operationId: string,
+  csrfToken: string,
+) =>
+  sendJson(
+    source.refine(
+      (row) =>
+        row.source_id === request.source_id &&
+        row.version === choice.latest_version + 1 &&
+        row.digest === request.digest,
+    ),
+    '/api/workbench/method-skill-center/environment-selections',
+    {
+      method: 'POST',
+      csrfToken,
+      body: {
+        operation_id: operationId,
+        source_id: request.source_id,
+        version: request.version,
+        digest: request.digest,
+        request_id: request.request_id,
+        request_revision: request.revision,
+        latest_version: choice.latest_version,
+        latest_digest: choice.latest_digest,
+        fingerprint: choice.fingerprint,
       },
     },
   )

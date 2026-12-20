@@ -189,14 +189,14 @@ it.each(['success', 'lost', 'delayed'])(
     vi.spyOn(registry, 'loadSource').mockResolvedValue({ ...row, content: 'print(1)' })
     const check = vi
       .spyOn(registry, 'getProgramEnvironmentRequest')
-      .mockResolvedValueOnce({ supported: false, request: null })
-      .mockResolvedValue({ supported: false, request })
+      .mockResolvedValueOnce({ choice: null, supported: false, request: null })
+      .mockResolvedValue({ choice: null, supported: false, request })
     const submit = vi.spyOn(registry, 'submitProgramEnvironmentRequest').mockResolvedValue(request)
     if (response !== 'success') submit.mockRejectedValueOnce(new Error('response lost'))
     if (response === 'delayed') {
       check
-        .mockResolvedValueOnce({ supported: false, request: null })
-        .mockResolvedValueOnce({ supported: false, request: null })
+        .mockResolvedValueOnce({ choice: null, supported: false, request: null })
+        .mockResolvedValueOnce({ choice: null, supported: false, request: null })
     }
     const view = (
       <Program
@@ -228,6 +228,7 @@ it.each(['success', 'lost', 'delayed'])(
     if (response === 'lost') expect(check).toHaveBeenCalledTimes(2)
     const calls = check.mock.calls.length
     check.mockResolvedValueOnce({
+      choice: null,
       supported: false,
       request: { ...request, state: 'preparing', revision: 2 },
     })
@@ -263,6 +264,7 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
   const versions = vi.spyOn(registry, 'programVersions').mockResolvedValue([row])
   vi.spyOn(registry, 'loadSource').mockResolvedValue({ ...row, content: 'print(1)' })
   vi.spyOn(registry, 'getProgramEnvironmentRequest').mockResolvedValue({
+    choice: null,
     supported: true,
     request: null,
   })
@@ -286,7 +288,7 @@ it('使用执行服务公布的环境支持状态，不重复维护版本判断'
   vi.spyOn(registry, 'loadSource').mockResolvedValue({ ...row, content: 'print(1)' })
   const check = vi
     .spyOn(registry, 'getProgramEnvironmentRequest')
-    .mockResolvedValue({ supported: true, request: null })
+    .mockResolvedValue({ choice: null, supported: true, request: null })
   const submit = vi.spyOn(registry, 'submitProgramEnvironmentRequest')
   renderPage(
     <Program
@@ -302,6 +304,108 @@ it('使用执行服务公布的环境支持状态，不重复维护版本判断'
   expect(screen.queryByRole('button', { name: zh.directRegistry.requestEnvironment })).toBeNull()
   expect(submit).not.toHaveBeenCalled()
 })
+
+it.each(['selected', 'delayed', 'revoked', 'changed'])(
+  '选择已核验环境需核对原版与最新版，%s 后不自动重发',
+  async (outcome) => {
+    const environment = {
+      runtime: 'python' as const,
+      version: '3.13.0',
+      dependencies: ['idna==3.11'],
+    }
+    const row = {
+      ...baselineProgram,
+      program_contract: { ...baselineProgram.program_contract!, environment },
+    }
+    const request: registry.ProgramEnvironmentRequest = {
+      request_id: '39ecab84-4f32-4fb2-8b1d-e257ac5828e1',
+      source_id: row.source_id,
+      version: 1,
+      digest: row.digest,
+      environment,
+      state: 'ready',
+      revision: 5,
+      public_reason: null,
+      submitted_at: '2026-12-20T12:00:00Z',
+      updated_at: '2026-12-20T12:04:00Z',
+    }
+    const choice: registry.EnvironmentChoice = {
+      available: true,
+      resolved: environment,
+      fingerprint: '8'.repeat(64),
+      latest_version: 3,
+      latest_digest: 'sha256:' + 'a'.repeat(64),
+      changed: ['content', 'environment'],
+      selected_version: null,
+    }
+    const current = { request, choice, supported: false }
+    const selected = { ...row, version: 4 }
+    const saved = vi.fn()
+    vi.spyOn(registry, 'programVersions').mockResolvedValue([row])
+    vi.spyOn(registry, 'loadSource').mockResolvedValue({ ...row, content: 'print(1)' })
+    const check = vi.spyOn(registry, 'getProgramEnvironmentRequest').mockResolvedValue(current)
+    const select = vi.spyOn(registry, 'selectEnvironment').mockResolvedValue(selected)
+    const view = (
+      <Program
+        pin={{ id: row.source_id, revision: 1 }}
+        records={vi.fn()}
+        grants={vi.fn()}
+        close={vi.fn()}
+        saved={saved}
+      />
+    )
+    const page = renderPage(view)
+    const button = (name: string) => screen.findByRole('button', { name })
+    const t = zh.directRegistry
+    await button(t.reviewEnvironment)
+    fireEvent.click(await button(t.reviewEnvironment))
+    await screen.findByText(/申请来自 v1，最新为 v3。两版差异涉及正文 · 环境要求/)
+    fireEvent.click(await button(t.cancel))
+    expect(select).not.toHaveBeenCalled()
+    fireEvent.click(await button(t.reviewEnvironment))
+    const confirm = '确认另存为 v4'
+    if (outcome === 'revoked' || outcome === 'changed') {
+      check.mockResolvedValue({
+        ...current,
+        choice:
+          outcome === 'revoked'
+            ? { ...choice, available: false }
+            : { ...choice, latest_version: 4 },
+      })
+      fireEvent.click(await button(t.recheckEnvironment))
+      if (outcome === 'revoked') await screen.findByText(t.noAccess)
+      else {
+        fireEvent.click(await button(t.reviewEnvironment))
+        await button('确认另存为 v5')
+      }
+      expect(screen.queryByRole('button', { name: confirm })).toBeNull()
+      expect(select).not.toHaveBeenCalled()
+      return
+    }
+    if (outcome === 'delayed') select.mockRejectedValueOnce(new Error('reply lost'))
+    fireEvent.click(await button(confirm))
+    await waitFor(() =>
+      expect(select).toHaveBeenCalledWith(request, choice, expect.any(String), 'csrf'),
+    )
+    if (outcome === 'selected') {
+      await waitFor(() => expect(saved).toHaveBeenCalledWith(selected))
+    } else {
+      await screen.findByText(t.unknownSelection)
+      page.unmount()
+      renderPage(view)
+      await screen.findByText(t.unknownSelection)
+      expect(screen.queryByRole('button', { name: t.reviewEnvironment })).toBeNull()
+      check.mockResolvedValue({
+        ...current,
+        choice: { ...choice, selected_version: 4, latest_version: 4 },
+      })
+      fireEvent.click(await button(t.recheckEnvironment))
+      await screen.findByText(/已为 v4 固定此环境/)
+      expect(saved).not.toHaveBeenCalled()
+    }
+    expect(select).toHaveBeenCalledTimes(1)
+  },
+)
 
 it('uses the current question and hands its exact version to the planning draft on selection', async () => {
   const pick = vi.fn()
