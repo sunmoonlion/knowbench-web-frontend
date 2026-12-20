@@ -24,7 +24,7 @@ export const reportedProgram = z
     call_id: z.uuid(),
     version: z.number().int().positive().max(2147483647),
     origin: z.enum(['direct', 'method']),
-    entry: z.literal('script_file'),
+    entry: z.enum(['script_file', 'cli', 'function']),
     usage: scriptUsage.optional(),
     result: z.enum(['not_sent', 'unverified', 'succeeded', 'failed']),
     python: z

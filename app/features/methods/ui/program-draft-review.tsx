@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { sameLaunch } from '@/lib/workbench/program-launch'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
@@ -22,6 +23,7 @@ import { operationPrefix, programFields } from './use-program-draft'
 import { pendingSubmission } from './pending-submission'
 
 export const fieldLabels = {
+  launch: 'launch.title',
   name: 'name',
   purpose: 'purpose',
   content: 'content',
@@ -33,8 +35,8 @@ export const fieldLabels = {
 } as const
 export function DraftDiff({ mine, theirs }: { mine: ProgramFields; theirs: ProgramFields }) {
   const t = useTranslations('directRegistry')
-  const keys = (Object.keys(fieldLabels) as (keyof typeof fieldLabels)[]).filter(
-    (k) => mine[k] !== theirs[k],
+  const keys = (Object.keys(fieldLabels) as (keyof typeof fieldLabels)[]).filter((k) =>
+    k === 'launch' ? !sameLaunch(mine.launch, theirs.launch) : mine[k] !== theirs[k],
   )
   return (
     <div className="space-y-2 text-sm">
@@ -47,7 +49,9 @@ export function DraftDiff({ mine, theirs }: { mine: ProgramFields; theirs: Progr
               <div key={side} className="min-w-0">
                 <p>{t('draft.' + side)}</p>
                 <pre className="max-h-44 overflow-auto rounded border p-2 [overflow-wrap:anywhere] whitespace-pre-wrap">
-                  {(side === 'mine' ? mine : theirs)[key] || '—'}
+                  {key === 'launch'
+                    ? JSON.stringify((side === 'mine' ? mine : theirs).launch, null, 2)
+                    : (side === 'mine' ? mine : theirs)[key] || '—'}
                 </pre>
               </div>
             ))}

@@ -8,6 +8,8 @@ import { programEnvironment, type DirectSource } from '@/lib/workbench/method-sk
 import { type ProgramDraft } from '@/lib/workbench/program-drafts'
 import { useInspection, InspectionPanel } from './program-inspection'
 import { ProgramAssistance } from './program-assistance'
+import { ProgramLaunch } from './program-launch'
+import { validLaunch } from '@/lib/workbench/program-launch'
 import { DraftDiff, DraftShelf, VersionReview } from './program-draft-review'
 import { useProgramDraft, type ProgramRevision } from './use-program-draft'
 
@@ -79,6 +81,7 @@ function Editor({
   } = draft
   const version = (origin?.version ?? 0) + 1
   const validEntry = pythonEntry(edit.entrypoint_path)
+  const mappingReady = validLaunch(edit.launch, edit.input_schema, edit.output_schema)
   const validVersion = programEnvironment.shape.version.safeParse(edit.python_version).success
   const validDependencies = programEnvironment.shape.dependencies.safeParse(
     pins(edit.dependencies),
@@ -100,6 +103,7 @@ function Editor({
     !!edit.content.trim() &&
     !!edit.purpose.trim() &&
     validEntry &&
+    mappingReady &&
     validVersion &&
     validDependencies &&
     validSchemas &&
@@ -307,6 +311,11 @@ function Editor({
                   onChange={(e) => setEdit({ ...edit, entrypoint_path: e.target.value })}
                 />
               </label>
+              <ProgramLaunch
+                fields={edit}
+                suggested={report?.function}
+                set={(launch) => setEdit({ ...edit, launch })}
+              />
               <label>
                 {t('pythonVersion')}{' '}
                 <input
@@ -332,6 +341,7 @@ function Editor({
             </div>
           </details>
           {edit.entrypoint_path && !validEntry && <p role="alert">{t('invalidEntry')}</p>}
+          {!mappingReady && <p role="alert">{t('launch.invalid')}</p>}
           {!validVersion &&
             (edit.python_version ||
               edit.manual.includes('python_version') ||

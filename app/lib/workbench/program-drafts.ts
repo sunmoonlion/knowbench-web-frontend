@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { getJson, sendJson } from './http'
+import { launch, sameLaunch } from './program-launch'
 import { programTarget, registeredProgram, type ProgramTarget } from './method-skill-center'
 
 const root = '/api/workbench/method-skill-center/program-drafts'
@@ -23,6 +24,7 @@ export const filename = z
       Array.from(name).every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127),
   )
 const fields = z.strictObject({
+  launch,
   filename: filename.nullable(),
   manual: z
     .array(detail)
@@ -83,6 +85,7 @@ export function sameFields(a: ProgramFields | null, b: ProgramFields | null) {
       !!b &&
       a.content === b.content &&
       a.filename === b.filename &&
+      sameLaunch(a.launch, b.launch) &&
       a.manual.join() === b.manual.join() &&
       detail.options.every((key) => a[key] === b[key]))
   )

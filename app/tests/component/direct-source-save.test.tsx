@@ -77,6 +77,47 @@ async function editProgram(size: number) {
   return { save, submit, write, read, saved, inspect }
 }
 
+it('keeps a mapped entry private in the draft and discards stale flags when changing mode', async () => {
+  const { write, submit } = await editProgram(1)
+  const choose = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  const schema = (field: string) =>
+    JSON.stringify({
+      type: 'object',
+      properties: { [field]: { type: 'string' } },
+      additionalProperties: false,
+    })
+  choose(t.inputSchema, schema('start_date'))
+  choose(t.outputSchema, schema('days'))
+  choose(t.launch.title, 'cli')
+  const date = t.launch.map.replace('{field}', 'start_date')
+  expect(screen.getByLabelText(date)).toHaveValue('--start-date')
+  choose(date, '--from bad')
+  expect(submit).toBeDisabled()
+  choose(t.launch.input, 'file')
+  expect(screen.queryByLabelText(date)).toBeNull()
+  choose(t.launch.fileFlag, '--dates')
+  fireEvent.click(screen.getByRole('button', { name: t.draft.save }))
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1))
+  expect(write.mock.calls[0][3].launch).toEqual({
+    kind: 'cli',
+    input_mode: 'file',
+    bindings: [],
+    file_option: '--dates',
+    result: 'json_stdout',
+  })
+  choose(t.launch.title, 'function')
+  expect(submit).toBeDisabled()
+  choose(t.launch.name, 'elapsed')
+  choose(t.launch.returnValue, 'days')
+  expect(submit).toBeEnabled()
+  choose(t.inputSchema, schema('other'))
+  expect(submit).toBeDisabled()
+  fireEvent.click(screen.getByRole('button', { name: t.launch.sync }))
+  expect(screen.queryByLabelText(date)).toBeNull()
+  expect(submit).toBeEnabled()
+})
+
 it('keeps the draft after HTTP 422 without automatically repeating the decision', async () => {
   const { save, submit } = await editProgram(1)
   save.mockRejectedValueOnce(new WorkbenchError('invalid_request', 422))

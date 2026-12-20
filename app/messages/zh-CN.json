@@ -2640,6 +2640,31 @@
     "updateAvailable": "有更新"
   },
   "directRegistry": {
+    "launch": {
+      "title": "启动方式",
+      "script_file": "脚本文件",
+      "cli": "命令行 (CLI)",
+      "function": "Python 函数",
+      "name": "函数名",
+      "returnValue": "函数返回值",
+      "object": "直接返回业务对象",
+      "scalar": "将返回值写入 {field}",
+      "input": "输入方式",
+      "options": "逐项传参",
+      "file": "指定 arguments.json 文件",
+      "stdin": "从标准输入读取 JSON",
+      "fileFlag": "输入文件选项",
+      "result": "结果读取方式",
+      "json_stdout": "标准输出中的单个 JSON 对象",
+      "result_file": "输出目录中的 result.json",
+      "fileRules": "从 SUNMOON_INPUT_DIR 读取 arguments.json，在 SUNMOON_OUTPUT_DIR 保存 result.json。",
+      "cliRules": "仅支持非交互运行。标准输入上限为 32,000 字节。选择标准输出时请将诊断写入标准错误。",
+      "optionRules": "每个简单值对应一个不同的长选项，例如 --start-date。每项按 --选项=值 传递，最多 2,000 字符。对象或数组请改用文件或标准输入。",
+      "functionRules": "仅调用本文件定义的同步函数。为每个输入填写不同的关键字参数名。",
+      "map": "{field} 对应参数",
+      "sync": "按当前输入字段更新对应关系",
+      "invalid": "请在高级设置中核对入口名称、选项、输入和返回的对应关系。每个输入只对应一个参数。"
+    },
     "inspect": {
       "keep": "保留原来的内容",
       "checking": "正在检查代码，尚未运行…",
@@ -2681,8 +2706,8 @@
         "mapping": "接口存在多种可能或字段不明确，请在高级设置里核对。",
         "dependency": "有依赖未固定版本或无法核实，请在高级设置里核对。",
         "runtime": "基础环境无法确认满足此版本或依赖要求。登记后仍需核对运行环境。",
-        "entry": "识别到其他入口或入口不明确。此处仅按脚本文件登记，请核对参数传递方式。",
-        "result": "未识别到约定的 result.json 输出，试跑时需核对实际交付。",
+        "entry": "请在高级设置中选择启动方式，核对参数与返回的对应关系。",
+        "result": "未识别到结果文件。请核对所选入口如何返回数据。",
         "unknown_type": "部分字段类型不明确，请核对接口。"
       },
       "boundary": "检查不会运行程序、安装依赖、调用模型或授予权限。实际使用时仍会核权。",

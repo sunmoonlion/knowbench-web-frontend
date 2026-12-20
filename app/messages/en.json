@@ -2640,6 +2640,31 @@
     "updateAvailable": "Update available"
   },
   "directRegistry": {
+    "launch": {
+      "title": "Launch type",
+      "script_file": "Script file",
+      "cli": "Command line (CLI)",
+      "function": "Python function",
+      "name": "Function name",
+      "returnValue": "Function return value",
+      "object": "Return the output object",
+      "scalar": "Assign the return value to {field}",
+      "input": "Input mode",
+      "options": "Named options",
+      "file": "Path to arguments.json",
+      "stdin": "JSON on standard input",
+      "fileFlag": "Input file option",
+      "result": "Read results from",
+      "json_stdout": "One JSON object on stdout",
+      "result_file": "result.json in the output directory",
+      "fileRules": "Read arguments.json from SUNMOON_INPUT_DIR and write result.json in SUNMOON_OUTPUT_DIR.",
+      "cliRules": "Use a non-interactive command. Standard input is limited to 32,000 bytes. Send diagnostics to stderr when returning JSON on stdout.",
+      "optionRules": "Map each scalar to a distinct option such as --start-date. Each --option=value can contain up to 2,000 characters. Use a file or stdin for objects and arrays.",
+      "functionRules": "Use a synchronous function defined in this file. Map each input to a distinct keyword parameter.",
+      "map": "Parameter for {field}",
+      "sync": "Refresh mappings from input fields",
+      "invalid": "Check the entry name, options and mappings in Advanced. Map each input to one unique parameter."
+    },
     "inspect": {
       "keep": "Keep previous text",
       "checking": "Checking the code without running it…",
@@ -2681,8 +2706,8 @@
         "mapping": "Some fields have multiple interpretations. Review them under Advanced.",
         "dependency": "Some dependencies are unpinned or unverified. Review them under Advanced.",
         "runtime": "The base environment may not meet these requirements. Check the environment after registration.",
-        "entry": "Another entry was detected or the entry is unclear. This editor registers a script file. Check how arguments are supplied.",
-        "result": "No output to result.json was detected. Check the delivery during trial.",
+        "entry": "Check the launch type and mappings in Advanced before saving this version.",
+        "result": "No result file was detected. Check how the selected entry returns data.",
         "unknown_type": "Some field types are unclear. Review the interface."
       },
       "boundary": "Inspection does not run code, install dependencies, call a model or grant access. Permissions are checked at use.",

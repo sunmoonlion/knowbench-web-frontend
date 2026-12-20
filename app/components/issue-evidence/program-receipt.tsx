@@ -7,6 +7,12 @@ const outcomes = {
   unverified: ['实际执行待核实', 'Execution unverified'],
 }
 
+const entries = {
+  script_file: ['脚本文件', 'Script file'],
+  function: ['函数', 'Function'],
+  cli: ['命令行 (CLI)', 'Command line (CLI)'],
+}
+
 export function ContainerUsage({ usage, zh }: { usage: ScriptUsage; zh: boolean }) {
   const state = {
     pending: zh ? '退出和用量待核实' : 'Exit and usage unverified',
@@ -44,7 +50,7 @@ export function ProgramReceipt({ value, zh }: { value: ReportedProgram; zh: bool
       <dd>
         v{value.version} ·{' '}
         {value.origin === 'direct' ? (zh ? '本人直调' : 'Direct') : zh ? '方法调用' : 'Method'} ·{' '}
-        {zh ? '脚本文件' : 'Script file'}
+        {entries[value.entry][label]}
       </dd>
       <dt>{zh ? '实际执行' : 'Actual run'}</dt>
       <dd>

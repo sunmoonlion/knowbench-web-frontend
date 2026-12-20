@@ -17,6 +17,7 @@ import {
 } from '@/lib/workbench/method-skill-center'
 
 import { ProgramEditor } from './program-editor'
+import { LaunchSummary } from './program-launch'
 import type { ProgramRevision } from './use-program-draft'
 import { ProgramControls } from './program-controls'
 import { ProgramEnvironmentRequest } from './program-environment-request'
@@ -31,9 +32,7 @@ function SourceTerms({ source }: { source: ProgramListing }) {
       {contract ? (
         <>
           <p>{contract.purpose}</p>
-          <p>
-            {t('entrypoint')}: {contract.entrypoint.path}
-          </p>
+          <LaunchSummary entry={contract.entrypoint} />
           <p>
             {t('pythonVersion')}: Python {contract.environment.version}
           </p>

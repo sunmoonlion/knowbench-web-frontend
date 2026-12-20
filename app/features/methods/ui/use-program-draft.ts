@@ -16,6 +16,7 @@ import {
   writeDraft,
 } from '@/lib/workbench/program-drafts'
 import { schema } from '@/lib/workbench/program-inspection'
+import { versionLaunch } from '@/lib/workbench/program-launch'
 import { pendingSubmission } from './pending-submission'
 
 export type ProgramRevision = DirectSource & { content: string }
@@ -30,6 +31,7 @@ export function programFields(source?: ProgramRevision): ProgramFields {
     input_schema: c ? JSON.stringify(c.input_schema, null, 2) : schema([]),
     output_schema: c ? JSON.stringify(c.output_schema, null, 2) : schema([]),
     entrypoint_path: c?.entrypoint.path ?? '',
+    launch: versionLaunch(c?.entrypoint),
     python_version: c?.environment.version ?? '',
     dependencies: c?.environment.dependencies.join('\n') ?? '',
   }

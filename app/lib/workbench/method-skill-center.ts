@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import fields from '@/contracts/provider-locks/program-environment.json'
+import { entrypoint } from './program-launch'
 import { getJson, sendJson } from './http'
 export const methodSkillCenterKey = ['workbench-method-skill-center'] as const
 export const resourcePages = (owner: string | undefined, locale: string) =>
@@ -76,7 +77,7 @@ const programContract = z.strictObject({
   purpose: z.string().min(1).max(1000),
   input_schema: z.record(z.string(), z.unknown()),
   output_schema: z.record(z.string(), z.unknown()),
-  entrypoint: z.strictObject({ kind: z.literal('script_file'), path: z.string() }),
+  entrypoint,
   environment: programEnvironment,
 })
 export const registeredProgram = z.strictObject({

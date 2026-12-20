@@ -241,7 +241,7 @@ it.each([true, false])('程序回执按选择分享，提交只带预览指纹 %
     call_id: crypto.randomUUID(),
     version: 2,
     origin: 'direct',
-    entry: 'script_file',
+    entry: 'cli',
     result: 'succeeded',
     python: '3.13.14',
   } as const
@@ -261,6 +261,7 @@ it.each([true, false])('程序回执按选择分享，提交只带预览指纹 %
     { task: crypto.randomUUID(), event: crypto.randomUUID() },
   )
   expect(await screen.findByText(program.call_id)).toBeVisible()
+  expect(screen.getByText(/命令行 \(CLI\)/)).toBeVisible()
   expect(screen.getByText(/v2 · Python 3.13.14/)).toBeVisible()
   expect(screen.getByText(/不会提交程序正文或参数/)).toBeVisible()
   const checkbox = screen.getByRole('checkbox', { name: /执行摘要/ })
