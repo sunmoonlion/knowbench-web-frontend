@@ -747,6 +747,8 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
   fireEvent.click(await screen.findByRole('button', { name: /回执/ }))
   fireEvent.click(await screen.findByRole('button', { name: zh.directRegistry.viewSource }))
   fireEvent.click(await screen.findByRole('button', { name: zh.directRegistry.revise }))
+  // Wait for the debounced draft write before checking the assigned version.
+  await waitFor(() => expect(drafts.writeDraft).toHaveBeenCalled(), { timeout: 3000 })
   const register = await screen.findByRole('button', { name: '保存私有版本 v3' })
   await waitFor(() => expect(register).toBeEnabled())
   fireEvent.click(register)

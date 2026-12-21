@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, expect, it, vi } from 'vitest'
 import { DraftTrials } from '@/components/program-editor/shared/program-trials'
+import { ProgramComparison } from '@/features/methods/ui/program-comparison'
+import { sampleRequest, scopedSamples } from '@/lib/program-editor/samples'
 import { ProgramTrials } from '@/features/methods/ui/program-trials'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import { type ProgramListing } from '@/lib/program-editor/sources'
@@ -52,7 +54,7 @@ const candidate = {
   digest: source.digest,
   program_contract: source.program_contract,
 }
-function page(version = source, editingDraft = false) {
+function page(version = source, editingDraft = false, compareTo?: ProgramListing) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={zh} timeZone="Asia/Shanghai">
@@ -62,7 +64,9 @@ function page(version = source, editingDraft = false) {
           csrfToken="csrf"
           locale="zh-CN"
         >
-          {editingDraft ? (
+          {compareTo ? (
+            <ProgramComparison version={version} versions={[version, compareTo]} />
+          ) : editingDraft ? (
             <DraftTrials draft={draft} />
           ) : (
             <ProgramTrials source={version} editing={false} />
@@ -98,6 +102,79 @@ const trial = (): TrialReceipt => ({
   can_stop: false,
   has_older: false,
 })
+it('compares verified registered samples and pages each side without dispatching', async () => {
+  const next = { ...source, version: 3, digest: 'sha256:' + 'e'.repeat(64) }
+  const row = (older = false) => ({
+    trial_id: crypto.randomUUID(),
+    created_at: '2026-12-21T04:25:17Z',
+    state: 'succeeded',
+    comparison: 'matched',
+    has_older: older,
+  })
+  const baseline = row()
+  const newest = row(true)
+  const seen: string[] = []
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    expect(init.method).toBe('GET')
+    const url = new URL(path, 'http://localhost')
+    expect(url.pathname).toBe(root + '/comparison')
+    const ask = url.searchParams.get('older_candidate')
+    seen.push(ask ?? 'latest')
+    return Response.json({
+      query: {
+        source_id: source.source_id,
+        version: 3,
+        digest: next.digest,
+        baseline_version: 2,
+        baseline_digest: source.digest,
+        older_baseline: null,
+        older_candidate: ask,
+      },
+      baseline,
+      candidate: ask ? { ...row(), comparison: 'different' } : newest,
+      same_inputs: !!ask,
+      same_environment: true,
+      same_expectations: ask ? true : null,
+      same_outputs: ask ? false : null,
+    })
+  })
+  page(source, false, next)
+  fireEvent.change(screen.getByRole('combobox', { name: /将 v2 与其他版本比较/ }), {
+    target: { value: '3' },
+  })
+  await screen.findByText(t.samples.different)
+  expect(screen.queryByText(t.samples.outputsSame)).toBeNull()
+  await click(t.older + ' · v3')
+  await screen.findByText(t.samples.outputsChanged)
+  expect(screen.getByText(t.samples.expectedSame)).toBeVisible()
+  await click(t.latest)
+  await screen.findByText(t.samples.different)
+  expect(seen).toEqual(['latest', newest.trial_id, 'latest'])
+})
+
+it('rejects mismatched versions, trial pages, private fields and unsupported comparisons', () => {
+  const query = sampleRequest(source, { ...source, version: 3 }, {})
+  const empty = {
+    query,
+    baseline: null,
+    candidate: null,
+    same_inputs: null,
+    same_outputs: null,
+    same_environment: null,
+    same_expectations: null,
+  }
+  const schema = scopedSamples(query)
+  expect(schema.safeParse(empty).success).toBe(true)
+  for (const change of [
+    { query: { ...query, baseline_version: 4 } },
+    { query: { ...query, older_baseline: crypto.randomUUID() } },
+    { arguments: {} },
+    { same_outputs: false },
+    { same_inputs: true, same_environment: true, same_outputs: true },
+  ])
+    expect(schema.safeParse({ ...empty, ...change }).success).toBe(false)
+})
+
 async function click(name: string | RegExp) {
   fireEvent.click(await screen.findByRole('button', { name }))
 }

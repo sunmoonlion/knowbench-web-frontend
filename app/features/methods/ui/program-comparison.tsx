@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { hashKey, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { ProgramSamples } from '@/components/program-editor/shared/program-samples'
+import { readSamples } from '@/lib/workbench/program-trials'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
@@ -128,6 +130,7 @@ function SourceChanges({ from, to }: { from: ProgramListing; to: ProgramListing 
 
 function Comparison({ from, to }: { from: ProgramListing; to: ProgramListing }) {
   const t = useTranslations('directRegistry.comparison')
+  const { user } = useWorkbench()
   const [show, setShow] = useState(false)
   const a = from.program_contract
   const b = to.program_contract
@@ -147,7 +150,11 @@ function Comparison({ from, to }: { from: ProgramListing; to: ProgramListing }) 
         {t('after')} · {b.purpose}
       </p>
       <p>{t(code ? 'codeChanged' : 'sameCode')}</p>
-      <p>{t('verify')}</p>
+      {user?.actorId && from.state === 'active' && to.state === 'active' ? (
+        <ProgramSamples scope={user.actorId} from={from} to={to} load={readSamples} />
+      ) : (
+        <p>{t('verify')}</p>
+      )}
       <h6 className="font-medium">{t('inputs')}</h6>
       <PortChanges from={a.input_schema} to={b.input_schema} />
       <h6 className="font-medium">{t('outputs')}</h6>

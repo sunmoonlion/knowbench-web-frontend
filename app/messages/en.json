@@ -2694,6 +2694,21 @@
     "updateAvailable": "Update available"
   },
   "programTrial": {
+    "samples": {
+      "title": "Compare trial samples",
+      "scope": "Only your isolated center trials appear here. Browse earlier trials separately for each version. Even if one sample matches, verify the tool in Studio step ④.",
+      "none": "No trial to review for this version.",
+      "unavailable": "Could not compare these trials. Check the versions, permissions and original records.",
+      "unverified": "Unverified. Both trials need to finish with verified inputs and environments.",
+      "same": "The received arguments file and any attached originals match.",
+      "different": "The arguments file or attached originals differ. Outputs cannot be compared directly.",
+      "environment": "The observed environments differ. Check their effects separately.",
+      "noExpected": "At least one trial has no prior expectation.",
+      "expectedSame": "The expected outputs match.",
+      "expectedChanged": "Expected outputs differ. Check the acceptance criteria.",
+      "outputsSame": "Actual outputs match for this sample.",
+      "outputsChanged": "Actual outputs differ for this sample. Check the calculation rules."
+    },
     "files": {
       "scope": "This isolated run reads your sample and any approved files you select. It does not call a model or connect to external services. Exclude credentials and personal data.",
       "task": "Trial task",

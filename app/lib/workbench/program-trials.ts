@@ -12,7 +12,13 @@ import {
   type TrialSample,
   type TrialTarget,
 } from '@/lib/program-editor/trials'
+import { sampleParams, scopedSamples, type LoadSamples } from '@/lib/program-editor/samples'
+
 const root = '/api/workbench/method-skill-center/program-trials'
+
+export const readSamples: LoadSamples = (request) =>
+  getJson(scopedSamples(request), root + '/comparison?' + sampleParams(request))
+
 export function readCandidate(
   draft: Pick<ProgramDraft, 'draft_id' | 'revision' | 'stamp' | 'origin'>,
 ) {
