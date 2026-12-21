@@ -6,7 +6,7 @@ import type { GrantFilters, GrantLink } from '@/lib/workbench/resource-grants'
 import { useState } from 'react'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
-import { ConnectorTerms } from '@/components/workbench/connector-terms'
+import { ConnectorTerms, ProviderFee } from '@/components/workbench/connector-terms'
 import { ReadApprovalControl } from '@/components/workbench/read-approval-control'
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
@@ -553,9 +553,11 @@ export function UsageEvidence({
   return (
     <>
       {' '}
-      {row.approval && row.version && (
+      {row.approval && row.version ? (
         <ConnectorTerms approval={row.approval} revision={row.version} />
-      )}
+      ) : row.provider_fee ? (
+        <ProviderFee reviewedZero={row.provider_fee === 'no_increment'} />
+      ) : null}
       {row.resource === 'skill' && row.action === 'skill_read' && (
         <p>{t(row.status === 'used' ? 'usedEvidence' : 'readEvidence')}</p>
       )}

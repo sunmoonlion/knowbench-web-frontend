@@ -133,6 +133,7 @@ export const detail = item
     cost_receipts: z.array(id),
     billing_receipts: z.array(billingReceiptSchema),
     billing_pending: z.boolean(),
+    provider_fee: z.enum(['no_increment', 'unverified']).nullable(),
     input_count: count.nullable(),
     output_count: count.nullable(),
     delivery: z.enum(['stopped', 'queued', 'waiting']).nullable(),
@@ -140,6 +141,11 @@ export const detail = item
     reason: str,
   })
   .refine((row) => {
+    if (row.provider_fee !== null) {
+      if (row.resource !== 'mcp') return false
+      if (row.approval && row.approval.verified_zero_cost !== (row.provider_fee === 'no_increment'))
+        return false
+    }
     const receipts = row.billing_receipts
     if (!receipts.length) return row.billing_pending
     if (new Set(receipts.map((r) => r.reference)).size !== receipts.length) return false

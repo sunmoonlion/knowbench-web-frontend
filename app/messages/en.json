@@ -2403,7 +2403,7 @@
     },
     "programEntry": "Entry file {path}",
     "scriptQuote": "The {environment} environment charges {rate} {currency} per running container second. This call reserves up to {maximum} {currency}. Time before startup is free. Failed and cancelled runs are charged for time used.",
-    "zeroActionCost": "Reviewed incremental cost: zero.",
+    "zeroActionCost": "The reviewed terms include this operation at no extra provider charge. Check model and program costs separately.",
     "unknownActionCost": "Provider cost is unconfirmed.",
     "actionEffect": {
       "read": "Read",

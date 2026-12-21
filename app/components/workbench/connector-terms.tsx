@@ -5,6 +5,11 @@ import type { z } from 'zod'
 import type { connectorApproval } from '@/lib/workbench/capabilities'
 import { useWorkbench } from '@/lib/workbench/context'
 
+export function ProviderFee({ reviewedZero }: { reviewedZero: boolean }) {
+  const t = useTranslations('capabilities')
+  return <p>{t(reviewedZero ? 'zeroActionCost' : 'unknownActionCost')}</p>
+}
+
 export function ConnectorTerms({
   approval,
   revision,
@@ -25,7 +30,7 @@ export function ConnectorTerms({
           revision: revision,
         })}
       </p>
-      <p>{t(approval.verified_zero_cost ? 'zeroActionCost' : 'unknownActionCost')}</p>
+      <ProviderFee reviewedZero={approval.verified_zero_cost} />
       <LookupTerms scope={approval.browser ?? approval.local} paired={approval.paired} />
       {approval.resources.map((resource) => (
         <p key={resource.resource_role}>

@@ -2398,7 +2398,7 @@
     },
     "programEntry": "入口文件 {path}",
     "scriptQuote": "隔离环境 {environment} 按容器运行时间收取每秒 {rate} {currency}，本次最多预留 {maximum} {currency}。启动前免费，失败或取消按已运行时间结算。",
-    "zeroActionCost": "已核验本次操作无新增费用。",
+    "zeroActionCost": "按已审核的条款，服务商不另收本次操作费。模型和程序费用另查。",
     "unknownActionCost": "服务商费用尚未核实。",
     "actionEffect": {
       "read": "读取",

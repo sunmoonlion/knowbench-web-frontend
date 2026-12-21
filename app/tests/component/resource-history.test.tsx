@@ -80,6 +80,7 @@ const detail: api.UsageDetail = {
   cost_receipts: [],
   billing_receipts: [],
   billing_pending: true,
+  provider_fee: null,
   input_count: 1,
   output_count: null,
   delivery: null,
@@ -490,6 +491,19 @@ it.each(['direct', 'codex'] as const)(
     }
   },
 )
+
+it('shows the original provider terms after withdrawal and keeps unresolved fees separate', async () => {
+  vi.spyOn(api, 'usagePage').mockResolvedValue(page)
+  const row = api.detail.parse({ ...detail, provider_fee: 'no_increment' })
+  expect(api.detail.safeParse({ ...row, resource: 'program' }).success).toBe(false)
+  vi.spyOn(api, 'usageDetail').mockResolvedValue(row)
+  render(fixture()())
+  await click(t.detail)
+  expect(await screen.findByText(zh.capabilities.zeroActionCost)).toBeVisible()
+  fireEvent.click(screen.getByText(t.checkCosts))
+  expect(screen.getByText(t.billingPending)).toBeVisible()
+  expect(screen.queryByText(/0\.00 CNY/)).toBeNull()
+})
 
 it('shows the original package version and asset next to its receipt after removal', async () => {
   const script = {
