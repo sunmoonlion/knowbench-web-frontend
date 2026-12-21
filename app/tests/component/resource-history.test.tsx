@@ -78,6 +78,8 @@ const detail: api.UsageDetail = {
   native: 'unknown',
   native_permission_id: null,
   cost_receipts: [],
+  billing_receipts: [],
+  billing_pending: true,
   input_count: 1,
   output_count: null,
   delivery: null,
@@ -110,6 +112,54 @@ afterEach(() => {
 async function click(name: string) {
   fireEvent.click(await screen.findByRole('button', { name }))
 }
+
+it('links the acknowledged usage of this turn without exposing ledger IDs or losing pending items', async () => {
+  const reference = crypto.randomUUID()
+  const debit = crypto.randomUUID()
+  const receipt = { reference, currency: 'CNY', kind: 'conversation', occurred: item.at } as const
+  const row = api.detail.parse({ ...detail, cost_receipts: [debit], billing_receipts: [receipt] })
+  expect(api.detail.safeParse({ ...row, turn_id: null }).success).toBe(false)
+  expect(api.detail.safeParse({ ...row, billing_receipts: [receipt, receipt] }).success).toBe(false)
+  for (const kind of ['script', 'instruction']) {
+    expect(api.detail.safeParse({ ...row, billing_receipts: [{ ...receipt, kind }] }).success).toBe(
+      false,
+    )
+  }
+  vi.spyOn(api, 'usagePage').mockResolvedValue(page)
+  vi.spyOn(api, 'usageDetail').mockResolvedValue(row)
+  const fetcher = vi.fn(async () =>
+    Response.json({
+      app: 'knowbench',
+      targets: { knowservice: { web_base_url: 'https://account.example.test' } },
+    }),
+  )
+  vi.stubGlobal('fetch', fetcher)
+  render(fixture()())
+  await click(t.detail)
+  fireEvent.click(await screen.findByText(t.checkCosts))
+  expect(screen.getByText(t.turnCosts)).toBeVisible()
+  expect(screen.getByText(t.billingPending)).toBeVisible()
+  const link = await screen.findByRole('link', { name: /查原账项 · 会话/ })
+  const url = new URL(link.getAttribute('href')!)
+  expect(url.origin).toBe('https://account.example.test')
+  expect(url.searchParams.get('usage_ref')).toBe(reference)
+  expect(url.searchParams.get('currency')).toBe('CNY')
+  expect(url.href).not.toContain(debit)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+it('keeps the original call visible without inventing a charge for an unacknowledged debit', async () => {
+  vi.spyOn(api, 'usagePage').mockResolvedValue(page)
+  vi.spyOn(api, 'usageDetail').mockResolvedValue({
+    ...detail,
+    cost_receipts: [crypto.randomUUID()],
+  })
+  render(fixture()())
+  await click(t.detail)
+  fireEvent.click(await screen.findByText(t.checkCosts))
+  expect(screen.getByText(t.billingPending)).toBeVisible()
+  expect(screen.queryByRole('link', { name: /查原账项/ })).toBeNull()
+})
 
 it('keeps filters across views, expands the pinned task and distinguishes unknown from successful', async () => {
   const search = vi.spyOn(api, 'usagePage').mockResolvedValue(page)

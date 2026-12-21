@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { billingReceiptSchema } from '@/contracts/workbench-v2'
 import { draftTarget } from '@/lib/program-editor/trials'
 import { connectorApproval } from './capabilities'
 import { getJson, sendJson, seg } from './http'
@@ -83,58 +84,73 @@ const page = z.strictObject({
   matched: count,
   visible: count,
 })
-export const detail = item.extend({
-  trial_id: id.optional(),
-  draft: draftTarget.optional(),
-  project_id: id.nullable(),
-  environment_id: id.nullable(),
-  control: str,
-  role: str,
-  turn_id: str,
-  model: str,
-  duration_ms: count.nullable(),
-  purpose: str,
-  effect: str,
-  evidence: str,
-  reference: formalMethodReferenceSchema.nullable(),
-  approval_id: id.nullable(),
-  decision_id: id.nullable(),
-  approval: connectorApproval.nullable(),
-  read_withdrawn: z.boolean(),
-  skill_read_id: id.nullable(),
-  authorization_id: id.nullable(),
-  authorization_revision: count.nullable(),
-  authority: z.enum(['read', 'method', 'selection', 'version', 'draft', 'platform', 'unknown']),
-  decision: z.enum([
-    'early',
-    'reused',
-    'declined',
-    'cancelled',
-    'expired',
-    'pending',
-    'answered',
-    'submission',
-    'unknown',
-    'none',
-  ]),
-  current: z.enum([
-    'reauth_required',
-    'withdrawn',
-    'changed',
-    'ended',
-    'expired',
-    'recorded',
-    'unknown',
-  ]),
-  native: z.enum(['not_applicable', 'allowed_once', 'unknown']),
-  native_permission_id: id.nullable(),
-  cost_receipts: z.array(id),
-  input_count: count.nullable(),
-  output_count: count.nullable(),
-  delivery: z.enum(['stopped', 'queued', 'waiting']).nullable(),
-  cancel_pending: z.boolean(),
-  reason: str,
-})
+export const detail = item
+  .extend({
+    trial_id: id.optional(),
+    draft: draftTarget.optional(),
+    project_id: id.nullable(),
+    environment_id: id.nullable(),
+    control: str,
+    role: str,
+    turn_id: str,
+    model: str,
+    duration_ms: count.nullable(),
+    purpose: str,
+    effect: str,
+    evidence: str,
+    reference: formalMethodReferenceSchema.nullable(),
+    approval_id: id.nullable(),
+    decision_id: id.nullable(),
+    approval: connectorApproval.nullable(),
+    read_withdrawn: z.boolean(),
+    skill_read_id: id.nullable(),
+    authorization_id: id.nullable(),
+    authorization_revision: count.nullable(),
+    authority: z.enum(['read', 'method', 'selection', 'version', 'draft', 'platform', 'unknown']),
+    decision: z.enum([
+      'early',
+      'reused',
+      'declined',
+      'cancelled',
+      'expired',
+      'pending',
+      'answered',
+      'submission',
+      'unknown',
+      'none',
+    ]),
+    current: z.enum([
+      'reauth_required',
+      'withdrawn',
+      'changed',
+      'ended',
+      'expired',
+      'recorded',
+      'unknown',
+    ]),
+    native: z.enum(['not_applicable', 'allowed_once', 'unknown']),
+    native_permission_id: id.nullable(),
+    cost_receipts: z.array(id),
+    billing_receipts: z.array(billingReceiptSchema),
+    billing_pending: z.boolean(),
+    input_count: count.nullable(),
+    output_count: count.nullable(),
+    delivery: z.enum(['stopped', 'queued', 'waiting']).nullable(),
+    cancel_pending: z.boolean(),
+    reason: str,
+  })
+  .refine((row) => {
+    const receipts = row.billing_receipts
+    if (!receipts.length) return row.billing_pending
+    if (new Set(receipts.map((r) => r.reference)).size !== receipts.length) return false
+    return receipts.every((r) => {
+      if (r.kind === 'script')
+        return (
+          r.reference === row.record_id && row.fee === 'confirmed' && r.currency === row.currency
+        )
+      return !!row.turn_id && (r.kind !== 'instruction' || r.reference === row.attempt_id)
+    })
+  })
 const preference = z.strictObject({ operation_id: id, revision: count, hidden: z.boolean() })
 const receipt = preference.extend({ record_id: id, decided_at: time })
 

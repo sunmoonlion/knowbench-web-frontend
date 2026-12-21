@@ -10,6 +10,7 @@ import { ConnectorTerms } from '@/components/workbench/connector-terms'
 import { ReadApprovalControl } from '@/components/workbench/read-approval-control'
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
+import { BillingLinks } from './billing-links'
 import { ResourceLink } from './resource-link'
 import { TrialHistory } from '@/components/program-editor/shared/program-trial-receipt'
 import { routes } from '@/lib/workbench/routes'
@@ -595,6 +596,14 @@ export function UsageEvidence({
         )}
       </details>
       <Execution row={row} />
+      <details>
+        <summary className={action + ' cursor-pointer py-2'}>{t('checkCosts')}</summary>
+        {row.billing_receipts.some((entry) => entry.kind === 'conversation') && (
+          <p>{t('turnCosts')}</p>
+        )}
+        {row.billing_receipts.length > 0 && <BillingLinks receipts={row.billing_receipts} />}
+        {row.billing_pending && <p role="status">{t('billingPending')}</p>}
+      </details>
     </>
   )
 }

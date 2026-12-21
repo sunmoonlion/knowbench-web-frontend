@@ -3512,6 +3512,9 @@
     "incomplete": "Some impacts could not be checked. You can still disable access and verify dispatched actions at the source."
   },
   "resourceHistory": {
+    "checkCosts": "Check costs",
+    "turnCosts": "Several actions can share a model turn. Count each conversation entry only once across these actions.",
+    "billingPending": "Some charges are awaiting verification. Keep the original action and refresh usage history later.",
     "grants": "View authorization",
     "search": "Search resources, actions, call or task IDs",
     "apply": "Search",

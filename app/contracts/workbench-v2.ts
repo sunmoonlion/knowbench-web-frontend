@@ -242,7 +242,7 @@ export const fileVersionsSchema = z.strictObject({
   ),
 })
 
-const billingReceiptSchema = z.strictObject({
+export const billingReceiptSchema = z.strictObject({
   reference: uuid,
   currency: z.enum(['CNY', 'USD']),
   kind: z.enum(['conversation', 'instruction', 'script']),
