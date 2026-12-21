@@ -3630,7 +3630,7 @@
     "back": "Back without submitting"
   },
   "resourceGrants": {
-    "intro": "Review your installations, licenses and task grants here. Review trials in KnowLab and data access in KnowBase.",
+    "intro": "Review your installations, licenses and task grants here. Check program trials in Usage history, tool trials in KnowLab and data access in KnowBase.",
     "qualification": "Selecting an installation still requires task permissions and approval. New operations stay closed.",
     "gaps": "Access issues to review",
     "openAccount": "View account",
@@ -3730,7 +3730,7 @@
     "time": "By time",
     "task": "By task",
     "clear": "Clear filters",
-    "coverage": "Only calls and reads you can currently view appear here. Check trials in KnowLab. Missing receipts can leave gaps.",
+    "coverage": "Only records you can access appear here. For a program trial, select View, then Open original. Check tool trials in KnowLab. Missing receipts can leave gaps.",
     "loading": "Loading usage…",
     "summary": "Showing {visible} of {matched} matches.",
     "groups": "Groups {count}.",
