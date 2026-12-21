@@ -123,7 +123,7 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
           {'draft_id' in row.source
             ? t('draftRevision', { revision: row.source.revision })
             : 'v' + row.source.version}{' '}
-          · {launch(row.entry)} · Python {row.environment}
+          · {launch(row.entry)} · {t('requestedPython', { version: row.requested_python })}
         </p>
         <p>
           {t('trialId')} <span className="font-mono text-xs">{row.trial_id}</span>
@@ -143,6 +143,21 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
         <p className="font-medium">
           {t('execution')} · {t('state.' + row.state)}
         </p>
+        {row.verified_environment ? (
+          <>
+            <p>{t('observedPython', { version: row.verified_environment.version })}</p>
+            <details className="min-w-0">
+              <summary className="min-h-11 cursor-pointer py-3">
+                {t('environmentFingerprint')}
+              </summary>
+              <p className="font-mono text-xs break-all select-all">
+                {row.verified_environment.fingerprint}
+              </p>
+            </details>
+          </>
+        ) : (
+          <p>{t('unverifiedEnvironment')}</p>
+        )}
         {row.originals && <OriginalList items={row.originals} />}
         {row.received_inputs ? (
           <details className="min-w-0">

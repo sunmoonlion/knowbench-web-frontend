@@ -80,7 +80,8 @@ const trial = (): TrialReceipt => ({
   created_at: '2026-12-20T11:00:00Z',
   state: 'succeeded',
   entry: 'script_file',
-  environment: '3.13',
+  requested_python: '3.13',
+  verified_environment: { version: '3.13.14', fingerprint: 'b'.repeat(64) },
   arguments: { start: '2026-01-01', end: '2026-01-03' },
   expected: { days: 3 },
   actual: { days: 2 },
@@ -167,6 +168,10 @@ it('preserves typed values, pins each quote, and retrieves a lost reply only by 
   await click(t.recover)
   await screen.findByText(new RegExp(t.compare.different))
   expect(screen.getByText(new RegExp(t.state.succeeded))).toBeInTheDocument()
+  expect(screen.getByText(/要求 Python 3\.13$/)).toBeVisible()
+  expect(screen.getByText(/实测 Python 3\.13\.14/)).toBeVisible()
+  fireEvent.click(screen.getByText('环境指纹'))
+  expect(screen.getByText('b'.repeat(64))).toBeVisible()
   expect(screen.getByText(/"days": 3/)).toBeVisible()
   expect(screen.getByText(/"days": 2/)).toBeVisible()
   fireEvent.click(screen.getByText(t.inputReceipt.replace('{count}', '1')))
@@ -182,6 +187,7 @@ it('sends only the selected attempt when stopping and keeps an unconfirmed stop 
   const row: TrialReceipt = {
     ...trial(),
     state: 'running',
+    verified_environment: null,
     received_inputs: null,
     actual: null,
     comparison: 'pending',
@@ -205,6 +211,7 @@ it('sends only the selected attempt when stopping and keeps an unconfirmed stop 
   expect(screen.queryByRole('button', { name: t.review })).toBeNull()
   await click(t.stop)
   expect(screen.getByText(t.inputUnconfirmed)).toBeVisible()
+  expect(screen.getByText('实际运行环境未核实')).toBeVisible()
   await click(t.keep)
   expect(commands).toEqual([])
   await click(t.stop)
@@ -227,6 +234,7 @@ it.each([
   const row: TrialReceipt = {
     ...trial(),
     state: 'failed',
+    verified_environment: failure === 'environment' ? null : trial().verified_environment,
     actual: null,
     comparison: 'unavailable',
     exit_code: failure === 'exit' ? 7 : null,
@@ -239,6 +247,21 @@ it.each([
   expect(screen.getByText(/0\.030000 CNY/)).toBeVisible()
   expect(screen.queryByText(t.actual)).toBeNull()
 })
+it('requires exact matching environment evidence for a successful trial', () => {
+  const valid = trial()
+  expect(receipt.safeParse(valid).success).toBe(true)
+  for (const verified_environment of [
+    null,
+    { ...valid.verified_environment, version: '3.13' },
+    { ...valid.verified_environment, version: '3.12.14' },
+    { ...valid.verified_environment, fingerprint: 'test' },
+  ]) {
+    expect(receipt.safeParse({ ...valid, verified_environment }).success).toBe(false)
+  }
+  expect(receipt.safeParse({ ...valid, requested_python: '3.13.1' }).success).toBe(false)
+  expect(receipt.safeParse({ ...valid, environment: '3.13' }).success).toBe(false)
+})
+
 it('warns when diagnostics were truncated without hiding verified file delivery', async () => {
   vi.stubGlobal('fetch', async () =>
     Response.json({ ...trial(), capture: { stdout: 'complete', stderr: 'truncated' } }),

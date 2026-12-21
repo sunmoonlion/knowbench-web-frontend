@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { originalPin, trialOriginal, type OriginalRef } from './originals'
-import { programTarget, registeredProgram } from './sources'
+import { programEnvironment, programTarget, registeredProgram } from './sources'
 
 export const draftTarget = z.strictObject({
   draft_id: z.uuid(),
@@ -24,9 +24,9 @@ const charge = {
   payment: z.enum(['budget', 'simulation']),
   currency: z.literal('CNY'),
   maximum: amount,
-  environment: z.string(),
 }
 export const offer = z.strictObject({
+  environment: z.string(),
   originals: z.array(originalPin).min(1).max(7).optional(),
   ...charge,
   trial_id: z.uuid(),
@@ -51,6 +51,13 @@ export const receipt = z
     originals: z.array(trialOriginal).min(1).max(7).optional(),
     state: z.enum(['queued', 'running', 'stopping', 'stopped', 'succeeded', 'failed', 'unknown']),
     entry: z.enum(['function', 'cli', 'script_file']),
+    requested_python: programEnvironment.shape.version,
+    verified_environment: z
+      .strictObject({
+        version: programEnvironment.shape.version.refine((v) => v.split('.').length === 3),
+        fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+      })
+      .nullable(),
     arguments: fields,
     expected: fields.nullable(),
     actual: fields.nullable(),
@@ -99,6 +106,12 @@ export const receipt = z
     has_older: z.boolean(),
   })
   .refine((row) => {
+    const observed = row.verified_environment?.version
+    if (observed) {
+      if (row.failure === 'environment' || row.failure === 'delivery') return false
+      if (observed !== row.requested_python && !observed.startsWith(row.requested_python + '.'))
+        return false
+    } else if (row.state === 'succeeded') return false
     const pins = row.originals ?? []
     if (!pins.length)
       return (
