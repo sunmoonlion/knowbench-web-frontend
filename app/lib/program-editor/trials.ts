@@ -72,6 +72,25 @@ export const receipt = z
         'schema',
       ])
       .nullable(),
+    received_inputs: z
+      .array(
+        z.strictObject({
+          name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/),
+          bytes: z
+            .int()
+            .min(0)
+            .max(512 * 1024),
+          sha256: z.string().regex(/^[a-f0-9]{64}$/),
+        }),
+      )
+      .min(1)
+      .max(8)
+      .refine(
+        (files) =>
+          new Set(files.map((f) => f.name)).size === files.length &&
+          files.reduce((n, f) => n + f.bytes, 0) <= 2 * 1024 * 1024,
+      )
+      .nullable(),
     capture: capture.nullable(),
     can_stop: z.boolean(),
     has_older: z.boolean(),

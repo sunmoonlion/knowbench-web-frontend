@@ -2746,6 +2746,10 @@
     "loading": "正在读取原试跑…",
     "empty": "本版暂无试跑记录。",
     "trialId": "试跑号",
+    "inputReceipt": "执行环境已核收 {count} 份输入文件",
+    "inputMeaning": "按程序启动前读回的文件核对。业务结果请看执行状态和预期对比。",
+    "inputBytes": "{bytes} 字节",
+    "inputUnconfirmed": "暂无可核对的输入文件收件记录。",
     "attempt": "尝试号",
     "execution": "执行状态",
     "state": {

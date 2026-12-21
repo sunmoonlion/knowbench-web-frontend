@@ -137,6 +137,26 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
         <p className="font-medium">
           {t('execution')} · {t('state.' + row.state)}
         </p>
+        {row.received_inputs ? (
+          <details className="min-w-0">
+            <summary className="min-h-11 cursor-pointer py-3">
+              {t('inputReceipt', { count: row.received_inputs.length })}
+            </summary>
+            <ul className="divide-y">
+              {row.received_inputs.map((input) => (
+                <li key={input.name} className="space-y-1 py-2">
+                  <p>
+                    {input.name} · {t('inputBytes', { bytes: input.bytes })}
+                  </p>
+                  <p className="font-mono text-xs break-all select-all">SHA-256 {input.sha256}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="text-muted-foreground">{t('inputMeaning')}</p>
+          </details>
+        ) : (
+          <p>{t('inputUnconfirmed')}</p>
+        )}
         {row.exit_code !== null && <p>{t('exit', { code: row.exit_code })}</p>}
         {row.failure && <p>{t('failure.' + row.failure)}</p>}
         {(row.capture || row.state === 'succeeded') && <StreamWarnings capture={row.capture} />}

@@ -2750,6 +2750,10 @@
     "loading": "Reading the original trial…",
     "empty": "No trials for this version.",
     "trialId": "Trial ID",
+    "inputReceipt": "Execution environment verified {count, plural, one {# input file} other {# input files}}",
+    "inputMeaning": "Files were read back before launch. Check the execution status and expected results for the business outcome.",
+    "inputBytes": "{bytes, plural, one {# byte} other {# bytes}}",
+    "inputUnconfirmed": "No verified input receipt is available.",
     "attempt": "Attempt ID",
     "execution": "Execution",
     "state": {

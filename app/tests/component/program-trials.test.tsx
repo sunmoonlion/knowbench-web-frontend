@@ -83,6 +83,7 @@ const trial = (): TrialReceipt => ({
   expected: { days: 3 },
   actual: { days: 2 },
   comparison: 'different',
+  received_inputs: [{ name: 'arguments.json', bytes: 41, sha256: 'a'.repeat(64) }],
   amount: '0.030000',
   seconds: '3',
   exit_code: 0,
@@ -166,6 +167,10 @@ it('preserves typed values, pins each quote, and retrieves a lost reply only by 
   expect(screen.getByText(new RegExp(t.state.succeeded))).toBeInTheDocument()
   expect(screen.getByText(/"days": 3/)).toBeVisible()
   expect(screen.getByText(/"days": 2/)).toBeVisible()
+  fireEvent.click(screen.getByText(t.inputReceipt.replace('{count}', '1')))
+  expect(screen.getByText(/arguments.json · 41/)).toBeVisible()
+  expect(screen.getByText('SHA-256 ' + 'a'.repeat(64))).toBeVisible()
+  expect(screen.getByText(t.inputMeaning)).toBeVisible()
   expect(ids.every((id) => id === samples[1].trial_id)).toBe(true)
   expect(accepted).toHaveLength(1)
   expect(sessionStorage.length).toBe(0)
@@ -175,6 +180,7 @@ it('sends only the selected attempt when stopping and keeps an unconfirmed stop 
   const row: TrialReceipt = {
     ...trial(),
     state: 'running',
+    received_inputs: null,
     actual: null,
     comparison: 'pending',
     amount: null,
@@ -196,6 +202,7 @@ it('sends only the selected attempt when stopping and keeps an unconfirmed stop 
   await click(/试跑与记录/)
   expect(screen.queryByRole('button', { name: t.review })).toBeNull()
   await click(t.stop)
+  expect(screen.getByText(t.inputUnconfirmed)).toBeVisible()
   await click(t.keep)
   expect(commands).toEqual([])
   await click(t.stop)
