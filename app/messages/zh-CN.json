@@ -2844,6 +2844,7 @@
       "noLink": "工坊入口暂不可用",
       "review": "回工坊核对原稿",
       "try": "试用 v{version}",
+      "reviewFrozen": "查看冻结工具",
       "moreDrafts": "下一页工作稿",
       "local": "冻结方法、Skill 和会话",
       "unknown": "引用清单已变化或暂时不可用，请重新核对。",

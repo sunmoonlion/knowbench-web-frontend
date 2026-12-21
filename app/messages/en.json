@@ -2848,6 +2848,7 @@
       "noLink": "Workshop link unavailable",
       "review": "Review the original draft",
       "try": "Try v{version}",
+      "reviewFrozen": "Review frozen tool",
       "moreDrafts": "Next page of drafts",
       "local": "Frozen methods, Skills and sessions",
       "unknown": "References changed or could not be verified. Check again.",

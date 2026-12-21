@@ -8,6 +8,7 @@ import { MethodSkillCenterSection } from '@/features/methods'
 import { Program } from '@/features/methods/ui/method-skill-center-sources'
 import { ProgramReferences } from '@/features/methods/ui/program-references'
 import * as references from '@/lib/workbench/program-references'
+import * as crossApp from '@/lib/cross-app/client'
 import { ProgramRecommendation } from '@/features/methods/ui/program-recommendation'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
@@ -234,6 +235,58 @@ const baselineProgram: ProgramListing = {
     environment: { runtime: 'python', version: '3.13', dependencies: [] },
   },
 }
+
+it('offers a frozen tool comparison even without a live draft and keeps method and program versions distinct', async () => {
+  const t = zh.directRegistry.references
+  const { source_id, version, digest } = baselineProgram
+  const pin = { source_id, version, digest }
+  vi.spyOn(crossApp, 'fetchCrossAppLinks').mockResolvedValue({
+    app: 'knowbench',
+    targets: { knowlab: { web_base_url: 'https://lab.example.test' } },
+  })
+  vi.spyOn(references, 'programReferences').mockResolvedValue({
+    ...pin,
+    page: 1,
+    total: 1,
+    revision: 'a'.repeat(64),
+    items: [
+      {
+        kind: 'tool',
+        id: methods[0].reference.method_id,
+        version: '7',
+        title: '核对库存',
+        via: null,
+        via_id: null,
+        via_kind: null,
+        via_version: null,
+        defaults: [],
+        session_kind: null,
+        project_id: null,
+      },
+    ],
+  })
+  vi.spyOn(references, 'draftReferences').mockResolvedValue({ ...pin, items: [], after: null })
+  renderPage(
+    <ProgramReferences
+      source={baselineProgram}
+      versions={[baselineProgram, ...[2, 3].map((version) => ({ ...baselineProgram, version }))]}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: t.show.replace('{version}', '1') }))
+  expect(await screen.findByText(t.emptyDrafts)).toBeVisible()
+  const link = await screen.findByRole('link', { name: t.reviewFrozen })
+  expect(link.getAttribute('href')).toContain('/studio/' + methods[0].reference.method_id + '?')
+  expect(link.getAttribute('href')).not.toContain('candidate=')
+  fireEvent.change(screen.getByRole('combobox', { name: t.tryVersion }), { target: { value: '3' } })
+  const choice = screen.getByRole('link', { name: t.try.replace('{version}', '3') })
+  expect(Object.fromEntries(new URL(choice.getAttribute('href')!).searchParams)).toEqual({
+    from: 'knowbench',
+    program: asset_id,
+    bound: '1',
+    candidate: '3',
+    frozen: '7',
+  })
+})
 
 it('keeps visible references when the workshop is offline and distinguishes a verified empty list', async () => {
   const t = zh.directRegistry.references

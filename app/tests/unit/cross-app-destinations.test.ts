@@ -22,7 +22,7 @@ describe('where knowbench takes people', () => {
       'knowlab.studioDraft': {
         target: 'knowlab',
         segments: ['studio', ':method'],
-        params: ['version'],
+        params: ['version', 'program', 'bound', 'candidate', 'draft_revision', 'frozen'],
       },
       'knowmart.shop': { target: 'knowmart', segments: ['shop'] },
       'knowmart.knowbots': { target: 'knowmart', segments: ['knowbots'] },

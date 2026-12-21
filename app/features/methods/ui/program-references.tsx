@@ -36,7 +36,40 @@ export function ProgramReferences(props: Props) {
   )
 }
 
-function Heading({ item }: { item: ProgramReference }) {
+type ReferenceLink = { source: ProgramListing; candidate: ProgramListing | null }
+
+function WorkshopLinks({
+  values,
+  candidate,
+}: {
+  values: Record<string, string>
+  candidate: ProgramListing | null
+}) {
+  const t = useTranslations('directRegistry.references')
+  return (
+    <div className="flex flex-wrap gap-2">
+      <CrossAppLink
+        to="knowlab.studioDraft"
+        values={values}
+        className="inline-flex min-h-11 items-center underline"
+        fallback={<span>{t('noLink')}</span>}
+      >
+        {values.frozen ? t('reviewFrozen') : t('review')}
+      </CrossAppLink>
+      {candidate && (
+        <CrossAppLink
+          to="knowlab.studioDraft"
+          values={{ ...values, candidate: String(candidate.version) }}
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {t('try', { version: candidate.version })}
+        </CrossAppLink>
+      )}
+    </div>
+  )
+}
+
+function Heading({ item, source, candidate }: { item: ProgramReference } & ReferenceLink) {
   const t = useTranslations('directRegistry.references')
   const { locale } = useWorkbench()
   const title = item.title || item.id.slice(0, 8)
@@ -60,6 +93,17 @@ function Heading({ item }: { item: ProgramReference }) {
         )}
         {item.version && ' · v' + item.version} · {item.id.slice(0, 8)}
       </p>
+      {item.kind === 'tool' && item.version && (
+        <WorkshopLinks
+          candidate={candidate}
+          values={{
+            method: item.id,
+            program: source.source_id,
+            bound: String(source.version),
+            frozen: item.version,
+          }}
+        />
+      )}
       {item.via_kind && (
         <p>
           {t('via')} {t(item.via_kind)} · {item.via} · v{item.via_version} ·{' '}
@@ -129,6 +173,24 @@ function References({ source, versions }: Props) {
       >
         {t('refresh')}
       </Button>
+      {candidates.length > 1 &&
+        (!!drafts.data?.items.length || local.data?.items.some((r) => r.kind === 'tool')) && (
+          <label className="block">
+            {t('tryVersion')}
+            <select
+              className="bg-background block min-h-11 w-full max-w-full rounded border px-2"
+              value={candidate ? String(candidate.version) : ''}
+              onChange={(e) => select(e.target.value)}
+            >
+              <option value="">{t('pick')}</option>
+              {candidates.map((v) => (
+                <option key={v.version} value={v.version}>
+                  v{v.version} · {v.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       <h4 className="font-semibold">{t('drafts')}</h4>
       {drafts.isFetching ? (
         <p role="status">{c('loading')}</p>
@@ -137,23 +199,7 @@ function References({ source, versions }: Props) {
       ) : (
         <>
           {!drafts.data.items.length && <p>{after ? t('end') : t('emptyDrafts')}</p>}
-          {candidates.length > 1 && !!drafts.data.items.length && (
-            <label className="block">
-              {t('tryVersion')}
-              <select
-                className="bg-background block min-h-11 w-full max-w-full rounded border px-2"
-                value={candidate ? String(candidate.version) : ''}
-                onChange={(e) => select(e.target.value)}
-              >
-                <option value="">{t('pick')}</option>
-                {candidates.map((v) => (
-                  <option key={v.version} value={v.version}>
-                    v{v.version} · {v.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+
           <ul className="divide-y">
             {drafts.data.items.map((d) => {
               const values = {
@@ -166,25 +212,7 @@ function References({ source, versions }: Props) {
                 <li key={d.method_id} className="py-2">
                   <strong>{d.title || d.method_id.slice(0, 8)}</strong> ·{' '}
                   {t('revision', { revision: d.revision })} · {d.method_id.slice(0, 8)}
-                  <div className="flex flex-wrap gap-2">
-                    <CrossAppLink
-                      to="knowlab.studioDraft"
-                      values={values}
-                      className="inline-flex min-h-11 items-center underline"
-                      fallback={<span>{t('noLink')}</span>}
-                    >
-                      {t('review')}
-                    </CrossAppLink>
-                    {candidate && (
-                      <CrossAppLink
-                        to="knowlab.studioDraft"
-                        values={{ ...values, candidate: String(candidate.version) }}
-                        className="inline-flex min-h-11 items-center underline"
-                      >
-                        {t('try', { version: candidate.version })}
-                      </CrossAppLink>
-                    )}
-                  </div>
+                  <WorkshopLinks values={values} candidate={candidate} />
                 </li>
               )
             })}
@@ -209,6 +237,8 @@ function References({ source, versions }: Props) {
               <Heading
                 key={[r.kind, r.id, r.version, r.via_kind, r.via_id, r.via_version].join('/')}
                 item={r}
+                source={source}
+                candidate={candidate}
               />
             ))}
           </ul>
