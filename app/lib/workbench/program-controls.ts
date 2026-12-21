@@ -29,6 +29,7 @@ const impact = z.strictObject({
       experts: count.nullable(),
       sessions: count.nullable(),
       discovery: z.array(z.enum(['chat', 'work'])),
+      presets: z.array(z.enum(['chat', 'work'])).nullable(),
       registration: z.enum(['active', 'disabled', 'withdrawn', 'unavailable']),
     })
     .nullable(),
@@ -55,6 +56,7 @@ const control = target.extend({
     z.enum([
       'drafts',
       'workshop',
+      'program_choices',
       'skill_editions',
       'frozen',
       'trials',

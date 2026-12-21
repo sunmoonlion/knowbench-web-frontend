@@ -14,6 +14,7 @@ const item = z.strictObject({
   via_id: z.uuid().nullable(),
   defaults: z.array(z.enum(['chat', 'work'])).max(2),
   session_kind: z.enum(['chat', 'work']).nullable(),
+  program_scope: z.enum(['turn', 'session']).nullable(),
   project_id: z.uuid().nullable(),
 })
 export type ProgramReference = z.infer<typeof item>
@@ -32,6 +33,7 @@ export function programReferences(s: ProgramTarget, page: number, revision?: str
         revision: z.string().regex(/^[a-f0-9]{64}$/),
         page: positive,
         items: z.array(item).max(12),
+        presets: z.array(z.enum(['chat', 'work'])),
       })
       .refine(
         (r) =>

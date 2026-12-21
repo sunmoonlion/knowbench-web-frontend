@@ -6,6 +6,7 @@ import {
 import { registeredProgram } from '@/lib/program-editor/sources'
 import { capture } from '@/lib/program-editor/trials'
 import { programFile } from '@/lib/program-editor/originals'
+import { programPin, reviewedPrograms, chosenPrograms } from './conversation-programs'
 import { changeReceipt, affectedSessions } from './connection-changes'
 import { withHandoff } from './resource-handoffs'
 import { z } from 'zod'
@@ -91,13 +92,6 @@ const editionOperation = skillOperation.extend({
 })
 export type ToolRequirement = z.infer<typeof skillOperation>
 
-const programHash = z.string().regex(/^sha256:[0-9a-f]{64}$/)
-const programPin = z.strictObject({
-  source_id: z.uuid(),
-  version: z.int().positive(),
-  digest: programHash,
-  contract_digest: programHash,
-})
 const programNeed = programPin.extend({ purpose: z.string().min(1).max(300) })
 const programOption = programPin.extend({
   name: z.string(),
@@ -597,6 +591,7 @@ export type DelegationOption = z.infer<typeof delegationOptionSchema>
 const delegations = z.record(z.string(), resourceAuthorityRefSchema).default({})
 export const selectionPutSchema = z
   .object({
+    programs: chosenPrograms,
     revision: z.number().int().min(0),
     tool_proofs: z.record(z.string(), operationDigest).default({}),
     skill_revisions: z.record(z.uuid(), z.int().positive()).default({}),
@@ -609,6 +604,7 @@ export const selectionPutSchema = z
   )
 export const selectionSchema = z
   .object({
+    programs: reviewedPrograms,
     session_id: z.uuid(),
     formal_methods: formalMethodSelectionsSchema.default([]),
     delegations,

@@ -985,6 +985,50 @@ it('keeps frozen method selections read-only', async () => {
   expect(screen.getByRole('button', { name: zh.capabilities.saveSelection })).toBeDisabled()
 })
 
+it('opens Programs from a conversation return link and saves only the reviewed pin', async () => {
+  const initial = location.href
+  const t = zh.capabilities.programs
+  const pin = {
+    source_id: crypto.randomUUID(),
+    version: 2,
+    digest: 'sha256:' + 'a'.repeat(64),
+    contract_digest: 'sha256:' + 'b'.repeat(64),
+    control_revision: 3,
+  }
+  const item = { pin, name: '多仓履约', purpose: '核对退货', status: 'active', entry: 'cli' }
+  const fetcher = globalThis.fetch
+  const send: unknown[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      if (input.includes('/program-choices?')) return Response.json({ items: [item], more: false })
+      if (input.endsWith('/capabilities') && init.method === 'PUT') {
+        send.push(JSON.parse(String(init.body)).programs)
+        return Response.json({
+          ...selection,
+          programs: [{ ...item, scope: 'turn' }],
+          revision: selection.revision + 1,
+        })
+      }
+      return fetcher(input, init)
+    }),
+  )
+  try {
+    window.history.replaceState(null, '', '?capabilities=open')
+    page(<CapabilityPanel sessionId={selection.session_id} />)
+    const pick = await screen.findByRole('button', { name: t.title })
+    expect(pick).toBeVisible()
+    fireEvent.click(pick)
+    fireEvent.click(await screen.findByRole('button', { name: '选用 v2' }))
+    expect(send).toEqual([])
+    expect(screen.getByText('多仓履约 · v2 · 仅本次')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.saveSelection }))
+    await waitFor(() => expect(send).toEqual([[{ ...pin, scope: 'turn' }]]))
+  } finally {
+    window.history.replaceState(null, '', initial)
+  }
+})
+
 it('lets the user remove disabled selections and save a revision-bound empty scope', async () => {
   selection.operation_accounts[0].tools[0].eligibility = 'inactive'
   page(<CapabilityPanel sessionId={fixtures.Selection.session_id} />)
@@ -997,6 +1041,7 @@ it('lets the user remove disabled selections and save a revision-bound empty sco
       tool_proofs: {},
       skill_revisions: {},
       purpose: 'Notify reader',
+      programs: [],
       formal_methods: [],
     }),
   )

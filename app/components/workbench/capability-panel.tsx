@@ -8,9 +8,11 @@ import { useState, useRef, useImperativeHandle, useEffect, type Ref } from 'reac
 import { Button } from '@/components/ui/button'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
+import { useHydrated } from '@/lib/common/use-hydrated'
 import * as api from '@/lib/workbench/capabilities'
 import { SkillConnections } from './skill-connections'
 import { SkillPrograms } from './skill-programs'
+import { ConversationPrograms } from './conversation-programs'
 import { CapabilityActionCard, PendingConnectorAction } from './capability-action-card'
 import { FormalMethodSelection } from './formal-method-selection'
 import { ResourcePermissions } from './resource-permissions'
@@ -32,13 +34,15 @@ export function CapabilityPanel({
   enableFormalInvocations?: boolean
 }) {
   const t = useTranslations('capabilities')
-  const [open, setOpen] = useState(
+  const [requested, setOpen] = useState(
     () =>
       typeof window !== 'undefined' &&
       ((new URLSearchParams(window.location.search).has('maintenance') &&
         !window.location.hash.startsWith('#operation-')) ||
         new URLSearchParams(window.location.search).get('capabilities') === 'open'),
   )
+  // Match the closed server markup until the browser can apply the return link.
+  const open = useHydrated() && requested
   const [review, setReview] = useState<{ sid: string; id: string }>()
   const target = useRef<HTMLDivElement>(null)
   const visible = open && !task && review?.sid === sessionId ? review : null
@@ -176,6 +180,7 @@ function SelectionForm({
     [pins, setPins] = useState(value.skill_revisions),
     [purpose, setPurpose] = useState(value.purpose)
   const [base, setBase] = useState(value.revision)
+  const [programs, setPrograms] = useState(value.programs)
   const tools = Object.keys(proofs)
   const current = operationIndex(value)
   const staleTools = tools.filter(
@@ -201,6 +206,7 @@ function SelectionForm({
     setProofs(savedOperations(next))
     setPins(next.skill_revisions)
     setPurpose(next.purpose)
+    setPrograms(next.programs)
     setFormalMethods(next.formal_methods ?? [])
     setBase(next.revision)
   }
@@ -215,6 +221,7 @@ function SelectionForm({
           skill_revisions: pins,
           purpose,
           formal_methods: formalMethods,
+          programs: programs.map(({ pin, scope }) => ({ ...pin, scope })),
         },
         csrfToken,
       ),
@@ -335,6 +342,12 @@ function SelectionForm({
           </div>
         ))}
       </fieldset>
+      <ConversationPrograms
+        disabled={!value.editable || save.isPending || changed}
+        selected={programs}
+        onChange={setPrograms}
+        visible={visible}
+      />
       {allowFormalSelection ? (
         <FormalMethodSelection
           sessionId={value.session_id}
@@ -344,7 +357,7 @@ function SelectionForm({
           onChange={setFormalMethods}
         />
       ) : null}
-      {!value.operation_accounts.length && !value.available_skills.length ? (
+      {!value.operation_accounts.length && !value.available_skills.length && !programs.length ? (
         <p>{t('empty')}</p>
       ) : null}
       <label className="block">
@@ -373,6 +386,7 @@ function SelectionForm({
           setProofs({})
           setPins({})
           setFormalMethods([])
+          setPrograms([])
         }}
       >
         {t('clearSelection')}

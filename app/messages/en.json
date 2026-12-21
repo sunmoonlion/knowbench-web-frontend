@@ -2240,7 +2240,7 @@
     "close": "Close",
     "add": "Add",
     "runtimeUnavailable": "The remote tool execution endpoint is not configured. Skills remain available; an administrator must configure remote execution.",
-    "empty": "No capabilities yet. Add a connection or import a skill.",
+    "empty": "No connections or Skills are available. Find your versions under Programs.",
     "revision": "Saved conversation selection · revision {revision}",
     "checked": "Last checked",
     "dependenciesCount": "Requires {count} tools",
@@ -2323,6 +2323,48 @@
     "skillHint": "Import instructions or a Skill ZIP with reference files. ZIP requires SKILL.md at its root: up to 256 files, 4 MiB total uncompressed, 512 KiB per file. The model reads selected package resources on demand; scripts are not executed automatically. Import updates as new versions.",
     "saving": "Saving…",
     "thisRun": "Capabilities for this conversation",
+    "programs": {
+      "title": "Programs",
+      "hint": "Select the exact version, then save your capabilities. Saving does not start a run. Access is checked for each call.",
+      "current": "Current selection",
+      "advanced": "Advanced · New conversations",
+      "turn": "This turn only",
+      "session": "This conversation",
+      "scope": "Use for",
+      "remove": "Remove",
+      "removeNamed": "Remove {name}",
+      "filter": "Find programs by name or purpose",
+      "find": "Search",
+      "loading": "Checking program versions…",
+      "empty": "No matching personal programs.",
+      "none": "No programs selected",
+      "select": "Choose v{version}",
+      "replace": "Replace v{from} with v{to}",
+      "limit": "Remove a program before adding another.",
+      "previous": "Previous",
+      "next": "Next",
+      "chat": "New chats",
+      "work": "New work",
+      "editing": "Choosing defaults for {scene}.",
+      "defaultsHint": "Defaults apply when you create a conversation. Saving leaves existing conversations untouched and starts no calls.",
+      "pending": "Keep this window open and check for the original receipt again. Do not submit twice.",
+      "conflict": "A version or preference may have changed. Reload and check again.",
+      "saved": "Defaults saved at revision {revision}.",
+      "save": "Save new conversation defaults",
+      "refresh": "Discard edits and check saved defaults",
+      "state": {
+        "disabled": "Disabled",
+        "withdrawn": "Withdrawn",
+        "deleted": "Deletion pending or complete",
+        "changed": "Status changed. Select again.",
+        "unavailable": "Cannot verify"
+      },
+      "entry": {
+        "script_file": "Script file",
+        "cli": "Command line",
+        "function": "Function"
+      }
+    },
     "reload": "Refresh status",
     "toolLimit": "{selected} of {limit} operations selected. At the limit, clear one before adding another.",
     "selectionHint": "Save your choices after selecting. Saving does not send a message or start work. Access is checked before the next turn.",
@@ -2494,7 +2536,9 @@
       "formal_method_unavailable": "A selected formal method is unavailable. Refresh the catalog and confirm its version and permissions.",
       "scope_unverified": "The original Skill versions could not be verified. Review and select again.",
       "default_operation_changed": "Some default operations changed or are unavailable. Review the connection.",
-      "default_limit": "Too many default operations. Review your selection."
+      "default_limit": "Too many default operations. Review your selection.",
+      "program_changed": "A selected program has changed or is unavailable. Review Programs.",
+      "default_program_changed": "A default program has changed or is unavailable. No substitute was selected."
     },
     "conversationCapabilitiesExcluded": "The following choices cannot currently be included in the next turn. Other work can continue.",
     "returnToConversation": "Return to conversation and recheck",
@@ -2851,7 +2895,7 @@
   "directRegistry": {
     "references": {
       "show": "Related uses · v{version}",
-      "scope": "Only references you can view are shown. Sessions link through selected methods or Skills. Check usage history for actual runs.",
+      "scope": "Only references you can view are shown. Conversations link directly or through methods or Skills. Check usage history for actual runs.",
       "refresh": "Check related uses again",
       "drafts": "Workshop drafts",
       "draftsUnknown": "Could not verify workshop drafts. Check again later.",
@@ -2875,7 +2919,10 @@
       "via": "Via",
       "defaults": "Discoverable by default for",
       "chat": "New chats",
-      "work": "New work"
+      "work": "New work",
+      "preset": "Selected by default · {scenes}",
+      "turn": "Selected for this turn",
+      "sessionPick": "Selected for the conversation"
     },
     "recommendation": {
       "badge": "Recommended",
@@ -3033,7 +3080,8 @@
         "retention": "An issue remains open. Keep this version and check the original issue for progress.",
         "unverified": "Some uses cannot be verified. Check usage and access records, then check again.",
         "workshop": "KnowLab drafts still use this version. Change the binding or remove the reference in KnowLab.",
-        "skill_editions": "Installed Skill versions still require this version. Review their dependencies in the center."
+        "skill_editions": "Installed Skill versions still require this version. Review their dependencies in the center.",
+        "program_choices": "Remove this version from defaults and linked conversations first."
       },
       "actions": {
         "delete": "Delete",
@@ -3075,7 +3123,8 @@
         "both": "Related Skills are discoverable by default in chat and work. Running the program requires a separate access check.",
         "chat": "Related Skills are discoverable by default in chat. Running the program requires a separate access check.",
         "work": "Related Skills are discoverable by default in work. Running the program requires a separate access check."
-      }
+      },
+      "preset": "Selected by default · {scenes}"
     },
     "scope": "Save program versions here and select them in KnowLab.",
     "script": "Program",

@@ -226,6 +226,7 @@ const uses: NonNullable<controls.ProgramControl['impact']['uses']> = {
   experts: 0,
   sessions: 0,
   discovery: [],
+  presets: [],
   registration: 'active',
 }
 const baselineProgram: ProgramListing = {
@@ -258,6 +259,7 @@ it('offers a frozen tool comparison even without a live draft and keeps method a
   vi.spyOn(references, 'programReferences').mockResolvedValue({
     ...pin,
     page: 1,
+    presets: [],
     total: 1,
     revision: 'a'.repeat(64),
     items: [
@@ -272,6 +274,7 @@ it('offers a frozen tool comparison even without a live draft and keeps method a
         via_version: null,
         defaults: [],
         session_kind: null,
+        program_scope: null,
         project_id: null,
       },
     ],
@@ -306,6 +309,7 @@ it('keeps visible references when the workshop is offline and distinguishes a ve
   vi.spyOn(references, 'programReferences').mockResolvedValue({
     ...pin,
     page: 1,
+    presets: [],
     total: 1,
     revision: 'a'.repeat(64),
     items: [
@@ -320,6 +324,7 @@ it('keeps visible references when the workshop is offline and distinguishes a ve
         via_version: null,
         defaults: ['chat'],
         session_kind: null,
+        program_scope: null,
         project_id: null,
       },
     ],

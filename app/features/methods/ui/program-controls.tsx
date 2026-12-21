@@ -227,6 +227,7 @@ function DecisionImpact({ decision }: { decision: ProgramReceipt }) {
 
 function Impact({ impact }: { impact: ProgramControl['impact'] }) {
   const t = useTranslations('directRegistry.control')
+  const scenes = useTranslations('capabilities.programs')
   const { uses } = impact
   const count = (value: number | null, unit: 'draftTotal' | 'itemTotal' = 'itemTotal') =>
     value === null ? t('unknown') : t(unit, { count: value })
@@ -258,6 +259,9 @@ function Impact({ impact }: { impact: ProgramControl['impact'] }) {
             })}
           </p>
           <p>{t('registration.' + uses.registration)}</p>
+          {uses.presets?.length ? (
+            <p>{t('preset', { scenes: uses.presets.map((v) => scenes(v)).join(' / ') })}</p>
+          ) : null}
           {uses.discovery.length > 0 && (
             <p>{t('discovery.' + (uses.discovery.length === 2 ? 'both' : uses.discovery[0]))}</p>
           )}

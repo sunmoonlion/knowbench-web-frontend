@@ -104,6 +104,7 @@ function Heading({ item, source, candidate }: { item: ProgramReference } & Refer
           }}
         />
       )}
+      {item.program_scope && <p>{t(item.program_scope === 'turn' ? 'turn' : 'sessionPick')}</p>}
       {item.via_kind && (
         <p>
           {t('via')} {t(item.via_kind)} · {item.via} · v{item.via_version} ·{' '}
@@ -231,7 +232,10 @@ function References({ source, versions }: Props) {
         <p role="alert">{t('unknown')}</p>
       ) : (
         <>
-          {!local.data.total && <p>{t('empty')}</p>}
+          {local.data.presets.length > 0 && (
+            <p>{t('preset', { scenes: local.data.presets.map((v) => t(v)).join(' / ') })}</p>
+          )}
+          {!local.data.total && !local.data.presets.length && <p>{t('empty')}</p>}
           <ul className="divide-y">
             {local.data.items.map((r) => (
               <Heading
