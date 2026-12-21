@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { listOriginals } from '@/lib/workbench/program-original'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { TrialPanel } from '@/components/program-editor/shared/program-trials'
@@ -17,7 +18,14 @@ export function ProgramTrials({ source, editing }: { source: ProgramListing; edi
       >
         {t('title', { version: source.version })}
       </Button>
-      {open && <TrialPanel source={source} editing={editing} />}
+      {open && (
+        <TrialPanel
+          key={source.digest}
+          source={source}
+          editing={editing}
+          loadOriginals={listOriginals}
+        />
+      )}
     </section>
   )
 }

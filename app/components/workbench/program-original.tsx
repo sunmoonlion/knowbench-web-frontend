@@ -74,7 +74,21 @@ function OriginalDetails({ receipt }: { receipt: OriginalReceipt }) {
   const { target, status, approved_at, received_at, expires_at, cleared_at } = receipt
   return (
     <div className="space-y-1">
-      <strong>{t(status)}</strong>
+      <strong>
+        {receipt.trial_task_id && status === 'staged'
+          ? t('assigned', { task: receipt.trial_task_id })
+          : t(status)}
+      </strong>
+      {receipt.trial_task_id && status !== 'staged' && (
+        <p>{t('assigned', { task: receipt.trial_task_id })}</p>
+      )}
+      {receipt.trial_task_id && (
+        <p>
+          {receipt.program_received_at
+            ? t('delivered', { time: time(receipt.program_received_at) })
+            : t('pendingDelivery')}
+        </p>
+      )}
       <p>{t('from', { site: target.site, path: target.path })}</p>
       <p>{t('workspace', { id: target.workspace, revision: target.workspace_revision })}</p>
       <p>{t('purpose', { minutes: target.retention_minutes })}</p>

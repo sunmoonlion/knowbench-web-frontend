@@ -17,6 +17,8 @@ import {
   type TrialReview,
 } from '@/lib/program-editor/trials'
 import { pendingSubmission } from './pending-submission'
+import { OriginalList, OriginalPicker, type LoadOriginals } from './trial-originals'
+import type { OriginalRef } from '@/lib/program-editor/originals'
 import { sampleValues, TrialFields } from './program-trial-fields'
 
 export function DraftTrials({
@@ -66,10 +68,12 @@ export function TrialPanel({
   source,
   editing,
   needsGrant = false,
+  loadOriginals,
 }: {
   source: ProgramListing | DraftSource
   editing: boolean
   needsGrant?: boolean
+  loadOriginals?: LoadOriginals
 }) {
   const t = useTranslations('programTrial')
   const { csrfToken, user, reviewTrial, approveTrial, readTrial, workshop } = useEditor()
@@ -82,6 +86,8 @@ export function TrialPanel({
   )
   const [unresolved, setUnresolved] = useState(pending.read)
   const [expected, compare] = useState(workshop)
+  const [selected, choose] = useState<OriginalRef[]>([])
+  const [picker, refresh] = useState(0)
   const [review, show] = useState<TrialReview>()
   const [cursor, navigate] = useState<TrialCursor>()
   const [busy, setBusy] = useState(false)
@@ -93,6 +99,11 @@ export function TrialPanel({
   function receive(row: TrialReceipt) {
     const exact = { trial_id: row.trial_id }
     pending.clear(row.trial_id)
+    if (row.originals) {
+      choose([])
+      refresh((i) => i + 1)
+      void client.invalidateQueries({ queryKey: ['trial-originals', owner] })
+    }
     setUnresolved(pending.read())
     client.setQueryData(receiptKey(owner, source, exact), row)
     navigate(exact)
@@ -120,6 +131,7 @@ export function TrialPanel({
     void act(async () => {
       const sample = {
         ...trialTarget(source),
+        ...(!draft && !workshop && selected.length ? { originals: selected } : {}),
         trial_id: crypto.randomUUID(),
         arguments: sampleValues(data, 'arguments', contract.input_schema),
         expected: expected ? sampleValues(data, 'expected', contract.output_schema) : null,
@@ -151,7 +163,7 @@ export function TrialPanel({
       aria-busy={busy}
     >
       {draft && <p>{t('draftScope')}</p>}
-      <p>{t('scope')}</p>
+      <p>{t(!draft && !workshop && loadOriginals ? 'files.scope' : 'scope')}</p>
       <p>
         {launch(contract.entrypoint.kind)} · {contract.entrypoint.path} · Python{' '}
         {contract.environment.version}
@@ -160,6 +172,14 @@ export function TrialPanel({
         <form onSubmit={preview} autoComplete="off">
           <fieldset className="min-w-0 space-y-2" disabled={blocked || !!review}>
             <TrialFields group="arguments" schema={contract.input_schema} />
+            {!draft && !workshop && loadOriginals && (
+              <OriginalPicker
+                key={picker}
+                load={loadOriginals}
+                selected={selected}
+                choose={choose}
+              />
+            )}
             <label className="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
@@ -193,6 +213,12 @@ export function TrialPanel({
               : t('confirm', { name: source.name, version: source.version })}
           </h4>
           <Values label={t('arguments')} value={review.sample.arguments} />
+          {review.offer.originals && (
+            <>
+              <OriginalList items={review.offer.originals} />
+              <p>{t('files.consent')}</p>
+            </>
+          )}
           {review.sample.expected ? (
             <Values label={t('expected')} value={review.sample.expected} />
           ) : (

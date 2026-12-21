@@ -2690,6 +2690,28 @@
     "updateAvailable": "Update available"
   },
   "programTrial": {
+    "files": {
+      "scope": "This isolated run reads your sample and any approved files you select. It does not call a model or connect to external services. Exclude credentials and personal data.",
+      "task": "Trial task",
+      "pick": "Choose staged files ({n} selected)",
+      "limits": "Use files approved in your original questions. Up to 7 files and 2 MiB including the arguments file. Names must be unique.",
+      "reset": "Clear selection",
+      "empty": "No files available. Approve a download in the original question and refresh.",
+      "refresh": "Clear selection and refresh",
+      "more": "Show more files",
+      "loading": "Checking files…",
+      "bytes": "{n} bytes",
+      "origin": "Lookup {key} · Origin {site} · Path {path}",
+      "action": "Source action {id}",
+      "workspace": "My workspace {workspace} · Provision revision {revision}",
+      "expires": "Available until {time}",
+      "summary": "Files for this trial ({n})",
+      "received": "Received by runtime {time}",
+      "unconfirmed": "Runtime receipt unconfirmed",
+      "cleared": "Workspace copy cleared {time}",
+      "pending": "Awaiting workspace cleanup",
+      "consent": "Approval lets this program version read the selected files for this trial only. Workspace copies are cleared after the trial and receipts are retained."
+    },
     "capture": {
       "stdout": "Standard output",
       "stderr": "Diagnostics",
@@ -3837,6 +3859,9 @@
     }
   },
   "programOriginal": {
+    "assigned": "Assigned to trial task {task}. Check the trial receipt in the program version.",
+    "delivered": "Runtime received the file at {time}.",
+    "pendingDelivery": "Runtime receipt unconfirmed.",
     "title": "Source file",
     "open": "Check file and destination",
     "checking": "Checking the file receipt…",

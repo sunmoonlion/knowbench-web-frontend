@@ -5,6 +5,7 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useEditor, RequestFailure, notifyUsage, receiptPrefix } from '../host'
+import { OriginalList } from './trial-originals'
 import { StreamWarnings } from './stream-warnings'
 import {
   trialTarget,
@@ -127,6 +128,11 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
         <p>
           {t('trialId')} <span className="font-mono text-xs">{row.trial_id}</span>
         </p>
+        {row.originals && (
+          <p>
+            {t('files.task')} <span className="font-mono text-xs">{row.task_id}</span>
+          </p>
+        )}
         {row.attempt_id && (
           <p>
             {t('attempt')} <span className="font-mono text-xs">{row.attempt_id}</span>
@@ -137,6 +143,7 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
         <p className="font-medium">
           {t('execution')} · {t('state.' + row.state)}
         </p>
+        {row.originals && <OriginalList items={row.originals} />}
         {row.received_inputs ? (
           <details className="min-w-0">
             <summary className="min-h-11 cursor-pointer py-3">

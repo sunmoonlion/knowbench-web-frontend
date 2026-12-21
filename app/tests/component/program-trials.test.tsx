@@ -7,6 +7,8 @@ import { ProgramTrials } from '@/features/methods/ui/program-trials'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import { type ProgramListing } from '@/lib/program-editor/sources'
 import { trialTarget, type TrialReceipt, type TrialSample } from '@/lib/program-editor/trials'
+import examples from '@/tests/fixtures/capabilities-v1.samples.json'
+import { receipt } from '@/lib/program-editor/trials'
 import { readTrial } from '@/lib/workbench/program-trials'
 import zh from '@/messages/zh-CN.json'
 
@@ -321,4 +323,62 @@ it('blocks a non-baseline candidate and ignores registered or stale trial respon
   await expect(readTrial(trialTarget(candidate))).rejects.toMatchObject({
     code: 'contract_invalid',
   })
+})
+
+it('only submits original references, reviews the source and shows runtime and cleanup separately', async () => {
+  const first = examples.AvailableOriginals.items[0]
+  const ref = { call_id: first.target.call_id, basis: first.basis }
+  const seen: TrialSample[] = []
+  const row = {
+    ...trial(),
+    originals: [
+      { ...first, cleared_at: '2026-12-21T01:01:01Z', program_received_at: '2026-12-21T01:01:00Z' },
+    ],
+  }
+  const { name, bytes, sha256 } = first.target.file
+  expect(receipt.safeParse(row).success).toBe(false)
+  row.received_inputs!.push({ name, bytes, sha256 })
+  expect(receipt.safeParse(row).success).toBe(true)
+  expect(
+    receipt.safeParse({ ...row, originals: [{ ...row.originals[0], program_received_at: null }] })
+      .success,
+  ).toBe(false)
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    if (path === root + '/originals') return Response.json(examples.AvailableOriginals)
+    if (init.method === 'GET') return Response.json(path.includes(row.trial_id) ? row : null)
+    const body = JSON.parse(String(init.body))
+    seen.push(body)
+    expect(body.originals).toEqual([ref])
+    row.trial_id = body.trial_id
+    if (path === root + '/review')
+      return Response.json({
+        ...charge,
+        originals: [first],
+        trial_id: body.trial_id,
+        basis: 'e'.repeat(64),
+        environment: 'local',
+        revision: 1,
+        program_epoch: 0,
+        per_container_second: '0.01',
+        maximum_seconds: 91,
+      })
+    return Response.json(row)
+  })
+  page()
+  await click(/试跑与记录/)
+  await screen.findByText(t.empty)
+  await click(/选择暂存原件/)
+  fireEvent.click(await screen.findByRole('checkbox', { name: /shipments.csv/ }))
+  fireEvent.change(screen.getByLabelText(/start ·/), { target: { value: '2026-01-01' } })
+  fireEvent.change(screen.getByLabelText(/end ·/), { target: { value: '2026-01-03' } })
+  await click(t.review)
+  expect(await screen.findByText(t.files.consent)).toBeVisible()
+  expect(screen.getByText(new RegExp(first.target.workspace_revision))).toBeVisible()
+  expect(seen).toHaveLength(1)
+  await click(t.approve)
+  expect(await screen.findByText(/执行环境已收件/)).toBeVisible()
+  expect(screen.getByText(/工作区已清退/)).toBeVisible()
+  expect(screen.getByText(row.task_id)).toBeVisible()
+  expect(screen.getByText(t.files.scope)).toBeVisible()
+  expect(seen).toHaveLength(2)
 })

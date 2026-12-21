@@ -274,18 +274,7 @@ const publicListing = z.discriminatedUnion('status', [
   }),
 ])
 const scalarFormat = z.enum(['date', 'decimal'])
-export const fileListing = z.strictObject({
-  name: z
-    .string()
-    .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/)
-    .refine(
-      (name) =>
-        !name.endsWith('.') && !name.includes('..') && name.toLowerCase() !== 'arguments.json',
-    ),
-  version: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/),
-  bytes: z.int().positive().max(524288),
-  sha256: z.string().regex(/^[a-f0-9]{64}$/),
-})
+
 export const browserScope = z.strictObject({
   location: z.literal('cloud_browser'),
   site: z.string().startsWith('https://'),

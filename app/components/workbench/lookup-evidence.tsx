@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { LocalTrace } from './local-trace'
 import { ProgramOriginal } from './program-original'
-import { fileListing } from '@/lib/workbench/capabilities'
+import { fileListing } from '@/lib/program-editor/originals'
 import type {
   BrowserScope,
   CapabilityCall,

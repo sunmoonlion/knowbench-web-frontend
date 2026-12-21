@@ -1,0 +1,49 @@
+import { z } from 'zod'
+
+export const fileListing = z.strictObject({
+  name: z
+    .string()
+    .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/)
+    .refine(
+      (name) =>
+        !name.endsWith('.') && !name.includes('..') && name.toLowerCase() !== 'arguments.json',
+    ),
+  version: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/),
+  bytes: z.int().positive().max(524288),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+})
+
+export const originalTarget = z.strictObject({
+  call_id: z.uuid(),
+  session_id: z.uuid(),
+  site: z.string().startsWith('https://'),
+  path: z.string().startsWith('/'),
+  key: z.string().min(1),
+  file: fileListing,
+  purpose: z.literal('personal_program_trial'),
+  workspace: z.uuid(),
+  workspace_revision: z.uuid(),
+  retention_minutes: z.int().positive(),
+})
+
+export const originalPin = z.strictObject({
+  target: originalTarget,
+  basis: z.string().regex(/^[a-f0-9]{64}$/),
+  expires_at: z.iso.datetime({ offset: true }),
+})
+const instant = z.iso.datetime({ offset: true }).nullable()
+export const trialOriginal = originalPin
+  .extend({ program_received_at: instant, cleared_at: instant })
+  .refine((row) => !row.program_received_at || !!row.cleared_at)
+export type OriginalPin = z.infer<typeof originalPin>
+export type OriginalRef = { call_id: string; basis: string }
+export type OriginalPage = { items: OriginalPin[]; after: string | null }
+export type TrialOriginal = z.infer<typeof trialOriginal>
+
+export function sameOriginals(refs: OriginalRef[] = [], pins: OriginalPin[] = []) {
+  return (
+    refs.length === pins.length &&
+    new Set(pins.map((p) => p.target.call_id)).size === pins.length &&
+    pins.every((p) => refs.some((r) => r.basis === p.basis && r.call_id === p.target.call_id))
+  )
+}

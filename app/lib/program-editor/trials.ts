@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { originalPin, trialOriginal, type OriginalRef } from './originals'
 import { programTarget, registeredProgram } from './sources'
 
 export const draftTarget = z.strictObject({
@@ -26,6 +27,7 @@ const charge = {
   environment: z.string(),
 }
 export const offer = z.strictObject({
+  originals: z.array(originalPin).min(1).max(7).optional(),
   ...charge,
   trial_id: z.uuid(),
   basis: z.string().regex(/^[a-f0-9]{64}$/),
@@ -46,6 +48,7 @@ export const receipt = z
     event_id: z.uuid().nullable(),
     created_at: z.iso.datetime({ offset: true }),
     source: subject,
+    originals: z.array(trialOriginal).min(1).max(7).optional(),
     state: z.enum(['queued', 'running', 'stopping', 'stopped', 'succeeded', 'failed', 'unknown']),
     entry: z.enum(['function', 'cli', 'script_file']),
     arguments: fields,
@@ -95,6 +98,37 @@ export const receipt = z
     can_stop: z.boolean(),
     has_older: z.boolean(),
   })
+  .refine((row) => {
+    const pins = row.originals ?? []
+    if (!pins.length)
+      return (
+        !row.received_inputs ||
+        (row.received_inputs.length === 1 && row.received_inputs[0].name === 'arguments.json')
+      )
+    if (
+      'draft_id' in row.source ||
+      new Set(pins.map((p) => p.target.call_id)).size !== pins.length ||
+      new Set(pins.map((p) => p.target.file.name.toLowerCase())).size !== pins.length
+    )
+      return false
+    if (row.state !== 'succeeded' && !row.received_inputs) return true
+    const files = row.received_inputs ?? []
+    return (
+      files.length === pins.length + 1 &&
+      files.some((f) => f.name === 'arguments.json') &&
+      pins.every(
+        (pin) =>
+          pin.program_received_at &&
+          pin.cleared_at &&
+          files.some(
+            (f) =>
+              f.name === pin.target.file.name &&
+              f.bytes === pin.target.file.bytes &&
+              f.sha256 === pin.target.file.sha256,
+          ),
+      )
+    )
+  })
   .refine((row) =>
     row.state === 'succeeded'
       ? row.actual !== null &&
@@ -106,6 +140,7 @@ export const receipt = z
   )
 export type TrialReceipt = z.infer<typeof receipt>
 export type TrialSample = TrialTarget & {
+  originals?: OriginalRef[]
   trial_id: string
   arguments: Record<string, unknown>
   expected: Record<string, unknown> | null

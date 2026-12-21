@@ -1,22 +1,10 @@
 import { z } from 'zod'
-import { fileListing } from './capabilities'
+import { originalTarget, originalPin } from '@/lib/program-editor/originals'
 import { getJson, sendJson } from './http'
 
 const instant = z.iso.datetime({ offset: true }).nullable()
 const basis = z.string().regex(/^[a-f0-9]{64}$/)
 const originalDecision = z.strictObject({ action: z.enum(['download', 'discard']), basis })
-const originalTarget = z.strictObject({
-  call_id: z.uuid(),
-  session_id: z.uuid(),
-  site: z.string().startsWith('https://'),
-  path: z.string().startsWith('/'),
-  key: z.string().min(1),
-  file: fileListing,
-  purpose: z.literal('personal_program_trial'),
-  workspace: z.uuid(),
-  workspace_revision: z.uuid(),
-  retention_minutes: z.int().positive(),
-})
 const originalReceipt = z
   .strictObject({
     target: originalTarget,
@@ -35,8 +23,12 @@ const originalReceipt = z
     expires_at: instant,
     received_at: instant,
     cleared_at: instant,
+    trial_task_id: z.uuid().nullable(),
+    program_received_at: instant,
   })
   .refine((r) => {
+    if (r.program_received_at && (!r.trial_task_id || !r.cleared_at)) return false
+    if (r.trial_task_id && !r.received_at) return false
     if (r.status === 'available')
       return !r.approved_at && !r.expires_at && !r.received_at && !r.cleared_at
     if (!r.approved_at || !r.expires_at) return false
@@ -51,6 +43,14 @@ export type OriginalSource = Pick<
 >
 export type OriginalChoice = z.infer<typeof originalDecision>
 export type OriginalReceipt = z.infer<typeof originalReceipt>
+
+export function listOriginals(after: string | null) {
+  return getJson(
+    z.strictObject({ items: z.array(originalPin).max(12), after: z.uuid().nullable() }),
+    '/api/workbench/method-skill-center/program-trials/originals' +
+      (after ? '?after=' + encodeURIComponent(after) : ''),
+  )
+}
 
 export function checkOriginal(
   source: OriginalSource,

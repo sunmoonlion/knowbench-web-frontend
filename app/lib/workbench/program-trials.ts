@@ -1,4 +1,5 @@
 import { getJson, sendJson } from './http'
+import { sameOriginals } from '@/lib/program-editor/originals'
 import { sameTarget, type ProgramDraft } from '@/lib/program-editor/drafts'
 import {
   checked,
@@ -45,17 +46,23 @@ function scoped(target: TrialTarget, trial?: string) {
 }
 export async function reviewTrial(sample: TrialSample, csrfToken: string): Promise<TrialReview> {
   const result = await sendJson(
-    offer.refine((row) => row.trial_id === sample.trial_id),
+    offer.refine(
+      (row) => row.trial_id === sample.trial_id && sameOriginals(sample.originals, row.originals),
+    ),
     root + '/review',
     { csrfToken, body: sample },
   )
   return { sample, offer: result }
 }
 export function approveTrial({ sample, offer }: TrialReview, csrfToken: string) {
-  return sendJson(scoped(sample, sample.trial_id), root, {
-    csrfToken,
-    body: { ...sample, basis: offer.basis },
-  })
+  return sendJson(
+    scoped(sample, sample.trial_id).refine((row) => sameOriginals(sample.originals, row.originals)),
+    root,
+    {
+      csrfToken,
+      body: { ...sample, basis: offer.basis },
+    },
+  )
 }
 export function readTrial(target: TrialTarget, cursor?: TrialCursor) {
   const schema = scoped(target, cursor?.trial_id)
