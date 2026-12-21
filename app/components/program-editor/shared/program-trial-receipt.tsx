@@ -144,7 +144,9 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
         <p className="font-medium">
           {t('execution')} · {t('state.' + row.state)}
         </p>
-        {row.verified_environment ? (
+        {row.waiting_for_capacity ? (
+          <p>{t('waitingForCapacity')}</p>
+        ) : row.verified_environment ? (
           <>
             <p>{t('observedPython', { version: row.verified_environment.version })}</p>
             <details className="min-w-0">
@@ -178,7 +180,7 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
             <p className="text-muted-foreground">{t('inputMeaning')}</p>
           </details>
         ) : (
-          <p>{t('inputUnconfirmed')}</p>
+          !row.waiting_for_capacity && <p>{t('inputUnconfirmed')}</p>
         )}
         {row.exit_code !== null && <p>{t('exit', { code: row.exit_code })}</p>}
         {row.failure && <p>{t('failure.' + row.failure)}</p>}
@@ -186,10 +188,12 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
         <p>
           {t('comparison')} · {t('compare.' + row.comparison)}
         </p>
-        <p>
-          {t('elapsed')} ·{' '}
-          {row.seconds === null ? t('unverified') : t('seconds', { value: row.seconds })}
-        </p>
+        {!row.waiting_for_capacity && (
+          <p>
+            {t('elapsed')} ·{' '}
+            {row.seconds === null ? t('unverified') : t('seconds', { value: row.seconds })}
+          </p>
+        )}
         <p>
           {row.amount === null
             ? t('unverifiedCost')

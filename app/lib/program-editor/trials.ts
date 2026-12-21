@@ -52,6 +52,7 @@ export const receipt = z
     source: subject,
     originals: z.array(trialOriginal).min(1).max(7).optional(),
     state: z.enum(['queued', 'running', 'stopping', 'stopped', 'succeeded', 'failed', 'unknown']),
+    waiting_for_capacity: z.literal(true).optional(),
     entry_key: entryKey.optional(),
     entry: z.enum(['function', 'cli', 'script_file']),
     requested_python: programEnvironment.shape.version,
@@ -111,6 +112,21 @@ export const receipt = z
   })
   .refine((row) => {
     if (row.entry_key && row.entry_key.split(':')[0] !== row.entry) return false
+    if (
+      row.waiting_for_capacity &&
+      (row.state !== 'queued' ||
+        !row.attempt_id ||
+        row.verified_environment ||
+        row.received_inputs ||
+        row.actual ||
+        row.seconds !== null ||
+        row.amount !== null ||
+        row.failure ||
+        row.exit_code !== null ||
+        row.capture ||
+        !['none', 'pending'].includes(row.comparison))
+    )
+      return false
     const observed = row.verified_environment?.version
     if (row.fee_confirmed && (row.amount === null || row.seconds === null)) return false
     if (observed) {

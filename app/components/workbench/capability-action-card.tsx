@@ -82,6 +82,12 @@ export function CapabilityActionCard({
   )
   const skillScript = call.detail.execution_kind === 'skill_script'
   const running = isScript && call.status === 'dispatching'
+  const waiting =
+    isScript &&
+    !skillScript &&
+    call.status === 'pending_dispatch' &&
+    call.receipt_problem === 'slot_occupied_before_creation'
+  const canStop = running || waiting
   const result = call.detail.result
   const stopRequested =
     isScript &&
@@ -578,15 +584,17 @@ export function CapabilityActionCard({
           )}
         </div>
       ) : null}
-      {running ? (
+      {canStop ? (
         <div className="space-y-2">
           <p role="status">
             {t(
-              stopRequested
-                ? skillScript
-                  ? 'skillStopPending'
-                  : 'scriptStopping'
-                : 'scriptRunning',
+              waiting
+                ? 'waitingForCapacity'
+                : stopRequested
+                  ? skillScript
+                    ? 'skillStopPending'
+                    : 'scriptStopping'
+                  : 'scriptRunning',
             )}
           </p>
           <Button
@@ -594,7 +602,7 @@ export function CapabilityActionCard({
             disabled={stopRequested || stop.isPending || stop.isError}
             onClick={() => stop.mutate()}
           >
-            {t('stopScript')}
+            {t(waiting ? 'cancelWait' : 'stopScript')}
           </Button>
         </div>
       ) : call.status === 'unknown' || call.status === 'dispatching' ? (
@@ -646,7 +654,7 @@ export function CapabilityActionCard({
           }
         />
       ) : null}
-      {stop.isError && !stopRequested && running && (
+      {stop.isError && !stopRequested && canStop && (
         <RequestFailure
           error={stop.error}
           retry={() =>

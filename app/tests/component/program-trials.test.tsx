@@ -348,6 +348,42 @@ it('keeps a completed result while refreshing only its outstanding cost', async 
   ).toBe(false)
 })
 
+it('separates a verified capacity wait from a running job and never shows another result', async () => {
+  const row: TrialReceipt = {
+    ...trial(),
+    state: 'queued',
+    waiting_for_capacity: true,
+    verified_environment: null,
+    received_inputs: null,
+    actual: null,
+    comparison: 'pending',
+    amount: null,
+    fee_confirmed: false,
+    seconds: null,
+    exit_code: null,
+    capture: null,
+    can_stop: true,
+  }
+  expect(receipt.safeParse(row).success).toBe(true)
+  for (const conflict of [
+    { seconds: '4' },
+    { actual: { days: 2 } },
+    { state: 'running' },
+    { attempt_id: null },
+    { amount: '1' },
+    { received_inputs: trial().received_inputs },
+  ]) {
+    expect(receipt.safeParse({ ...row, ...conflict }).success).toBe(false)
+  }
+  vi.stubGlobal('fetch', async () => Response.json(row))
+  page(source)
+  await click(/试跑与记录/)
+  expect(await screen.findByText(t.waitingForCapacity)).toBeVisible()
+  expect(screen.getByRole('button', { name: t.stop })).toBeEnabled()
+  expect(screen.queryByText(t.unverifiedEnvironment)).toBeNull()
+  expect(screen.queryByText(t.inputUnconfirmed)).toBeNull()
+})
+
 it('sends only the selected attempt when stopping and keeps an unconfirmed stop pending', async () => {
   const row: TrialReceipt = {
     ...trial(),

@@ -652,6 +652,26 @@ function quotedScript(
   })
 }
 
+it.each(['formal_script', 'registry_script'] as const)(
+  'can cancel a confirmed pre-creation wait for %s',
+  async (kind) => {
+    const call = {
+      ...quotedScript(kind, 'simulation'),
+      status: 'pending_dispatch' as const,
+      receipt_problem: 'slot_occupied_before_creation',
+    }
+    page(<CapabilityActionCard call={call} />)
+    expect(await screen.findByText(zh.capabilities.waitingForCapacity)).toBeVisible()
+    expect(screen.queryByText(zh.capabilities.scriptRunning)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.cancelWait }))
+    await waitFor(() =>
+      expect(writes.map((w) => w.path)).toEqual([
+        expect.stringContaining('/' + call.id + '/cancel'),
+      ]),
+    )
+  },
+)
+
 it.each([
   ['formal_script', 'simulation', 'sim_funds_short', 'pending_dispatch', true],
   ['registry_script', 'simulation', 'sim_funds_short', 'pending_dispatch', true],
