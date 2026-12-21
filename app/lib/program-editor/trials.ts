@@ -52,7 +52,7 @@ export const receipt = z
     source: subject,
     originals: z.array(trialOriginal).min(1).max(7).optional(),
     state: z.enum(['queued', 'running', 'stopping', 'stopped', 'succeeded', 'failed', 'unknown']),
-    waiting_for_capacity: z.literal(true).optional(),
+    waiting_for_capacity: z.boolean(),
     entry_key: entryKey.optional(),
     entry: z.enum(['function', 'cli', 'script_file']),
     requested_python: programEnvironment.shape.version,

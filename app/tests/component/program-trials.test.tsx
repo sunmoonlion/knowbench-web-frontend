@@ -86,6 +86,7 @@ const trial = (): TrialReceipt => ({
   event_id: null,
   created_at: '2026-12-20T11:00:00Z',
   state: 'succeeded',
+  waiting_for_capacity: false,
   entry: 'script_file',
   requested_python: '3.13',
   verified_environment: { version: '3.13.14', fingerprint: 'b'.repeat(64) },
@@ -349,6 +350,8 @@ it('keeps a completed result while refreshing only its outstanding cost', async 
 })
 
 it('separates a verified capacity wait from a running job and never shows another result', async () => {
+  expect(receipt.safeParse(trial()).success).toBe(true)
+  expect(receipt.safeParse({ ...trial(), waiting_for_capacity: undefined }).success).toBe(false)
   const row: TrialReceipt = {
     ...trial(),
     state: 'queued',
