@@ -67,6 +67,8 @@ export function CapabilityActionCard({
   const reasonText = useTranslations('formalIntake.approvalReason')
   const detail = call.detail.execution_kind === 'registry_script' ? null : call.detail
   const program = call.detail.execution_kind === 'registry_script' ? call.detail.source : null
+  const programReview =
+    call.detail.execution_kind === 'registry_script' ? call.detail.review : undefined
   const purpose = program?.program_contract?.purpose ?? detail?.purpose
   const external =
     !!detail &&
@@ -133,13 +135,12 @@ export function CapabilityActionCard({
     !held &&
     pending &&
     call.interaction_id &&
-    detail?.approval_token &&
+    (detail?.approval_token || programReview?.approval_token) &&
     receipt?.status === 'pending' &&
     !expired
       ? receipt.options
       : []
-  const unavailableOperation =
-    approval && options.includes('decline') && !options.includes('accept')
+  const declineOnly = options.includes('decline') && !options.includes('accept')
   const material = useQuery({
     queryKey: ['material-read', call.session_id, call.id, call.digest],
     queryFn: () => api.previewMaterialRead(call),
@@ -268,6 +269,22 @@ export function CapabilityActionCard({
             <p>{t('programEntry', { path: program.program_contract.entrypoint.path })}</p>
           )}
           <p>{t('operationId', { id: call.id })}</p>
+          {programReview && (
+            <>
+              <p>
+                {t('programTurn', {
+                  turn: programReview.turn_id,
+                  destination: programReview.destination,
+                })}
+              </p>
+              <details open={pending}>
+                <summary className="min-h-11 cursor-pointer py-2">{t('viewInput')}</summary>
+                <pre className="bg-muted max-h-64 overflow-auto rounded p-2 text-xs break-all whitespace-pre-wrap">
+                  {JSON.stringify(programReview.arguments, null, 2)}
+                </pre>
+              </details>
+            </>
+          )}
         </>
       )}
       {call.detail.execution_kind === 'formal_instruction' && (
@@ -470,8 +487,8 @@ export function CapabilityActionCard({
           </Link>
         </p>
       ) : null}
-      {unavailableOperation ? (
-        <p role="status">{t('operationUnavailable')}</p>
+      {declineOnly && (approval || programReview) ? (
+        <p role="status">{t(programReview ? 'programUnavailable' : 'operationUnavailable')}</p>
       ) : pending && !external && !basis ? (
         <p className="text-muted-foreground text-sm leading-relaxed">{t('actionHint')}</p>
       ) : null}

@@ -802,6 +802,14 @@ const directInstructionCallDetail = instructionCallDetail.extend({
   registered_source: directSource.extend({ kind: z.literal('registered_instruction') }),
 })
 const registryScriptCallDetail = z.strictObject({
+  review: z
+    .strictObject({
+      destination: z.string().min(1),
+      turn_id: z.string().min(1),
+      arguments: z.record(z.string(), z.unknown()),
+      approval_token: z.string(),
+    })
+    .optional(),
   result: z.unknown().optional(),
   connection_id: z.null(),
   script_quote: formalScriptCallDetail.shape.script_quote,
@@ -1132,14 +1140,16 @@ export const decide = (
   csrfToken: string,
   rememberRead = false,
 ) => {
-  if (call.detail.execution_kind === 'registry_script') {
-    throw new Error('Program execution was confirmed on the original task')
-  }
+  const token =
+    call.detail.execution_kind === 'registry_script'
+      ? call.detail.review?.approval_token
+      : call.detail.approval_token
+  if (!token) throw new Error('Check the original decision')
   return sendJson(callSchema, `${base}/capability-calls/${call.id}/decision`, {
     csrfToken,
     body: {
       decision,
-      token: call.detail.approval_token,
+      token,
       subject_digest: call.digest,
       answer_id: crypto.randomUUID(),
       interaction_id: call.interaction_id,

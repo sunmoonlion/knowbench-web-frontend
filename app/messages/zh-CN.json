@@ -2439,6 +2439,7 @@
       "sim_missing_usage": "尚无计量回执，保留模拟预留。"
     },
     "programEntry": "入口文件 {path}",
+    "programTurn": "模型回合 {turn}。程序和下列输入交给 {destination} 的隔离容器，批准仅本次有效。",
     "scriptQuote": "隔离环境 {environment} 按容器运行时间收取每秒 {rate} {currency}，本次最多预留 {maximum} {currency}。启动前免费，失败或取消按已运行时间结算。",
     "zeroActionCost": "按已审核的条款，服务商不另收本次操作费。模型和程序费用另查。",
     "unknownActionCost": "服务商费用尚未核实。",
@@ -2462,7 +2463,8 @@
     "readScopeOnly": "只停止使用这份批准。已读取的内容无法收回，已发出的请求继续核实原结果。",
     "readExpired": "这份读取批准已到期。",
     "stopOneRead": "确认撤销这份批准",
-    "closeRead": "关闭",
+    "closeRead": "关闭授权核对",
+    "programUnavailable": "本轮会话、程序版本或执行条件已无法核实。本次申请只能拒绝，请先核对原选择与费用。",
     "revokeRead": "撤销读取批准",
     "missingApproval": "暂时无法取得这张审批回执。",
     "loadingApproval": "正在读取连接器审批…",

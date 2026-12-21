@@ -43,14 +43,16 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  keepMounted,
   showCloseButton = true,
   ...props
 }: DialogPrimitive.Popup.Props & {
+  keepMounted?: DialogPrimitive.Portal.Props["keepMounted"]
   showCloseButton?: boolean
 }) {
   const t = useTranslations("common")
   return (
-    <DialogPortal>
+    <DialogPortal keepMounted={keepMounted}>
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"

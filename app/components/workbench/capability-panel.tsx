@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { MaintenanceLinks } from './maintenance-links'
 import { useState, useRef, useImperativeHandle, useEffect, type Ref } from 'react'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { RequestFailure } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
 import { useHydrated } from '@/lib/common/use-hydrated'
@@ -89,77 +90,86 @@ export function CapabilityPanel({
       ))
   }
   return (
-    <section className="min-w-0 border-t px-2 py-2 text-sm sm:px-4">
-      <Button
-        size="sm"
-        variant="outline"
-        aria-expanded={open}
-        onClick={() => {
+    <section className="min-w-0 shrink-0 border-t px-2 py-2 text-sm sm:px-4">
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
           setReview(undefined)
-          setOpen(!open)
+          setOpen(next)
         }}
       >
-        {t('thisRun')}{' '}
-        {calls.data?.calls.some(
-          (c) => c.status === 'awaiting_approval' && !held.includes(c.interaction_id ?? ''),
-        )
-          ? `· ${t('pendingApproval')}`
-          : ''}
-      </Button>
-      <div
-        hidden={!open}
-        className="mx-auto mt-3 max-h-[60vh] max-w-3xl space-y-4 overflow-auto rounded-xl border p-2 sm:p-4"
-      >
-        {visible && (
-          <div ref={target} tabIndex={-1} className="focus:outline-primary rounded-lg">
-            <PendingConnectorAction key={visible.id} sessionId={sessionId} callId={visible.id} />
-          </div>
-        )}
-        <div className="flex flex-wrap gap-4">
-          {open &&
-            (task ? (
-              <MaintenanceLinks origin={{ task_id: task }} />
-            ) : selection.data && !selection.data.method ? (
-              <MaintenanceLinks
-                origin={{ session_id: sessionId, selection_revision: selection.data.revision }}
-                disabled={selection.isError}
+        <DialogTrigger
+          render={<Button size="sm" variant="outline" className="min-h-11 sm:min-h-9" />}
+        >
+          {t('thisRun')}{' '}
+          {calls.data?.calls.some(
+            (c) => c.status === 'awaiting_approval' && !held.includes(c.interaction_id ?? ''),
+          )
+            ? `· ${t('pendingApproval')}`
+            : ''}
+        </DialogTrigger>
+        <DialogContent
+          keepMounted
+          className="max-h-[92dvh] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-2 p-3 sm:max-w-3xl sm:p-5 [&_[data-slot=dialog-close]]:size-11"
+        >
+          <DialogTitle className="flex min-h-10 items-center pr-12">{t('thisRun')}</DialogTitle>
+          <div className="min-h-0 space-y-4 overflow-auto overscroll-contain p-1">
+            {visible && (
+              <div ref={target} tabIndex={-1} className="focus:outline-primary rounded-lg">
+                <PendingConnectorAction
+                  key={visible.id}
+                  sessionId={sessionId}
+                  callId={visible.id}
+                />
+              </div>
+            )}
+            <div className="flex flex-wrap gap-4">
+              {open &&
+                (task ? (
+                  <MaintenanceLinks origin={{ task_id: task }} />
+                ) : selection.data && !selection.data.method ? (
+                  <MaintenanceLinks
+                    origin={{ session_id: sessionId, selection_revision: selection.data.revision }}
+                    disabled={selection.isError}
+                  />
+                ) : null)}
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  if (!task) void selection.refetch()
+                  void calls.refetch()
+                }}
+              >
+                {t('reload')}
+              </Button>
+            </div>
+            {calls.isError ? (
+              <RequestFailure error={calls.error} retry={() => void calls.refetch()} />
+            ) : (
+              actions(true)
+            )}
+            {task ? null : selection.isError ? (
+              <RequestFailure error={selection.error} retry={() => void selection.refetch()} />
+            ) : selection.data?.method ? (
+              open && <ResourcePermissions task={selection.data.method.task_id} />
+            ) : selection.data ? (
+              <SelectionForm
+                key={'selection:' + sessionId}
+                value={selection.data}
+                allowFormalSelection={enableFormalInvocations}
+                visible={open}
               />
-            ) : null)}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              if (!task) void selection.refetch()
-              void calls.refetch()
-            }}
-          >
-            {t('reload')}
-          </Button>
-        </div>
-        {calls.isError ? (
-          <RequestFailure error={calls.error} retry={() => void calls.refetch()} />
-        ) : (
-          actions(true)
-        )}
-        {task ? null : selection.isError ? (
-          <RequestFailure error={selection.error} retry={() => void selection.refetch()} />
-        ) : selection.data?.method ? (
-          open && <ResourcePermissions task={selection.data.method.task_id} />
-        ) : selection.data ? (
-          <SelectionForm
-            key={'selection:' + sessionId}
-            value={selection.data}
-            allowFormalSelection={enableFormalInvocations}
-            visible={open}
-          />
-        ) : (
-          <p>{t('loading')}</p>
-        )}
-        {enableFormalInvocations ? (
-          <FormalMethodPanel key={'formal:' + sessionId} sessionId={sessionId} visible={open} />
-        ) : null}
-        {!calls.isError && actions(false)}
-      </div>
+            ) : (
+              <p>{t('loading')}</p>
+            )}
+            {enableFormalInvocations ? (
+              <FormalMethodPanel key={'formal:' + sessionId} sessionId={sessionId} visible={open} />
+            ) : null}
+            {!calls.isError && actions(false)}
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }

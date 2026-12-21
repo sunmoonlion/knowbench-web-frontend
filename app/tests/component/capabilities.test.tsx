@@ -709,6 +709,43 @@ it.each([
     expect(screen.getByText(zh.capabilities.formalMethodCall)).toBeVisible()
 })
 
+it.each([true, false])(
+  'reviews the exact program event in the conversation, available %s',
+  async (available) => {
+    const call = quotedScript('registry_script', 'budget')
+    if (call.detail.execution_kind !== 'registry_script') throw Error()
+    call.status = 'awaiting_approval'
+    call.detail.review = {
+      destination: 'https://isolated.example.test',
+      turn_id: 'shipment-4',
+      arguments: { warehouses: ['north', 'south'] },
+      approval_token: 'program-once',
+    }
+    if (!available) call.business_decision!.options = ['decline']
+    calls.calls[0] = call
+    page(<CapabilityPanel sessionId={selection.session_id} />)
+    fireEvent.click(await screen.findByRole('button', { name: zh.capabilities.thisRun }))
+    expect(await screen.findByText(/shipment-4.*isolated\.example/)).toBeVisible()
+    expect(screen.getByText(/north.*south/)).toBeVisible()
+    expect(screen.getByRole('dialog', { name: zh.capabilities.thisRun })).toBeVisible()
+    if (!available) {
+      expect(screen.getByText(zh.capabilities.programUnavailable)).toBeVisible()
+      expect(screen.queryByRole('button', { name: zh.capabilities.allowOnce })).toBeNull()
+      expect(screen.getByRole('button', { name: zh.capabilities.decline })).toBeEnabled()
+      expect(writes).toHaveLength(0)
+      return
+    }
+    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.allowOnce }))
+    await waitFor(() => expect(writes).toHaveLength(1))
+    expect(writes[0]?.body).toMatchObject({
+      token: 'program-once',
+      decision: 'accept',
+      subject_digest: call.digest,
+    })
+    expect(writes[0]?.body).not.toHaveProperty('arguments')
+  },
+)
+
 it('the action card reads the same registered program contract as the center', () => {
   const call = quotedScript('registry_script', 'budget')
   if (call.detail.execution_kind !== 'registry_script') throw Error()

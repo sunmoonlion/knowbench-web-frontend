@@ -2444,6 +2444,7 @@
       "sim_missing_usage": "Waiting for original usage. Test hold remains."
     },
     "programEntry": "Entry file {path}",
+    "programTurn": "Model request for turn {turn}. The program and inputs go to an isolated container at {destination} for this call only.",
     "scriptQuote": "The {environment} environment charges {rate} {currency} per running container second. This call reserves up to {maximum} {currency}. Time before startup is free. Failed and cancelled runs are charged for time used.",
     "zeroActionCost": "The reviewed terms include this operation at no extra provider charge. Check model and program costs separately.",
     "unknownActionCost": "Provider cost is unconfirmed.",
@@ -2467,7 +2468,8 @@
     "readScopeOnly": "Only this approval will stop. Completed reads cannot be undone. Requests already sent will keep their original receipts.",
     "readExpired": "This read approval expired.",
     "stopOneRead": "Confirm revocation",
-    "closeRead": "Close",
+    "closeRead": "Close access review",
+    "programUnavailable": "This turn, program version or execution terms could not be verified. You can decline this request. Check the original selection and cost before running it again.",
     "revokeRead": "Revoke read approval",
     "missingApproval": "This approval receipt is unavailable.",
     "loadingApproval": "Loading the connector approval…",
