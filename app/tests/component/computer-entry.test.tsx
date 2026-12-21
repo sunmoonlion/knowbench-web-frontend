@@ -425,6 +425,45 @@ describe('三步引导证据', () => {
     expect(sections).toEqual(['computer', 'computer-status', 'agent-download', 'agent-connect'])
     expect(calls.every((c) => c.method === 'GET')).toBe(true)
   })
+  it.each(['delivered', 'pending', 'foreign'])('按申请号刷新只查本人回执 %s', async (status) => {
+    const id = '6f1c2b1e-3c5d-4a7e-9b8f-0d1e2f3a4b5c'
+    navigation.query = 'pairing=' + id + '&code=ab3d7k9q'
+    const base = globalThis.fetch
+    const reads: unknown[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init: RequestInit = {}) => {
+        if (String(input) === '/api/workbench/agent-pairing/lookup') {
+          reads.push(JSON.parse(String(init.body)))
+          if (status === 'foreign')
+            return Response.json({ code: 'agent_pairing_rejected' }, { status: 404 })
+          const details =
+            status === 'pending'
+              ? {
+                  os: 'Windows',
+                  agent_version: '1',
+                  codex_version: '2',
+                  source_ip: null,
+                  requested_seconds_ago: 2,
+                  replaces_machine: null,
+                }
+              : {}
+          return Response.json({ id, machine_name: '书房电脑', status, ...details })
+        }
+        return base(input, init)
+      }),
+    )
+    page(<MachinesScreen />)
+    const copy = zh.machines.connect
+    await screen.findByText(
+      status === 'delivered' ? copy.delivered.replace('{name}', '书房电脑') : copy.receiptMissing,
+    )
+    expect(reads).toEqual([{ pairing_id: id }])
+    expect(screen.getByLabelText(copy.code)).toHaveValue('')
+    expect(screen.queryByRole('button', { name: copy.allow })).toBeNull()
+    expect(screen.queryByRole('button', { name: copy.deny })).toBeNull()
+  })
+
   it('地址里带着码就自动核对，用户只剩点允许', async () => {
     navigation.query = 'code=ab3d7k9q'
     const base = globalThis.fetch
@@ -441,6 +480,7 @@ describe('三步引导证据', () => {
             agent_version: '0.3.0',
             codex_version: '0.155.1',
             source_ip: null,
+            status: 'pending',
             requested_seconds_ago: 3,
             replaces_machine: null,
           })

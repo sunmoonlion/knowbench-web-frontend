@@ -59,8 +59,9 @@ export const installCommandSchema = z
   })
   .strict()
 
-export const pairingLookupSchema = z
+const pendingPairingSchema = z
   .object({
+    status: z.literal('pending'),
     id: z.string().min(1),
     machine_name: z.string(),
     os: z.string(),
@@ -72,12 +73,25 @@ export const pairingLookupSchema = z
   })
   .strict()
 
-export const pairingDecisionSchema = z
+export const pairingLookupSchema = z.discriminatedUnion('status', [
+  pendingPairingSchema,
+  z
+    .object({
+      status: z.enum(['issuing', 'unconfirmed', 'approved', 'denied', 'delivered', 'expired']),
+      id: z.string().min(1),
+      machine_name: z.string(),
+    })
+    .strict(),
+])
+
+export const pairingApprovalSchema = z
   .object({
-    status: z.enum(['approved', 'denied']),
-    machine_name: z.string().optional(),
+    status: z.literal('approved'),
+    machine_name: z.string(),
   })
   .strict()
+
+export const pairingDenialSchema = z.object({ status: z.literal('denied') }).strict()
 
 export type InstallCommand = z.infer<typeof installCommandSchema>
 export type PairingLookup = z.infer<typeof pairingLookupSchema>

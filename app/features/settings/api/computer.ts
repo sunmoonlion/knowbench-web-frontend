@@ -3,7 +3,8 @@ import { z } from 'zod'
 import {
   agentDownloadSchema,
   installCommandSchema,
-  pairingDecisionSchema,
+  pairingApprovalSchema,
+  pairingDenialSchema,
   pairingLookupSchema,
   provisionedSandboxSchema,
   type InstallCommand,
@@ -72,15 +73,17 @@ export function issueInstallCommand(
     fetchImpl,
   )
 }
+export type PairingQuery = { user_code: string } | { pairing_id: string }
+
 export function lookupPairing(
   csrfToken: string,
-  userCode: string,
+  query: PairingQuery,
   fetchImpl: Fetch = fetch,
 ): Promise<PairingLookup> {
   return sendJson(
     pairingLookupSchema,
     '/api/workbench/agent-pairing/lookup',
-    { csrfToken, body: { user_code: userCode } },
+    { csrfToken, body: query },
     fetchImpl,
   )
 }
@@ -91,7 +94,7 @@ export function approvePairing(
   fetchImpl: Fetch = fetch,
 ) {
   return sendJson(
-    pairingDecisionSchema,
+    pairingApprovalSchema,
     `/api/workbench/agent-pairing/${encodeURIComponent(id)}/approve`,
     { csrfToken, body: { user_code: userCode } },
     fetchImpl,
@@ -99,7 +102,7 @@ export function approvePairing(
 }
 export function denyPairing(csrfToken: string, id: string, fetchImpl: Fetch = fetch) {
   return sendJson(
-    pairingDecisionSchema,
+    pairingDenialSchema,
     `/api/workbench/agent-pairing/${encodeURIComponent(id)}/deny`,
     { csrfToken },
     fetchImpl,

@@ -1,6 +1,7 @@
 {
   "id": "11111111-1111-4111-8111-111111111111",
   "machine_name": "家里的电脑",
+  "status": "pending",
   "os": "windows",
   "agent_version": "0.2.4",
   "codex_version": "0.155.1",

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import {
   agentDownloadSchema,
   installCommandSchema,
-  pairingDecisionSchema,
+  pairingApprovalSchema,
   pairingLookupSchema,
 } from '@/contracts/workbench-settings'
 import { initCommand } from '@/features/settings/model/onboarding'
@@ -40,17 +40,21 @@ describe('agent release contract and commands', () => {
       expect(body.download === null).toBe(scenario === 'empty')
     },
   )
-  it.each(['full', 'empty', 'offline'])('accepts recorded install and pairing responses: %s', (scenario) => {
-    const directory = join(process.cwd(), 'preview/fixtures', scenario)
-    const read = (file: string) => JSON.parse(readFileSync(join(directory, file), 'utf8'))
-    const command = installCommandSchema.parse(read('agent-install-command.json'))
-    expect(command.command).toContain('https://downloads.example/api/agent-install/')
-    const found = pairingLookupSchema.parse(read('agent-pairing-lookup.json'))
-    expect(found.replaces_machine).toBe(scenario === 'full' ? '办公室的电脑' : null)
-    const decision = pairingDecisionSchema.parse(read('agent-pairing-approve.json'))
-    expect(decision).toEqual({ status: 'approved', machine_name: '家里的电脑' })
-    expect(JSON.stringify(decision)).not.toContain('token')
-  })
+  it.each(['full', 'empty', 'offline'])(
+    'accepts recorded install and pairing responses: %s',
+    (scenario) => {
+      const directory = join(process.cwd(), 'preview/fixtures', scenario)
+      const read = (file: string) => JSON.parse(readFileSync(join(directory, file), 'utf8'))
+      const command = installCommandSchema.parse(read('agent-install-command.json'))
+      expect(command.command).toContain('https://downloads.example/api/agent-install/')
+      const found = pairingLookupSchema.parse(read('agent-pairing-lookup.json'))
+      if (found.status !== 'pending') throw new Error('Expected a new pairing')
+      expect(found.replaces_machine).toBe(scenario === 'full' ? '办公室的电脑' : null)
+      const decision = pairingApprovalSchema.parse(read('agent-pairing-approve.json'))
+      expect(decision).toEqual({ status: 'approved', machine_name: '家里的电脑' })
+      expect(JSON.stringify(decision)).not.toContain('token')
+    },
+  )
   it('uses the same public contract for a same-origin backend download', () => {
     const download = { ...release, url: 'https://knowbench.example/api/workbench/agent/package' }
     expect(agentDownloadSchema.parse({ contract_version: 2, download }).download).toEqual(download)
@@ -75,8 +79,6 @@ describe('agent release contract and commands', () => {
     const command = initCommand("wss://example/'quoted'", 'u-fixture')
     expect(command).toContain('--token-prompt')
     expect(command).toContain("--relay 'wss://example/''quoted''' ")
-    expect(command).toContain(
-      String.raw`$env:LOCALAPPDATA\Programs\sunmoon-link\sunmoon-link.cmd`,
-    )
+    expect(command).toContain(String.raw`$env:LOCALAPPDATA\Programs\sunmoon-link\sunmoon-link.cmd`)
   })
 })

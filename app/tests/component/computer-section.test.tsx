@@ -20,6 +20,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 const lookup = {
+  status: 'pending',
   id: 'pair-1',
   machine_name: '家里的电脑',
   os: 'windows',
@@ -100,6 +101,56 @@ describe('连接码', () => {
     )
     expect(into.getAttribute('title')).toBe('tester@example.com')
   })
+
+  it.each(['issuing', 'unconfirmed', 'approved', 'delivered', 'expired', 'denied'] as const)(
+    '批准响应丢失后只读查回 %s，不再允许操作',
+    async (status) => {
+      let decisions = 0
+      let release!: () => void
+      const ready = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      const copy = messages.machines.connect
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (String(url).endsWith('/lookup'))
+            return json(
+              decisions ? { id: lookup.id, machine_name: lookup.machine_name, status } : lookup,
+            )
+          if (String(url).endsWith('/approve')) {
+            decisions++
+            await ready
+            return json({ code: 'provisioner_failed' }, 502)
+          }
+          if (String(url).endsWith('/api/workbench/environments'))
+            return json({ contract_version: 2, environments: [] })
+          if (String(url).endsWith('/api/workbench/agent/download'))
+            return json({ contract_version: 2, download: null })
+          return json({ status: 'absent' })
+        }),
+      )
+      page(<MachinesScreen />)
+      const input = await screen.findByRole('textbox')
+      fireEvent.change(input, { target: { value: 'K3NPQ7R2' } })
+      const check = screen.getByRole('button', { name: copy.lookup })
+      fireEvent.click(check)
+      const allow = await screen.findByRole('button', { name: copy.allow })
+      fireEvent.click(allow)
+      await waitFor(() => expect(allow).toBeDisabled())
+      expect(screen.getByRole('button', { name: copy.deny })).toBeDisabled()
+      expect(check).toBeDisabled()
+      expect(input).toBeDisabled()
+      release()
+      await screen.findByText(copy.unknownDecision)
+      expect(window.location.search).toBe('?pairing=' + lookup.id)
+      fireEvent.click(screen.getByRole('button', { name: copy.checkReceipt }))
+      await screen.findByText(copy[status].replace('{name}', lookup.machine_name))
+      expect(screen.queryByRole('button', { name: copy.allow })).toBeNull()
+      expect(screen.queryByRole('button', { name: copy.deny })).toBeNull()
+      expect(decisions).toBe(1)
+    },
+  )
 
   it('有旧电脑才提示会断开，没有就不说', async () => {
     const withReplace = { ...lookup, replaces_machine: '办公室的电脑' }
@@ -249,7 +300,15 @@ it('does not present a late device lookup for a different pairing code', async (
 })
 
 it('compares the directory ceiling using the file system path syntax', () => {
-  const settings = { roots: ['/Work'], rootChoices: [], network: false, autostart: false, sandbox: 'read-only' }
+  const settings = {
+    roots: ['/Work'],
+    rootChoices: [],
+    network: false,
+    autostart: false,
+    sandbox: 'read-only',
+  }
   expect(widens(settings, { ...settings, roots: ['/work'] })).toBe(true)
-  expect(widens({ ...settings, roots: ['C:/Work'] }, { ...settings, roots: ['c:/work'] })).toBe(false)
+  expect(widens({ ...settings, roots: ['C:/Work'] }, { ...settings, roots: ['c:/work'] })).toBe(
+    false,
+  )
 })

@@ -13,7 +13,13 @@ import { useLocalPresence, useMachines } from '@/lib/workbench/queries'
 import { cn } from '@/lib/utils'
 import type { PairingLookup } from '@/contracts/workbench-settings'
 
-import { approvePairing, denyPairing, lookupPairing, removeMachine } from '../api/computer'
+import {
+  approvePairing,
+  denyPairing,
+  lookupPairing,
+  removeMachine,
+  type PairingQuery,
+} from '../api/computer'
 import { progress } from '../model/guide'
 import { formatPairingCode, pairingCodeComplete } from '../model/onboarding'
 import { AgentDownloadPanel, AgentZipFallback } from './agent-download'
@@ -85,58 +91,87 @@ function ConnectComputer({ csrfToken }: { csrfToken: string }) {
   const s = useTranslations('machines.setup')
   const params = useSearchParams()
   // 本机代理打开的地址带着码（0012 §4，2026-10-12）：自动填、自动核对，用户只看机器名点允许。
-  const prefilled = formatPairingCode(params.get('code') ?? '')
+  const [receipt, setReceipt] = useState(() => {
+    const id = params.get('pairing')
+    return id && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ? id : null
+  })
+  const prefilled = receipt ? '' : formatPairingCode(params.get('code') ?? '')
   const [code, setCode] = useState(() => (pairingCodeComplete(prefilled) ? prefilled : ''))
   const [auto, setAuto] = useState(() => pairingCodeComplete(prefilled))
-  const [found, setFound] = useState<PairingLookup | null>(null)
+  const [found, setFound] = useState<Extract<PairingLookup, { status: 'pending' }> | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-  const fail = (error: unknown) => {
+  const decisionFailed = () => {
     setFound(null)
-    setMessage(error instanceof WorkbenchError && error.status === 429 ? s('tooFast') : t('wrong'))
+    setMessage(t('unknownDecision'))
   }
   const lookupVersion = useRef(0)
   const lookup = useMutation({
-    mutationFn: (request: { value: string; version: number }) =>
+    mutationFn: (request: { value: PairingQuery; version: number }) =>
       lookupPairing(csrfToken, request.value),
-    onMutate: () => setMessage(null),
+    onMutate: () => {
+      setFound(null)
+      setMessage(null)
+    },
     onSuccess: (result, request) => {
-      if (request.version === lookupVersion.current) setFound(result)
+      if (request.version !== lookupVersion.current) return
+      if (
+        'pairing_id' in request.value &&
+        (result.status === 'pending' || result.id !== request.value.pairing_id)
+      ) {
+        setMessage(t('receiptMissing'))
+        return
+      }
+      if (result.status === 'pending') {
+        setFound(result)
+        return
+      }
+      setMessage(
+        result.status === 'denied' ? t('denied') : t(result.status, { name: result.machine_name }),
+      )
     },
     onError: (error, request) => {
-      if (request.version === lookupVersion.current) fail(error)
+      if (request.version !== lookupVersion.current) return
+      const status = error instanceof WorkbenchError ? error.status : null
+      if (status === 429) return setMessage(s('tooFast'))
+      if ('pairing_id' in request.value) return setMessage(t('receiptMissing'))
+      setMessage(status === 404 ? t('wrong') : t('unavailable'))
     },
   })
   const lookupNow = lookup.mutate
   const started = useRef(false)
   useEffect(() => {
-    if (started.current || !pairingCodeComplete(prefilled)) return
+    if (started.current) return
     started.current = true
-    lookupNow({ value: prefilled, version: ++lookupVersion.current })
+    if (!receipt && !pairingCodeComplete(prefilled)) return
+    lookupNow({
+      value: receipt ? { pairing_id: receipt } : { user_code: prefilled },
+      version: ++lookupVersion.current,
+    })
     document.getElementById('agent-connect')?.scrollIntoView?.({ block: 'start' })
-  }, [prefilled, lookupNow])
-  // 决定之后把地址里的码去掉：刷新不再重复核对，历史里也不留着。
-  const decided = () => {
-    setFound(null)
-    if (auto && typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `${window.location.pathname}#computer`)
-    }
-    setAuto(false)
-  }
-  const approve = useMutation({
-    mutationFn: () => approvePairing(csrfToken, found!.id, code),
+  }, [prefilled, receipt, lookupNow])
+  const decide = useMutation({
+    retry: false,
+    onMutate: ({ id }) => {
+      // Keep only a receipt reference across reloads, including a lost response.
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}?pairing=${encodeURIComponent(id)}#computer`,
+      )
+      setReceipt(id)
+      setAuto(false)
+    },
+    mutationFn: async (request: { id: string; allow: boolean }) =>
+      request.allow
+        ? approvePairing(csrfToken, request.id, code)
+        : denyPairing(csrfToken, request.id),
     onSuccess: (result) => {
-      decided()
-      setMessage(t('approved', { name: result.machine_name ?? '' }))
+      setFound(null)
+      setMessage(
+        result.status === 'approved' ? t('approved', { name: result.machine_name }) : t('denied'),
+      )
     },
-    onError: fail,
-  })
-  const deny = useMutation({
-    mutationFn: () => denyPairing(csrfToken, found!.id),
-    onSuccess: () => {
-      decided()
-      setMessage(t('denied'))
-    },
-    onError: fail,
+    onError: decisionFailed,
   })
   return (
     <section id="agent-connect" className="space-y-3 rounded-xl border p-5" aria-label={t('title')}>
@@ -148,13 +183,19 @@ function ConnectComputer({ csrfToken }: { csrfToken: string }) {
         {t('code')}
         <input
           className="mt-1 w-full rounded border p-2 font-mono uppercase"
-          disabled={approve.isPending || deny.isPending}
+          disabled={decide.isPending}
           value={code}
           autoCapitalize="characters"
           spellCheck={false}
           maxLength={9}
           onChange={(event) => {
             setFound(null)
+            setMessage(null)
+            if (receipt || auto) {
+              window.history.replaceState(null, '', `${window.location.pathname}#computer`)
+              setReceipt(null)
+              setAuto(false)
+            }
             lookupVersion.current += 1
             setCode(formatPairingCode(event.target.value))
           }}
@@ -164,10 +205,15 @@ function ConnectComputer({ csrfToken }: { csrfToken: string }) {
       <button
         type="button"
         className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50"
-        disabled={!pairingCodeComplete(code) || lookup.isPending}
-        onClick={() => lookupNow({ value: code, version: ++lookupVersion.current })}
+        disabled={(!receipt && !pairingCodeComplete(code)) || lookup.isPending || decide.isPending}
+        onClick={() =>
+          lookupNow({
+            value: receipt ? { pairing_id: receipt } : { user_code: code },
+            version: ++lookupVersion.current,
+          })
+        }
       >
-        {t('lookup')}
+        {receipt ? t('checkReceipt') : t('lookup')}
       </button>
       {found ? (
         <div className="space-y-2 rounded-lg border p-3 text-sm">
@@ -191,14 +237,16 @@ function ConnectComputer({ csrfToken }: { csrfToken: string }) {
             <button
               type="button"
               className="bg-primary text-primary-foreground rounded-lg px-3 py-1.5 text-sm"
-              onClick={() => approve.mutate()}
+              disabled={decide.isPending || lookup.isPending}
+              onClick={() => decide.mutate({ id: found.id, allow: true })}
             >
               {t('allow')}
             </button>
             <button
               type="button"
               className="rounded-lg border px-3 py-1.5 text-sm"
-              onClick={() => deny.mutate()}
+              disabled={decide.isPending || lookup.isPending}
+              onClick={() => decide.mutate({ id: found.id, allow: false })}
             >
               {t('deny')}
             </button>
