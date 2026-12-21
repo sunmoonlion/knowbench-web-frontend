@@ -2895,6 +2895,14 @@
     "sample": "View original sample"
   },
   "directRegistry": {
+    "callers": {
+      "title": "Supported calls for this version",
+      "both": "Runtime and Codex",
+      "codex": "Codex only",
+      "runtime": "Runtime only",
+      "varies": "Call options vary by version. Expand to review.",
+      "hint": "This sets a limit for this version. Check inputs, wiring and permissions in workshop step ③. Runtime-only versions are unavailable as Codex tools in chat and work."
+    },
     "platformView": "Platform · View the interface only",
     "platformReference": "Platform · Reference in a KnowLab tool draft",
     "platformTrial": "Platform · Trial in the center only",

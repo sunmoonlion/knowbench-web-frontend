@@ -9,6 +9,7 @@ import { useInspection, InspectionPanel } from './program-inspection'
 import { ProgramAssistance } from './program-assistance'
 import { DraftTrials } from './program-trials'
 import { ProgramLaunch } from './program-launch'
+import { callerLimit } from '@/lib/program-editor/sources'
 import { validLaunch } from '@/lib/program-editor/launch'
 import { DraftDiff } from './draft-diff'
 import type { ProgramFields } from '@/lib/program-editor/drafts'
@@ -287,6 +288,28 @@ export function Editor({
             !draft.locked && (
               <InspectionPanel fields={edit} apply={draft.applyInspection} {...inspection} />
             )}
+          <label className="block">
+            {t('callers.title')}
+            <select
+              className="block min-h-11 w-full rounded border p-2"
+              value={edit.caller_limit ?? 'both'}
+              onChange={(e) =>
+                setEdit({
+                  ...edit,
+                  caller_limit:
+                    e.target.value === 'both' ? undefined : callerLimit.parse(e.target.value),
+                })
+              }
+            >
+              <option value="both">{t('callers.both')}</option>
+              {callerLimit.options.map((k) => (
+                <option key={k} value={k}>
+                  {t('callers.' + k)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-muted-foreground text-sm">{t('callers.hint')}</p>
           <details className="min-w-0 rounded border px-3">
             <summary className="min-h-11 cursor-pointer py-2">{t('inspect.advanced')}</summary>
             <div className="grid min-w-0 grid-cols-1 gap-3 pb-3">

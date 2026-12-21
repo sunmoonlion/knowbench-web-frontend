@@ -83,10 +83,12 @@ function Center({
 }) {
   const t = useTranslations('methodSkillCenter')
   const c = useTranslations('capabilities')
+  const callers = useTranslations('directRegistry.callers')
   function versionLabel(item: Resource) {
     if (item.kind === 'program' && item.version_count) {
       return [
         t('programVersions', { count: item.version_count, version: item.revision! }),
+        item.program_callers && callers(item.program_callers),
         item.recommended_version && t('recommended', { version: item.recommended_version }),
       ]
         .filter(Boolean)

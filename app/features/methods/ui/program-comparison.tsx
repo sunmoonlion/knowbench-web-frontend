@@ -130,6 +130,7 @@ function SourceChanges({ from, to }: { from: ProgramListing; to: ProgramListing 
 
 function Comparison({ from, to }: { from: ProgramListing; to: ProgramListing }) {
   const t = useTranslations('directRegistry.comparison')
+  const callers = useTranslations('directRegistry.callers')
   const { user } = useWorkbench()
   const [show, setShow] = useState(false)
   const a = from.program_contract
@@ -150,6 +151,10 @@ function Comparison({ from, to }: { from: ProgramListing; to: ProgramListing }) 
         {t('after')} · {b.purpose}
       </p>
       <p>{t(code ? 'codeChanged' : 'sameCode')}</p>
+      <p>
+        {callers('title')} · {callers(a.caller_limit ?? 'both')}{' '}
+        {a.caller_limit !== b.caller_limit && <>→ {callers(b.caller_limit ?? 'both')}</>}
+      </p>
       {user?.actorId && from.state === 'active' && to.state === 'active' ? (
         <ProgramSamples scope={user.actorId} from={from} to={to} load={readSamples} />
       ) : (

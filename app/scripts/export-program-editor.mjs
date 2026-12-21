@@ -41,7 +41,7 @@ for (const locale of ['zh-CN', 'en']) {
     directRegistry: {
       ...select(
         m.directRegistry,
-        'launch inspect name file content fileError save cancel purpose inputSchema outputSchema entrypoint pythonVersion dependencies invalidEntry invalidVersion invalidDependencies invalidSchema invalidContract',
+        'callers launch inspect name file content fileError save cancel purpose inputSchema outputSchema entrypoint pythonVersion dependencies invalidEntry invalidVersion invalidDependencies invalidSchema invalidContract',
       ),
       draft: select(
         m.directRegistry.draft,

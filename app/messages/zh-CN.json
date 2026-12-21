@@ -2891,6 +2891,14 @@
     "sample": "查看原样例"
   },
   "directRegistry": {
+    "callers": {
+      "title": "本版支持的调用方式",
+      "both": "Runtime 直调、Codex 调用",
+      "codex": "仅 Codex 调用",
+      "runtime": "仅 Runtime 直调",
+      "varies": "各版支持的调用方式不同，展开核对",
+      "hint": "只限定这一版可用的方式。工坊③仍须核对输入来源、接线和授权。只支持直调的版本不能作为聊天或工作的 Codex 工具。"
+    },
     "platformView": "平台提供 · 仅可查看接口",
     "platformReference": "平台提供 · 可在工坊工具草稿中引用",
     "platformTrial": "平台提供 · 仅可在中心试跑",

@@ -4,6 +4,7 @@ import { sameLaunch } from '@/lib/program-editor/launch'
 import type { ProgramFields } from '@/lib/program-editor/drafts'
 export const fieldLabels = {
   launch: 'launch.title',
+  caller_limit: 'callers.title',
   name: 'name',
   purpose: 'purpose',
   content: 'content',
@@ -31,7 +32,9 @@ export function DraftDiff({ mine, theirs }: { mine: ProgramFields; theirs: Progr
                 <pre className="max-h-44 overflow-auto rounded border p-2 [overflow-wrap:anywhere] whitespace-pre-wrap">
                   {key === 'launch'
                     ? JSON.stringify((side === 'mine' ? mine : theirs).launch, null, 2)
-                    : (side === 'mine' ? mine : theirs)[key] || '—'}
+                    : key === 'caller_limit'
+                      ? t('callers.' + ((side === 'mine' ? mine : theirs).caller_limit ?? 'both'))
+                      : (side === 'mine' ? mine : theirs)[key] || '—'}
                 </pre>
               </div>
             ))}

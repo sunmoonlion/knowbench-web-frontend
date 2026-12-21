@@ -21,6 +21,7 @@ const resource = z.strictObject({
   account: z.string().nullable(),
   version: z.string().nullable(),
   version_count: z.number().int().positive().optional(),
+  program_callers: z.enum(['runtime', 'codex', 'both', 'varies']).optional(),
   recommended_version: z.number().int().positive().optional(),
   revision: z.number().int().positive().nullable(),
   changed_at: z.iso.datetime({ offset: true }).nullable(),

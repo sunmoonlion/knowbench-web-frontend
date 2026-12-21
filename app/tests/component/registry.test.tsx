@@ -822,13 +822,19 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
   fireEvent.click(await screen.findByRole('button', { name: /回执/ }))
   fireEvent.click(await screen.findByRole('button', { name: zh.directRegistry.viewSource }))
   fireEvent.click(await screen.findByRole('button', { name: zh.directRegistry.revise }))
-  // Wait for the debounced draft write before checking the assigned version.
-  await waitFor(() => expect(drafts.writeDraft).toHaveBeenCalled(), { timeout: 3000 })
+  const supported = screen.getByRole('combobox', { name: zh.directRegistry.callers.title })
+  expect(supported).toHaveValue('both')
+  fireEvent.change(supported, { target: { value: 'codex' } })
+  await waitFor(
+    () => expect(vi.mocked(drafts.writeDraft).mock.calls.at(-1)?.[3].caller_limit).toBe('codex'),
+    { timeout: 3000 },
+  )
   const register = await screen.findByRole('button', { name: '保存私有版本 v3' })
   await waitFor(() => expect(register).toBeEnabled())
   fireEvent.click(register)
   await screen.findByRole('button', { name: /回执.*v3/ })
   expect(save).toHaveBeenCalledTimes(1)
+  expect(save.mock.calls[0][0].fields?.caller_limit).toBe('codex')
   expect(versions).toHaveBeenCalledTimes(1)
 })
 it('使用执行服务公布的环境支持状态，不重复维护版本判断', async () => {

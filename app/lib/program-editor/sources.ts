@@ -19,7 +19,9 @@ export const programEnvironment = z.strictObject({
     }),
 })
 
+export const callerLimit = z.enum(['codex', 'runtime'])
 export const programContract = z.strictObject({
+  caller_limit: callerLimit.optional(),
   purpose: z.string().min(1).max(1000),
   input_schema: z.record(z.string(), z.unknown()),
   output_schema: z.record(z.string(), z.unknown()),

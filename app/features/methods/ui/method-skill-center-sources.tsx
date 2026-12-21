@@ -35,6 +35,9 @@ function SourceTerms({ source }: { source: ProgramListing }) {
       {contract ? (
         <>
           <p>{contract.purpose}</p>
+          <p>
+            {t('callers.title')} · {t('callers.' + (contract.caller_limit ?? 'both'))}
+          </p>
           <LaunchSummary entry={contract.entrypoint} />
           <p>
             {t('pythonVersion')}: Python {contract.environment.version}
@@ -201,6 +204,8 @@ export function Program({
                   onClick={() => select(key === selected ? '' : key)}
                 >
                   {row.name} · v{row.version} · {t(row.kind)}
+                  {row.program_contract &&
+                    ' · ' + t('callers.' + (row.program_contract.caller_limit ?? 'both'))}
                   {row.state !== 'active' && ' · ' + state(row.state)}
                   {row.recommended && ' · ' + t('recommendation.badge')}
                   {row.unread && ' · ' + t('control.unread')}
