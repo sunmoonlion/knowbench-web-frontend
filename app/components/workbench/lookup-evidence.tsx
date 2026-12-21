@@ -111,6 +111,18 @@ export function LookupEvidence({
   const last = steps.at(-1)
   if (!scope) return null
   const local = call.local_progress
+  const approval = 'approval' in call.detail ? call.detail.approval : undefined
+  const origin =
+    scope.location === 'cloud_browser'
+      ? typeof scope.format === 'object' && { site: scope.site, path: scope.format.path }
+      : approval?.paired?.location === scope.location &&
+        'account_label' in call.detail && {
+          location: scope.location,
+          source: scope.source,
+          application_version: scope.application_version,
+          device_id: approval.paired.device_id,
+          account: call.detail.account_label,
+        }
   const result =
     scope.location !== 'cloud_browser'
       ? call.status === 'succeeded' &&
@@ -167,15 +179,13 @@ export function LookupEvidence({
                 call.connection_id &&
                 !call.detail.execution_kind &&
                 !('method' in call.detail && call.detail.method) &&
-                scope.location === 'cloud_browser' &&
-                typeof scope.format === 'object' && (
+                origin && (
                   <ProgramOriginal
                     owner={call.owner_actor_id}
                     source={{
                       session_id: call.session_id,
                       call_id: call.id,
-                      site: scope.site,
-                      path: scope.format.path,
+                      ...origin,
                       key: result.key,
                       file: result.value,
                     }}

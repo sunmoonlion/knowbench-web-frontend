@@ -3,6 +3,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useLocale, useNow, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { OriginalOrigin } from '@/components/program-editor/shared/trial-originals'
 import { useWorkbench } from '@/lib/workbench/context'
 import {
   checkOriginal,
@@ -26,10 +27,13 @@ function OriginalAction({ source }: { source: OriginalSource }) {
     gcTime: 0,
   })
   const receipt = request.data
+  const paired = 'device_id' in source
   return (
     <section className="space-y-2 pt-2" aria-label={t('title')} aria-busy={request.isPending}>
       <div aria-live="polite">
-        {request.isPending && <p>{t('checking')}</p>}
+        {request.isPending && (
+          <p>{t(paired && request.variables?.action === 'download' ? 'selecting' : 'checking')}</p>
+        )}
         {request.isError && <p role="alert">{t(request.variables ? 'lost' : 'unavailable')}</p>}
         {receipt && <OriginalDetails receipt={receipt} />}
       </div>
@@ -40,7 +44,7 @@ function OriginalAction({ source }: { source: OriginalSource }) {
             className="min-h-11"
             onClick={() => request.mutate({ action: 'download', basis: receipt.basis })}
           >
-            {t('download')}
+            {t(paired ? 'select' : 'download')}
           </Button>
         )}
         {receipt && (receipt.status === 'requesting' || receipt.status === 'staged') && (
@@ -77,7 +81,7 @@ function OriginalDetails({ receipt }: { receipt: OriginalReceipt }) {
       <strong>
         {receipt.trial_task_id && status === 'staged'
           ? t('assigned', { task: receipt.trial_task_id })
-          : t(status)}
+          : t(status === 'available' && 'device_id' in target ? 'localConsent' : status)}
       </strong>
       {receipt.trial_task_id && status !== 'staged' && (
         <p>{t('assigned', { task: receipt.trial_task_id })}</p>
@@ -89,7 +93,9 @@ function OriginalDetails({ receipt }: { receipt: OriginalReceipt }) {
             : t('pendingDelivery')}
         </p>
       )}
-      <p>{t('from', { site: target.site, path: target.path })}</p>
+      <p>
+        <OriginalOrigin target={target} />
+      </p>
       <p>{t('workspace', { id: target.workspace, revision: target.workspace_revision })}</p>
       <p>{t('purpose', { minutes: target.retention_minutes })}</p>
       {approved_at && <p>{t('approved', { time: time(approved_at) })}</p>}

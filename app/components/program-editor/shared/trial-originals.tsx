@@ -14,16 +14,30 @@ import { useEditor, RequestFailure } from '../host'
 
 export type LoadOriginals = (after: string | null) => Promise<OriginalPage>
 
+export function OriginalOrigin({ target }: { target: OriginalPin['target'] }) {
+  const t = useTranslations('programTrial.files')
+  const { key } = target
+  if ('site' in target) return t('origin', { key, site: target.site, path: target.path })
+  return t('localOrigin', {
+    key,
+    source: [target.source, target.application_version].filter(Boolean).join(' '),
+    account: target.account,
+    device: target.device_id,
+  })
+}
+
 function FileLabel({ item }: { item: OriginalPin }) {
   const t = useTranslations('programTrial.files')
   const locale = useLocale()
-  const { file, site, path, call_id, key } = item.target
+  const { file, call_id } = item.target
   return (
     <span className="block min-w-0 space-y-1 [overflow-wrap:anywhere]">
       <strong className="block">
         <bdi>{file.name}</bdi> · {file.version} · {t('bytes', { n: file.bytes })}
       </strong>
-      <span className="block">{t('origin', { key, site, path })}</span>
+      <span className="block">
+        <OriginalOrigin target={item.target} />
+      </span>
       <span className="block text-xs">{t('action', { id: call_id })}</span>
       <span className="block font-mono text-xs break-all select-all">SHA-256 {file.sha256}</span>
       {!('cleared_at' in item) && (

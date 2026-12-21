@@ -2476,6 +2476,58 @@ it('shows the paired listing only with its own verified result and no web downlo
   expect(callSchema.safeParse(extra).success).toBe(false)
 })
 
+it.each(['ok', 'device', 'account', 'source', 'version', 'path'])(
+  'binds the local handoff to the paired listing %s',
+  async (mode) => {
+    const call = fixtures.LocalListing
+    const terms = call.detail.approval
+    const { workspace, workspace_revision, purpose, retention_minutes } =
+      fixtures.OriginalReceipt.target
+    const target = {
+      workspace,
+      workspace_revision,
+      purpose,
+      retention_minutes,
+      session_id: call.session_id,
+      call_id: call.id,
+      device_id: mode === 'device' ? crypto.randomUUID() : terms.paired.device_id,
+      account: mode === 'account' ? 'someone else' : call.detail.account_label,
+      source: mode === 'source' ? 'Other.exe' : terms.local.source,
+      application_version: mode === 'version' ? '9.0' : terms.local.application_version,
+      file: call.detail.result.structuredContent.file,
+      key: call.detail.arguments.order,
+      location: terms.local.location,
+      ...(mode === 'path' ? { path: 'C:/secret' } : {}),
+    }
+    const receipt = { ...fixtures.OriginalReceipt, target }
+    const sent: string[] = []
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      if (init.method === 'GET') return Response.json(receipt)
+      sent.push(String(init.body))
+      return Response.json({
+        ...receipt,
+        status: 'requesting',
+        approved_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 1800000).toISOString(),
+      })
+    })
+    page(<CapabilityActionCard call={callSchema.parse(call)} />)
+    const t = zh.programOriginal
+    fireEvent.click(screen.getByText(t.open))
+    if (mode === 'ok') {
+      expect(await screen.findByText(t.localConsent)).toBeVisible()
+      expect(screen.getByText(new RegExp(target.device_id))).toBeVisible()
+      fireEvent.click(screen.getByText(t.select))
+      expect(await screen.findByText(t.requesting)).toBeVisible()
+      expect(sent.map((s) => JSON.parse(s))).toEqual([{ action: 'download', basis: receipt.basis }])
+    } else {
+      expect(await screen.findByText(t.unavailable)).toBeVisible()
+      expect(sent).toHaveLength(0)
+    }
+    expect(screen.queryByText(t.download)).toBeNull()
+  },
+)
+
 it.each(['wrongKey', 'noProof', 'unexpectedPath'])('hides an unverified local file %s', (mode) => {
   const call = structuredClone(fixtures.LocalListing)
   if (mode === 'wrongKey') call.detail.arguments.order = 'changed'

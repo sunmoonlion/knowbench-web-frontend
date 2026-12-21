@@ -37,10 +37,23 @@ const originalReceipt = z
     return !r.cleared_at && (r.status === 'staged') === !!r.received_at
   })
 
-export type OriginalSource = Pick<
-  z.infer<typeof originalTarget>,
-  'session_id' | 'call_id' | 'site' | 'path' | 'key' | 'file'
->
+type SourceFields<T> = T extends unknown
+  ? Omit<T, 'workspace' | 'workspace_revision' | 'purpose' | 'retention_minutes'>
+  : never
+export type OriginalSource = SourceFields<z.infer<typeof originalTarget>>
+
+function sameOrigin(target: OriginalSource, source: OriginalSource) {
+  if ('site' in target)
+    return 'site' in source && target.site === source.site && target.path === source.path
+  return (
+    'device_id' in source &&
+    target.device_id === source.device_id &&
+    target.account === source.account &&
+    target.location === source.location &&
+    target.source === source.source &&
+    target.application_version === source.application_version
+  )
+}
 export type OriginalChoice = z.infer<typeof originalDecision>
 export type OriginalReceipt = z.infer<typeof originalReceipt>
 
@@ -62,8 +75,7 @@ export function checkOriginal(
     ({ target, basis, status }) =>
       target.call_id === source.call_id &&
       target.session_id === source.session_id &&
-      target.site === source.site &&
-      target.path === source.path &&
+      sameOrigin(target, source) &&
       target.key === source.key &&
       target.file.name === source.file.name &&
       target.file.version === source.file.version &&

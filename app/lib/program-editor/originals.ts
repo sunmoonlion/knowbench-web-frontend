@@ -13,18 +13,33 @@ export const fileListing = z.strictObject({
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
 })
 
-export const originalTarget = z.strictObject({
+const destination = z.strictObject({
   call_id: z.uuid(),
   session_id: z.uuid(),
-  site: z.string().startsWith('https://'),
-  path: z.string().startsWith('/'),
   key: z.string().min(1),
   file: fileListing,
   purpose: z.literal('personal_program_trial'),
   workspace: z.uuid(),
   workspace_revision: z.uuid(),
-  retention_minutes: z.int().positive(),
+  retention_minutes: z.literal(30),
 })
+
+export const originalTarget = z.union([
+  destination.extend({ site: z.string().startsWith('https://'), path: z.string().startsWith('/') }),
+  destination
+    .extend({
+      device_id: z.uuidv4(),
+      account: z.string().min(1),
+      location: z.enum(['local_desktop', 'local_browser']),
+      source: z.string().min(1),
+      application_version: z.string().min(1).nullable(),
+    })
+    .refine((t) =>
+      t.location === 'local_browser'
+        ? t.source.startsWith('https://') && t.application_version === null
+        : t.source.endsWith('.exe') && !!t.application_version,
+    ),
+])
 
 export const originalPin = z.strictObject({
   target: originalTarget,
