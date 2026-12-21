@@ -46,35 +46,52 @@ export const summary = header.extend({
   name: fields.shape.name,
   origin_version: z.int().positive().nullable(),
 })
+const head = programTarget.extend({ removed: z.boolean() })
+export type DraftHead = z.infer<typeof head>
 export const snapshot = header
   .extend({
     origin: programTarget.nullable(),
-    latest: programTarget.nullable(),
+    latest: head.nullable(),
+    compared: head.nullable(),
     stamp: z.string().regex(/^[a-f0-9]{64}$/),
     fields: fields.nullable(),
     operation_id: z.uuid().nullable(),
     saved: registeredProgram.nullable(),
   })
-  .refine((row) =>
-    row.operation_id
+  .refine((row) => {
+    if (
+      row.compared &&
+      (!row.origin ||
+        row.compared.source_id !== row.origin.source_id ||
+        row.compared.version <= row.origin.version)
+    )
+      return false
+    const reviewed = row.compared ?? row.origin
+    return row.operation_id
       ? row.fields === null &&
-        row.latest === null &&
-        (!row.saved ||
-          (row.saved.version === (row.origin?.version ?? 0) + 1 &&
-            (!row.origin || row.origin.source_id === row.saved.source_id)))
+          row.latest === null &&
+          (!row.saved ||
+            (row.saved.version === (reviewed?.version ?? 0) + 1 &&
+              (!row.origin || row.origin.source_id === row.saved.source_id)))
       : !!row.fields &&
-        !row.saved &&
-        (row.origin
-          ? row.latest?.source_id === row.origin.source_id &&
-            row.latest.version >= row.origin.version
-          : row.latest === null),
-  )
+          !row.saved &&
+          (reviewed
+            ? row.latest?.source_id === reviewed.source_id &&
+              (row.latest.version > reviewed.version || sameTarget(row.latest, reviewed))
+            : row.latest === null)
+  })
 export type ProgramFields = z.infer<typeof fields>
 export type ProgramDraft = z.infer<typeof snapshot>
 export type DraftSummary = z.infer<typeof summary>
 export type DraftAction = 'register' | 'discard'
 export function sameTarget(a: ProgramTarget | null, b: ProgramTarget | null) {
   return a?.source_id === b?.source_id && a?.version === b?.version && a?.digest === b?.digest
+}
+export function sameReview(a: DraftHead | null, b: DraftHead | null) {
+  return sameTarget(a, b) && a?.removed === b?.removed
+}
+export function reviewed(row: ProgramDraft, compared = row.compared) {
+  return sameReview(compared ?? (row.origin && { ...row.origin, removed: false }), row.latest)
 }
 export function sameFields(a: ProgramFields | null, b: ProgramFields | null) {
   return (

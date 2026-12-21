@@ -88,6 +88,7 @@ function open() {
     origin: null,
     stamp,
     latest: null,
+    compared: null,
     saved: null,
     operation_id: null,
     updated_at: '2026-12-20T00:00:00Z',

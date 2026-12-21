@@ -5,6 +5,7 @@ import {
   summary,
   snapshot,
   sameTarget,
+  sameReview,
   sameFields,
   type DraftSummary,
   type ProgramDraft,
@@ -34,6 +35,7 @@ export function writeDraft(
   origin: ProgramTarget | null,
   fields: ProgramFields,
   csrfToken: string,
+  compared: ProgramDraft['compared'],
 ) {
   return sendJson(
     snapshot.refine(
@@ -41,10 +43,11 @@ export function writeDraft(
         row.draft_id === id &&
         row.revision === revision + 1 &&
         sameTarget(row.origin, origin) &&
+        sameReview(row.compared, compared) &&
         sameFields(row.fields, fields),
     ),
     root + '/' + id,
-    { csrfToken, method: 'PUT', body: { revision, origin, fields } },
+    { csrfToken, method: 'PUT', body: { revision, origin, fields, compared } },
   )
 }
 export function decideDraft(
@@ -62,6 +65,7 @@ export function decideDraft(
         row.stamp === stamp &&
         row.operation_id === operation_id &&
         sameTarget(row.origin, draft.origin) &&
+        sameReview(row.compared, draft.compared) &&
         (action === 'register') === !!row.saved,
     ),
     root + '/' + draft_id + '/decisions',

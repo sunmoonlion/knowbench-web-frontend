@@ -478,6 +478,109 @@ it.each(['success', 'lost', 'delayed', 'changed'])(
   },
 )
 
+it.each([false, true])('从旧版起草须先确认后续版本，已申请删除 %s', async (removed) => {
+  const row = baselineProgram
+  const latest = {
+    ...row,
+    version: 2,
+    digest: 'sha256:' + 'e'.repeat(64),
+    state: removed ? ('deleting' as const) : ('active' as const),
+    program_contract: {
+      ...row.program_contract!,
+      input_schema: {
+        type: 'object',
+        properties: { cutoff: { type: 'string' } },
+        required: ['cutoff'],
+        additionalProperties: false,
+      },
+    },
+  }
+  const pin = { source_id: row.source_id, version: 1, digest: row.digest }
+  const head = { source_id: row.source_id, version: 2, digest: latest.digest, removed }
+  vi.spyOn(registry, 'programVersions').mockResolvedValue([latest, row])
+  vi.spyOn(registry, 'getProgramEnvironmentRequest').mockResolvedValue({
+    choice: null,
+    supported: true,
+    request: null,
+  })
+  vi.spyOn(review, 'inspectProgram').mockResolvedValue(inspected)
+  const read = vi
+    .spyOn(registry, 'loadSource')
+    .mockImplementation(async (s) =>
+      s.version === 1 ? { ...row, content: 'print(1)' } : { ...latest, content: 'print(2)' },
+    )
+  const write = vi
+    .spyOn(drafts, 'writeDraft')
+    .mockImplementation(async (draft_id, revision, origin, fields, _, compared) => ({
+      draft_id,
+      revision: revision + 1,
+      stamp: 'b'.repeat(64),
+      origin,
+      fields,
+      compared,
+      latest: head,
+      updated_at: '2026-12-21T08:00:00Z',
+      saved: null,
+      operation_id: null,
+    }))
+  const close = vi
+    .spyOn(drafts, 'decideDraft')
+    .mockImplementation(async (draft, _, operation_id) => ({
+      ...draft,
+      fields: null,
+      latest: null,
+      operation_id,
+      saved: { ...row, version: 3 },
+    }))
+  const saved = vi.fn()
+  render(
+    page(
+      <Program
+        pin={{ id: row.source_id, revision: 2 }}
+        records={vi.fn()}
+        grants={vi.fn()}
+        saved={saved}
+        close={vi.fn()}
+      />,
+    ),
+  )
+  const button = (name: string | RegExp) => screen.findByRole('button', { name })
+  fireEvent.click(await button(/日期差 · v1/))
+  if (!removed) {
+    fireEvent.change(screen.getByRole('combobox', { name: /将 v1/ }), { target: { value: '2' } })
+    expect(screen.getByText(/cutoff · 新增/)).toBeVisible()
+    expect(read).not.toHaveBeenCalled()
+    fireEvent.click(await button('查看代码差异'))
+    await screen.findByText('print(2)')
+    expect(read).toHaveBeenCalledTimes(2)
+    fireEvent.click(await button('收起代码差异'))
+  }
+  expect(write).not.toHaveBeenCalled()
+  fireEvent.click(await button(zh.directRegistry.viewSource))
+  fireEvent.click(await button(zh.directRegistry.revise))
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1), { timeout: 3000 })
+  const confirm = await button(/已核对 v2，继续/)
+  const register = await button('保存私有版本 v3')
+  expect(register).toBeDisabled()
+  expect(write.mock.calls[0][2]).toEqual(pin)
+  expect(write.mock.calls[0][3].content).toBe('print(1)')
+  expect(close).not.toHaveBeenCalled()
+  if (removed) {
+    expect(screen.getByText(/v2 已申请删除/)).toBeVisible()
+    expect(read.mock.calls.every(([s]) => s.version === 1)).toBe(true)
+  }
+  fireEvent.click(confirm)
+  await waitFor(() => expect(register).toBeEnabled())
+  fireEvent.click(register)
+  await waitFor(() => expect(saved).toHaveBeenCalledTimes(1))
+  expect(close).toHaveBeenCalledTimes(1)
+  expect(close.mock.calls[0][0]).toMatchObject({
+    origin: pin,
+    compared: head,
+    fields: { content: 'print(1)' },
+  })
+})
+
 it('保存新版本后只刷新资源列表，不按过期的版本号重查程序', async () => {
   const row = { ...baselineProgram, name: item.name, version: 2 }
   const versions = vi.spyOn(registry, 'programVersions').mockResolvedValue([row])
@@ -494,7 +597,8 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
     draft_id,
     revision: revision + 1,
     origin,
-    latest: origin,
+    latest: origin && { ...origin, removed: false },
+    compared: null,
     fields,
     saved: null,
     operation_id: null,

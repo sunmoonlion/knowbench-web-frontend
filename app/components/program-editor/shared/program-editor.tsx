@@ -59,6 +59,8 @@ export function Editor({
   VersionReview?: React.ComponentType<{
     target: ProgramTarget
     mine: ProgramFields
+    removed?: boolean
+    disabled?: boolean
     accept?: () => void
   }>
   privateNotice?: string
@@ -80,7 +82,7 @@ export function Editor({
     remote,
     oversized: contentTooLarge,
   } = draft
-  const version = (origin?.version ?? 0) + 1
+  const version = (base?.latest?.version ?? 0) + 1
   const validEntry = pythonEntry(edit.entrypoint_path)
   const mappingReady = validLaunch(edit.launch, edit.input_schema, edit.output_schema)
   const validVersion = programEnvironment.shape.version.safeParse(edit.python_version).success
@@ -116,6 +118,7 @@ export function Editor({
     !busy &&
     !error &&
     !remote &&
+    (!origin || !!base) &&
     !moved &&
     !confirm &&
     !assisting
@@ -139,7 +142,7 @@ export function Editor({
         <ProgramAssistance
           opening={opening}
           draft={draft}
-          disabled={loadingFile || !!fileError || contentTooLarge}
+          disabled={loadingFile || !!fileError || contentTooLarge || moved}
           onBusy={setAssisting}
           canExplain={
             report?.status === 'parsed' &&
@@ -162,6 +165,9 @@ export function Editor({
             {base ? ' · ' + t('draft.revision', { revision: base.revision }) : ''}
           </p>
           {origin && <p>{t('draft.from', { version: origin.version })}</p>}
+          {base?.compared && !moved && (
+            <p>{t('draft.compared', { version: base.compared.version })}</p>
+          )}
           <p>{privateNotice ?? t('draft.private')}</p>
         </div>
         {remote && (
@@ -189,11 +195,15 @@ export function Editor({
             )}
           </div>
         )}
-        {VersionReview && origin && !remote && (
+        {VersionReview && origin && !remote && <VersionReview target={origin} mine={edit} />}
+        {VersionReview && moved && base?.latest && !remote && (
           <VersionReview
-            target={moved && base?.latest ? base.latest : origin}
+            key={base.latest.version}
+            target={base.latest}
+            removed={base.latest.removed}
+            disabled={!!busy || draft.locked || confirm || assisting}
             mine={edit}
-            accept={moved ? draft.rebase : undefined}
+            accept={draft.confirmComparison}
           />
         )}
         {error && (
@@ -356,7 +366,7 @@ export function Editor({
           <div className="flex flex-wrap gap-2">
             {saved && (
               <Button type="submit" disabled={!canSave}>
-                {t('save', { version })}
+                {origin && !base ? t('draft.checking') : t('save', { version })}
               </Button>
             )}
             <Button

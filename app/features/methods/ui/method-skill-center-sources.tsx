@@ -16,6 +16,7 @@ import {
 } from '@/lib/workbench/method-skill-center'
 
 import { ProgramEditor } from './program-editor'
+import { ProgramComparison } from './program-comparison'
 import { ProgramTrials } from './program-trials'
 import { LaunchSummary } from '@/components/program-editor/shared/program-launch'
 import type { ProgramRevision } from '@/components/program-editor/shared/use-program-draft'
@@ -59,11 +60,11 @@ function SourceTerms({ source }: { source: ProgramListing }) {
 
 function SourceDetail({
   source,
-  latest,
+  editing,
   onEdit,
 }: {
   source: ProgramListing
-  latest: boolean
+  editing: boolean
   onEdit: (d: ProgramRevision) => void
 }) {
   const t = useTranslations('directRegistry')
@@ -89,7 +90,7 @@ function SourceDetail({
   return (
     <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
       <pre className="max-h-64 overflow-auto rounded border p-2 text-sm">{content}</pre>
-      {latest && (
+      {!editing && (
         <Button variant="outline" onClick={() => onEdit(revision)}>
           {t('revise')}
         </Button>
@@ -185,16 +186,15 @@ export function Program({
               )}
               {key === selected && (
                 <div className="space-y-2">
+                  {row.state !== 'deleting' && row.state !== 'deleted' && (
+                    <ProgramComparison version={row} versions={query.data} />
+                  )}
                   <SourceTerms source={row} />
                   {row.program_contract && (
                     <ProgramTrials key={user?.actorId} source={row} editing={!!edit} />
                   )}
                   {row.state !== 'deleting' && row.state !== 'deleted' && (
-                    <SourceDetail
-                      source={row}
-                      latest={!edit && pin.revision === row.version}
-                      onEdit={setEdit}
-                    />
+                    <SourceDetail source={row} editing={!!edit} onEdit={setEdit} />
                   )}
                   {row.program_contract && (
                     <ProgramEnvironmentRequest source={row} saved={saved} editing={!!edit} />

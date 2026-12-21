@@ -20,10 +20,14 @@ import { pendingSubmission } from '@/components/program-editor/shared/pending-su
 export function VersionReview({
   target,
   mine,
+  removed,
+  disabled,
   accept,
 }: {
   target: ProgramTarget
   mine: ProgramFields
+  removed?: boolean
+  disabled?: boolean
   accept?: () => void
 }) {
   const t = useTranslations('directRegistry.draft')
@@ -31,6 +35,7 @@ export function VersionReview({
   const current = useQuery({
     queryKey: ['program-comparison', user?.actorId, target],
     queryFn: () => loadSource(target),
+    enabled: !removed,
     retry: false,
     gcTime: 0,
   })
@@ -39,19 +44,19 @@ export function VersionReview({
       <summary className="cursor-pointer font-medium">
         {t(accept ? 'changed' : 'compare', { version: target.version })}
       </summary>
-      {current.isError ? (
+      {removed ? (
+        <p>{t('removed', { version: target.version })}</p>
+      ) : current.isError ? (
         <RequestFailure error={current.error} retry={() => void current.refetch()} />
       ) : current.data ? (
-        <>
-          <DraftDiff mine={mine} theirs={programFields(current.data)} />
-          {accept && (
-            <Button type="button" variant="outline" onClick={accept}>
-              {t('rebase', { version: target.version })}
-            </Button>
-          )}
-        </>
+        <DraftDiff mine={mine} theirs={programFields(current.data)} />
       ) : (
         <p>{t('checking')}</p>
+      )}
+      {accept && (removed || (current.isSuccess && !current.isFetching)) && (
+        <Button type="button" variant="outline" disabled={disabled} onClick={accept}>
+          {t('acknowledge', { version: target.version })}
+        </Button>
       )}
     </details>
   )
