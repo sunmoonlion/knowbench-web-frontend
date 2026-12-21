@@ -511,6 +511,8 @@ const operationTerms = z.strictObject({
 })
 const operationReview = operationTerms.extend({
   label: operationLabel.nullish(),
+  operation_version: z.string().min(1).nullable(),
+  verified_zero_cost: z.boolean(),
   effect: z.enum(['read', 'write', 'send']).nullable(),
   eligibility: z.enum(['active', 'inactive', 'unverified', 'held']),
 })
@@ -596,15 +598,14 @@ const delegations = z.record(z.string(), resourceAuthorityRefSchema).default({})
 export const selectionPutSchema = z
   .object({
     revision: z.number().int().min(0),
-    tool_revisions: z.record(z.string(), z.int().positive()).default({}),
+    tool_proofs: z.record(z.string(), operationDigest).default({}),
     skill_revisions: z.record(z.uuid(), z.int().positive()).default({}),
     formal_methods: formalMethodSelectionsSchema.default([]),
     purpose: z.string().max(1000).default(''),
   })
   .strict()
   .refine(
-    (v) =>
-      Object.keys(v.tool_revisions).length <= 50 && Object.keys(v.skill_revisions).length <= 100,
+    (v) => Object.keys(v.tool_proofs).length <= 50 && Object.keys(v.skill_revisions).length <= 100,
   )
 export const selectionSchema = z
   .object({
@@ -661,7 +662,13 @@ export const selectionSchema = z
         url: z.string(),
         paired: pairedTarget.nullable(),
         listing: listingStatus.nullable(),
-        tools: z.array(tool.extend({ key: z.string(), ...operationReview.shape })),
+        tools: z.array(
+          tool.extend({
+            key: z.string(),
+            selection_proof: operationDigest.nullable(),
+            ...operationReview.shape,
+          }),
+        ),
       }),
     ),
     available_skills: z.array(assetSchema),

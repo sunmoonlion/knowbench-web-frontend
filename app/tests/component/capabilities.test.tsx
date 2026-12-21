@@ -237,6 +237,8 @@ beforeEach(() => {
             [catalog.assets[0].detail.tools[0].key]: {
               effect: 'send',
               eligibility: 'active',
+              operation_version: '1',
+              verified_zero_cost: false,
               resource_fields: [{ role: 'recipient', path: ['to'] }],
               attachment_field: null,
               descriptor_digest: 'c'.repeat(64),
@@ -329,11 +331,11 @@ beforeEach(() => {
         if (path.includes('/skill-imports/') && path.endsWith('/confirm'))
           return Response.json(catalog.assets[1], { status: 201 })
         if (path.endsWith('/capabilities')) {
-          const { tool_revisions, ...fields } = body
+          const { tool_proofs, ...fields } = body
           selection = {
             ...selection,
             ...fields,
-            tools: Object.keys(tool_revisions),
+            tools: Object.keys(tool_proofs),
             revision: selection.revision + 1,
           }
           return Response.json(selection)
@@ -932,7 +934,7 @@ it('shows the account requirement without automatically selecting its tool', asy
   const asset = selection.available_skills[0]
   await waitFor(() =>
     expect(writes[0]?.body).toMatchObject({
-      tool_revisions: {},
+      tool_proofs: {},
       skill_revisions: { [asset.id]: asset.revision },
     }),
   )
@@ -992,7 +994,7 @@ it('lets the user remove disabled selections and save a revision-bound empty sco
   await waitFor(() =>
     expect(writes[0]?.body).toEqual({
       revision: 1,
-      tool_revisions: {},
+      tool_proofs: {},
       skill_revisions: {},
       purpose: 'Notify reader',
       formal_methods: [],
@@ -1892,9 +1894,38 @@ it('preserves the revision of each selected account before a turn has started', 
   expect(screen.queryByText(c.mount.available)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: c.saveSelection }))
   await waitFor(() =>
-    expect(writes[0]?.body.tool_revisions).toEqual({ [a.tools[0].key]: a.revision }),
+    expect(writes[0]?.body.tool_proofs).toEqual({ [a.tools[0].key]: a.tools[0].selection_proof }),
   )
   expect(selectionPutSchema.safeParse({ revision: 1, tools: [] }).success).toBe(false)
+  expect(
+    selectionPutSchema.safeParse({ revision: 1, tool_revisions: { [a.tools[0].key]: a.revision } })
+      .success,
+  ).toBe(false)
+})
+
+it('keeps a replacement unchecked until the old choice is removed and reviewed', async () => {
+  const c = zh.capabilities
+  const [op] = selection.operation_accounts[0].tools
+  selection.issues = [{ code: 'operation_changed', ref: op.key }]
+  op.operation_version = '2.1'
+  page(<CapabilityPanel sessionId={selection.session_id} />)
+  fireEvent.click(screen.getByRole('button', { name: c.thisRun }))
+  expect(await screen.findByText(c.issue.operation_changed, { exact: false })).toBeVisible()
+  expect(screen.getByText(/操作版本 2\.1/)).toHaveTextContent(c.unknownActionCost)
+  const checkbox = screen.getByRole('checkbox', { name: /Office mail/ })
+  const save = screen.getByRole('button', { name: c.saveSelection })
+  expect(checkbox).not.toBeChecked()
+  expect(checkbox).toBeDisabled()
+  expect(save).toBeDisabled()
+  fireEvent.click(
+    screen.getByRole('button', { name: c.discardTool.replace('{key}', op.key.slice(-8)) }),
+  )
+  expect(checkbox).toBeEnabled()
+  expect(checkbox).not.toBeChecked()
+  fireEvent.click(checkbox)
+  expect(writes).toHaveLength(0)
+  fireEvent.click(save)
+  await waitFor(() => expect(writes[0]?.body.tool_proofs).toEqual({ [op.key]: op.selection_proof }))
 })
 
 it.each(['available', 'unverified', 'closed'] as const)(
@@ -1938,7 +1969,7 @@ it.each(['available', 'unverified', 'closed'] as const)(
       )
       expect(save).toBeEnabled()
       fireEvent.click(save)
-      await waitFor(() => expect(writes[0]?.body.tool_revisions).toEqual({}))
+      await waitFor(() => expect(writes[0]?.body.tool_proofs).toEqual({}))
     } else {
       expect(screen.getByText(state === 'available' ? c.noCalls : c.callsUnverified)).toBeVisible()
       expect(writes).toHaveLength(0)
@@ -2014,6 +2045,8 @@ it('keeps native input and response contracts separate from the reviewed operati
     [key]: {
       effect: 'send',
       eligibility: 'active',
+      operation_version: '1',
+      verified_zero_cost: false,
       resource_fields: [{ role: 'recipient', path: ['to'] }],
       attachment_field: null,
       descriptor_digest: 'c'.repeat(64),
@@ -2431,17 +2464,18 @@ it.each([
   expect(screen.queryByText(zh.browserOperation.listedOnly)).toBeNull()
 })
 
-it.each([fixtures.LocalListing, fixtures.BrowserRead])(
-  'keeps only the permitted reply when the original lookup is unavailable',
+it.each([fixtures.LocalListing, fixtures.BrowserRead, null])(
+  'keeps only the permitted reply when the original operation is unavailable',
   (source) => {
     const call = readCall()
-    toolDetail(call).approval = toolDetail(callSchema.parse(source)).approval
+    if (source) toolDetail(call).approval = toolDetail(callSchema.parse(source)).approval
     call.business_decision!.options = ['decline']
     page(<CapabilityActionCard call={call} />)
     const t = zh.capabilities
-    expect(screen.getByText(t.lookupUnavailable)).toBeVisible()
-    expect(screen.queryByRole('button', { name: t.approveEffect.read })).toBeNull()
-    expect(screen.getByRole('button', { name: t.declineEffect.read })).toBeEnabled()
+    const effect = toolDetail(call).approval!.effect
+    expect(screen.getByText(t.operationUnavailable)).toBeVisible()
+    expect(screen.queryByRole('button', { name: t.approveEffect[effect] })).toBeNull()
+    expect(screen.getByRole('button', { name: t.declineEffect[effect] })).toBeEnabled()
     expect(screen.queryByText(t.actionHint)).toBeNull()
   },
 )
@@ -2583,6 +2617,8 @@ it('keeps the original operation and policy after correcting a private descripti
     [tool.key]: {
       effect: 'send',
       eligibility: 'active',
+      operation_version: '1',
+      verified_zero_cost: false,
       resource_fields: [{ role: 'recipient', path: ['to'] }],
       attachment_field: null,
       descriptor_digest: 'c'.repeat(64),
@@ -2624,6 +2660,8 @@ async function openPrivateOperation() {
     [tool.key]: {
       effect: 'send',
       eligibility: 'active',
+      operation_version: '1',
+      verified_zero_cost: false,
       resource_fields: [{ role: 'recipient', path: ['to'] }],
       attachment_field: null,
       descriptor_digest: 'c'.repeat(64),

@@ -14,7 +14,12 @@ type Row = {
   added?: boolean
   extra?: ReactNode
 }
-type Choice = { selected: string[]; limit: number; change: (key: string, on: boolean) => void }
+type Choice = {
+  selected: string[]
+  stale: string[]
+  limit: number
+  change: (key: string, on: boolean) => void
+}
 const pageSize = 10
 
 export function OperationBrowser({
@@ -37,6 +42,7 @@ export function OperationBrowser({
   choice?: Choice
 }) {
   const t = useTranslations('connectionOperations')
+  const capabilities = useTranslations('capabilities')
   const refresh = useTranslations('connectionRefresh')
   const words = useTranslations('operationLabels')
   const [search, setSearch] = useState('')
@@ -173,7 +179,9 @@ export function OperationBrowser({
         {rows.map((row) => {
           const { tool, review, added, extra } = row
           const key = tool.key
-          const selected = !!key && !!choice?.selected.includes(key)
+          const replaced =
+            !!key && review?.eligibility === 'active' && !!choice?.stale.includes(key)
+          const selected = !!key && !replaced && !!choice?.selected.includes(key)
           const title = (
             <span className="block min-w-0 font-medium">
               <OperationCaption name={tool.name} label={review?.label} />
@@ -190,7 +198,8 @@ export function OperationBrowser({
                     checked={selected}
                     disabled={
                       !selected &&
-                      (review?.eligibility !== 'active' ||
+                      (replaced ||
+                        review?.eligibility !== 'active' ||
                         !review.effect ||
                         choice.selected.length >= choice.limit)
                     }
@@ -209,6 +218,12 @@ export function OperationBrowser({
               <p>
                 {t(review?.effect ?? 'unknown')} · {t(review?.eligibility ?? 'unverified')}
               </p>
+              {review?.operation_version && (
+                <p>
+                  {t('operationVersion', { version: review.operation_version })} ·{' '}
+                  {capabilities(review.verified_zero_cost ? 'zeroActionCost' : 'unknownActionCost')}
+                </p>
+              )}
               {review?.effect && <OperationResources op={review} />}
               <LookupTerms scope={review?.browser ?? review?.local} paired={paired} />
               <OperationDefinition tool={tool} digest={review?.descriptor_digest} />

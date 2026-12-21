@@ -11,15 +11,20 @@ export function operationIndex(value: Selection) {
   )
 }
 
-export function savedOperations(value: Selection): Record<string, number> {
+function replaced(value: Selection, key: string) {
+  return value.issues.some(
+    (item) =>
+      item.ref === key && (item.code === 'revision_changed' || item.code === 'operation_changed'),
+  )
+}
+
+export function savedOperations(value: Selection): Record<string, string> {
   const index = operationIndex(value)
   return Object.fromEntries(
-    value.tools.map((key) => {
-      const changed = value.issues.some(
-        (item) => item.ref === key && item.code === 'revision_changed',
-      )
-      return [key, changed ? 0 : (index.get(key)?.account.revision ?? 0)]
-    }),
+    value.tools.map((key) => [
+      key,
+      replaced(value, key) ? '' : (index.get(key)?.tool.selection_proof ?? ''),
+    ]),
   )
 }
 
@@ -34,8 +39,7 @@ export function TurnOperations({
   const { turn, prepared_revision: prepared, preparation } = value
   function name(key: string) {
     const pair = index.get(key)
-    if (!pair || value.issues.some((i) => i.ref === key && i.code === 'revision_changed'))
-      return t('priorTool', { key: key.slice(-8) })
+    if (!pair || replaced(value, key)) return t('priorTool', { key: key.slice(-8) })
     const { account, tool } = pair
     return [account.connection_name, account.account_label, tool.label?.wording?.title, tool.name]
       .filter(Boolean)

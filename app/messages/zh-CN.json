@@ -2353,7 +2353,7 @@
     "repeatLimit": "账号、用途、资源范围和参数不变时，可重复读取至 {date}。",
     "actionHint": "请核对本次操作的账号、对象和完整内容。拒绝后本次操作不会执行，已完成的工作保留。",
     "noDecision": "当前无法核实可用答复或审批已失效，请刷新原请求。",
-    "lookupUnavailable": "原连接或操作版本已不可用，这次读取只能拒绝。如仍需查询，请核对当前来源和权限后重新选择。",
+    "operationUnavailable": "原连接、操作或本轮授权条件已变化，这次申请只能拒绝。如仍需办理，请核对来源、账号和权限后重新选择。",
     "basis": "查看审批依据",
     "exactAction": "本次决定限于所示动作和参数，连接修订 {revision}。允许重复读取需另行选择。",
     "decisionExpiry": "答复截止时间为 {date}",
@@ -2477,6 +2477,7 @@
       "operation_unavailable": "此工具的操作与资源范围尚未核定或已变化，暂不可用，请联系管理员。",
       "skill_unavailable": "所选技能不可用，请检查状态。",
       "revision_changed": "能力版本已变化，请核对后重新保存选择。",
+      "operation_changed": "原选择与当前操作的约定无法核对。请移除原选择，核对来源、权限和费用后重新选择。",
       "missing_dependencies": "本步约定的工具尚未就绪，请回原任务核对。",
       "runtime_unconfigured": "远程工具执行入口尚未配置。",
       "method_bindings_required": "本步骤还缺少声明的 MCP 或 Skill 绑定",
@@ -4023,6 +4024,7 @@
     "scope": "为 {name} 修改本账号的说明。原生定义和权限保持不变。"
   },
   "connectionOperations": {
+    "operationVersion": "操作版本 {version}",
     "group": "按用途浏览",
     "noMatch": "没有匹配的操作，请换个名称或用途再试。",
     "empty": "这条连接暂无可见操作。",

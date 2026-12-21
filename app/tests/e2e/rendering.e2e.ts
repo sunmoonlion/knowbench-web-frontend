@@ -909,6 +909,8 @@ async function privateWording(page: Page, hasTouch: boolean, lost: boolean) {
           [toolKey]: {
             effect: 'read',
             eligibility: 'active',
+            operation_version: '1',
+            verified_zero_cost: false,
             resource_fields: [],
             attachment_field: null,
             descriptor_digest: descriptor,

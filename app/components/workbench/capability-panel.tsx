@@ -172,13 +172,15 @@ function SelectionForm({
   const t = useTranslations('capabilities'),
     { csrfToken } = useWorkbench(),
     client = useQueryClient()
-  const [revisions, setRevisions] = useState(() => savedOperations(value)),
+  const [proofs, setProofs] = useState(() => savedOperations(value)),
     [pins, setPins] = useState(value.skill_revisions),
     [purpose, setPurpose] = useState(value.purpose)
   const [base, setBase] = useState(value.revision)
-  const tools = Object.keys(revisions)
+  const tools = Object.keys(proofs)
   const current = operationIndex(value)
-  const staleTools = tools.filter((key) => current.get(key)?.account.revision !== revisions[key])
+  const staleTools = tools.filter(
+    (key) => !proofs[key] || current.get(key)?.tool.selection_proof !== proofs[key],
+  )
   const changed = base !== value.revision
   const stale = Object.entries(pins).some(
     ([id, revision]) =>
@@ -196,7 +198,7 @@ function SelectionForm({
       })
       .join(' / ') || '—'
   function load(next: api.Selection) {
-    setRevisions(savedOperations(next))
+    setProofs(savedOperations(next))
     setPins(next.skill_revisions)
     setPurpose(next.purpose)
     setFormalMethods(next.formal_methods ?? [])
@@ -209,7 +211,7 @@ function SelectionForm({
         value.session_id,
         {
           revision: base,
-          tool_revisions: revisions,
+          tool_proofs: proofs,
           skill_revisions: pins,
           purpose,
           formal_methods: formalMethods,
@@ -221,11 +223,11 @@ function SelectionForm({
       client.setQueryData(['capability-selection', value.session_id], result)
     },
   })
-  function choose(key: string, revision: number | null) {
-    setRevisions((original) => {
+  function choose(key: string, on: boolean) {
+    setProofs((original) => {
       const next = { ...original }
-      if (revision === null) delete next[key]
-      else next[key] = revision
+      if (on) next[key] = current.get(key)?.tool.selection_proof ?? ''
+      else delete next[key]
       return next
     })
   }
@@ -269,7 +271,7 @@ function SelectionForm({
               className="min-h-11"
               variant="outline"
               disabled={!value.editable || save.isPending}
-              onClick={() => choose(key, null)}
+              onClick={() => choose(key, false)}
             >
               {t('discardTool', { key: key.slice(-8) })}
             </Button>
@@ -293,8 +295,9 @@ function SelectionForm({
             rows={account.tools.map((tool) => ({ tool, review: tool }))}
             choice={{
               selected: tools,
+              stale: staleTools,
               limit: value.tool_limit,
-              change: (key, on) => choose(key, on ? account.revision : null),
+              change: choose,
             }}
           />
         ))}
@@ -367,7 +370,7 @@ function SelectionForm({
         variant="outline"
         disabled={!value.editable || save.isPending}
         onClick={() => {
-          setRevisions({})
+          setProofs({})
           setPins({})
           setFormalMethods([])
         }}
