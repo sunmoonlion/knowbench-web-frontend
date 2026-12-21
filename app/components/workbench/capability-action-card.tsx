@@ -309,7 +309,11 @@ export function CapabilityActionCard({
             )}
         </p>
       )}
-      <LookupEvidence call={call} scope={approval?.browser ?? approval?.local} />
+      <LookupEvidence
+        call={call}
+        scope={approval?.browser ?? approval?.local}
+        allowOriginal={showResult && !held}
+      />
       {approval && detail && !summary && (
         <ConnectorTerms approval={approval} revision={detail.revision} />
       )}

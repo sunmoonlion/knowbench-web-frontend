@@ -2328,6 +2328,72 @@ it('checks public definitions on demand before entering account credentials', as
   expect(writes).toHaveLength(0)
 })
 
+it('requires a separate approval and resolves a lost download reply by reading the original receipt', async () => {
+  const t = zh.programOriginal
+  const offer = fixtures.OriginalReceipt
+  const approved = {
+    ...offer,
+    status: 'staged',
+    approved_at: '2026-12-21T01:00:00Z',
+    expires_at: '2026-12-21T01:30:00Z',
+    received_at: '2026-12-21T01:00:02Z',
+  }
+  let result: unknown = offer
+  const seen: string[] = []
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    expect(url).toBe(
+      `/api/workbench/sessions/${offer.target.session_id}/capability-calls/${offer.target.call_id}/original`,
+    )
+    seen.push(init.method!)
+    if (init.method === 'POST') {
+      expect(new Headers(init.headers).get('X-CSRF-Token')).toBe('csrf-fixture')
+      const body = JSON.parse(String(init.body))
+      if (body.action === 'download') {
+        expect(body).toEqual(fixtures.OriginalDecision)
+        result = approved
+        throw Error('lost response')
+      }
+      expect(body).toEqual({ action: 'discard', basis: offer.basis })
+      result = { ...approved, status: 'discarded', cleared_at: '2026-12-21T01:01:00Z' }
+    }
+    return Response.json(result)
+  })
+  page(<CapabilityActionCard call={callSchema.parse(fixtures.BrowserListing)} />)
+  expect(seen).toEqual([])
+  fireEvent.click(screen.getByText(t.open))
+  expect(await screen.findByText(t.available)).toBeVisible()
+  expect(screen.getByText(/仅供本人程序试跑.*30 分钟/)).toBeVisible()
+  expect(screen.getByText(new RegExp(offer.target.workspace))).toBeVisible()
+  expect(seen).toEqual(['GET'])
+  fireEvent.click(screen.getByText(t.download))
+  expect(await screen.findByText(t.lost)).toBeVisible()
+  expect(screen.queryByText(t.download)).toBeNull()
+  fireEvent.click(screen.getByText(t.refresh))
+  expect(await screen.findByText(t.staged)).toBeVisible()
+  expect(screen.queryByText(t.download)).toBeNull()
+  fireEvent.click(screen.getByText(t.discard))
+  expect(await screen.findByText(t.discarded)).toBeVisible()
+  expect(screen.queryByText(t.discard)).toBeNull()
+  expect(seen).toEqual(['GET', 'POST', 'GET', 'POST'])
+})
+
+it.each([
+  { call_id: fixtures.BrowserListing.owner_actor_id },
+  { path: '/other' },
+  { purpose: 'publish' },
+  { file: { ...fixtures.OriginalReceipt.target.file, version: 'r14' } },
+  { data_base64: 'hidden' },
+])('blocks a substituted destination, original or unsolicited file %o', async (extra) => {
+  const offer = fixtures.OriginalReceipt
+  vi.stubGlobal('fetch', async () =>
+    Response.json({ ...offer, target: { ...offer.target, ...extra } }),
+  )
+  page(<CapabilityActionCard call={callSchema.parse(fixtures.BrowserListing)} />)
+  fireEvent.click(screen.getByText(zh.programOriginal.open))
+  expect(await screen.findByText(zh.programOriginal.unavailable)).toBeVisible()
+  expect(screen.queryByText(zh.programOriginal.download)).toBeNull()
+})
+
 it('shows the observed source listing and separates it from file delivery', () => {
   const call = callSchema.parse(fixtures.BrowserListing)
   page(<CapabilityActionCard call={call} />)

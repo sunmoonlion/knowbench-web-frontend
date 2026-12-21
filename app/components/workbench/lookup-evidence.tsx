@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { LocalTrace } from './local-trace'
+import { ProgramOriginal } from './program-original'
 import { fileListing } from '@/lib/workbench/capabilities'
 import type {
   BrowserScope,
@@ -88,7 +89,9 @@ function resultFor(call: CapabilityCall, scope: LookupScope) {
 export function LookupEvidence({
   call,
   scope,
+  allowOriginal,
 }: {
+  allowOriginal: boolean
   call: CapabilityCall
   scope?: LookupScope | null
 }) {
@@ -151,6 +154,24 @@ export function LookupEvidence({
               </p>
               <p className="font-mono text-xs">SHA-256 {result.value.sha256}</p>
               <p>{t('listedOnly')}</p>
+              {allowOriginal &&
+                call.connection_id &&
+                !call.detail.execution_kind &&
+                !('method' in call.detail && call.detail.method) &&
+                scope.location === 'cloud_browser' &&
+                typeof scope.format === 'object' && (
+                  <ProgramOriginal
+                    owner={call.owner_actor_id}
+                    source={{
+                      session_id: call.session_id,
+                      call_id: call.id,
+                      site: scope.site,
+                      path: scope.format.path,
+                      key: result.key,
+                      file: result.value,
+                    }}
+                  />
+                )}
             </div>
           )}
         </div>
