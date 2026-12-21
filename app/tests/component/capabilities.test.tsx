@@ -2431,6 +2431,21 @@ it.each([
   expect(screen.queryByText(zh.browserOperation.listedOnly)).toBeNull()
 })
 
+it.each([fixtures.LocalListing, fixtures.BrowserRead])(
+  'keeps only the permitted reply when the original lookup is unavailable',
+  (source) => {
+    const call = readCall()
+    toolDetail(call).approval = toolDetail(callSchema.parse(source)).approval
+    call.business_decision!.options = ['decline']
+    page(<CapabilityActionCard call={call} />)
+    const t = zh.capabilities
+    expect(screen.getByText(t.lookupUnavailable)).toBeVisible()
+    expect(screen.queryByRole('button', { name: t.approveEffect.read })).toBeNull()
+    expect(screen.getByRole('button', { name: t.declineEffect.read })).toBeEnabled()
+    expect(screen.queryByText(t.actionHint)).toBeNull()
+  },
+)
+
 it('shows verified cloud data with the original evidence and scope', () => {
   const call = callSchema.parse(fixtures.BrowserRead)
   page(<CapabilityActionCard call={call} />)

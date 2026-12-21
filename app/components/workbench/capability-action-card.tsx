@@ -138,6 +138,10 @@ export function CapabilityActionCard({
     !expired
       ? receipt.options
       : []
+  const unavailableLookup =
+    (approval?.local || approval?.browser) &&
+    options.includes('decline') &&
+    !options.includes('accept')
   const material = useQuery({
     queryKey: ['material-read', call.session_id, call.id, call.digest],
     queryFn: () => api.previewMaterialRead(call),
@@ -468,9 +472,11 @@ export function CapabilityActionCard({
           </Link>
         </p>
       ) : null}
-      {pending && !external && !basis && (
+      {unavailableLookup ? (
+        <p role="status">{t('lookupUnavailable')}</p>
+      ) : pending && !external && !basis ? (
         <p className="text-muted-foreground text-sm leading-relaxed">{t('actionHint')}</p>
-      )}
+      ) : null}
       {pending && !options.length && (
         <p role="status">{held ? pauseText('held') : t('noDecision')}</p>
       )}

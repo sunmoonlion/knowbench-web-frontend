@@ -2358,6 +2358,7 @@
     "repeatLimit": "Repeat reads are allowed until {date} for the same account, purpose, resources and parameters.",
     "actionHint": "Check the account, target and full input. Declining prevents this action and keeps completed work.",
     "noDecision": "The available choices could not be verified or the request expired. Refresh the original request.",
+    "lookupUnavailable": "The original connection or operation version is unavailable. You can only decline this read. To make a new selection, check the current source and permissions first.",
     "basis": "Review approval terms",
     "exactAction": "This decision covers the displayed action and input at connection revision {revision}. Repeat reads require a separate choice.",
     "decisionExpiry": "Respond by {date}",
