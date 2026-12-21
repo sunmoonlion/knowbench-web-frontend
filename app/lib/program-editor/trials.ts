@@ -63,6 +63,7 @@ export const receipt = z
     actual: fields.nullable(),
     comparison: z.enum(['none', 'pending', 'matched', 'different', 'unavailable']),
     amount: amount.nullable(),
+    fee_confirmed: z.boolean(),
     seconds: amount.nullable(),
     exit_code: z.number().int().nullable(),
     failure: z
@@ -107,6 +108,7 @@ export const receipt = z
   })
   .refine((row) => {
     const observed = row.verified_environment?.version
+    if (row.fee_confirmed && (row.amount === null || row.seconds === null)) return false
     if (observed) {
       if (row.failure === 'environment' || row.failure === 'delivery') return false
       if (observed !== row.requested_python && !observed.startsWith(row.requested_python + '.'))

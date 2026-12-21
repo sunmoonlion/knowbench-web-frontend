@@ -190,8 +190,12 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
           {row.seconds === null ? t('unverified') : t('seconds', { value: row.seconds })}
         </p>
         <p>
-          {t('cost')} · {row.amount === null ? t('unverified') : row.amount + ' ' + row.currency} ·{' '}
-          {t('limit', { value: row.maximum })} · {t(row.payment)}
+          {row.amount === null
+            ? t('unverifiedCost')
+            : t(row.fee_confirmed ? 'verifiedCost' : 'pendingCost', {
+                value: row.amount + ' ' + row.currency,
+              })}{' '}
+          · {t('limit', { value: row.maximum })} · {t(row.payment)}
         </p>
       </div>
       {row.can_stop &&

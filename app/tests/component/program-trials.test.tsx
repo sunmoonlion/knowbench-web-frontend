@@ -88,6 +88,7 @@ const trial = (): TrialReceipt => ({
   comparison: 'different',
   received_inputs: [{ name: 'arguments.json', bytes: 41, sha256: 'a'.repeat(64) }],
   amount: '0.030000',
+  fee_confirmed: true,
   seconds: '3',
   exit_code: 0,
   capture: { stdout: 'complete', stderr: 'complete' },
@@ -183,6 +184,35 @@ it('preserves typed values, pins each quote, and retrieves a lost reply only by 
   expect(sessionStorage.length).toBe(0)
 })
 
+it('keeps a completed result while refreshing only its outstanding cost', async () => {
+  const row = { ...trial(), fee_confirmed: false }
+  const methods: string[] = []
+  vi.stubGlobal('fetch', async (_: string, init: RequestInit) => {
+    methods.push(init.method!)
+    return Response.json(row)
+  })
+  page({ ...source, state: 'disabled' })
+  await click(/试跑与记录/)
+  expect(await screen.findByText(/费用待核，当前估算 0\.030000 CNY/)).toBeVisible()
+  expect(screen.queryByText(/已核费用/)).toBeNull()
+  expect(screen.getByText(new RegExp(t.state.succeeded))).toBeVisible()
+  row.fee_confirmed = true
+  await click(t.refresh)
+  expect(await screen.findByText(/已核费用 0\.030000 CNY/)).toBeVisible()
+  expect(screen.getByText(new RegExp(t.compare.different))).toBeVisible()
+  expect(methods).toEqual(['GET', 'GET'])
+  expect(receipt.safeParse({ ...row, fee_confirmed: undefined }).success).toBe(false)
+  expect(
+    receipt.safeParse({
+      ...row,
+      state: 'failed',
+      actual: null,
+      amount: null,
+      comparison: 'unavailable',
+    }).success,
+  ).toBe(false)
+})
+
 it('sends only the selected attempt when stopping and keeps an unconfirmed stop pending', async () => {
   const row: TrialReceipt = {
     ...trial(),
@@ -192,6 +222,7 @@ it('sends only the selected attempt when stopping and keeps an unconfirmed stop 
     actual: null,
     comparison: 'pending',
     amount: null,
+    fee_confirmed: false,
     seconds: null,
     exit_code: null,
     capture: null,
