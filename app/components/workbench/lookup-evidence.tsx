@@ -111,6 +111,7 @@ export function LookupEvidence({
   const last = steps.at(-1)
   if (!scope) return null
   const local = call.local_progress
+  const view = 'view_origin' in call.detail ? call.detail.view_origin : undefined
   const approval = 'approval' in call.detail ? call.detail.approval : undefined
   const origin =
     scope.location === 'cloud_browser'
@@ -150,6 +151,25 @@ export function LookupEvidence({
         : undefined
   return (
     <>
+      {view && (
+        <div className="min-w-0 space-y-1 text-sm [overflow-wrap:anywhere]">
+          <p>
+            {t('viewBasis', {
+              label: view.result_label,
+              time: new Date(view.verified_at).toLocaleString(locale),
+            })}
+          </p>
+          <p>
+            {t('viewAction')} <bdi>{view.call_id}</bdi>
+          </p>
+          {call.status === 'failed' && scope.location === 'cloud_browser' && view.entry_changed && (
+            <p role="status">{t('entryChanged')}</p>
+          )}
+          {call.status === 'awaiting_approval' && (
+            <p>{t('viewLimit', { time: new Date(view.valid_until).toLocaleString(locale) })}</p>
+          )}
+        </div>
+      )}
       {result && (
         <div className="bg-muted/50 space-y-1 rounded-md p-3">
           <p className="font-medium">

@@ -4101,6 +4101,10 @@
     "unavailable": "Unable to verify. Check permission and workspace in the original question and check again."
   },
   "browserOperation": {
+    "viewBasis": "The agent used “{label}”, verified at {time}, to suggest this action.",
+    "viewAction": "Original action",
+    "entryChanged": "The page changed. The browser stopped before entering or submitting the query. Check the original action and the current page.",
+    "viewLimit": "Approve this action separately. The agent will stop if the target changes or the observation expires at {time}.",
     "manifest": "File listing",
     "listingScope": "Check the listing for {path} on the same site. This lookup does not download the file.",
     "listedVersion": "Source version {version} · {size} bytes",

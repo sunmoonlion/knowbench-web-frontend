@@ -4097,6 +4097,10 @@
     "unavailable": "暂时无法核对，请检查原问题中的授权和工作区后再查。"
   },
   "browserOperation": {
+    "viewBasis": "智能体依据 {time} 已核对的“{label}”提出本次操作。",
+    "viewAction": "原操作号",
+    "entryChanged": "网页已变化，操作已停止。未填入或提交查询值。请核对原操作和当前页面。",
+    "viewLimit": "本次操作须单独批准。目标变化或到 {time} 依据过期时停止。",
     "manifest": "原件清单",
     "listingScope": "仅核对同站 {path} 的文件清单。本次不下载文件。",
     "listedVersion": "来源版本 {version} · {size} 字节",

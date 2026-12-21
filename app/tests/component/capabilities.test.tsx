@@ -2582,6 +2582,38 @@ it.each([fixtures.LocalListing, fixtures.BrowserRead, null])(
   },
 )
 
+it('links a follow-up to the original checked result without exposing internal evidence', () => {
+  const origin = fixtures.BrowserFollowup.detail.view_origin
+  const follow = (ref: object) => ({
+    ...fixtures.BrowserFollowup,
+    detail: { ...fixtures.BrowserFollowup.detail, view_origin: ref },
+  })
+  const call = callSchema.parse(fixtures.BrowserFollowup)
+  page(<CapabilityActionCard call={call} />)
+  expect(screen.getByText(/实际发货日/)).toBeVisible()
+  expect(screen.getByText(origin.call_id)).toBeVisible()
+  expect(callSchema.safeParse(follow({ ...origin, entry_digest: 'private' })).success).toBe(false)
+  expect(callSchema.safeParse(follow({ ...origin, valid_until: origin.verified_at })).success).toBe(
+    false,
+  )
+})
+
+it.each(['failed', 'unknown'] as const)(
+  'reports a verified page change only for a definitive stop (%s)',
+  (status) => {
+    const call = callSchema.parse(fixtures.BrowserFollowup)
+    const detail = call.detail
+    if (!('view_origin' in detail && detail.view_origin)) throw new Error('missing origin')
+    detail.view_origin.entry_changed = true
+    detail.result = { isError: true }
+    call.status = status
+    call.browser_steps = call.browser_steps?.slice(0, 4)
+    page(<CapabilityActionCard call={call} />)
+    expect(screen.queryByText(/网页已变化/) !== null).toBe(status === 'failed')
+    expect(screen.queryByText(zh.browserOperation.verified)).toBeNull()
+  },
+)
+
 it('shows verified cloud data with the original evidence and scope', () => {
   const call = callSchema.parse(fixtures.BrowserRead)
   page(<CapabilityActionCard call={call} />)

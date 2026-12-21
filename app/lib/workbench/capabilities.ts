@@ -714,8 +714,18 @@ const callDetail = z.object({
   approval_token: z.string(),
   result: z.unknown().optional(),
 })
+const viewOrigin = z
+  .strictObject({
+    entry_changed: z.boolean(),
+    call_id: z.uuid(),
+    result_label: z.string().min(1).max(120),
+    verified_at: z.iso.datetime({ offset: true }),
+    valid_until: z.iso.datetime({ offset: true }),
+  })
+  .refine((v) => Date.parse(v.verified_at) < Date.parse(v.valid_until))
 const modelCallDetail = callDetail
   .extend({
+    view_origin: viewOrigin.optional(),
     selection_revision: z.number(),
     runtime: z.string(),
     method: z.record(z.string(), z.string()).nullable().optional(),
