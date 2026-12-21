@@ -154,6 +154,15 @@ function Review({ source, editing }: { source: ProgramListing; editing: boolean 
           </ul>
         </div>
       )}
+      {view.latest && view.state !== 'deleted' && (
+        <details>
+          <summary className="cursor-pointer py-3 font-medium">{t('now')}</summary>
+          <Impact impact={view.impact} />
+        </details>
+      )}
+      {saved && saved.operation_id !== view.latest?.operation_id && (
+        <DecisionImpact decision={saved} />
+      )}
       {view.latest && (
         <div className="space-y-1">
           <p>
@@ -163,6 +172,7 @@ function Review({ source, editing }: { source: ProgramListing; editing: boolean 
             })}
           </p>
           <code className="block text-xs break-all">{view.latest.operation_id}</code>
+          <DecisionImpact decision={view.latest} />
           {view.unread && (
             <Button
               variant="outline"
@@ -203,6 +213,64 @@ function Review({ source, editing }: { source: ProgramListing; editing: boolean 
   )
 }
 
+function DecisionImpact({ decision }: { decision: ProgramReceipt }) {
+  const t = useTranslations('directRegistry.control')
+  return (
+    <details>
+      <summary className="cursor-pointer py-3 font-medium">
+        {t('then', { revision: decision.revision, action: t('actions.' + decision.action) })}
+      </summary>
+      {decision.impact ? <Impact impact={decision.impact} /> : <p>{t('noDetails')}</p>}
+    </details>
+  )
+}
+
+function Impact({ impact }: { impact: ProgramControl['impact'] }) {
+  const t = useTranslations('directRegistry.control')
+  const { uses } = impact
+  const count = (value: number | null, unit: 'draftTotal' | 'itemTotal' = 'itemTotal') =>
+    value === null ? t('unknown') : t(unit, { count: value })
+  return (
+    <div className="space-y-2">
+      <p>
+        {t('references', {
+          frozen: impact.frozen,
+          guaranteed: impact.guaranteed,
+          requests: impact.requests,
+        })}
+      </p>
+      <p>{t('work', { tasks: impact.tasks, calls: impact.calls, unsettled: impact.unsettled })}</p>
+      {uses ? (
+        <>
+          <p>
+            {t('draftCounts', {
+              workshop: count(uses.workshop, 'draftTotal'),
+              drafts: uses.drafts,
+              trials: uses.trials,
+            })}
+          </p>
+          <p>
+            {t('connected', {
+              editions: uses.skill_editions,
+              experts: count(uses.experts),
+              sessions: count(uses.sessions),
+              retention: uses.retention,
+            })}
+          </p>
+          <p>{t('registration.' + uses.registration)}</p>
+          {uses.discovery.length > 0 && (
+            <p>{t('discovery.' + (uses.discovery.length === 2 ? 'both' : uses.discovery[0]))}</p>
+          )}
+          {uses.workshop === null && <p>{t('checkWorkshop')}</p>}
+        </>
+      ) : (
+        <p>{t('noDetails')}</p>
+      )}
+      {impact.unverified && <p>{t('unverified')}</p>}
+    </div>
+  )
+}
+
 function Confirm({
   view,
   busy,
@@ -214,7 +282,6 @@ function Confirm({
 }) {
   const t = useTranslations('directRegistry.control')
   const [action, select] = useState<ProgramAction | null>(null)
-  const impact = view.impact
   if (!action)
     return (
       <div className="flex flex-wrap gap-2">
@@ -234,17 +301,7 @@ function Confirm({
   return (
     <div className="space-y-2">
       <p>{t('effect.' + action, { version: view.version })}</p>
-      <p>
-        {t('references', {
-          frozen: impact.frozen,
-          guaranteed: impact.guaranteed,
-          requests: impact.requests,
-        })}
-      </p>
-      {view.skill_editions > 0 && <p>{t('skillEditions', { count: view.skill_editions })}</p>}
-      <p>{t('work', { tasks: impact.tasks, calls: impact.calls, unsettled: impact.unsettled })}</p>
-      <p>{t(action === 'delete' ? 'deleteScope' : 'scope')}</p>
-      {impact.unverified && <p>{t('unverified')}</p>}
+      <Impact impact={view.impact} />
       <div className="flex flex-wrap gap-2">
         <Button
           className="min-h-11"

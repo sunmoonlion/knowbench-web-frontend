@@ -11,6 +11,28 @@ const target = programTarget.extend({
   revision: count,
   state: programState,
 })
+const impact = z.strictObject({
+  frozen: count,
+  guaranteed: count,
+  tasks: count,
+  calls: count,
+  unsettled: count,
+  requests: count,
+  unverified: z.boolean(),
+  uses: z
+    .strictObject({
+      workshop: count.nullable(),
+      drafts: count,
+      trials: count,
+      retention: count,
+      skill_editions: count,
+      experts: count.nullable(),
+      sessions: count.nullable(),
+      discovery: z.array(z.enum(['chat', 'work'])),
+      registration: z.enum(['active', 'disabled', 'withdrawn', 'unavailable']),
+    })
+    .nullable(),
+})
 const receipt = target
   .extend({
     operation_id: z.uuid(),
@@ -19,6 +41,7 @@ const receipt = target
       z.enum(['suspend', 'reopen', 'suspend_environment', 'reopen_environment']),
     ]),
     changed_at: z.iso.datetime({ offset: true }),
+    impact: impact.nullable(),
   })
   .refine(
     (row) => (row.action === 'delete') === (row.state === 'deleting' || row.state === 'deleted'),
@@ -28,10 +51,11 @@ const control = target.extend({
   suspended: z.boolean(),
   environment_suspended: z.boolean(),
   allowed: z.array(action),
-  skill_editions: count,
   deletion_blocks: z.array(
     z.enum([
       'drafts',
+      'workshop',
+      'skill_editions',
       'frozen',
       'trials',
       'tasks',
@@ -45,15 +69,7 @@ const control = target.extend({
   latest: receipt.nullable(),
   unread: z.boolean(),
   impact_digest: z.string().regex(/^[a-f0-9]{64}$/),
-  impact: z.strictObject({
-    frozen: count,
-    guaranteed: count,
-    tasks: count,
-    calls: count,
-    unsettled: count,
-    requests: count,
-    unverified: z.boolean(),
-  }),
+  impact,
 })
 export type ProgramControl = z.infer<typeof control>
 

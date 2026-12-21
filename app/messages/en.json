@@ -3031,9 +3031,10 @@
         "unsettled": "Charges need verification. Check usage and billing receipts on the original task.",
         "requests": "An environment request is open. Check its status and review again after it closes.",
         "retention": "An issue remains open. Keep this version and check the original issue for progress.",
-        "unverified": "Some uses cannot be verified. Check usage and access records, then check again."
+        "unverified": "Some uses cannot be verified. Check usage and access records, then check again.",
+        "workshop": "KnowLab drafts still use this version. Change the binding or remove the reference in KnowLab.",
+        "skill_editions": "Installed Skill versions still require this version. Review their dependencies in the center."
       },
-      "deleteScope": "Check unsubmitted drafts in KnowLab. After deletion those drafts cannot use this version.",
       "actions": {
         "delete": "Delete",
         "disable": "Disable",
@@ -3050,13 +3051,31 @@
         "resume": "Resuming v{version} checks access and the environment again. It does not restart work or reuse earlier approvals.",
         "withdraw": "Withdrawing v{version} stops new references and closes its open environment request. Checks already started and other requests continue. Existing bindings need an explicit right to continue. Withdrawal is permanent and affects only this version."
       },
-      "skillEditions": "{count} installed Skill versions refer to this revision. Stopping it preserves their requirements. Check the affected uses before continuing.",
       "references": "Your registered direct references total {frozen}, with {guaranteed} guaranteed to continue after withdrawal. Open environment requests total {requests}.",
       "work": "There are {tasks} open tasks, {calls} calls in progress or under review and {unsettled} charges to check.",
-      "scope": "Counts cover verifiable records. Check unsubmitted drafts in the studio. Version history and billing receipts are retained.",
       "unverified": "Other usage is awaiting verification and is excluded from these counts.",
       "confirm": "Confirm {action} v{version}",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "now": "Review current impact",
+      "then": "Change {revision} · Impact before the action “{action}”",
+      "noDetails": "This receipt has no detailed reference counts for this version.",
+      "unknown": "unverified",
+      "draftTotal": "{count}",
+      "itemTotal": "{count}",
+      "draftCounts": "KnowLab drafts {workshop}, center drafts {drafts}, active KnowLab trials {trials}.",
+      "connected": "Related Skill versions {editions}, expert method versions {experts}, sessions {sessions}, issues requiring retention {retention}.",
+      "checkWorkshop": "KnowLab drafts could not be verified. Reconnect and check again before deleting.",
+      "registration": {
+        "active": "The registration is active. Each run still requires access and environment checks.",
+        "withdrawn": "This version is withdrawn. References and receipts remain available. The old registration cannot start new calls.",
+        "disabled": "This version is disabled. References remain available and new calls are paused.",
+        "unavailable": "Registration could not be verified."
+      },
+      "discovery": {
+        "both": "Related Skills are discoverable by default in chat and work. Running the program requires a separate access check.",
+        "chat": "Related Skills are discoverable by default in chat. Running the program requires a separate access check.",
+        "work": "Related Skills are discoverable by default in work. Running the program requires a separate access check."
+      }
     },
     "scope": "Save program versions here and select them in KnowLab.",
     "script": "Program",

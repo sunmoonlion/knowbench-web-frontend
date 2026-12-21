@@ -217,6 +217,17 @@ it.each(['success', 'lost', 'delayed'])(
   },
 )
 
+const uses: NonNullable<controls.ProgramControl['impact']['uses']> = {
+  workshop: 0,
+  drafts: 0,
+  trials: 0,
+  retention: 0,
+  skill_editions: 0,
+  experts: 0,
+  sessions: 0,
+  discovery: [],
+  registration: 'active',
+}
 const baselineProgram: ProgramListing = {
   state: 'active',
   unread: false,
@@ -342,11 +353,11 @@ it('holds deletion while charges are unresolved and follows a lost reply through
     environment_suspended: false,
     allowed: ['withdraw'],
     impact_digest: 'a'.repeat(64),
-    skill_editions: 0,
     deletion_blocks: ['unsettled', 'retention'],
     unread: false,
     latest: null,
     impact: {
+      uses,
       frozen: 0,
       guaranteed: 0,
       tasks: 0,
@@ -382,6 +393,7 @@ it('holds deletion while charges are unresolved and follows a lost reply through
         revision: 1,
         state: 'deleting',
         action,
+        impact: view.impact,
         changed_at: '2026-12-20T08:00:00Z',
       }
       view = {
@@ -421,7 +433,7 @@ it('holds deletion while charges are unresolved and follows a lost reply through
   }
   await click(t.refresh)
   await click(t.actions.delete)
-  await screen.findByText(t.deleteScope)
+  await screen.findByText(/工坊工作稿 0 份，中心草稿 0 份/)
   await click(t.cancel)
   expect(change).not.toHaveBeenCalled()
   await click(t.actions.delete)
@@ -461,9 +473,9 @@ it.each(['success', 'lost', 'delayed', 'changed'])(
       unread: false,
       latest: null,
       allowed: ['disable', 'withdraw'],
-      skill_editions: 2,
-      deletion_blocks: ['frozen', 'tasks', 'calls', 'unsettled', 'unverified'],
+      deletion_blocks: ['frozen', 'skill_editions', 'tasks', 'calls', 'unsettled', 'unverified'],
       impact: {
+        uses: { ...uses, skill_editions: 2, workshop: null, sessions: 3, discovery: ['chat'] },
         frozen: 2,
         guaranteed: 0,
         calls: 1,
@@ -499,6 +511,7 @@ it.each(['success', 'lost', 'delayed', 'changed'])(
           operation_id,
           revision: 1,
           state: 'disabled',
+          impact: view.impact,
           changed_at: '2026-12-20T10:40:00Z',
         }
         if (!ready) throw new Error('waiting')
@@ -533,6 +546,10 @@ it.each(['success', 'lost', 'delayed', 'changed'])(
     await click(t.actions.disable)
     await screen.findByText(/在途或待核调用 1 次/)
     await screen.findByText(t.unverified)
+    expect(screen.getByText(t.blocks.skill_editions)).toBeVisible()
+    expect(screen.getByText(t.discovery.chat)).toBeVisible()
+    expect(screen.getByText(t.checkWorkshop)).toBeVisible()
+    expect(screen.getByText(/工坊工作稿 待核，/)).toBeVisible()
     await click(t.cancel)
     expect(change).not.toHaveBeenCalled()
     await click(t.actions.disable)
@@ -567,6 +584,13 @@ it.each(['success', 'lost', 'delayed', 'changed'])(
       await click(t.refresh)
     }
     await screen.findByText(/第 1 次变更后为已停用/)
+    view = { ...view, impact: { ...view.impact, uses: { ...uses, registration: 'disabled' } } }
+    await click(t.refresh)
+    fireEvent.click(await screen.findByText(t.now))
+    expect(await screen.findByText(t.registration.disabled)).toBeVisible()
+    fireEvent.click(screen.getByText(/第 1 次变更 · 停用前的影响/))
+    expect(screen.getByText(t.registration.active)).toBeVisible()
+    expect(screen.getByText(/相关 Skill 版本 2 个/)).toBeVisible()
     await screen.findByRole('button', { name: t.actions.resume })
     expect(check).toHaveBeenCalled()
     expect(change).toHaveBeenCalledTimes(1)

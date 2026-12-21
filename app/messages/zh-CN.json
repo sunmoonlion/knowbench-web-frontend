@@ -3027,9 +3027,10 @@
         "unsettled": "费用尚未核清。请从原任务的执行信息核对用量和费用回执。",
         "requests": "环境申请仍在办理。请查看申请进度，办结后再核对。",
         "retention": "相关问题尚未办结。请保留本版并查看原问题的处理进度。",
-        "unverified": "仍有影响无法核实。请核对使用记录和授权，稍后再查。"
+        "unverified": "仍有影响无法核实。请核对使用记录和授权，稍后再查。",
+        "workshop": "工坊工作稿仍在使用本版。请核对绑定，换版或移除引用。",
+        "skill_editions": "已安装的 Skill 版本仍依赖本版。请在中心检查依赖后再处理。"
       },
-      "deleteScope": "请先核对工坊中尚未提交的草稿。删除后这些草稿不能使用本版源码。",
       "actions": {
         "delete": "删除",
         "disable": "停用",
@@ -3046,13 +3047,31 @@
         "resume": "恢复 v{version} 前将重查使用资格和执行环境。原任务不会自动重启，旧确认不能再次使用。",
         "withdraw": "撤下 v{version} 会停止新引用和本版未办结的环境申请。已启动的环境自检和其他申请不受影响。没有继续使用保障的绑定不能再发起调用。撤下后不能恢复，其他版本保留。"
       },
-      "skillEditions": "本人已安装的 Skill 中有 {count} 个版本引用此程序版本。停止后保留需求，相关用法需重新核对。",
       "references": "本人登记的直接引用有 {frozen} 个，具有撤下后继续使用保障的有 {guaranteed} 个。未办结的环境申请有 {requests} 份。",
       "work": "相关未完任务 {tasks} 项，在途或待核调用 {calls} 次，费用待核 {unsettled} 笔。",
-      "scope": "仅统计当前可核的记录。未送交的工坊草稿需在工坊核对。原版本、历史和费用凭据保留。",
       "unverified": "还有其他使用情况待核，未计入以上数量。",
       "confirm": "确认{action} v{version}",
-      "cancel": "取消"
+      "cancel": "取消",
+      "now": "查看当前影响",
+      "then": "第 {revision} 次变更 · {action}前的影响",
+      "noDetails": "这份回执未记录本版的详细引用情况。",
+      "unknown": "待核",
+      "draftTotal": "{count} 份",
+      "itemTotal": "{count} 个",
+      "draftCounts": "工坊工作稿 {workshop}，中心草稿 {drafts} 份，工坊进行中的试跑 {trials} 次。",
+      "connected": "相关 Skill 版本 {editions} 个，专家方法版本 {experts}，会话 {sessions}，需留存的问题 {retention} 个。",
+      "checkWorkshop": "暂时无法核对工坊工作稿。请恢复连接后再查。核清前不能删除。",
+      "registration": {
+        "active": "本版登记有效。实际执行时仍会核对授权和环境。",
+        "withdrawn": "本版已撤下。原引用和回执保留，不能凭原登记发起新调用。",
+        "disabled": "本版已停用。原引用保留，后续调用暂停。",
+        "unavailable": "当前无法核实本版登记。"
+      },
+      "discovery": {
+        "both": "聊天和工作默认可发现相关 Skill。执行程序仍需单独核权。",
+        "chat": "聊天默认可发现相关 Skill。执行程序仍需单独核权。",
+        "work": "工作默认可发现相关 Skill。执行程序仍需单独核权。"
+      }
     },
     "scope": "在此保存程序版本，在工坊按需引用。",
     "script": "程序",
