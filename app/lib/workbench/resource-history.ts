@@ -133,6 +133,7 @@ export const detail = item
     cost_receipts: z.array(id),
     billing_receipts: z.array(billingReceiptSchema),
     billing_pending: z.boolean(),
+    pending_script_currency: z.enum(['CNY', 'USD']).nullable(),
     provider_fee: z.enum(['no_increment', 'unverified']).nullable(),
     input_count: count.nullable(),
     output_count: count.nullable(),
@@ -147,6 +148,19 @@ export const detail = item
         return false
     }
     const receipts = row.billing_receipts
+    if (
+      row.pending_script_currency &&
+      (row.resource !== 'program' ||
+        !row.billing_pending ||
+        !row.task_id ||
+        !row.attempt_id ||
+        !row.cost_receipts.length ||
+        !['succeeded', 'failed', 'unknown', 'cancelled'].includes(row.status) ||
+        row.fee !== 'unconfirmed' ||
+        row.amount !== null ||
+        row.currency !== null)
+    )
+      return false
     if (!receipts.length) return row.billing_pending
     if (new Set(receipts.map((r) => r.reference)).size !== receipts.length) return false
     return receipts.every((r) => {

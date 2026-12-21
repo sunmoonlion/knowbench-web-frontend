@@ -3711,6 +3711,7 @@
     "checkCosts": "Check costs",
     "turnCosts": "Several actions can share a model turn. Count each conversation entry only once across these actions.",
     "billingPending": "Some charges are awaiting verification. Keep the original action and refresh usage history later.",
+    "checkProgramCharge": "Check the program charge for this call",
     "grants": "View authorization",
     "search": "Search resources, actions, call or task IDs",
     "apply": "Search",

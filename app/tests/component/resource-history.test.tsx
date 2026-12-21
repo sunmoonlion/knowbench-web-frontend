@@ -80,6 +80,7 @@ const detail: api.UsageDetail = {
   cost_receipts: [],
   billing_receipts: [],
   billing_pending: true,
+  pending_script_currency: null,
   provider_fee: null,
   input_count: 1,
   output_count: null,
@@ -114,6 +115,56 @@ async function click(name: string) {
   fireEvent.click(await screen.findByRole('button', { name }))
 }
 
+function mockAccountDirectory() {
+  const fetcher = vi.fn(async () =>
+    Response.json({
+      app: 'knowbench',
+      targets: { knowservice: { web_base_url: 'https://account.example.test' } },
+    }),
+  )
+  vi.stubGlobal('fetch', fetcher)
+  return fetcher
+}
+
+it('checks a pending program charge by original call without displaying an acknowledged bill', async () => {
+  const debit = crypto.randomUUID()
+  const call = { ...item, resource: 'program', status: 'succeeded' } as const
+  const row = api.detail.parse({
+    ...detail,
+    ...call,
+    cost_receipts: [debit],
+    pending_script_currency: 'CNY',
+  })
+  for (const other of [
+    { cost_receipts: [] },
+    { resource: 'mcp' },
+    { billing_pending: false },
+    { task_id: null },
+    { attempt_id: null },
+    { status: 'running' },
+    { fee: 'confirmed' },
+    { amount: '0.04' },
+    { pending_script_currency: 'ABC' },
+  ]) {
+    expect(api.detail.safeParse({ ...row, ...other }).success).toBe(false)
+  }
+  vi.spyOn(api, 'usagePage').mockResolvedValue({ ...page, items: [call] })
+  vi.spyOn(api, 'usageDetail').mockResolvedValue(row)
+  const fetcher = mockAccountDirectory()
+  render(fixture()())
+  await click(t.detail)
+  fireEvent.click(await screen.findByText(t.checkCosts))
+  expect(screen.getByText(t.billingPending)).toBeVisible()
+  expect(screen.queryByRole('link', { name: /查原账项/ })).toBeNull()
+  const link = await screen.findByRole('link', { name: /按原调用核查程序费用/ })
+  const url = new URL(link.getAttribute('href')!)
+  expect(url.origin).toBe('https://account.example.test')
+  expect(url.searchParams.get('usage_ref')).toBe(record)
+  expect(url.searchParams.get('currency')).toBe('CNY')
+  expect(url.href).not.toContain(debit)
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
 it('links the acknowledged usage of this turn without exposing ledger IDs or losing pending items', async () => {
   const reference = crypto.randomUUID()
   const debit = crypto.randomUUID()
@@ -128,13 +179,7 @@ it('links the acknowledged usage of this turn without exposing ledger IDs or los
   }
   vi.spyOn(api, 'usagePage').mockResolvedValue(page)
   vi.spyOn(api, 'usageDetail').mockResolvedValue(row)
-  const fetcher = vi.fn(async () =>
-    Response.json({
-      app: 'knowbench',
-      targets: { knowservice: { web_base_url: 'https://account.example.test' } },
-    }),
-  )
-  vi.stubGlobal('fetch', fetcher)
+  const fetcher = mockAccountDirectory()
   render(fixture()())
   await click(t.detail)
   fireEvent.click(await screen.findByText(t.checkCosts))

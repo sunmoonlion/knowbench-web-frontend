@@ -3707,6 +3707,7 @@
     "checkCosts": "核对费用",
     "turnCosts": "同一回合的多项操作共用模型用量。以下会话账项按回合计量，请勿重复相加。",
     "billingPending": "费用待核实。请保留原调用，稍后刷新使用记录。",
+    "checkProgramCharge": "按原调用核查程序费用",
     "grants": "反查授权",
     "search": "搜索资源、操作、调用号或任务号",
     "apply": "查询",

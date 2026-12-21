@@ -10,7 +10,7 @@ import { ConnectorTerms, ProviderFee } from '@/components/workbench/connector-te
 import { ReadApprovalControl } from '@/components/workbench/read-approval-control'
 import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
-import { BillingLinks } from './billing-links'
+import { AccountLink, BillingLinks } from './billing-links'
 import { ResourceLink } from './resource-link'
 import { TrialHistory } from '@/components/program-editor/shared/program-trial-receipt'
 import { routes } from '@/lib/workbench/routes'
@@ -605,6 +605,13 @@ export function UsageEvidence({
         )}
         {row.billing_receipts.length > 0 && <BillingLinks receipts={row.billing_receipts} />}
         {row.billing_pending && <p role="status">{t('billingPending')}</p>}
+        {row.pending_script_currency && (
+          <AccountLink
+            currency={row.pending_script_currency}
+            reference={row.record_id}
+            label={t('checkProgramCharge')}
+          />
+        )}
       </details>
     </>
   )
