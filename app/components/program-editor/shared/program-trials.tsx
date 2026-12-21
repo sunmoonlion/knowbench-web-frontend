@@ -94,7 +94,12 @@ export function TrialPanel({
   const [error, fail] = useState<unknown>()
   const running = useRef(false)
   const contract = source.program_contract!
-  const available = (draft ? !needsGrant : source.state === 'active') && !editing && !!owner
+  const available =
+    (draft
+      ? !needsGrant
+      : source.state === 'active' && (source.access === 'owner' || source.access.trial)) &&
+    !editing &&
+    !!owner
   const blocked = busy || unresolved !== null || !available
   function receive(row: TrialReceipt) {
     const exact = { trial_id: row.trial_id }

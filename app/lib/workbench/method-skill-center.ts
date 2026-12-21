@@ -76,6 +76,13 @@ export async function programVersions(id: string, revision: number) {
     versions.some(
       (s, i) =>
         s.source_id !== id ||
+        (s.access === 'owner') !== (versions[0].access === 'owner') ||
+        (s.access !== 'owner' &&
+          (s.state !== 'active' ||
+            !s.program_contract ||
+            s.unread ||
+            s.recommended ||
+            !!s.recommendation_basis)) ||
         (i > 0 && versions[i - 1].version <= s.version) ||
         (s.recommended && !s.recommendation_basis) ||
         (!!s.recommendation_basis && (s.state !== 'active' || !s.program_contract)),

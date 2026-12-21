@@ -2891,6 +2891,12 @@
     "sample": "查看原样例"
   },
   "directRegistry": {
+    "platformView": "平台提供 · 仅可查看接口",
+    "platformReference": "平台提供 · 可在工坊工具草稿中引用",
+    "platformTrial": "平台提供 · 仅可在中心试跑",
+    "platformBoth": "平台提供 · 可在工坊工具草稿中引用，也可在中心试跑",
+    "platformLimit": "许可截至 {until}。不含源码、维护或正式委托权限。",
+    "licenseExpired": "平台许可已到期，请刷新并核对当前授权。",
     "references": {
       "show": "关联使用 · v{version}",
       "scope": "只列本人可见的引用。会话可以直接选用程序，也可以通过方法或 Skill 关联。实际调用请查使用记录。",

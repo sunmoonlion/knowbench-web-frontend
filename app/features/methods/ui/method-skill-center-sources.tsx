@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useNow, useTranslations } from 'next-intl'
 import type { ProgramListing, DirectSource } from '@/lib/program-editor/sources'
 import { Button } from '@/components/ui/button'
 import { CrossAppLink } from '@/components/common/cross-app-link'
@@ -56,6 +56,40 @@ function SourceTerms({ source }: { source: ProgramListing }) {
       <p className="font-mono text-xs break-all">
         {source.source_id} · {source.digest}
       </p>
+    </>
+  )
+}
+
+function PlatformVersion({ source }: { source: ProgramListing }) {
+  const t = useTranslations('directRegistry')
+  const format = useFormatter()
+  const now = useNow({ updateInterval: 1000 })
+  if (source.access === 'owner') return null
+  const access = source.access
+  const until = new Date(access.expires_at)
+  if (until <= now) return <p role="status">{t('licenseExpired')}</p>
+  return (
+    <>
+      <div className="bg-muted space-y-1 rounded-lg p-3 text-sm">
+        <p className="font-medium">
+          {t(
+            access.reference
+              ? access.trial
+                ? 'platformBoth'
+                : 'platformReference'
+              : access.trial
+                ? 'platformTrial'
+                : 'platformView',
+          )}
+        </p>
+        <p>
+          {t('platformLimit', {
+            until: format.dateTime(until, { dateStyle: 'medium', timeStyle: 'short' }),
+          })}
+        </p>
+      </div>
+      <SourceTerms source={source} />
+      {access.trial && <ProgramTrials source={source} editing={false} />}
     </>
   )
 }
@@ -121,6 +155,7 @@ export function Program({
   const query = useQuery({
     queryKey: [...sourceKey, user?.actorId, 'versions', pin],
     queryFn: () => programVersions(pin!.id, pin!.revision),
+    refetchInterval: (q) => (q.state.data?.some((s) => s.access !== 'owner') ? 15000 : false),
     enabled: !!pin,
     retry: false,
     gcTime: 0,
@@ -187,7 +222,8 @@ export function Program({
                   {tabs('usage')}
                 </Button>
               )}
-              {key === selected && (
+              {key === selected && row.access !== 'owner' && <PlatformVersion source={row} />}
+              {key === selected && row.access === 'owner' && (
                 <div className="space-y-2">
                   {row.state !== 'deleting' && row.state !== 'deleted' && (
                     <ProgramComparison version={row} versions={query.data} />

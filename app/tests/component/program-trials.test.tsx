@@ -19,6 +19,7 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams()
 const t = zh.programTrial
 const owner = crypto.randomUUID()
 const source: ProgramListing = {
+  access: 'owner',
   source_id: crypto.randomUUID(),
   version: 2,
   digest: 'sha256:' + 'd'.repeat(64),

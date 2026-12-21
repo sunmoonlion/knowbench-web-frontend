@@ -125,6 +125,7 @@ it.each(['success', 'lost', 'delayed'])(
   '环境申请固定到当前程序版本，回执 %s 后只查询原申请',
   async (response) => {
     const row: ProgramListing = {
+      access: 'owner',
       state: 'active',
       unread: false,
       recommended: false,
@@ -230,6 +231,7 @@ const uses: NonNullable<controls.ProgramControl['impact']['uses']> = {
   registration: 'active',
 }
 const baselineProgram: ProgramListing = {
+  access: 'owner',
   state: 'active',
   unread: false,
   recommended: false,
@@ -247,6 +249,50 @@ const baselineProgram: ProgramListing = {
     environment: { runtime: 'python', version: '3.13', dependencies: [] },
   },
 }
+
+it.each([
+  [false, false, 'platformView'],
+  [true, false, 'platformReference'],
+  [false, true, 'platformTrial'],
+  [true, true, 'platformBoth'],
+  [true, true, 'licenseExpired'],
+] as const)('平台许可 %s/%s 只开放明确许可的动作 %s', async (reference, trial, message) => {
+  const expired = message === 'licenseExpired'
+  const row = {
+    ...baselineProgram,
+    recommendation_basis: null,
+    access: {
+      reference,
+      trial,
+      expires_at: expired ? '2001-01-01T12:00:00Z' : '2099-12-31T12:00:00Z',
+    },
+  }
+  vi.spyOn(registry, 'programVersions').mockResolvedValue([row])
+  const source = vi.spyOn(registry, 'loadSource')
+  const env = vi.spyOn(registry, 'getProgramEnvironmentRequest')
+  renderPage(
+    <Program
+      pin={{ id: row.source_id, revision: row.version }}
+      grants={vi.fn()}
+      records={vi.fn()}
+      saved={vi.fn()}
+      close={vi.fn()}
+    />,
+  )
+  await screen.findByText(zh.directRegistry[message])
+  expect(
+    !!screen.queryByRole('button', { name: zh.programTrial.title.replace('{version}', '1') }),
+  ).toBe(trial && !expired)
+  for (const name of [
+    zh.directRegistry.viewSource,
+    zh.directRegistry.revise,
+    zh.directRegistry.requestEnvironment,
+  ]) {
+    expect(screen.queryByRole('button', { name })).toBeNull()
+  }
+  expect(source).not.toHaveBeenCalled()
+  expect(env).not.toHaveBeenCalled()
+})
 
 it('offers a frozen tool comparison even without a live draft and keeps method and program versions distinct', async () => {
   const t = zh.directRegistry.references

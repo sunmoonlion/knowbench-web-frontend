@@ -37,6 +37,14 @@ export const registeredProgram = z.strictObject({
 export type DirectSource = z.infer<typeof registeredProgram>
 export const programState = z.enum(['active', 'disabled', 'withdrawn', 'deleting', 'deleted'])
 export const programListing = registeredProgram.extend({
+  access: z.union([
+    z.literal('owner'),
+    z.strictObject({
+      reference: z.boolean(),
+      trial: z.boolean(),
+      expires_at: z.iso.datetime({ offset: true }),
+    }),
+  ]),
   state: programState,
   unread: z.boolean(),
   recommended: z.boolean(),

@@ -741,6 +741,7 @@ test('author registers a standalone script and publishes a second text revision'
             unread: false,
             recommended: false,
             recommendation_basis: 'a'.repeat(64),
+            access: 'owner',
             source_id,
             version,
             name,

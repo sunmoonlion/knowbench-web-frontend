@@ -2895,6 +2895,12 @@
     "sample": "View original sample"
   },
   "directRegistry": {
+    "platformView": "Platform · View the interface only",
+    "platformReference": "Platform · Reference in a KnowLab tool draft",
+    "platformTrial": "Platform · Trial in the center only",
+    "platformBoth": "Platform · Reference in a KnowLab tool draft and run trials in the center",
+    "platformLimit": "Access ends {until}. Source code, maintenance and commissioned runs are excluded.",
+    "licenseExpired": "This platform license expired. Refresh to check your current access.",
     "references": {
       "show": "Related uses · v{version}",
       "scope": "Only references you can view are shown. Conversations link directly or through methods or Skills. Check usage history for actual runs.",
