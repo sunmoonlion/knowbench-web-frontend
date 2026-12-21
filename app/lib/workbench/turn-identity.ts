@@ -19,6 +19,27 @@ export function turnThread(payload: Item): string | null | undefined {
   return text(threads[0]) || null
 }
 
+// Reuse is limited to visible, completed items in an ordinary conversation.
+export function personalCodeItems(
+  events: readonly ConversationEvent[],
+  keyOf: ReturnType<typeof displayTurnKeys>,
+) {
+  const completed = new Set<string>()
+  const blocked = new Set<string>()
+  for (const event of events) {
+    const turn = keyOf(event)
+    if (!turn) continue
+    if (event.task_id || event.attempt_id) blocked.add(turn)
+    if (event.type === 'turn/completed') {
+      if ((event.payload.turn as Item | undefined)?.status === 'completed' && !completed.has(turn))
+        completed.add(turn)
+      else blocked.add(turn)
+    }
+  }
+  return (event: ConversationEvent, turn: string | null | undefined) =>
+    !!turn && completed.has(turn) && !blocked.has(turn) && event.type === 'item/completed'
+}
+
 // 旧回执有时只留了回合号。仅展示时允许与同一会话中唯一的原生线程配对。
 // 控制操作和文件来源必须使用原始凭据。
 export function displayTurnKeys(events: readonly ConversationEvent[]) {

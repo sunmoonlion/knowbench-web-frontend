@@ -13,6 +13,7 @@ import { useState } from 'react'
 
 import type { ChangedFile, CommandStep, ToolStep } from '@/lib/workbench/items'
 import { cn } from '@/lib/utils'
+import { SaveProgram } from './temporary-program'
 
 function Detail({ blocks }: { blocks: string[] }) {
   return (
@@ -86,9 +87,12 @@ export function StepLine({ step }: { step: ToolStep | CommandStep }) {
         />
       </button>
       {open ? (
-        <Detail
-          blocks={step.kind === 'tool' ? [step.query, step.result] : [step.command, step.output]}
-        />
+        <>
+          <Detail
+            blocks={step.kind === 'tool' ? [step.query, step.result] : [step.command, step.output]}
+          />
+          {step.kind === 'file' && step.python && <SaveProgram code={step.python} />}
+        </>
       ) : null}
     </div>
   )

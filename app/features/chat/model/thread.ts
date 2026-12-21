@@ -1,6 +1,6 @@
 // 事件 → 聊天页上要显示的东西。纯函数，不取数、不渲染。
 // 一轮：用户的一句话，模型在回答之前做的事（查数据、读文件、顺口说的话），最后的回答。
-import { displayTurnKeys } from '@/lib/workbench/turn-identity'
+import { displayTurnKeys, personalCodeItems } from '@/lib/workbench/turn-identity'
 import { z } from 'zod'
 import { turnAssignments, type AgentAssignment } from '@/lib/workbench/agent-dispatch'
 import type { ConversationEvent } from '@/contracts/workbench-v2'
@@ -39,7 +39,7 @@ export type TurnView = {
   text: string
   at: string
   steps: Step[]
-  answer: { id: string; text: string } | null
+  answer: { id: string; text: string; personal: boolean } | null
   status: TurnStatus
   activity: Activity | null
 }
@@ -48,6 +48,7 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
   const turns: TurnView[] = []
   const assignments = turnAssignments(events)
   const keyOf = displayTurnKeys(events)
+  const personalCode = personalCodeItems(events, keyOf)
   const accepted = new Map<string, ConversationEvent | null>()
   const sources = new Map<string, TurnView | null>()
   for (const event of events) {
@@ -147,20 +148,21 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
     } else if (event.type === 'item/started' || event.type === 'item/completed') {
       const item = (payload.item ?? {}) as Item
       const running = event.type === 'item/started'
+      const personal = personalCode(event, key)
       if (item.type === 'reasoning') {
         if (running && live) turn.activity = 'thinking'
       } else if (item.type === 'mcpToolCall') {
         put(turn, toolStep(item, running))
         if (live) turn.activity = running ? 'tool' : 'thinking'
       } else if (item.type === 'commandExecution') {
-        put(turn, commandStep(item, running))
+        put(turn, commandStep(item, running, personal))
         if (live) turn.activity = running ? 'file' : 'thinking'
       } else if (item.type === 'agentMessage') {
         if (running) {
           if (live) turn.activity = 'writing'
         } else if (text(item.text)) {
           demote(turn)
-          turn.answer = { id: text(item.id), text: text(item.text) }
+          turn.answer = { id: text(item.id), text: text(item.text), personal }
           if (live) turn.activity = 'thinking'
         }
       }

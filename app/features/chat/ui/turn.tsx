@@ -6,7 +6,7 @@ import { ChevronRightIcon, LoaderIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
-import { Markdown } from '@/components/common/markdown'
+import { ConversationMarkdown } from '@/components/workbench/temporary-program'
 import { Bubble, BubbleContent } from '@/components/ui/bubble'
 import { Marker, MarkerContent } from '@/components/ui/marker'
 import { Message, MessageContent } from '@/components/ui/message'
@@ -93,7 +93,11 @@ export function Turn({
         <MessageContent>
           <Process turn={turn} />
           <AgentDetails assignment={turn.assignment} />
-          {turn.answer ? <Markdown>{turn.answer.text}</Markdown> : null}
+          {turn.answer ? (
+            <ConversationMarkdown personal={turn.answer.personal && turn.status === 'completed'}>
+              {turn.answer.text}
+            </ConversationMarkdown>
+          ) : null}
           {turn.status === 'interrupted' || turn.status === 'modelWithheld' ? (
             <Marker>
               <MarkerContent>

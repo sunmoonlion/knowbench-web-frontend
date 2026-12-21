@@ -2,7 +2,7 @@
 // 时间线不是气泡：重点是「它在我的目录里做了什么」。
 // 一段过程（它说了一句要做什么，接着跑了几条命令）收成一行，点开才看细节；
 // 改文件、等你批准、没有数据这三样一直摆在外面，不收起来。
-import { displayTurnKeys, turnThread } from './turn-identity'
+import { displayTurnKeys, turnThread, personalCodeItems } from './turn-identity'
 import { turnAssignments, type AgentAssignment } from './agent-dispatch'
 import { z } from 'zod'
 import type { ConversationEvent, TaskFileOrigin } from '@/contracts/workbench-v2'
@@ -102,7 +102,7 @@ export type Entry =
       wasChat?: true
       assignment?: AgentAssignment
     }
-  | { kind: 'model'; key: string; text: string; turn: string | null }
+  | { kind: 'model'; key: string; text: string; turn: string | null; personal: boolean }
   | {
       kind: 'phase'
       key: string
@@ -222,6 +222,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
   let currentRequest = ''
   const keyOf = displayTurnKeys(events)
   const finished = new Set(events.filter((e) => e.type === 'turn/completed').map(keyOf))
+  const personalCode = personalCodeItems(events, keyOf)
   const accepted = new Map(
     events
       .filter((e) => e.type === 'turn/accepted')
@@ -597,6 +598,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
       case 'item/completed': {
         const item = (payload.item ?? {}) as Item
         const running = event.type === 'item/started'
+        const personal = !!turn && !expert && !!sources.get(turn) && personalCode(event, turn)
         if (!running) {
           const nativeItem = (payload.item ?? {}) as Item
           const outcome = nativeItem.status
@@ -629,7 +631,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
           attach(toolStep(item, running), turn)
           if (busy) live = running ? 'tool' : 'thinking'
         } else if (item.type === 'commandExecution') {
-          attach(commandStep(item, running), turn)
+          attach(commandStep(item, running, personal), turn)
           if (busy) live = running ? 'command' : 'thinking'
         } else if (item.type === 'fileChange') {
           const step = changeStep(item, running)
@@ -677,6 +679,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
           } else if (text(item.text)) {
             entries.push({
               kind: 'model',
+              personal,
               key: `model:${event.cursor}`,
               text: text(item.text),
               turn,

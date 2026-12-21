@@ -25,6 +25,7 @@ export type CommandStep = {
   exitCode: number | null
   command: string
   output: string
+  python?: string
 }
 
 export type FileOrigin = {
@@ -115,7 +116,19 @@ export function toolStep(item: Item, running: boolean): ToolStep {
   }
 }
 
-export function commandStep(item: Item, running: boolean): CommandStep {
+// Only literal Python input. Never interpret a shell, command summary or output as source.
+function literalPython(command: string) {
+  const inline = /^python(?:3(?:\.\d+)?)?[ \t]+-c[ \t]+'([^']+)'$/.exec(command)
+  if (inline) return inline[1]
+  const lines = command.replace(/\n$/, '').split('\n')
+  const start = /^python(?:3(?:\.\d+)?)?(?:[ \t]+-)?[ \t]*<<[ \t]*(['"])([A-Za-z_]\w*)\1$/.exec(
+    lines[0],
+  )
+  if (!start || lines.indexOf(start[2], 1) !== lines.length - 1) return
+  return lines.slice(1, -1).join('\n') + '\n'
+}
+
+export function commandStep(item: Item, running: boolean, personal = false): CommandStep {
   const actions = Array.isArray(item.commandActions) ? (item.commandActions as Item[]) : []
   const first = actions[0] ?? {}
   const reading = actions.length > 0 && actions.every((action) => action.type === 'read')
@@ -133,6 +146,16 @@ export function commandStep(item: Item, running: boolean): CommandStep {
     exitCode,
     command,
     output: text(item.aggregatedOutput),
+    python:
+      personal &&
+      !running &&
+      !reading &&
+      item.status === 'completed' &&
+      exitCode === 0 &&
+      !item.error &&
+      command === item.command
+        ? literalPython(command)
+        : undefined,
   }
 }
 

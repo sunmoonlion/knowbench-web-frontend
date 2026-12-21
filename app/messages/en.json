@@ -2894,6 +2894,16 @@
     "stopUnclear": "Stop unconfirmed. Refresh the original receipt.",
     "sample": "View original sample"
   },
+  "temporaryProgram": {
+    "open": "Save as program",
+    "review": "Check this Python code and remove any credentials or private information. Continuing opens the editor, checks the code without running it and autosaves a private draft.",
+    "code": "Python code to save",
+    "next": "Continue to private draft",
+    "cancel": "Cancel",
+    "saved": "Saved “{name}” v{version} privately. Current and default selections are unchanged.",
+    "center": "View in the method and skill center",
+    "back": "Return to conversation"
+  },
   "directRegistry": {
     "callers": {
       "title": "Supported calls for this version",

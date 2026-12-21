@@ -2890,6 +2890,16 @@
     "stopUnclear": "停止结果尚未确认，请刷新原记录。",
     "sample": "查看原样例"
   },
+  "temporaryProgram": {
+    "open": "保存为程序",
+    "review": "核对这段 Python 代码，先删去密钥、账号和私人内容。继续后，方法技能中心会静态检查代码并自动保存私有草稿。",
+    "code": "待保存的 Python 代码",
+    "next": "继续编辑私有草稿",
+    "cancel": "取消",
+    "saved": "已保存私有程序「{name}」v{version}。本次能力和会话默认选择保持原样。",
+    "center": "去方法技能中心查看",
+    "back": "回到会话"
+  },
   "directRegistry": {
     "callers": {
       "title": "本版支持的调用方式",

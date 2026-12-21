@@ -1,10 +1,18 @@
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 import { cn } from '@/lib/utils'
 
 // 模型的回答是 Markdown。不认原始 HTML（react-markdown 默认就不渲染）。
-export function Markdown({ children, className }: { children: string; className?: string }) {
+export function Markdown({
+  children,
+  className,
+  components,
+}: {
+  children: string
+  className?: string
+  components?: Components
+}) {
   return (
     <div
       className={cn(
@@ -24,7 +32,9 @@ export function Markdown({ children, className }: { children: string; className?
         className,
       )}
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{children}</ReactMarkdown>
+      <ReactMarkdown components={components} remarkPlugins={[remarkGfm]}>
+        {children}
+      </ReactMarkdown>
     </div>
   )
 }

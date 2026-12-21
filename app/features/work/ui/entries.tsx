@@ -10,7 +10,7 @@ import { useState } from 'react'
 
 import { NativeRequest } from '@/components/workbench/native-request'
 import { isNativeDecision, nativeSubject } from '@/contracts/native-approval'
-import { Markdown } from '@/components/common/markdown'
+import { ConversationMarkdown } from '@/components/workbench/temporary-program'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -417,7 +417,7 @@ export function TimelineEntry({
         </div>
       )
     case 'model':
-      return <Markdown>{entry.text}</Markdown>
+      return <ConversationMarkdown personal={entry.personal}>{entry.text}</ConversationMarkdown>
     case 'phase':
       return <Phase entry={entry} />
     case 'change':
