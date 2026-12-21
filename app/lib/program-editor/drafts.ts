@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { launch, sameLaunch } from './launch'
+import { launch, sameLaunches } from './launch'
 import { callerLimit, programTarget, registeredProgram, type ProgramTarget } from './sources'
 
 export const detail = z.enum([
@@ -23,6 +23,7 @@ export const filename = z
   )
 const fields = z.strictObject({
   launch,
+  alternatives: z.array(launch).min(1).max(15).optional(),
   caller_limit: callerLimit.optional(),
   filename: filename.nullable(),
   manual: z
@@ -102,7 +103,7 @@ export function sameFields(a: ProgramFields | null, b: ProgramFields | null) {
       a.content === b.content &&
       a.filename === b.filename &&
       a.caller_limit === b.caller_limit &&
-      sameLaunch(a.launch, b.launch) &&
+      sameLaunches(a, b) &&
       a.manual.join() === b.manual.join() &&
       detail.options.every((key) => a[key] === b[key]))
   )

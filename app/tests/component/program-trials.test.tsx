@@ -113,7 +113,7 @@ it('compares verified registered samples and pages each side without dispatching
     has_older: older,
   })
   const baseline = row()
-  const newest = row(true)
+  const newest = { ...row(true), entry_key: 'function:compute' }
   const seen: string[] = []
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
     expect(init.method).toBe('GET')
@@ -144,6 +144,7 @@ it('compares verified registered samples and pages each side without dispatching
     target: { value: '3' },
   })
   await screen.findByText(t.samples.different)
+  expect(screen.getByText(t.samples.entry.replace('{entry}', 'function:compute'))).toBeVisible()
   expect(screen.queryByText(t.samples.outputsSame)).toBeNull()
   await click(t.older + ' · v3')
   await screen.findByText(t.samples.outputsChanged)
@@ -182,6 +183,60 @@ async function click(name: string | RegExp) {
 afterEach(() => {
   sessionStorage.clear()
   vi.unstubAllGlobals()
+})
+
+it('requires an explicit entry, checks the offer and rejects evidence from the other launch', async () => {
+  const key = 'function:compute'
+  const reviewed: TrialSample[] = []
+  vi.stubGlobal('fetch', async (_path: string, init: RequestInit) => {
+    if (init.method === 'GET') return Response.json(null)
+    const body = JSON.parse(String(init.body))
+    reviewed.push(body)
+    return Response.json({
+      ...charge,
+      trial_id: body.trial_id,
+      basis: 'a'.repeat(64),
+      environment: 'local',
+      revision: 1,
+      program_epoch: 0,
+      per_container_second: '0.01',
+      maximum_seconds: 91,
+      entry_key: reviewed.length === 1 ? 'script_file' : body.entry_key,
+    })
+  })
+  page({
+    ...source,
+    program_contract: {
+      ...source.program_contract!,
+      alternatives: [
+        {
+          kind: 'function',
+          name: 'compute',
+          path: 'days.py',
+          bindings: { start: 'start', end: 'end', inclusive: 'inclusive' },
+          result_field: 'days',
+        },
+      ],
+    },
+  })
+  await click(/试跑与记录/)
+  await screen.findByText(t.empty)
+  const select = screen.getByRole('combobox', { name: zh.directRegistry.launch.title })
+  expect(select).toHaveValue('')
+  fireEvent.change(screen.getByLabelText(/start ·/), { target: { value: '2026-01-01' } })
+  fireEvent.change(screen.getByLabelText(/end ·/), { target: { value: '2026-01-03' } })
+  await click(t.review)
+  expect(reviewed).toHaveLength(0)
+  fireEvent.change(select, { target: { value: key } })
+  await click(t.review)
+  await waitFor(() => expect(reviewed).toHaveLength(1))
+  await waitFor(() => expect(select).toBeEnabled())
+  expect(screen.queryByRole('button', { name: t.approve })).toBeNull()
+  await click(t.review)
+  expect(await screen.findByRole('button', { name: t.approve })).toBeEnabled()
+  expect(reviewed.map((r) => r.entry_key)).toEqual([key, key])
+  expect(select).toBeDisabled()
+  expect(receipt.safeParse({ ...trial(), entry_key: key }).success).toBe(false)
 })
 
 it('preserves typed values, pins each quote, and retrieves a lost reply only by ID after reopening', async () => {

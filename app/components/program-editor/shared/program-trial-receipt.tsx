@@ -123,7 +123,8 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
           {'draft_id' in row.source
             ? t('draftRevision', { revision: row.source.revision })
             : 'v' + row.source.version}{' '}
-          · {launch(row.entry)} · {t('requestedPython', { version: row.requested_python })}
+          · {launch(row.entry)} {row.entry_key?.startsWith('function:') && row.entry_key.slice(9)} ·{' '}
+          {t('requestedPython', { version: row.requested_python })}
         </p>
         <p>
           {t('trialId')} <span className="font-mono text-xs">{row.trial_id}</span>

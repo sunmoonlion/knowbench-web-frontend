@@ -31,6 +31,7 @@ export function programFields(source?: ProgramRevision): ProgramFields {
     output_schema: c ? JSON.stringify(c.output_schema, null, 2) : schema([]),
     entrypoint_path: c?.entrypoint.path ?? '',
     launch: versionLaunch(c?.entrypoint),
+    ...(c?.alternatives ? { alternatives: c.alternatives.map(versionLaunch) } : {}),
     caller_limit: c?.caller_limit,
     python_version: c?.environment.version ?? '',
     dependencies: c?.environment.dependencies.join('\n') ?? '',

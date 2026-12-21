@@ -42,9 +42,35 @@ export function versionLaunch(entry?: Entrypoint): Launch {
     : { kind: entry.kind, name: entry.name, bindings, result_field: entry.result_field }
 }
 
-// Draft recovery compares the same fields even if JSON keys were reordered in storage.
-export function sameLaunch(a: Launch, b: Launch) {
-  return a === b || JSON.stringify(launch.parse(a)) === JSON.stringify(launch.parse(b))
+export const entryKey = z
+  .string()
+  .regex(/^(?:script_file|cli|function:[A-Za-z][A-Za-z0-9_]{0,99})$/)
+export function launchKey(item: Launch | Entrypoint) {
+  return item.kind === 'function' ? 'function:' + item.name : item.kind
+}
+
+type Launches = { launch: Launch; alternatives?: Launch[] }
+
+export function draftLaunches(fields: Launches) {
+  return [fields.launch, ...(fields.alternatives ?? [])]
+}
+
+export function programEntries(contract: { entrypoint: Entrypoint; alternatives?: Entrypoint[] }) {
+  return [contract.entrypoint, ...(contract.alternatives ?? [])]
+}
+
+// Compare every mapping after parsing so JSON property order is immaterial.
+export function sameLaunches(a: Launches, b: Launches) {
+  const values = (fields: Launches) => draftLaunches(fields).map((row) => launch.parse(row))
+  return a === b || JSON.stringify(values(a)) === JSON.stringify(values(b))
+}
+
+export function validLaunches(fields: Launches & { input_schema: string; output_schema: string }) {
+  const rows = draftLaunches(fields)
+  return (
+    new Set(rows.map(launchKey)).size === rows.length &&
+    rows.every((row) => validLaunch(row, fields.input_schema, fields.output_schema))
+  )
 }
 
 export function fieldsOf(schema: string): string[] {

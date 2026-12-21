@@ -67,6 +67,7 @@ export function CapabilityActionCard({
   const reasonText = useTranslations('formalIntake.approvalReason')
   const detail = call.detail.execution_kind === 'registry_script' ? null : call.detail
   const program = call.detail.execution_kind === 'registry_script' ? call.detail.source : null
+  const entry = call.detail.execution_kind === 'registry_script' ? call.detail.entry_key : undefined
   const programReview =
     call.detail.execution_kind === 'registry_script' ? call.detail.review : undefined
   const purpose = program?.program_contract?.purpose ?? detail?.purpose
@@ -266,7 +267,11 @@ export function CapabilityActionCard({
       {program && (
         <>
           {program.program_contract && (
-            <p>{t('programEntry', { path: program.program_contract.entrypoint.path })}</p>
+            <p>
+              {t('programEntry', {
+                path: [program.program_contract.entrypoint.path, entry].filter(Boolean).join(' · '),
+              })}
+            </p>
           )}
           <p>{t('operationId', { id: call.id })}</p>
           {programReview && (

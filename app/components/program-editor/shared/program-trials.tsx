@@ -8,6 +8,7 @@ import { RequestFailure, useEditor, notifyUsage } from '../host'
 import { TrialHistory, Values, receiptKey } from './program-trial-receipt'
 import type { ProgramDraft } from '@/lib/program-editor/drafts'
 import { WorkbenchError } from '../error'
+import { launchKey, programEntries } from '@/lib/program-editor/launch'
 import { type ProgramListing } from '@/lib/program-editor/sources'
 import {
   type DraftSource,
@@ -94,6 +95,16 @@ export function TrialPanel({
   const [error, fail] = useState<unknown>()
   const running = useRef(false)
   const contract = source.program_contract!
+  const [selection, selectEntry] = useState('')
+  const entries = programEntries(contract)
+  const key = contract.alternatives
+    ? selection
+    : !draft && source.access !== 'owner'
+      ? source.access.entry_key
+      : undefined
+  const current = contract.alternatives
+    ? entries.find((row) => launchKey(row) === key)
+    : contract.entrypoint
   const available =
     (draft
       ? !needsGrant
@@ -131,11 +142,12 @@ export function TrialPanel({
   }
   function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (blocked || review) return
+    if (blocked || review || !current) return
     const data = new FormData(event.currentTarget)
     void act(async () => {
       const sample = {
         ...trialTarget(source),
+        ...(key ? { entry_key: key } : {}),
         ...(!draft && !workshop && selected.length ? { originals: selected } : {}),
         trial_id: crypto.randomUUID(),
         arguments: sampleValues(data, 'arguments', contract.input_schema),
@@ -145,7 +157,7 @@ export function TrialPanel({
     })
   }
   function approve() {
-    if (!review || blocked) return
+    if (!review || blocked || review.sample.entry_key !== key) return
     void act(async () => {
       show(undefined)
       const accepted = await pending.submit(
@@ -170,12 +182,34 @@ export function TrialPanel({
       {draft && <p>{t('draftScope')}</p>}
       <p>{t(!draft && !workshop && loadOriginals ? 'files.scope' : 'scope')}</p>
       <p>
-        {launch(contract.entrypoint.kind)} · {contract.entrypoint.path} · Python{' '}
-        {contract.environment.version}
+        {current && (
+          <>
+            {launch(current.kind)} {current.kind === 'function' && current.name} ·{' '}
+          </>
+        )}
+        {contract.entrypoint.path} · Python {contract.environment.version}
       </p>
       {available ? (
         <form onSubmit={preview} autoComplete="off">
           <fieldset className="min-w-0 space-y-2" disabled={blocked || !!review}>
+            {contract.alternatives && (
+              <label className="block">
+                {launch('title')}
+                <select
+                  className="bg-background block min-h-11 w-full min-w-0 rounded border p-2"
+                  value={selection}
+                  required
+                  onChange={(event) => selectEntry(event.target.value)}
+                >
+                  <option value="">{launch('choose')}</option>
+                  {entries.map((row) => (
+                    <option key={launchKey(row)} value={launchKey(row)}>
+                      {launch(row.kind)} {row.kind === 'function' ? row.name : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <TrialFields group="arguments" schema={contract.input_schema} />
             {!draft && !workshop && owner && loadOriginals && (
               <OriginalPicker
@@ -218,6 +252,11 @@ export function TrialPanel({
               ? t('confirmDraft', { name: source.name, revision: source.revision })
               : t('confirm', { name: source.name, version: source.version })}
           </h4>
+          {review.offer.entry_key && (
+            <p>
+              {launch('title')} · {review.offer.entry_key}
+            </p>
+          )}
           <Values label={t('arguments')} value={review.sample.arguments} />
           {review.offer.originals && (
             <>

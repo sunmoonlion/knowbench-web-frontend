@@ -1,6 +1,6 @@
 'use client'
 import { useTranslations } from 'next-intl'
-import { sameLaunch } from '@/lib/program-editor/launch'
+import { draftLaunches, sameLaunches } from '@/lib/program-editor/launch'
 import type { ProgramFields } from '@/lib/program-editor/drafts'
 export const fieldLabels = {
   launch: 'launch.title',
@@ -17,7 +17,7 @@ export const fieldLabels = {
 export function DraftDiff({ mine, theirs }: { mine: ProgramFields; theirs: ProgramFields }) {
   const t = useTranslations('directRegistry')
   const keys = (Object.keys(fieldLabels) as (keyof typeof fieldLabels)[]).filter((k) =>
-    k === 'launch' ? !sameLaunch(mine.launch, theirs.launch) : mine[k] !== theirs[k],
+    k === 'launch' ? !sameLaunches(mine, theirs) : mine[k] !== theirs[k],
   )
   return (
     <div className="space-y-2 text-sm">
@@ -31,7 +31,7 @@ export function DraftDiff({ mine, theirs }: { mine: ProgramFields; theirs: Progr
                 <p>{t('draft.' + side)}</p>
                 <pre className="max-h-44 overflow-auto rounded border p-2 [overflow-wrap:anywhere] whitespace-pre-wrap">
                   {key === 'launch'
-                    ? JSON.stringify((side === 'mine' ? mine : theirs).launch, null, 2)
+                    ? JSON.stringify(draftLaunches(side === 'mine' ? mine : theirs), null, 2)
                     : key === 'caller_limit'
                       ? t('callers.' + ((side === 'mine' ? mine : theirs).caller_limit ?? 'both'))
                       : (side === 'mine' ? mine : theirs)[key] || '—'}

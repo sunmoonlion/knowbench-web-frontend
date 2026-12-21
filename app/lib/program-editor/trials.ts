@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { entryKey } from './launch'
 import { originalPin, trialOriginal, type OriginalRef } from './originals'
 import { programEnvironment, programTarget, registeredProgram } from './sources'
 
@@ -26,6 +27,7 @@ const charge = {
   maximum: amount,
 }
 export const offer = z.strictObject({
+  entry_key: entryKey.optional(),
   environment: z.string(),
   originals: z.array(originalPin).min(1).max(7).optional(),
   ...charge,
@@ -50,6 +52,7 @@ export const receipt = z
     source: subject,
     originals: z.array(trialOriginal).min(1).max(7).optional(),
     state: z.enum(['queued', 'running', 'stopping', 'stopped', 'succeeded', 'failed', 'unknown']),
+    entry_key: entryKey.optional(),
     entry: z.enum(['function', 'cli', 'script_file']),
     requested_python: programEnvironment.shape.version,
     verified_environment: z
@@ -107,6 +110,7 @@ export const receipt = z
     has_older: z.boolean(),
   })
   .refine((row) => {
+    if (row.entry_key && row.entry_key.split(':')[0] !== row.entry) return false
     const observed = row.verified_environment?.version
     if (row.fee_confirmed && (row.amount === null || row.seconds === null)) return false
     if (observed) {
@@ -155,6 +159,7 @@ export const receipt = z
   )
 export type TrialReceipt = z.infer<typeof receipt>
 export type TrialSample = TrialTarget & {
+  entry_key?: string
   originals?: OriginalRef[]
   trial_id: string
   arguments: Record<string, unknown>

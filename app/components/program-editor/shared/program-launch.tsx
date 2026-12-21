@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import type { ProgramFields } from '@/lib/program-editor/drafts'
 import {
+  draftLaunches,
   fieldsOf,
   mappedFields,
   versionLaunch,
@@ -13,17 +14,75 @@ import {
 
 const control = 'block min-h-11 min-w-0 w-full rounded border bg-background p-2'
 
-export function ProgramLaunch({
+type LaunchProps = {
+  fields: ProgramFields
+  suggested?: string | null
+}
+export function ProgramLaunches({
   fields,
   suggested,
   set,
-}: {
-  fields: ProgramFields
-  suggested?: string | null
+}: LaunchProps & { set: (fields: ProgramFields) => void }) {
+  const t = useTranslations('directRegistry.launch')
+  const rows = draftLaunches(fields)
+  function update(next: Launch[]) {
+    set({ ...fields, launch: next[0], alternatives: next.length > 1 ? next.slice(1) : undefined })
+  }
+  function append() {
+    const name = suggested?.slice(0, 100) ?? ''
+    const taken = rows.some((row) => row.kind === 'function' && row.name === name)
+    update([
+      ...rows,
+      {
+        kind: 'function',
+        name: taken ? '' : name,
+        bindings: mappedFields(fields.input_schema, 'function'),
+        result_field: null,
+      },
+    ])
+  }
+  return (
+    <div className="min-w-0 space-y-3">
+      {rows.map((value, index) => (
+        <ProgramLaunch
+          key={index}
+          value={value}
+          fields={fields}
+          suggested={suggested}
+          index={index}
+          remove={rows.length > 1 ? () => update(rows.filter((_, i) => i !== index)) : undefined}
+          set={(changed) => update(rows.map((item, i) => (i === index ? changed : item)))}
+        />
+      ))}
+      {rows.length < 16 && (
+        <Button
+          type="button"
+          className="min-h-11 max-w-full whitespace-normal"
+          variant="outline"
+          onClick={append}
+        >
+          {t('add')}
+        </Button>
+      )}
+      {rows.length > 1 && <p>{t('shared')}</p>}
+    </div>
+  )
+}
+
+function ProgramLaunch({
+  fields,
+  suggested,
+  value,
+  index,
+  remove,
+  set,
+}: LaunchProps & {
+  index: number
+  value: Launch
+  remove?: () => void
   set: (value: Launch) => void
 }) {
   const t = useTranslations('directRegistry.launch')
-  const value = fields.launch
   const input = fields.input_schema
   const results = fieldsOf(fields.output_schema)
   const changeKind = (kind: string) => {
@@ -46,6 +105,7 @@ export function ProgramLaunch({
   }
   return (
     <fieldset className="min-w-0 space-y-3 rounded-lg border p-3">
+      {remove && <legend>{t('number', { number: index + 1 })}</legend>}
       <label className="block">
         {t('title')}
         <select className={control} value={value.kind} onChange={(e) => changeKind(e.target.value)}>
@@ -179,6 +239,11 @@ export function ProgramLaunch({
             {t('sync')}
           </Button>
         </>
+      )}
+      {remove && (
+        <Button type="button" variant="outline" className="min-h-11" onClick={remove}>
+          {t('remove', { number: index + 1 })}
+        </Button>
       )}
     </fieldset>
   )

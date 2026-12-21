@@ -9,8 +9,8 @@ import { sampleRequest, type LoadSamples, type SampleCursor } from '@/lib/progra
 
 type Props = {
   scope: string
-  from: ProgramTarget
-  to: ProgramTarget
+  from: ProgramTarget & { entry?: string }
+  to: ProgramTarget & { entry?: string }
   load: LoadSamples
 }
 
@@ -49,6 +49,7 @@ function Pair({ scope, from, to, load }: Props) {
             {(['baseline', 'candidate'] as const).map((side) => {
               const version = side === 'baseline' ? from.version : to.version
               const row = page[side]
+              const bound = (side === 'baseline' ? from : to).entry
               const key = side === 'baseline' ? 'older_baseline' : 'older_candidate'
               return (
                 <div className="min-w-0 space-y-1" key={side}>
@@ -62,6 +63,10 @@ function Pair({ scope, from, to, load }: Props) {
                         })}{' '}
                         · {row.trial_id.slice(0, 8)}
                       </p>
+                      {row.entry_key && <p>{t('samples.entry', { entry: row.entry_key })}</p>}
+                      {row.entry_key && bound && row.entry_key !== bound && (
+                        <p role="alert">{t('samples.otherEntry', { entry: bound })}</p>
+                      )}
                       <p>{t('state.' + row.state)}</p>
                       <p>{t('compare.' + row.comparison)}</p>
                       {row.has_older && (

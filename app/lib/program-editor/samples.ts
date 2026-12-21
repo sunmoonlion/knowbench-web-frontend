@@ -11,6 +11,7 @@ const query = programTarget.extend({
 })
 
 const evidence = z.strictObject({
+  entry_key: receipt.shape.entry_key,
   trial_id: receipt.shape.trial_id,
   created_at: receipt.shape.created_at,
   state: receipt.shape.state,

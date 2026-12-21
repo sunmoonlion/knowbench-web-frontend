@@ -53,7 +53,10 @@ function scoped(target: TrialTarget, trial?: string) {
 export async function reviewTrial(sample: TrialSample, csrfToken: string): Promise<TrialReview> {
   const result = await sendJson(
     offer.refine(
-      (row) => row.trial_id === sample.trial_id && sameOriginals(sample.originals, row.originals),
+      (row) =>
+        row.trial_id === sample.trial_id &&
+        row.entry_key === sample.entry_key &&
+        sameOriginals(sample.originals, row.originals),
     ),
     root + '/review',
     { csrfToken, body: sample },
@@ -62,7 +65,9 @@ export async function reviewTrial(sample: TrialSample, csrfToken: string): Promi
 }
 export function approveTrial({ sample, offer }: TrialReview, csrfToken: string) {
   return sendJson(
-    scoped(sample, sample.trial_id).refine((row) => sameOriginals(sample.originals, row.originals)),
+    scoped(sample, sample.trial_id).refine(
+      (row) => row.entry_key === sample.entry_key && sameOriginals(sample.originals, row.originals),
+    ),
     root,
     {
       csrfToken,
@@ -76,7 +81,7 @@ export function readTrial(target: TrialTarget, cursor?: TrialCursor) {
 }
 export function stopTrial(row: TrialReceipt, csrfToken: string) {
   return sendJson(
-    scoped(row.source, row.trial_id),
+    scoped(row.source, row.trial_id).refine((current) => current.entry_key === row.entry_key),
     root + '/' + row.trial_id + '/stop?' + query(row.source),
     { csrfToken, body: { attempt_id: row.attempt_id } },
   )

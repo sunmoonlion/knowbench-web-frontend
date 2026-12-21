@@ -8,9 +8,9 @@ import { type ProgramDraft } from '@/lib/program-editor/drafts'
 import { useInspection, InspectionPanel } from './program-inspection'
 import { ProgramAssistance } from './program-assistance'
 import { DraftTrials } from './program-trials'
-import { ProgramLaunch } from './program-launch'
+import { ProgramLaunches } from './program-launch'
 import { callerLimit } from '@/lib/program-editor/sources'
-import { validLaunch } from '@/lib/program-editor/launch'
+import { validLaunches } from '@/lib/program-editor/launch'
 import { DraftDiff } from './draft-diff'
 import type { ProgramFields } from '@/lib/program-editor/drafts'
 import type { ProgramTarget } from '@/lib/program-editor/sources'
@@ -85,7 +85,7 @@ export function Editor({
   } = draft
   const version = (base?.latest?.version ?? 0) + 1
   const validEntry = pythonEntry(edit.entrypoint_path)
-  const mappingReady = validLaunch(edit.launch, edit.input_schema, edit.output_schema)
+  const mappingReady = validLaunches(edit)
   const validVersion = programEnvironment.shape.version.safeParse(edit.python_version).success
   const validDependencies = programEnvironment.shape.dependencies.safeParse(
     pins(edit.dependencies),
@@ -347,11 +347,7 @@ export function Editor({
                   onChange={(e) => setEdit({ ...edit, entrypoint_path: e.target.value })}
                 />
               </label>
-              <ProgramLaunch
-                fields={edit}
-                suggested={report?.function}
-                set={(launch) => setEdit({ ...edit, launch })}
-              />
+              <ProgramLaunches fields={edit} suggested={report?.function} set={setEdit} />
               <label>
                 {t('pythonVersion')}{' '}
                 <input

@@ -3,6 +3,7 @@ import {
   formalMethodSelectionsSchema,
   formalMethodReferenceSchema,
 } from './formal-method-reference'
+import { entryKey, programEntries, launchKey } from '@/lib/program-editor/launch'
 import { registeredProgram } from '@/lib/program-editor/sources'
 import { capture } from '@/lib/program-editor/trials'
 import { programFile } from '@/lib/program-editor/originals'
@@ -801,23 +802,31 @@ const directInstructionCallDetail = instructionCallDetail.extend({
   source_asset_id: z.null(),
   registered_source: directSource.extend({ kind: z.literal('registered_instruction') }),
 })
-const registryScriptCallDetail = z.strictObject({
-  review: z
-    .strictObject({
-      destination: z.string().min(1),
-      turn_id: z.string().min(1),
-      arguments: z.record(z.string(), z.unknown()),
-      approval_token: z.string(),
-    })
-    .optional(),
-  result: z.unknown().optional(),
-  connection_id: z.null(),
-  script_quote: formalScriptCallDetail.shape.script_quote,
-  execution_kind: z.literal('registry_script'),
-  source_asset_id: z.null(),
-  source: registeredProgram,
-  approval_digest: z.string(),
-})
+const registryScriptCallDetail = z
+  .strictObject({
+    entry_key: entryKey.optional(),
+    review: z
+      .strictObject({
+        destination: z.string().min(1),
+        turn_id: z.string().min(1),
+        arguments: z.record(z.string(), z.unknown()),
+        approval_token: z.string(),
+      })
+      .optional(),
+    result: z.unknown().optional(),
+    connection_id: z.null(),
+    script_quote: formalScriptCallDetail.shape.script_quote,
+    execution_kind: z.literal('registry_script'),
+    source_asset_id: z.null(),
+    source: registeredProgram,
+    approval_digest: z.string(),
+  })
+  .refine(({ source, entry_key }) => {
+    const contract = source.program_contract
+    return contract?.alternatives
+      ? programEntries(contract).some((row) => launchKey(row) === entry_key)
+      : entry_key === undefined
+  })
 const modelProbeCallDetail = callDetail
   .extend({
     execution_kind: z.literal('formal_probe'),

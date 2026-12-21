@@ -18,6 +18,7 @@ import {
 import { ProgramEditor } from './program-editor'
 import { ProgramComparison } from './program-comparison'
 import { ProgramTrials } from './program-trials'
+import { launchKey, programEntries } from '@/lib/program-editor/launch'
 import { LaunchSummary } from '@/components/program-editor/shared/program-launch'
 import type { ProgramRevision } from '@/components/program-editor/shared/use-program-draft'
 import { ProgramControls } from './program-controls'
@@ -38,7 +39,9 @@ function SourceTerms({ source }: { source: ProgramListing }) {
           <p>
             {t('callers.title')} · {t('callers.' + (contract.caller_limit ?? 'both'))}
           </p>
-          <LaunchSummary entry={contract.entrypoint} />
+          {programEntries(contract).map((entry) => (
+            <LaunchSummary key={launchKey(entry)} entry={entry} />
+          ))}
           <p>
             {t('pythonVersion')}: Python {contract.environment.version}
           </p>

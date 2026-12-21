@@ -25,7 +25,17 @@ type Edit = {
   visible: boolean
 }
 const sameSource = (item: Summary, row: Summary) => item.pin.source_id === row.pin.source_id
-const label = (row: Summary) => row.name + ' · v' + row.pin.version
+const label = (row: Summary) =>
+  [row.name + ' · v' + row.pin.version, row.pin.entry_key].filter(Boolean).join(' · ')
+function choices(row: Summary): Summary[] {
+  return (
+    row.entries?.map((key) => ({
+      ...row,
+      pin: { ...row.pin, entry_key: key },
+      entry: key === 'cli' || key === 'script_file' ? key : 'function',
+    })) ?? [row]
+  )
+}
 const button = 'min-h-11 max-w-full whitespace-normal'
 
 function ProgramList({
@@ -123,25 +133,32 @@ function Catalog({
               return (
                 <li className="space-y-1 py-2" key={row.pin.source_id + '/' + row.pin.version}>
                   <p className="font-medium">
-                    {label(row)} · {t('entry.' + row.entry)} · {row.pin.source_id.slice(0, 8)}
+                    {label(row)} · {!row.entries && t('entry.' + row.entry) + ' · '}
+                    {row.pin.source_id.slice(0, 8)}
                   </p>
                   <p>{row.purpose}</p>
                   {blocked ? (
                     <p>{t('state.' + row.status)}</p>
                   ) : (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className={button}
-                      disabled={
-                        disabled || query.isFetching || (!existing && selected.length >= 20)
-                      }
-                      onClick={() => choose(row)}
-                    >
-                      {existing && existing.pin.version !== row.pin.version
-                        ? t('replace', { from: existing.pin.version, to: row.pin.version })
-                        : t('select', { version: row.pin.version })}
-                    </Button>
+                    <div className="flex min-w-0 flex-wrap gap-2">
+                      {choices(row).map((item) => (
+                        <Button
+                          key={item.pin.entry_key ?? 'only'}
+                          type="button"
+                          variant="outline"
+                          className={button}
+                          disabled={
+                            disabled || query.isFetching || (!existing && selected.length >= 20)
+                          }
+                          onClick={() => choose(item)}
+                        >
+                          {existing && existing.pin.version !== row.pin.version
+                            ? t('replace', { from: existing.pin.version, to: row.pin.version })
+                            : t('select', { version: row.pin.version })}
+                          {item.pin.entry_key && ' · ' + item.pin.entry_key}
+                        </Button>
+                      ))}
+                    </div>
                   )}
                 </li>
               )

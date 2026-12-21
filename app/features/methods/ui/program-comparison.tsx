@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { hashKey, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { programEntries } from '@/lib/program-editor/launch'
 import { ProgramSamples } from '@/components/program-editor/shared/program-samples'
 import { readSamples } from '@/lib/workbench/program-trials'
 import { RequestFailure } from '@/components/common/request-failure'
@@ -137,7 +138,7 @@ function Comparison({ from, to }: { from: ProgramListing; to: ProgramListing }) 
   const b = to.program_contract
   if (!a || !b) return <p>{t('manual')}</p>
   const code = from.digest !== to.digest
-  const launch = hashKey([a.entrypoint]) !== hashKey([b.entrypoint])
+  const launch = hashKey(programEntries(a)) !== hashKey(programEntries(b))
   const environment = hashKey([a.environment]) !== hashKey([b.environment])
   return (
     <div className="min-w-0 space-y-2">
@@ -177,7 +178,7 @@ function Comparison({ from, to }: { from: ProgramListing; to: ProgramListing }) 
             </p>
             {launch && (
               <pre className="max-h-36 overflow-auto whitespace-pre-wrap">
-                {JSON.stringify(row.program_contract!.entrypoint, null, 2)}
+                {JSON.stringify(programEntries(row.program_contract!), null, 2)}
               </pre>
             )}
           </div>
