@@ -81,7 +81,11 @@ export function OperationBrowser({
       <p className="font-medium">
         {service} · {t('account', { account, revision })}
       </p>
-      <p className="text-muted-foreground">{t('destination', { url })}</p>
+      <p className="text-muted-foreground">
+        {paired
+          ? t('pairedDestination', { url, device: paired.device_id.slice(-8) })
+          : t('destination', { url })}
+      </p>
       {pending && (
         <p role="status" className="text-amber-700">
           {refresh(pending)}

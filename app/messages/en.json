@@ -3803,6 +3803,7 @@
     "next": "Next operations"
   },
   "localOperation": {
+    "localManifest": "Check the version, byte count and digest against “{version}”, “{size}” and “{digest}” in the approved window. Only the listing is returned.",
     "choose": "Where to run",
     "computer": "Paired computer",
     "select": "Choose a computer",
@@ -4032,6 +4033,7 @@
     "show": "View operations · {visible} visible to this account, {eligible} selectable",
     "account": "Account {account} · Connection revision {revision}",
     "destination": "Operation arguments are sent to {url}",
+    "pairedDestination": "Registered address {url}. Link enters the arguments on the computer ending in {device} after you approve its window.",
     "search": "Search operation names or descriptions",
     "clear": "Clear search",
     "matches": "Matches found · {count}",

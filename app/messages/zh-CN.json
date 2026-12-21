@@ -3799,6 +3799,7 @@
     "next": "下一页操作"
   },
   "localOperation": {
+    "localManifest": "在已放行的窗口按「{version}」「{size}」「{digest}」核对文件版本、字节数和摘要。仅返回清单，不传文件。",
     "choose": "执行位置",
     "computer": "已配对的电脑",
     "select": "请选择电脑",
@@ -3888,7 +3889,7 @@
     "manifest": "原件清单",
     "listingScope": "仅核对同站 {path} 的文件清单。本次不下载文件。",
     "listedVersion": "来源版本 {version} · {size} 字节",
-    "listedOnly": "网页清单只说明来源列出了该文件。实际收件以回执为准。",
+    "listedOnly": "来源已列出这份文件。实际收件以回执为准。",
     "where": "云端浏览器 · 独立匿名会话",
     "source": "打开 {site}，只向同站的 {path} 提交一次查询。",
     "scope": "仅发送{input}，核对后返回{input}和{output}（{format}）。",
@@ -4028,6 +4029,7 @@
     "show": "查看操作 · 本账号可见 {visible} 项，可选 {eligible} 项",
     "account": "账号 {account} · 连接修订 {revision}",
     "destination": "调用时将参数发送至 {url}",
+    "pairedDestination": "登记地址 {url}。本次通过 Link 在尾号 {device} 的电脑上填写参数，具体窗口由本人放行。",
     "search": "查找操作名称或说明",
     "clear": "清空搜索",
     "matches": "找到 {count} 项",

@@ -1870,6 +1870,19 @@ it('keeps defaults scoped to the connection and mode, and never silently drops e
   expect(box(0, t.work)).not.toBeChecked()
 })
 
+it('distinguishes the service registration from the paired computer in this question', async () => {
+  const row = selection.operation_accounts[0]
+  const sample = callSchema.parse(fixtures.LocalListing)
+  const approval = toolDetail(sample).approval!
+  row.paired = approval.paired!
+  row.tools[0].local = approval.local
+  page(<CapabilityPanel sessionId={selection.session_id} />)
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
+  expect(await screen.findByText(/通过 Link 在尾号 44556677/)).toHaveTextContent(row.url)
+  expect(screen.queryByText(/调用时将参数发送至/)).toBeNull()
+  expect(screen.getByText(/本机设备尾号 44556677/)).toBeVisible()
+})
+
 it('preserves the revision of each selected account before a turn has started', async () => {
   const a = selection.operation_accounts[0]
   const c = zh.capabilities
@@ -2449,6 +2462,30 @@ it.each(['unknown', 'mismatch', 'incomplete', 'otherGeneration', 'wrongProof', '
     ).toBeVisible()
   },
 )
+
+it('shows the paired listing only with its own verified result and no web download', () => {
+  const call = callSchema.parse(fixtures.LocalListing)
+  page(<CapabilityActionCard call={call} />)
+  expect(screen.getByText(/在已放行的窗口按/)).toBeVisible()
+  expect(screen.getByText('shipments.csv')).toBeVisible()
+  expect(screen.getByText(zh.browserOperation.listedOnly)).toBeVisible()
+  expect(screen.queryByText(zh.programOriginal.download)).toBeNull()
+  expect(screen.queryByText(/核对同站/)).toBeNull()
+  const extra = structuredClone(fixtures.LocalListing)
+  Object.assign(extra.detail.approval.local.format, { path: '/export' })
+  expect(callSchema.safeParse(extra).success).toBe(false)
+})
+
+it.each(['wrongKey', 'noProof', 'unexpectedPath'])('hides an unverified local file %s', (mode) => {
+  const call = structuredClone(fixtures.LocalListing)
+  if (mode === 'wrongKey') call.detail.arguments.order = 'changed'
+  if (mode === 'noProof') call.local_progress.events.pop()
+  if (mode === 'unexpectedPath')
+    Object.assign(call.detail.result.structuredContent.file, { path: 'C:/x' })
+  page(<CapabilityActionCard call={callSchema.parse(call)} />)
+  expect(screen.getByText(zh.browserOperation.check)).toBeVisible()
+  expect(screen.queryByText(zh.browserOperation.listedOnly)).toBeNull()
+})
 
 it.each(['resume', 'stop', 'inspect'] as const)(
   'sends only %s for the original versioned Link action',

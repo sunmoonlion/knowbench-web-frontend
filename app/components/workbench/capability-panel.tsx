@@ -288,6 +288,7 @@ function SelectionForm({
             service={account.connection_name}
             revision={account.revision}
             url={account.url}
+            paired={account.paired}
             listing={account.listing}
             rows={account.tools.map((tool) => ({ tool, review: tool }))}
             choice={{

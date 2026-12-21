@@ -36,9 +36,18 @@ export function LookupTerms({
             field: scope.input_label,
             button: scope.submit_label,
             result: scope.result_label,
-            format: t(scope.format),
+            format: typeof scope.format === 'string' ? t(scope.format) : t('manifest'),
           })}
         </span>
+        {typeof scope.format === 'object' && (
+          <span className="block">
+            {l('localManifest', {
+              version: scope.format.version_label,
+              size: scope.format.bytes_label,
+              digest: scope.format.sha256_label,
+            })}
+          </span>
+        )}
         <span className="text-muted-foreground block">
           {l('driver', { version: scope.version })}
         </span>

@@ -273,6 +273,17 @@ const publicListing = z.discriminatedUnion('status', [
     digest: z.null(),
   }),
 ])
+const manifestLabel = z
+  .string()
+  .min(1)
+  .max(120)
+  .refine((s) => s === s.trim())
+const manifestLabels = z.strictObject({
+  kind: z.literal('file_manifest'),
+  version_label: manifestLabel,
+  bytes_label: manifestLabel,
+  sha256_label: manifestLabel,
+})
 const scalarFormat = z.enum(['date', 'decimal'])
 
 export const browserScope = z.strictObject({
@@ -285,16 +296,12 @@ export const browserScope = z.strictObject({
   returns: z.string().min(1),
   format: z.union([
     scalarFormat,
-    z.strictObject({
-      kind: z.literal('file_manifest'),
+    manifestLabels.extend({
       path: z
         .string()
         .max(512)
         .regex(/^\/[a-zA-Z0-9_/-]*$/)
         .refine((p) => !p.includes('//')),
-      version_label: z.string().trim().min(1).max(120),
-      bytes_label: z.string().trim().min(1).max(120),
-      sha256_label: z.string().trim().min(1).max(120),
     }),
   ]),
   driver: z.literal('@playwright/mcp'),
@@ -311,7 +318,7 @@ export const localScope = browserScope
     version: true,
   })
   .extend({
-    format: scalarFormat,
+    format: z.union([scalarFormat, manifestLabels]),
     location: pairedTarget.shape.location,
     source: z.string().min(1),
     application_version: z.string().nullable(),
@@ -651,6 +658,7 @@ export const selectionSchema = z
         connection_name: z.string(),
         account_label: z.string(),
         url: z.string(),
+        paired: pairedTarget.nullable(),
         listing: listingStatus.nullable(),
         tools: z.array(tool.extend({ key: z.string(), ...operationReview.shape })),
       }),
