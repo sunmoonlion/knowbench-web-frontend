@@ -273,6 +273,19 @@ const publicListing = z.discriminatedUnion('status', [
     digest: z.null(),
   }),
 ])
+const scalarFormat = z.enum(['date', 'decimal'])
+export const fileListing = z.strictObject({
+  name: z
+    .string()
+    .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/)
+    .refine(
+      (name) =>
+        !name.endsWith('.') && !name.includes('..') && name.toLowerCase() !== 'arguments.json',
+    ),
+  version: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/),
+  bytes: z.int().positive().max(524288),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+})
 export const browserScope = z.strictObject({
   location: z.literal('cloud_browser'),
   site: z.string().startsWith('https://'),
@@ -281,7 +294,20 @@ export const browserScope = z.strictObject({
   result_label: z.string().min(1),
   sends: z.string().min(1),
   returns: z.string().min(1),
-  format: z.enum(['date', 'decimal']),
+  format: z.union([
+    scalarFormat,
+    z.strictObject({
+      kind: z.literal('file_manifest'),
+      path: z
+        .string()
+        .max(512)
+        .regex(/^\/[a-zA-Z0-9_/-]*$/)
+        .refine((p) => !p.includes('//')),
+      version_label: z.string().trim().min(1).max(120),
+      bytes_label: z.string().trim().min(1).max(120),
+      sha256_label: z.string().trim().min(1).max(120),
+    }),
+  ]),
   driver: z.literal('@playwright/mcp'),
   version: z.string(),
   browser: z.string(),
@@ -293,10 +319,10 @@ export const localScope = browserScope
     result_label: true,
     sends: true,
     returns: true,
-    format: true,
     version: true,
   })
   .extend({
+    format: scalarFormat,
     location: pairedTarget.shape.location,
     source: z.string().min(1),
     application_version: z.string().nullable(),

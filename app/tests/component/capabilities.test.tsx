@@ -2328,6 +2328,30 @@ it('checks public definitions on demand before entering account credentials', as
   expect(writes).toHaveLength(0)
 })
 
+it('shows the observed source listing and separates it from file delivery', () => {
+  const call = callSchema.parse(fixtures.BrowserListing)
+  page(<CapabilityActionCard call={call} />)
+  expect(screen.getByText('shipments.csv')).toBeVisible()
+  expect(screen.getByText(/来源版本 r13 · 544 字节/)).toBeVisible()
+  expect(screen.getByText(/SHA-256 c6905667/)).toBeVisible()
+  expect(screen.getByText(zh.browserOperation.listedOnly)).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'shipments.csv' })).toBeNull()
+})
+
+it.each([
+  { name: '../x' },
+  { bytes: 0 },
+  { version: '' },
+  { sha256: 'abc' },
+  { url: 'https://other.example' },
+])('rejects invalid file listing %o', (extra) => {
+  const sample = structuredClone(fixtures.BrowserListing)
+  Object.assign(sample.detail.result.structuredContent.file, extra)
+  page(<CapabilityActionCard call={callSchema.parse(sample)} />)
+  expect(screen.getByText(zh.browserOperation.check)).toBeVisible()
+  expect(screen.queryByText(zh.browserOperation.listedOnly)).toBeNull()
+})
+
 it('shows verified cloud data with the original evidence and scope', () => {
   const call = callSchema.parse(fixtures.BrowserRead)
   page(<CapabilityActionCard call={call} />)

@@ -3837,6 +3837,10 @@
     }
   },
   "browserOperation": {
+    "manifest": "File listing",
+    "listingScope": "Check the listing for {path} on the same site. This lookup does not download the file.",
+    "listedVersion": "Source version {version} · {size} bytes",
+    "listedOnly": "Listing checked. File contents have not been verified or sent to a program.",
     "where": "Cloud browser · New anonymous session",
     "source": "Open {site} and submit one lookup to {path} on the same site.",
     "scope": "Send only {input}. Return {input} and {output} ({format}) after verification.",

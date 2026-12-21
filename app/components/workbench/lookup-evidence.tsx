@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { LocalTrace } from './local-trace'
+import { fileListing } from '@/lib/workbench/capabilities'
 import type {
   BrowserScope,
   CapabilityCall,
@@ -50,9 +51,12 @@ export function LookupTerms({
         {t('scope', {
           input: scope.input_label,
           output: scope.result_label,
-          format: t(scope.format),
+          format: typeof scope.format === 'string' ? t(scope.format) : t('manifest'),
         })}
       </span>
+      {typeof scope.format === 'object' && (
+        <span className="block">{t('listingScope', { path: scope.format.path })}</span>
+      )}
       <span className="text-muted-foreground block">
         {t('version', { driver: scope.driver, version: scope.version, browser: scope.browser })}
       </span>
@@ -70,12 +74,15 @@ function resultFor(call: CapabilityCall, scope: LookupScope) {
   const value = data[scope.returns]
   const key = data[scope.sends]
   if (
-    typeof key === 'string' &&
-    typeof value === 'string' &&
-    'arguments' in call.detail &&
-    key === call.detail.arguments[scope.sends]
+    typeof key !== 'string' ||
+    !('arguments' in call.detail) ||
+    key !== call.detail.arguments[scope.sends]
   )
-    return { key, value }
+    return
+  if (typeof scope.format === 'string')
+    return typeof value === 'string' ? { key, value } : undefined
+  const listing = fileListing.safeParse(value)
+  if (listing.success) return { key, value: listing.data }
 }
 
 export function LookupEvidence({
@@ -127,9 +134,25 @@ export function LookupEvidence({
           <p>
             {scope.input_label} · <bdi>{result.key}</bdi>
           </p>
-          <p>
-            {scope.result_label} · <strong>{result.value}</strong>
-          </p>
+          {typeof result.value === 'string' ? (
+            <p>
+              {scope.result_label} · <strong>{result.value}</strong>
+            </p>
+          ) : (
+            <div className="space-y-1 [overflow-wrap:anywhere]">
+              <p>
+                {scope.result_label} ·{' '}
+                <strong>
+                  <bdi>{result.value.name}</bdi>
+                </strong>
+              </p>
+              <p>
+                {t('listedVersion', { version: result.value.version, size: result.value.bytes })}
+              </p>
+              <p className="font-mono text-xs">SHA-256 {result.value.sha256}</p>
+              <p>{t('listedOnly')}</p>
+            </div>
+          )}
         </div>
       )}
       {call.status === 'unknown' && <p role="status">{t('unknown')}</p>}

@@ -3833,6 +3833,10 @@
     }
   },
   "browserOperation": {
+    "manifest": "原件清单",
+    "listingScope": "仅核对同站 {path} 的文件清单。本次不下载文件。",
+    "listedVersion": "来源版本 {version} · {size} 字节",
+    "listedOnly": "已核对网页清单。尚未验证文件内容或交给程序。",
     "where": "云端浏览器 · 独立匿名会话",
     "source": "打开 {site}，只向同站的 {path} 提交一次查询。",
     "scope": "仅发送{input}，核对后返回{input}和{output}（{format}）。",
