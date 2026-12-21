@@ -2639,6 +2639,8 @@
     "unavailable": "Inspection unavailable. Check the driver on this computer."
   },
   "methodSkillCenter": {
+    "programVersions": "{count, plural, one {# version} other {# versions}} · Latest v{version}",
+    "recommended": "Recommended v{version}",
     "title": "Method and skill center",
     "refresh": "Refresh",
     "loading": "Loading registrations…",
@@ -2832,6 +2834,21 @@
     "sample": "View original sample"
   },
   "directRegistry": {
+    "recommendation": {
+      "badge": "Recommended",
+      "choose": "Recommend v{version}",
+      "remove": "Remove recommendation for v{version}",
+      "hint": "Only guides new selections. Existing tools, drafts, sessions, permissions and running tasks keep their versions.",
+      "paused": "A paused recommendation is hidden until the version resumes, unless another choice replaces it.",
+      "confirm": "Confirm recommendation for v{version}",
+      "clear": "Confirm removal for v{version}",
+      "cancel": "Back",
+      "check": "Look up the original decision",
+      "unknown": "The last decision is unconfirmed. Look it up before making another choice.",
+      "saved": "Decision {generation} recommended v{version}.",
+      "cleared": "Decision {generation} removed the recommendation for v{version}.",
+      "changed": "The versions or recommendation changed. Review them again."
+    },
     "comparison": {
       "choose": "Compare v{version} with another version",
       "none": "Select a version",

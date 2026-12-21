@@ -739,6 +739,8 @@ test('author registers a standalone script and publishes a second text revision'
           .map(({ source_id, version, name, kind, digest, program_contract }) => ({
             state: 'active',
             unread: false,
+            recommended: false,
+            recommendation_basis: 'a'.repeat(64),
             source_id,
             version,
             name,

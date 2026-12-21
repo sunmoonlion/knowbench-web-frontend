@@ -20,6 +20,8 @@ const resource = z.strictObject({
   origin: z.string().nullish(),
   account: z.string().nullable(),
   version: z.string().nullable(),
+  version_count: z.number().int().positive().optional(),
+  recommended_version: z.number().int().positive().optional(),
   revision: z.number().int().positive().nullable(),
   changed_at: z.iso.datetime({ offset: true }).nullable(),
   attention: z.boolean(),
@@ -70,7 +72,14 @@ export async function programVersions(id: string, revision: number) {
   )
   if (
     versions[0].version !== revision ||
-    versions.some((s) => s.source_id !== id || s.version > revision)
+    versions.filter((s) => s.recommended).length > 1 ||
+    versions.some(
+      (s, i) =>
+        s.source_id !== id ||
+        (i > 0 && versions[i - 1].version <= s.version) ||
+        (s.recommended && !s.recommendation_basis) ||
+        (!!s.recommendation_basis && (s.state !== 'active' || !s.program_contract)),
+    )
   )
     throw new Error('Unexpected program revision')
   return versions

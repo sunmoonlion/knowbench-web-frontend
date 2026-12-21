@@ -63,6 +63,47 @@ const same = (s: Pin, row: Pin) =>
 const issued = (s: Pin, id: string) =>
   receipt.refine((row) => same(s, row) && row.operation_id === id)
 
+const recommendations = base + '/program-recommendations'
+const recommendation = programTarget.extend({
+  operation_id: z.uuid(),
+  basis: z.string().regex(/^[a-f0-9]{64}$/),
+  recommend: z.boolean(),
+  generation: z.number().int().positive(),
+  decided_at: z.iso.datetime({ offset: true }),
+})
+
+export function recommendProgram(
+  source: Pin,
+  basis: string,
+  recommend: boolean,
+  operation: string,
+  csrfToken: string,
+) {
+  const { source_id, version, digest } = source
+  return sendJson(
+    recommendation.refine(
+      (row) =>
+        same(source, row) &&
+        row.operation_id === operation &&
+        row.basis === basis &&
+        row.recommend === recommend,
+    ),
+    recommendations,
+    {
+      method: 'POST',
+      csrfToken,
+      body: { source_id, version, digest, basis, recommend, operation_id: operation },
+    },
+  )
+}
+
+export function readRecommendation(source: string, operation: string) {
+  return getJson(
+    recommendation.refine((row) => row.source_id === source && row.operation_id === operation),
+    recommendations + '/' + z.uuid().parse(operation),
+  )
+}
+
 export function reviewProgram(source: Pin) {
   return getJson(
     control.refine(

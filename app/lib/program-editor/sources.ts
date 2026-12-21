@@ -36,7 +36,15 @@ export const registeredProgram = z.strictObject({
 })
 export type DirectSource = z.infer<typeof registeredProgram>
 export const programState = z.enum(['active', 'disabled', 'withdrawn', 'deleting', 'deleted'])
-export const programListing = registeredProgram.extend({ state: programState, unread: z.boolean() })
+export const programListing = registeredProgram.extend({
+  state: programState,
+  unread: z.boolean(),
+  recommended: z.boolean(),
+  recommendation_basis: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .nullable(),
+})
 export type ProgramListing = z.infer<typeof programListing>
 export const programTarget = registeredProgram.pick({
   source_id: true,

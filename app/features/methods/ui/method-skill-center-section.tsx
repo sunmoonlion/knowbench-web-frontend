@@ -83,6 +83,17 @@ function Center({
 }) {
   const t = useTranslations('methodSkillCenter')
   const c = useTranslations('capabilities')
+  function versionLabel(item: Resource) {
+    if (item.kind === 'program' && item.version_count) {
+      return [
+        t('programVersions', { count: item.version_count, version: item.revision! }),
+        item.recommended_version && t('recommended', { version: item.recommended_version }),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    }
+    return item.account ?? (item.version ? 'v' + item.version : t('builtin'))
+  }
   const { locale, csrfToken } = useWorkbench()
   const params = useSearchParams()
   const client = useQueryClient()
@@ -375,8 +386,7 @@ function Center({
                         <span className="min-w-0 flex-1 space-y-1">
                           <span className="block font-semibold">{item.name}</span>
                           <span className="text-muted-foreground block">
-                            {t('kind.' + item.kind)} ·{' '}
-                            {item.account ?? (item.version ? 'v' + item.version : t('builtin'))}
+                            {t('kind.' + item.kind)} · {versionLabel(item)}
                           </span>
                           {item.has_update && (
                             <span className="block text-amber-700">{t('updateAvailable')}</span>
@@ -443,8 +453,7 @@ function Center({
                   {row && (
                     <div className="space-y-2 text-sm">
                       <p>
-                        {t('kind.' + row.kind)} ·{' '}
-                        {row.account ?? (row.version ? 'v' + row.version : t('builtin'))} ·{' '}
+                        {t('kind.' + row.kind)} · {versionLabel(current ?? row)} ·{' '}
                         {t('state.' + (current?.status ?? row.status))}
                       </p>
                       <p>{row.purpose}</p>

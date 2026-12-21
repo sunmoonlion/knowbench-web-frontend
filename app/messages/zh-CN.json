@@ -2635,6 +2635,8 @@
     "unavailable": "本机无法完成检查，请确认驱动状态。"
   },
   "methodSkillCenter": {
+    "programVersions": "{count} 个版本 · 最新登记 v{version}",
+    "recommended": "当前推荐 v{version}",
     "title": "方法技能管理中心",
     "refresh": "刷新",
     "loading": "正在读取登记…",
@@ -2828,6 +2830,21 @@
     "sample": "查看原样例"
   },
   "directRegistry": {
+    "recommendation": {
+      "badge": "当前推荐",
+      "choose": "推荐 v{version}",
+      "remove": "取消推荐 v{version}",
+      "hint": "仅在新选择时提示。已有工具、工作稿、会话、授权和进行中的任务都保留原版。",
+      "paused": "推荐版停用期间不显示推荐，恢复后仍推荐原版，除非已另外指定。",
+      "confirm": "确认推荐 v{version}",
+      "clear": "确认取消推荐 v{version}",
+      "cancel": "返回",
+      "check": "查回原推荐操作",
+      "unknown": "还未核实上次推荐结果，请查回原操作。",
+      "saved": "第 {generation} 次操作已推荐 v{version}。",
+      "cleared": "第 {generation} 次操作已取消推荐 v{version}。",
+      "changed": "版本或推荐已变化，请重新核对。"
+    },
     "comparison": {
       "choose": "将 v{version} 与其他版本比较",
       "none": "选择对照版本",

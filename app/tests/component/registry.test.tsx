@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { PlanningMethods } from '@/components/workbench/planning-methods'
 import { MethodSkillCenterSection } from '@/features/methods'
 import { Program } from '@/features/methods/ui/method-skill-center-sources'
+import { ProgramRecommendation } from '@/features/methods/ui/program-recommendation'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
 import * as planning from '@/lib/workbench/planning-methods'
@@ -123,6 +124,8 @@ it.each(['success', 'lost', 'delayed'])(
     const row: ProgramListing = {
       state: 'active',
       unread: false,
+      recommended: false,
+      recommendation_basis: 'b'.repeat(64),
       source_id: asset_id,
       version: 4,
       digest: 'sha256:' + 'c'.repeat(64),
@@ -214,6 +217,8 @@ it.each(['success', 'lost', 'delayed'])(
 const baselineProgram: ProgramListing = {
   state: 'active',
   unread: false,
+  recommended: false,
+  recommendation_basis: 'b'.repeat(64),
   source_id: asset_id,
   version: 1,
   digest: 'sha256:' + 'd'.repeat(64),
@@ -579,6 +584,35 @@ it.each([false, true])('从旧版起草须先确认后续版本，已申请删�
     compared: head,
     fields: { content: 'print(1)' },
   })
+})
+
+it('回包丢失后切换版本只查原推荐操作，不自动改推新版本', async () => {
+  const change = vi.spyOn(controls, 'recommendProgram').mockRejectedValue(new Error('offline'))
+  const read = vi.spyOn(controls, 'readRecommendation')
+  const first = renderPage(<ProgramRecommendation selected={baselineProgram} busy={false} />)
+  fireEvent.click(screen.getByRole('button', { name: '推荐 v1' }))
+  expect(change).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: '确认推荐 v1' }))
+  await screen.findByRole('button', { name: '查回原推荐操作' })
+  const operation = change.mock.calls[0][3]
+  first.unmount()
+  read.mockResolvedValue({
+    source_id: asset_id,
+    version: 1,
+    digest: baselineProgram.digest,
+    basis: 'b'.repeat(64),
+    operation_id: operation,
+    generation: 1,
+    recommend: true,
+    decided_at: '2026-12-21T01:00:00Z',
+  })
+  renderPage(<ProgramRecommendation selected={{ ...baselineProgram, version: 2 }} busy={false} />)
+  expect(screen.queryByRole('button', { name: '推荐 v2' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '查回原推荐操作' }))
+  await screen.findByText('第 1 次操作已推荐 v1。')
+  expect(read).toHaveBeenCalledWith(asset_id, operation)
+  expect(change).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('button', { name: '推荐 v2' })).toBeEnabled()
 })
 
 it('保存新版本后只刷新资源列表，不按过期的版本号重查程序', async () => {

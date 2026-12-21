@@ -24,6 +24,8 @@ const source: ProgramListing = {
   name: 'days',
   state: 'active',
   unread: false,
+  recommended: false,
+  recommendation_basis: 'a'.repeat(64),
   program_contract: {
     purpose: 'days',
     environment: { runtime: 'python', version: '3.13', dependencies: [] },

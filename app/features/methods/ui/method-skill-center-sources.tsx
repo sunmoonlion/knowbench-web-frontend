@@ -21,6 +21,7 @@ import { ProgramTrials } from './program-trials'
 import { LaunchSummary } from '@/components/program-editor/shared/program-launch'
 import type { ProgramRevision } from '@/components/program-editor/shared/use-program-draft'
 import { ProgramControls } from './program-controls'
+import { ProgramRecommendation } from './program-recommendation'
 import { ProgramEnvironmentRequest } from './program-environment-request'
 
 const sourceKey = [...methodSkillCenterKey, 'sources']
@@ -165,6 +166,7 @@ export function Program({
                 >
                   {row.name} · v{row.version} · {t(row.kind)}
                   {row.state !== 'active' && ' · ' + state(row.state)}
+                  {row.recommended && ' · ' + t('recommendation.badge')}
                   {row.unread && ' · ' + t('control.unread')}
                 </button>
               </div>
@@ -189,6 +191,7 @@ export function Program({
                   {row.state !== 'deleting' && row.state !== 'deleted' && (
                     <ProgramComparison version={row} versions={query.data} />
                   )}
+                  <ProgramRecommendation selected={row} busy={!!edit || query.isFetching} />
                   <SourceTerms source={row} />
                   {row.program_contract && (
                     <ProgramTrials key={user?.actorId} source={row} editing={!!edit} />
