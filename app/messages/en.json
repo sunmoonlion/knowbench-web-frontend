@@ -2834,6 +2834,33 @@
     "sample": "View original sample"
   },
   "directRegistry": {
+    "references": {
+      "show": "Related uses · v{version}",
+      "scope": "Only references you can view are shown. Sessions link through selected methods or Skills. Check usage history for actual runs.",
+      "refresh": "Check related uses again",
+      "drafts": "Workshop drafts",
+      "draftsUnknown": "Could not verify workshop drafts. Check again later.",
+      "emptyDrafts": "None of your current drafts refer to this version.",
+      "end": "No more drafts on this page.",
+      "revision": "Revision {revision}",
+      "tryVersion": "Version to try",
+      "pick": "Choose a newer version",
+      "noLink": "Workshop link unavailable",
+      "review": "Review the original draft",
+      "try": "Try v{version}",
+      "moreDrafts": "Next page of drafts",
+      "local": "Frozen methods, Skills and sessions",
+      "unknown": "References changed or could not be verified. Check again.",
+      "empty": "No visible frozen methods, Skills or sessions refer to this version.",
+      "tool": "Frozen tool",
+      "expert": "Frozen expert",
+      "skill": "Skill",
+      "session": "Session",
+      "via": "Via",
+      "defaults": "Discoverable by default for",
+      "chat": "New chats",
+      "work": "New work"
+    },
     "recommendation": {
       "badge": "Recommended",
       "choose": "Recommend v{version}",

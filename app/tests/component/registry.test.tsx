@@ -6,6 +6,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { PlanningMethods } from '@/components/workbench/planning-methods'
 import { MethodSkillCenterSection } from '@/features/methods'
 import { Program } from '@/features/methods/ui/method-skill-center-sources'
+import { ProgramReferences } from '@/features/methods/ui/program-references'
+import * as references from '@/lib/workbench/program-references'
 import { ProgramRecommendation } from '@/features/methods/ui/program-recommendation'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
@@ -232,6 +234,48 @@ const baselineProgram: ProgramListing = {
     environment: { runtime: 'python', version: '3.13', dependencies: [] },
   },
 }
+
+it('keeps visible references when the workshop is offline and distinguishes a verified empty list', async () => {
+  const t = zh.directRegistry.references
+  const { source_id, version, digest } = baselineProgram
+  const pin = { source_id, version, digest }
+  vi.spyOn(references, 'programReferences').mockResolvedValue({
+    ...pin,
+    page: 1,
+    total: 1,
+    revision: 'a'.repeat(64),
+    items: [
+      {
+        kind: 'skill',
+        id: asset_id,
+        version: '3',
+        title: '分仓核对',
+        via: null,
+        via_id: null,
+        via_kind: null,
+        via_version: null,
+        defaults: ['chat'],
+        session_kind: null,
+        project_id: null,
+      },
+    ],
+  })
+  const lookup = vi
+    .spyOn(references, 'draftReferences')
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValue({ ...pin, items: [], after: null })
+  renderPage(<ProgramReferences source={baselineProgram} versions={[baselineProgram]} />)
+  expect(lookup).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: t.show.replace('{version}', '1') }))
+  expect(await screen.findByText(t.draftsUnknown)).toBeVisible()
+  expect(screen.queryByText(t.emptyDrafts)).toBeNull()
+  expect(await screen.findByText('分仓核对')).toBeVisible()
+  expect(screen.getByText(t.defaults + ' ' + t.chat)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: t.refresh }))
+  expect(await screen.findByText(t.emptyDrafts)).toBeVisible()
+  expect(screen.queryByText(t.draftsUnknown)).toBeNull()
+  expect(lookup).toHaveBeenCalledTimes(2)
+})
 
 it('holds deletion while charges are unresolved and follows a lost reply through cleanup', async () => {
   const t = zh.directRegistry.control

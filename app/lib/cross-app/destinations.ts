@@ -19,7 +19,7 @@ export const destinations = defineDestinations({
   'knowlab.studioDraft': {
     target: 'knowlab',
     segments: ['studio', ':method'],
-    params: ['version'],
+    params: ['version', 'program', 'bound', 'candidate', 'draft_revision'],
   },
   'knowmart.shop': { target: 'knowmart', segments: ['shop'] },
   'knowmart.knowbots': { target: 'knowmart', segments: ['knowbots'] },

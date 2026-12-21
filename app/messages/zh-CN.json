@@ -2830,6 +2830,33 @@
     "sample": "查看原样例"
   },
   "directRegistry": {
+    "references": {
+      "show": "关联使用 · v{version}",
+      "scope": "只列本人可见的引用。会话通过已选方法或 Skill 关联，默认发现和引用都不代表已执行。实际调用请查使用记录。",
+      "refresh": "重新核对关联使用",
+      "drafts": "工坊工作稿",
+      "draftsUnknown": "未能核实工坊工作稿，请稍后重新核对。",
+      "emptyDrafts": "本人当前没有引用这一版的工作稿。",
+      "end": "本页没有更多工作稿。",
+      "revision": "修订 {revision}",
+      "tryVersion": "试用版本",
+      "pick": "选择要核对的新版",
+      "noLink": "工坊入口暂不可用",
+      "review": "回工坊核对原稿",
+      "try": "试用 v{version}",
+      "moreDrafts": "下一页工作稿",
+      "local": "冻结方法、Skill 和会话",
+      "unknown": "引用清单已变化或暂时不可用，请重新核对。",
+      "empty": "未查到本人可见的冻结方法、Skill 或会话引用。",
+      "tool": "冻结工具",
+      "expert": "冻结专家",
+      "skill": "Skill",
+      "session": "会话",
+      "via": "经由",
+      "defaults": "当前 Skill 可由新会话默认发现",
+      "chat": "新聊天",
+      "work": "新工作"
+    },
     "recommendation": {
       "badge": "当前推荐",
       "choose": "推荐 v{version}",

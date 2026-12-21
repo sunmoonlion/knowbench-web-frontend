@@ -22,6 +22,7 @@ import { LaunchSummary } from '@/components/program-editor/shared/program-launch
 import type { ProgramRevision } from '@/components/program-editor/shared/use-program-draft'
 import { ProgramControls } from './program-controls'
 import { ProgramRecommendation } from './program-recommendation'
+import { ProgramReferences } from './program-references'
 import { ProgramEnvironmentRequest } from './program-environment-request'
 
 const sourceKey = [...methodSkillCenterKey, 'sources']
@@ -192,6 +193,7 @@ export function Program({
                     <ProgramComparison version={row} versions={query.data} />
                   )}
                   <ProgramRecommendation selected={row} busy={!!edit || query.isFetching} />
+                  {row.program_contract && <ProgramReferences source={row} versions={query.data} />}
                   <SourceTerms source={row} />
                   {row.program_contract && (
                     <ProgramTrials key={user?.actorId} source={row} editing={!!edit} />
