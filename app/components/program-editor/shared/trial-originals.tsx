@@ -4,15 +4,19 @@ import { useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import type {
-  OriginalPage,
+  FileOffer,
+  ProgramFile,
+  ProgramFileReceipt,
   OriginalPin,
   OriginalRef,
   TrialOriginal,
 } from '@/lib/program-editor/originals'
 import { Button } from '@/components/ui/button'
-import { useEditor, RequestFailure } from '../host'
+import { RequestFailure } from '../host'
 
-export type LoadOriginals = (after: string | null) => Promise<OriginalPage>
+export type LoadOriginals = (
+  after: string | null,
+) => Promise<{ items: (OriginalPin | FileOffer)[]; after: string | null }>
 
 export function OriginalOrigin({ target }: { target: OriginalPin['target'] }) {
   const t = useTranslations('programTrial.files')
@@ -26,18 +30,21 @@ export function OriginalOrigin({ target }: { target: OriginalPin['target'] }) {
   })
 }
 
-function FileLabel({ item }: { item: OriginalPin }) {
+function FileLabel({ item }: { item: OriginalPin | ProgramFile }) {
   const t = useTranslations('programTrial.files')
   const locale = useLocale()
-  const { file, call_id } = item.target
+  const file = 'target' in item ? item.target.file : item
+  const call_id = 'target' in item ? item.target.call_id : item.call_id
   return (
     <span className="block min-w-0 space-y-1 [overflow-wrap:anywhere]">
       <strong className="block">
         <bdi>{file.name}</bdi> · {file.version} · {t('bytes', { n: file.bytes })}
       </strong>
-      <span className="block">
-        <OriginalOrigin target={item.target} />
-      </span>
+      {'target' in item && (
+        <span className="block">
+          <OriginalOrigin target={item.target} />
+        </span>
+      )}
       <span className="block text-xs">{t('action', { id: call_id })}</span>
       <span className="block font-mono text-xs break-all select-all">SHA-256 {file.sha256}</span>
       {!('cleared_at' in item) && (
@@ -49,7 +56,13 @@ function FileLabel({ item }: { item: OriginalPin }) {
   )
 }
 
-export function OriginalList({ items }: { items: (OriginalPin | TrialOriginal)[] }) {
+export function OriginalList({
+  items,
+}: {
+  items: (OriginalPin | TrialOriginal | ProgramFile | ProgramFileReceipt)[]
+}) {
+  const first = items[0]
+  const workspace = 'target' in first ? first.target : first
   const t = useTranslations('programTrial.files')
   const locale = useLocale()
   const when = (time: string) => new Date(time).toLocaleString(locale)
@@ -58,13 +71,16 @@ export function OriginalList({ items }: { items: (OriginalPin | TrialOriginal)[]
       <p className="font-medium">{t('summary', { n: items.length })}</p>
       <p>
         {t('workspace', {
-          workspace: items[0].target.workspace,
-          revision: items[0].target.workspace_revision,
+          workspace: workspace.workspace,
+          revision: workspace.workspace_revision,
         })}
       </p>
       <ul className="divide-y">
         {items.map((item) => (
-          <li key={item.target.call_id} className="space-y-1 py-2">
+          <li
+            key={'target' in item ? item.target.call_id : item.call_id}
+            className="space-y-1 py-2"
+          >
             <FileLabel item={item} />
             {'cleared_at' in item && (
               <>
@@ -86,19 +102,22 @@ export function OriginalList({ items }: { items: (OriginalPin | TrialOriginal)[]
 }
 
 export function OriginalPicker({
+  owner,
+  unavailable = [],
   load,
   selected,
   choose,
 }: {
+  owner: string
+  unavailable?: string[]
   load: LoadOriginals
   selected: OriginalRef[]
   choose: (items: OriginalRef[]) => void
 }) {
   const t = useTranslations('programTrial.files')
-  const { user } = useEditor()
   const [open, setOpen] = useState(false)
   const query = useInfiniteQuery({
-    queryKey: ['trial-originals', user?.actorId],
+    queryKey: ['trial-originals', owner],
     queryFn: ({ pageParam }) => load(pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.after,
@@ -135,7 +154,7 @@ export function OriginalPicker({
               {!items.length && !query.hasNextPage && !query.isFetching && <p>{t('empty')}</p>}
               <ul className="max-h-80 divide-y overflow-auto">
                 {items.map((item) => {
-                  const { call_id } = item.target
+                  const call_id = 'target' in item ? item.target.call_id : item.call_id
                   const checked = selected.some(
                     (ref) => ref.call_id === call_id && ref.basis === item.basis,
                   )
@@ -146,7 +165,9 @@ export function OriginalPicker({
                           type="checkbox"
                           className="size-5 shrink-0"
                           checked={checked}
-                          disabled={!checked && selected.length >= 7}
+                          disabled={
+                            !checked && (selected.length >= 7 || unavailable.includes(call_id))
+                          }
                           onChange={(event) =>
                             choose(
                               event.target.checked

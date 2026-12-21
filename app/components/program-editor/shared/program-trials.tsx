@@ -172,9 +172,10 @@ export function TrialPanel({
         <form onSubmit={preview} autoComplete="off">
           <fieldset className="min-w-0 space-y-2" disabled={blocked || !!review}>
             <TrialFields group="arguments" schema={contract.input_schema} />
-            {!draft && !workshop && loadOriginals && (
+            {!draft && !workshop && owner && loadOriginals && (
               <OriginalPicker
                 key={picker}
+                owner={owner}
                 load={loadOriginals}
                 selected={selected}
                 choose={choose}

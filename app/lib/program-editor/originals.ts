@@ -47,11 +47,28 @@ export const originalPin = z.strictObject({
   expires_at: z.iso.datetime({ offset: true }),
 })
 const instant = z.iso.datetime({ offset: true }).nullable()
+export const programFile = fileListing.extend({
+  call_id: z.uuid(),
+  workspace: z.uuid(),
+  workspace_revision: z.uuid(),
+  expires_at: z.iso.datetime({ offset: true }),
+})
+export const programFileReceipt = programFile
+  .extend({
+    program_received_at: instant,
+    cleared_at: instant,
+  })
+  .refine((row) => !row.program_received_at || !!row.cleared_at)
+export const programFileOffer = programFile.extend({ basis: originalPin.shape.basis })
+export const originalRef = programFileOffer.pick({ call_id: true, basis: true })
+export type ProgramFile = z.infer<typeof programFile>
+export type ProgramFileReceipt = z.infer<typeof programFileReceipt>
+export type FileOffer = z.infer<typeof programFileOffer>
 export const trialOriginal = originalPin
   .extend({ program_received_at: instant, cleared_at: instant })
   .refine((row) => !row.program_received_at || !!row.cleared_at)
 export type OriginalPin = z.infer<typeof originalPin>
-export type OriginalRef = { call_id: string; basis: string }
+export type OriginalRef = z.infer<typeof originalRef>
 export type OriginalPage = { items: OriginalPin[]; after: string | null }
 export type TrialOriginal = z.infer<typeof trialOriginal>
 

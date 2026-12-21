@@ -1,5 +1,6 @@
 'use client'
 
+import { OriginalList } from '@/components/program-editor/shared/trial-originals'
 import { LookupEvidence } from '@/components/workbench/lookup-evidence'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNow, useTranslations } from 'next-intl'
@@ -277,6 +278,9 @@ export function CapabilityActionCard({
             {call.detail.registered_source.digest}
           </p>
         )}
+      {'program_files' in call.detail && !!call.detail.program_files?.length && (
+        <OriginalList items={call.detail.program_files} />
+      )}
       {call.detail.execution_kind === 'formal_script' ||
       call.detail.execution_kind === 'registry_script' ? (
         <p>

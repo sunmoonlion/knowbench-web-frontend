@@ -5,6 +5,7 @@ import {
 } from './formal-method-reference'
 import { registeredProgram } from '@/lib/program-editor/sources'
 import { capture } from '@/lib/program-editor/trials'
+import { programFile } from '@/lib/program-editor/originals'
 import { changeReceipt, affectedSessions } from './connection-changes'
 import { withHandoff } from './resource-handoffs'
 import { z } from 'zod'
@@ -773,6 +774,7 @@ const directSource = formalFunctionCallDetail.shape.registered_source.extend({
   kind: z.enum(['registered_script', 'registered_instruction']),
 })
 const directScriptCallDetail = formalScriptCallDetail.extend({
+  program_files: z.array(programFile).min(1).max(7).optional(),
   source_asset_id: z.null(),
   registered_source: directSource.extend({ kind: z.literal('registered_script') }),
 })
