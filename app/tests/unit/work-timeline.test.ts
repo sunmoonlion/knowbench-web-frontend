@@ -401,6 +401,29 @@ describe('活动行的细节', () => {
     expect(liveDetail(timeline(work()))).toBeNull()
   })
 
+  it('仅在本轮最终消息为空且已完成时提示', () => {
+    const start = [
+      ev(1, 'turn/requested', { text: '查订单', request_id: 'r1' }),
+      ev(2, 'turn/accepted', { request_id: 'r1', thread_id: 'th', turn: { id: 't1' } }),
+      ev(3, 'turn/started', { threadId: 'th', turn: { id: 't1' } }),
+    ]
+    const reply = (text: string) =>
+      ev(4, 'item/completed', {
+        threadId: 'th',
+        turnId: 't1',
+        item: { type: 'agentMessage', text },
+      })
+    const done = ev(6, 'turn/completed', {
+      threadId: 'th',
+      turn: { id: 't1', status: 'completed' },
+    })
+    const notice = (stream: ConversationEvent[]) =>
+      timeline(stream).entries.filter((e) => e.kind === 'notice' && e.what === 'emptyReply')
+    expect(notice([...start, reply('')])).toHaveLength(0)
+    expect(notice([...start, reply(''), done])).toHaveLength(1)
+    expect(notice([...start, reply(''), { ...reply('核对中'), cursor: 5 }, done])).toHaveLength(0)
+  })
+
   it('正在跑命令：细节是命令本身', () => {
     const running = timeline([
       ev(1, 'turn/requested', { text: '列一下目录' }),

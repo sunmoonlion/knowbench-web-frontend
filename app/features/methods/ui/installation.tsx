@@ -211,6 +211,16 @@ export function Installation({
             {t('revision', { revision: asset.revision })}
             {asset.detail.checked_at ? ` · ${t('checked')} ${asset.detail.checked_at}` : ''}
           </p>
+          {kind === 'connection' && asset.detail.service_revision && (
+            <p className="text-muted-foreground text-xs">
+              {t('serviceRevision', { revision: asset.detail.service_revision })}
+            </p>
+          )}
+          {kind === 'connection' && asset.status === 'disabled' && (
+            <p role="status" className="text-sm">
+              {t('checkService')}
+            </p>
+          )}
           {asset.detail.imported_from && !asset.detail.source && (
             <p>
               {t('installedFrom')} {sourceLabel(asset.detail.imported_from)}

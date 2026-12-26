@@ -246,6 +246,25 @@ describe('聊天页', () => {
     expect(screen.queryByRole('complementary', { name: '结果' })).toBeNull()
   })
 
+  it('空回复完成后提示查回原申请，不自动续问', async () => {
+    events = [
+      event(1, 'turn/requested', { request_id: 'r1', text: '核对订单', by: 'user' }),
+      event(2, 'turn/accepted', { request_id: 'r1', thread_id: 'current', turn: { id: 't1' } }),
+      event(3, 'turn/started', { threadId: 'current', turn: { id: 't1' } }),
+      event(4, 'item/completed', {
+        threadId: 'current',
+        turnId: 't1',
+        item: { type: 'agentMessage', id: 'a1', text: '  ' },
+      }),
+      event(5, 'turn/completed', { threadId: 'current', turn: { id: 't1', status: 'completed' } }),
+    ]
+    page()
+    expect(await screen.findByText(messages.conversation.emptyReply)).toBeVisible()
+    expect(
+      calls.filter((call) => call.method === 'POST' && call.path.endsWith('/turns')),
+    ).toHaveLength(0)
+  })
+
   it('一段答完了的聊天：三轮、花了多少', async () => {
     page()
     expect(await screen.findByText('片仔癀 2025 年的毛利率是多少？')).toBeInTheDocument()

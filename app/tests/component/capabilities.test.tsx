@@ -876,6 +876,16 @@ it.each([false, true])(
   },
 )
 
+it('shows the registered service version and how to review disabled connections', async () => {
+  const asset = catalog.assets[0]
+  Object.assign(asset, { status: 'disabled' })
+  Object.assign(asset.detail, { service_revision: 2 })
+  page(<Installation kind="connection" pin={asset} handoff={null} done={vi.fn()} />)
+  expect(await screen.findByText(zh.capabilities.checkService)).toBeVisible()
+  expect(screen.getByText('服务版本 2')).toBeVisible()
+  expect(writes).toHaveLength(0)
+})
+
 it('lists connection tools, confirms local disconnection, and keeps a return path', async () => {
   queryString = 'handoff=' + handoff
   page(<MethodSkillCenterSection />)
@@ -2659,7 +2669,7 @@ it('shows the paired listing only with its own verified result and no web downlo
   expect(callSchema.safeParse(extra).success).toBe(false)
 })
 
-it.each(['ok', 'device', 'account', 'source', 'version', 'path'])(
+it.each(['ok', 'noRoots', 'device', 'account', 'source', 'version', 'path'])(
   'binds the local handoff to the paired listing %s',
   async (mode) => {
     const call = fixtures.LocalListing
@@ -2682,7 +2692,11 @@ it.each(['ok', 'device', 'account', 'source', 'version', 'path'])(
       location: terms.local.location,
       ...(mode === 'path' ? { path: 'C:/secret' } : {}),
     }
-    const receipt = { ...fixtures.OriginalReceipt, target }
+    const receipt = {
+      ...fixtures.OriginalReceipt,
+      target,
+      ...(mode === 'noRoots' ? { status: 'needs_directory' } : {}),
+    }
     const sent: string[] = []
     vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
       if (init.method === 'GET') return Response.json(receipt)
@@ -2697,7 +2711,12 @@ it.each(['ok', 'device', 'account', 'source', 'version', 'path'])(
     page(<CapabilityActionCard call={callSchema.parse(call)} />)
     const t = zh.programOriginal
     fireEvent.click(screen.getByText(t.open))
-    if (mode === 'ok') {
+    if (mode === 'noRoots') {
+      expect(await screen.findByText(t.needs_directory)).toBeVisible()
+      expect(screen.queryByText(t.select)).toBeNull()
+      expect(screen.getByText(t.refresh)).toBeVisible()
+      expect(sent).toHaveLength(0)
+    } else if (mode === 'ok') {
       expect(await screen.findByText(t.localConsent)).toBeVisible()
       expect(screen.getByText(new RegExp(target.device_id))).toBeVisible()
       fireEvent.click(screen.getByText(t.select))

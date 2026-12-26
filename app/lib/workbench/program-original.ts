@@ -11,6 +11,7 @@ const originalReceipt = z
     basis,
     status: z.enum([
       'available',
+      'needs_directory',
       'requesting',
       'staged',
       'failed',
@@ -29,7 +30,9 @@ const originalReceipt = z
   .refine((r) => {
     if (r.program_received_at && (!r.trial_task_id || !r.cleared_at)) return false
     if (r.trial_task_id && !r.received_at) return false
-    if (r.status === 'available')
+    if (r.status === 'needs_directory' && (!('device_id' in r.target) || r.trial_task_id))
+      return false
+    if (r.status === 'available' || r.status === 'needs_directory')
       return !r.approved_at && !r.expires_at && !r.received_at && !r.cleared_at
     if (!r.approved_at || !r.expires_at) return false
     if (r.status === 'revoked' || r.status === 'expired') return true
@@ -84,6 +87,7 @@ export function checkOriginal(
       (!decision ||
         (basis === decision.basis &&
           status !== 'available' &&
+          (status !== 'needs_directory' || decision.action === 'download') &&
           (decision.action !== 'discard' || !['staged', 'requesting'].includes(status)))),
   )
   if (!decision) return getJson(schema, url)

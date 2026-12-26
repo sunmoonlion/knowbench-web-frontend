@@ -98,6 +98,11 @@ export function Turn({
               {turn.answer.text}
             </ConversationMarkdown>
           ) : null}
+          {turn.status === 'completed' && turn.emptyReply && (
+            <Marker>
+              <MarkerContent>{t('emptyReply')}</MarkerContent>
+            </Marker>
+          )}
           {turn.status === 'interrupted' || turn.status === 'modelWithheld' ? (
             <Marker>
               <MarkerContent>

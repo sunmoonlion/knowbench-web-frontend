@@ -156,7 +156,7 @@ export type Entry =
     }
   // 专家这一步交回的原文（给验收看的 JSON）：默认折成一行，写它的一句说明，点开看原文（账 148）
   | { kind: 'returned'; key: string; summary: string | null; raw: string }
-  | { kind: 'notice'; key: string; what: 'stopped' | 'failed' | 'modelWithheld' }
+  | { kind: 'notice'; key: string; what: 'stopped' | 'failed' | 'modelWithheld' | 'emptyReply' }
   // 一步久无可见进展：只提醒，不停、不算失败（账 183）
   | { kind: 'notice'; key: string; what: 'stalled'; minutes: number }
 
@@ -220,6 +220,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
   let last: Timeline['last'] = 'none'
   let asked = 0
   let currentRequest = ''
+  const emptyReplies = new Set<string>()
   const keyOf = displayTurnKeys(events)
   const finished = new Set(events.filter((e) => e.type === 'turn/completed').map(keyOf))
   const personalCode = personalCodeItems(events, keyOf)
@@ -391,7 +392,10 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         }
         if (last !== 'completed') {
           entries.push({ kind: 'notice', key: `notice:${event.cursor}`, what: last })
+        } else if (emptyReplies.has(turn || currentRequest)) {
+          entries.push({ kind: 'notice', key: `notice:${event.cursor}`, what: 'emptyReply' })
         }
+        emptyReplies.delete(turn || currentRequest)
         break
       }
       case 'step/stalled':
@@ -676,7 +680,10 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         } else if (item.type === 'agentMessage') {
           if (running) {
             if (busy) live = 'writing'
+          } else if (typeof item.text === 'string' && !item.text.trim()) {
+            emptyReplies.add(turn || currentRequest)
           } else if (text(item.text)) {
+            emptyReplies.delete(turn || currentRequest)
             entries.push({
               kind: 'model',
               personal,

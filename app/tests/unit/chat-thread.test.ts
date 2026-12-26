@@ -115,6 +115,24 @@ describe('聊天：事件变成一轮一轮', () => {
     expect(after[0].activity).toBe('writing')
   })
 
+  it('最后一条为空时保留前文过程，不能把过程当作最终答复', () => {
+    const [turn] = thread([
+      event('turn/requested', { request_id: 'r1', text: '核对订单', by: 'user' }),
+      event('turn/accepted', { request_id: 'r1', thread_id: 'th', turn: { id: 't1' } }),
+      event('turn/started', { threadId: 'th', turn: { id: 't1' } }),
+      ...['核对中', '  '].map((text, index) =>
+        event('item/completed', {
+          threadId: 'th',
+          turnId: 't1',
+          item: { type: 'agentMessage', id: 'reply-' + index, text },
+        }),
+      ),
+      event('turn/completed', { threadId: 'th', turn: { id: 't1', status: 'completed' } }),
+    ])
+    expect(turn).toMatchObject({ status: 'completed', answer: null, emptyReply: true })
+    expect(turn.steps).toEqual([{ kind: 'said', id: 'reply-0', text: '核对中' }])
+  })
+
   it('被停下的一轮', () => {
     const turns = thread([
       event('turn/requested', { request_id: 'r2', text: '问' }),

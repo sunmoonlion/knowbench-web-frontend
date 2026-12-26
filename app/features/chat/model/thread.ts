@@ -31,6 +31,7 @@ export type Activity = 'waiting' | 'thinking' | 'tool' | 'file' | 'writing'
 
 export type TurnView = {
   continuation?: boolean
+  emptyReply?: boolean
   assignment?: AgentAssignment
   key: string
   sourceEvent: string
@@ -160,9 +161,12 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
       } else if (item.type === 'agentMessage') {
         if (running) {
           if (live) turn.activity = 'writing'
-        } else if (text(item.text)) {
+        } else if (typeof item.text === 'string') {
+          turn.emptyReply = !item.text.trim()
           demote(turn)
-          turn.answer = { id: text(item.id), text: text(item.text), personal }
+          if (!turn.emptyReply) {
+            turn.answer = { id: text(item.id), text: item.text, personal }
+          }
           if (live) turn.activity = 'thinking'
         }
       }
@@ -185,13 +189,4 @@ export function tally(steps: readonly Step[]) {
     commands: steps.filter((step) => step.kind === 'file' && !step.reading).length,
     failed: steps.filter((step) => step.kind !== 'said' && step.failed).length,
   }
-}
-
-// 结果边栏要的：最后一次完整的回答；还没有就是 null
-export function lastAnswer(turns: readonly TurnView[]): string | null {
-  for (let at = turns.length - 1; at >= 0; at -= 1) {
-    const answer = turns[at].answer
-    if (answer && answer.text.trim()) return answer.text
-  }
-  return null
 }
