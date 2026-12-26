@@ -31,7 +31,15 @@ describe('provider-owned capability v1', () => {
     const contract = JSON.parse(
       readFileSync('contracts/provider-locks/capabilities-v1.json', 'utf8'),
     )
-    expect(fields).toEqual(contract.ProgramEnvironmentRequest.$defs.ProgramEnvironment.properties)
+    const request = contract.models.ProgramEnvironmentRequest.$ref
+    expect(request).toBe('#/$defs/ProgramEnvironmentRequest')
+    expect(contract.$defs.ProgramEnvironmentRequest.properties.environment.$ref).toBe(
+      '#/$defs/ProgramEnvironment',
+    )
+    expect(fields).toEqual(contract.$defs.ProgramEnvironment.properties)
+    const defaults = contract.operations['PUT /workbench/method-skill-center/program-defaults']
+    expect(defaults).toEqual({ request: ['SaveProgramDefaults'], response: ['ProgramDefaultReceipt'] })
+    expect(contract.$defs.ProgramDefaultReceipt.required).toContain('operation_id')
   })
   it('parses provider examples and rejects leaked credentials or invented approvals', () => {
     expect(readWithdrawal.parse(samples.ReadWithdrawal)).toEqual(samples.ReadWithdrawal)
