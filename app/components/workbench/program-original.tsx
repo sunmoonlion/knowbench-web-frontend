@@ -2,6 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query'
 import { useLocale, useNow, useTranslations } from 'next-intl'
+import { useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { OriginalOrigin } from '@/components/program-editor/shared/trial-originals'
 import { useWorkbench } from '@/lib/workbench/context'
@@ -26,6 +27,17 @@ function OriginalAction({ source }: { source: OriginalSource }) {
     retry: false,
     gcTime: 0,
   })
+  // Mutation notifications can arrive after a second click. Keep this receipt
+  // locked until the next response or error has actually replaced the controls.
+  const busy = useRef(false)
+  useEffect(() => {
+    if (request.data || request.error) busy.current = false
+  }, [request.data, request.error])
+  function submit(choice?: OriginalChoice) {
+    if (busy.current || request.isPending) return
+    busy.current = true
+    request.mutate(choice)
+  }
   const receipt = request.data
   const paired = 'device_id' in source
   return (
@@ -42,7 +54,7 @@ function OriginalAction({ source }: { source: OriginalSource }) {
           <Button
             type="button"
             className="min-h-11"
-            onClick={() => request.mutate({ action: 'download', basis: receipt.basis })}
+            onClick={() => submit({ action: 'download', basis: receipt.basis })}
           >
             {t(paired ? 'select' : 'download')}
           </Button>
@@ -52,7 +64,7 @@ function OriginalAction({ source }: { source: OriginalSource }) {
             type="button"
             className="min-h-11"
             variant="outline"
-            onClick={() => request.mutate({ action: 'discard', basis: receipt.basis })}
+            onClick={() => submit({ action: 'discard', basis: receipt.basis })}
           >
             {t('discard')}
           </Button>
@@ -62,7 +74,7 @@ function OriginalAction({ source }: { source: OriginalSource }) {
           className="min-h-11"
           variant="outline"
           disabled={request.isPending}
-          onClick={() => request.mutate(undefined)}
+          onClick={() => submit()}
         >
           {t(request.isIdle ? 'open' : 'refresh')}
         </Button>
