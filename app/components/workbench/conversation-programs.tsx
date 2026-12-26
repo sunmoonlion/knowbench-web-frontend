@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -199,36 +199,40 @@ function Advanced() {
   const { user, csrfToken } = useWorkbench()
   const [scene, switchTo] = useState<Scene>('chat')
   const [draft, setDraft] = useState<Defaults | null>(null)
-  const pending = pendingSubmission('program-defaults/' + user?.actorId)
+  const pending = useMemo(
+    () => pendingSubmission('program-defaults/' + user?.actorId),
+    [user?.actorId],
+  )
   const query = useQuery({
     queryKey: ['program-defaults', user?.actorId],
     gcTime: 0,
     retry: false,
     queryFn: async () => {
       const op = pending.read()
-      let recovered = null
-      if (op) {
-        try {
-          recovered = await originalDefaults(op)
-          pending.clear(op)
-        } catch {
-          // Read current preferences independently. Never replay a missing response.
-        }
-      }
-      return { current: await readDefaults(), recovered, held: pending.read() !== null }
+      const recovered = op ? await originalDefaults(op).catch(() => null) : null
+      const current = await readDefaults()
+      const waiting = pending.read()
+      const held = waiting !== null && (!recovered || waiting !== recovered.operation_id)
+      return { current, recovered, held }
     },
   })
+  // Only a mounted panel displaying the complete result may release its operation.
+  const confirmed = query.isSuccess && !query.data.held && query.data.recovered?.operation_id
+  useEffect(() => {
+    if (confirmed) pending.clear(confirmed)
+  }, [confirmed, pending])
+  async function checkDefaults(discardDraft = false) {
+    const checked = await query.refetch()
+    if (discardDraft || (checked.isSuccess && checked.data.recovered)) setDraft(null)
+  }
   const save = useMutation({
     mutationFn: (value: Defaults) => pending.submit((op) => saveDefaults(value, op, csrfToken)),
     retry: false,
     networkMode: 'always',
-    onSettled: async (result) => {
-      const checked = await query.refetch()
-      if (result || checked.data?.recovered) setDraft(null)
-    },
+    onSettled: (result) => checkDefaults(Boolean(result)),
   })
   if (query.isError)
-    return <RequestFailure error={query.error} retry={() => void query.refetch()} />
+    return <RequestFailure error={query.error} retry={() => void checkDefaults()} />
   if (query.isPending) return <p role="status">{t('loading')}</p>
   const { current, recovered, held } = query.data
   const value = draft ?? current
@@ -308,6 +312,7 @@ function Advanced() {
 
 export function ConversationPrograms({ selected, onChange, disabled, visible }: Edit) {
   const t = useTranslations('capabilities.programs')
+  const { user } = useWorkbench()
   const [open, toggle] = useState(false)
   const [advanced, show] = useState(false)
   const [scope, set] = useState<Picked['scope']>('turn')
@@ -351,7 +356,7 @@ export function ConversationPrograms({ selected, onChange, disabled, visible }: 
             </Button>
           </div>
           {advanced ? (
-            <Advanced />
+            <Advanced key={user?.actorId} />
           ) : (
             <>
               <label className="block">
