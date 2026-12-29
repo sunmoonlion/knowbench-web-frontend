@@ -82,7 +82,18 @@ export function TurnOperations({
       {turn && (
         <>
           <p>{t('turnRef', { turn: turn.turn_id })}</p>
-          {turn.operations.length ? (
+          {turn.load && (
+            <p>
+              {t('preparedTools', {
+                candidates: turn.load.candidates,
+                count: turn.load.declarations,
+                bytes: turn.load.declaration_bytes,
+              })}
+            </p>
+          )}
+          {turn.load?.search_only ? (
+            <p role="status">{t('searchOnly', { count: turn.load.searches })}</p>
+          ) : turn.operations.length ? (
             <>
               <ul className="divide-y">
                 {turn.operations.map((op) => {

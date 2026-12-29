@@ -44,7 +44,12 @@ export function useMessageResources(id: string, enabled: boolean, sending: boole
     messageResources,
     !!actor,
   )
-  const [search, searchFor] = useState('')
+  const [search, setSearch] = useState('')
+  const [limit, setLimit] = useState(12)
+  function searchFor(term: string) {
+    setSearch(term)
+    setLimit(12)
+  }
   const query = useQuery({
     queryKey: ['capability-selection', id],
     queryFn: () => selection(id),
@@ -128,7 +133,7 @@ export function useMessageResources(id: string, enabled: boolean, sending: boole
                   value={search}
                   onChange={(e) => searchFor(e.target.value)}
                 />
-                {matching.map((item) => (
+                {matching.slice(0, limit).map((item) => (
                   <label key={item.ref} className="flex min-h-10 items-center gap-2 break-all">
                     <input
                       type="checkbox"
@@ -139,6 +144,15 @@ export function useMessageResources(id: string, enabled: boolean, sending: boole
                     {item.scriptFor ? t('script', { name: item.label }) : item.label}
                   </label>
                 ))}
+                {matching.length > limit && (
+                  <button
+                    type="button"
+                    className="min-h-10 underline"
+                    onClick={() => setLimit(limit + 12)}
+                  >
+                    {t('more', { count: matching.length - limit })}
+                  </button>
+                )}
                 {!matching.length && <p>{t('noMatch')}</p>}
               </>
             )}

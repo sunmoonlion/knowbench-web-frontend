@@ -51,11 +51,14 @@ export function StepLine({ step }: { step: ToolStep | CommandStep }) {
         <span className="min-w-0 flex-1 truncate">
           {step.kind === 'tool' ? (
             <>
-              {step.server === 'sunmoon_capabilities' && step.tool === 'request_session_operation'
-                ? t('step.operationRequest')
-                : step.server === 'sunmoon_capabilities' && step.tool === 'action_result'
-                  ? t('step.actionResult')
-                  : t('step.tool', { tool: step.tool })}
+              {step.server === 'sunmoon_capabilities' && step.tool === 'search_turn_resources'
+                ? t('step.resourceSearch')
+                : step.server === 'sunmoon_capabilities' &&
+                    step.tool === 'request_session_operation'
+                  ? t('step.operationRequest')
+                  : step.server === 'sunmoon_capabilities' && step.tool === 'action_result'
+                    ? t('step.actionResult')
+                    : t('step.tool', { tool: step.tool })}
               {step.dataset ? <span className="font-mono"> · {step.dataset}</span> : null}
               {step.version ? (
                 <span className="text-muted-foreground font-mono">

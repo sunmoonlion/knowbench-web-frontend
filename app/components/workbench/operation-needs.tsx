@@ -140,6 +140,7 @@ function RequestCard({
     >
       <h3 className="font-semibold">{t('title', { operation: item.demand.operation })}</h3>
       <p>{item.demand.reason}</p>
+      {item.temporary && <p>{t('scopeOnce')}</p>}
       {item.demand.account && <p>{t('named', { account: item.demand.account })}</p>}
       {item.demand.service && <p>{t('service', { service: item.demand.service })}</p>}
       {open && item.options.length > 1 && (
@@ -164,7 +165,8 @@ function RequestCard({
       {chosen && (
         <>
           <p className="font-medium">
-            {chosen.name} · {chosen.account} · {chosen.operation} · {t(chosen.effect)} · {t('only')}
+            {chosen.name} · {chosen.account} · {chosen.operation} · {t(chosen.effect)} ·{' '}
+            {t(item.temporary ? 'once' : 'only')}
           </p>
           <LookupTerms scope={chosen.browser ?? chosen.local} />
           {chosen.selected && open && <p>{t('already')}</p>}
@@ -229,7 +231,7 @@ function RequestCard({
             disabled={!selected || !budget || waiting || changed}
             onClick={() => selected && save.mutate(selected.proof)}
           >
-            {t('enable')}
+            {t(item.temporary ? 'enableOnce' : 'enable')}
           </Button>
         )}
         {changed && open && (

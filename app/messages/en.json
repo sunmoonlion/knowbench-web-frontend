@@ -1,5 +1,8 @@
 {
   "operationNeeds": {
+    "once": "Only for this question",
+    "enableOnce": "Enable for this question and continue",
+    "scopeOnce": "Only the operation confirmed here will be available in the next turn. Your conversation settings will stay the same.",
     "title": "Operation needed · {operation}",
     "named": "Requested account · {account}",
     "service": "Requested service · {service}",
@@ -1101,6 +1104,7 @@
       "offline": "Connection lost, reconnecting"
     },
     "emptyReply": "The model returned no text. Check this turn’s tool requests and receipts before continuing. Do not repeat an action with an unknown result.",
+    "resourceWithheld": "The complete tool definitions did not fit. This message was not sent. Select fewer items for one message or review long tool definitions.",
     "modelWithheld": "The selected model connection changed before dispatch. Your message was not sent. Check your connection before choosing again.",
     "stopped": "You stopped this turn.",
     "failed": "This turn did not succeed.",
@@ -1116,6 +1120,7 @@
       "approval": "Waiting for your approval"
     },
     "step": {
+      "resourceSearch": "Find tools and skills selected for this message",
       "operationRequest": "Request operation access",
       "actionResult": "Check action receipt",
       "tool": "Tool · {tool}",
@@ -1156,6 +1161,7 @@
       "filter": "Filter by account or name",
       "script": "Allow requests for scripts in {name}. Running requires approval.",
       "noMatch": "No items found",
+      "more": "Show more ({count} left)",
       "noTools": "Use only the supplied content and permitted history."
     },
     "composer": {
@@ -2275,6 +2281,8 @@
     "priorTool": "Review original operation {key}",
     "savedForNext": "Saved for this conversation. Availability will be checked before the next turn.",
     "preparedRevision": "Prepared with selection revision {revision}",
+    "preparedTools": "Prepared {count} of {candidates} candidates for this turn. Tool declarations and notes used {bytes} bytes.",
+    "searchOnly": "Search only due to the selection size. Searched {count} times. No listed operations ran. Choose fewer items for one message.",
     "turnRef": "Latest acknowledged turn {turn}",
     "priorConnection": "Original connection {id}, revision {revision}",
     "mount": {

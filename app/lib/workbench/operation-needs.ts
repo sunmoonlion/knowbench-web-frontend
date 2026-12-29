@@ -23,8 +23,13 @@ const operation = z.strictObject({
   request_id: z.string(),
   turn_id: z.string(),
   raised_at: z.iso.datetime({ offset: true }),
+  temporary: z.boolean(),
   demand: z.strictObject({
     operation: z.string(),
+    reference: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .nullable(),
     reason: z.string(),
     service: z.string().nullable(),
     account: z.string().nullable(),
@@ -89,6 +94,7 @@ export async function stopWaiting(sid: string, item: OperationNeed, csrfToken: s
     response.id !== item.id ||
     response.decision_id !== item.decision_id ||
     response.request_id !== item.request_id ||
+    response.temporary !== item.temporary ||
     response.turn_id !== item.turn_id
   )
     throw new Error('Unexpected progress')
@@ -107,7 +113,11 @@ export async function decide(
       revision: item.revision,
       decision_id,
       ...(proof
-        ? { action: 'enable', proof, platform_budget: item.platform_budget }
+        ? {
+            action: item.temporary ? 'enable_once' : 'enable',
+            proof,
+            platform_budget: item.platform_budget,
+          }
         : { action: 'decline' }),
     },
   })
@@ -115,6 +125,7 @@ export async function decide(
     response.id !== item.id ||
     response.decision_id !== decision_id ||
     response.request_id !== item.request_id ||
+    response.temporary !== item.temporary ||
     response.turn_id !== item.turn_id
   )
     throw new Error('Unexpected operation decision')

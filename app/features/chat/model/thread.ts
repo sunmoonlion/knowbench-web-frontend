@@ -26,6 +26,7 @@ export type TurnStatus =
   | 'interrupted'
   | 'failed'
   | 'modelWithheld'
+  | 'resourceWithheld'
 
 // 模型这会儿在干什么。只在这一轮还在跑的时候有
 export type Activity = 'waiting' | 'thinking' | 'tool' | 'file' | 'writing'
@@ -142,7 +143,12 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
       turn.activity = null
       for (const step of turn.steps) if (step.kind !== 'said') step.running = false
     } else if (event.type === 'turn/cancelled' && turn.status === 'queued') {
-      turn.status = payload.reason === 'model_selection_changed' ? 'modelWithheld' : 'interrupted'
+      turn.status =
+        payload.reason === 'resource_budget'
+          ? 'resourceWithheld'
+          : payload.reason === 'model_selection_changed'
+            ? 'modelWithheld'
+            : 'interrupted'
       turn.activity = null
     } else if (event.type === 'command/failed') {
       if (live && payload.kind === 'turn.start') {

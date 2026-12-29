@@ -728,7 +728,14 @@ it.each(['chat', 'work'] as const)('在%s的原问题下先选账号，核对后
     turn_id: 'turn',
     raised_at: '2026-12-18T04:00:00Z',
     status: 'open',
-    demand: { operation: '查收回执', reason: '需要查询邮件是否送达', account: null, service: null },
+    temporary: kind === 'chat',
+    demand: {
+      reference: null,
+      operation: '查收回执',
+      reason: '需要查询邮件是否送达',
+      account: null,
+      service: null,
+    },
     choice: null,
     reason: null,
     decision_id: null,
@@ -791,7 +798,9 @@ it.each(['chat', 'work'] as const)('在%s的原问题下先选账号，核对后
     )
   }
   open()
-  const enable = await screen.findByRole('button', { name: '启用并继续' })
+  const enable = await screen.findByRole('button', {
+    name: item.temporary ? '仅为本题启用并继续' : '启用并继续',
+  })
   expect(enable).toBeDisabled()
   fireEvent.click(screen.getByRole('button', { name: /调用了 1 次工具/ }))
   expect(screen.getByText('申请启用操作')).toBeVisible()
@@ -810,7 +819,7 @@ it.each(['chat', 'work'] as const)('在%s的原问题下先选账号，核对后
       path: root + '/' + id,
       csrf: 'csrf-for-test',
       body: {
-        action: 'enable',
+        action: item.temporary ? 'enable_once' : 'enable',
         platform_budget: item.platform_budget,
         revision: 4,
         proof: matches[1].proof,

@@ -108,10 +108,12 @@ export function Turn({
               <MarkerContent>{t('emptyReply')}</MarkerContent>
             </Marker>
           )}
-          {turn.status === 'interrupted' || turn.status === 'modelWithheld' ? (
+          {turn.status === 'interrupted' ||
+          turn.status === 'modelWithheld' ||
+          turn.status === 'resourceWithheld' ? (
             <Marker>
               <MarkerContent>
-                {t(turn.status === 'modelWithheld' ? 'modelWithheld' : 'stopped')}
+                {t(turn.status === 'interrupted' ? 'stopped' : turn.status)}
               </MarkerContent>
             </Marker>
           ) : null}

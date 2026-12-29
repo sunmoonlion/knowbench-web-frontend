@@ -2051,6 +2051,13 @@ it.each(['available', 'unverified', 'closed'] as const)(
     selection.preparation = prior ? 'completed' : 'applied'
     selection.turn = {
       turn_id: 'isolated-turn',
+      load: {
+        candidates: 1,
+        declarations: 1,
+        declaration_bytes: 1598,
+        search_only: false,
+        searches: 0,
+      },
       operations: [
         {
           connection_id: a.connection_id,

@@ -1,5 +1,8 @@
 {
   "operationNeeds": {
+    "once": "仅限本题",
+    "enableOnce": "仅为本题启用并继续",
+    "scopeOnce": "下一轮只用这里确认的操作，不会改变会话设置。",
     "title": "需要使用「{operation}」",
     "named": "指定账号为 {account}",
     "service": "指定服务为 {service}",
@@ -1101,6 +1104,7 @@
       "offline": "连接断了，正在重连"
     },
     "emptyReply": "模型没有返回正文。如涉及工具操作，请先核对本轮的申请和回执，结果不明时请勿重发。",
+    "resourceWithheld": "工具与技能的完整说明超出本轮可用空间。消息未发送。请在「仅本次」里减少选项，或调整过长的工具定义。",
     "modelWithheld": "派工前模型连接有变化，这条消息未发送。请核对连接后重新选择。",
     "stopped": "这一轮被你停下了。",
     "failed": "这一轮没有做成。",
@@ -1116,6 +1120,7 @@
       "approval": "在等你批准"
     },
     "step": {
+      "resourceSearch": "查找本条消息已选的工具与技能",
       "operationRequest": "申请启用操作",
       "actionResult": "核对操作回执",
       "tool": "工具 · {tool}",
@@ -1156,6 +1161,7 @@
       "filter": "按账号或名称筛选",
       "script": "允许请求使用「{name}」随包脚本，执行另需批准",
       "noMatch": "没有找到符合条件的项目",
+      "more": "继续查看，剩余 {count} 项",
       "noTools": "仅依据这次提供的内容及允许查阅的历史回答。"
     },
     "composer": {
@@ -2275,6 +2281,8 @@
     "priorTool": "原操作 {key}，请重新核对",
     "savedForNext": "本会话已选，下轮准备时核对。",
     "preparedRevision": "准备时采用选择修订 {revision}",
+    "preparedTools": "本轮有 {candidates} 项候选，准备了 {count} 项。工具声明和说明共 {bytes} 字节。",
+    "searchOnly": "清单较大，本轮仅供检索，已查 {count} 次。未执行清单中的操作。可在「仅本次」选少量需要的项目。",
     "turnRef": "最近一次确认启动的回合 {turn}",
     "priorConnection": "原连接 {id}，修订 {revision}",
     "mount": {

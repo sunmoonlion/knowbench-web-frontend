@@ -636,6 +636,15 @@ export const selectionSchema = z
     turn: z
       .strictObject({
         turn_id: z.string().min(1),
+        load: z
+          .strictObject({
+            candidates: z.int().nonnegative(),
+            declarations: z.int().nonnegative(),
+            declaration_bytes: z.int().nonnegative(),
+            search_only: z.boolean(),
+            searches: z.int().nonnegative(),
+          })
+          .nullable(),
         operations: z.array(
           z.strictObject({
             connection_id: z.uuid(),
@@ -650,7 +659,7 @@ export const selectionSchema = z
       .nullable(),
     issues: z.array(z.object({ ref: z.string(), code: z.string() }).strict()),
     tool_limit: z.int().positive(),
-    script_skills: z.array(z.uuid()).max(100),
+    script_skills: z.array(z.uuid()),
     operation_accounts: z.array(
       z.strictObject({
         connection_id: z.uuid(),
