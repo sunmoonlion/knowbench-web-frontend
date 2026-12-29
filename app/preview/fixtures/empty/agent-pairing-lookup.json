@@ -3,8 +3,8 @@
   "machine_name": "家里的电脑",
   "status": "pending",
   "os": "windows",
-  "agent_version": "0.2.4",
-  "codex_version": "0.155.1",
+  "agent_version": "0.5.9",
+  "codex_version": "0.170.0",
   "source_ip": "203.0.113.8",
   "requested_seconds_ago": 12,
   "replaces_machine": null
