@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { ProgramUse } from '@/components/workbench/skill-programs'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -104,6 +105,9 @@ function Heading({ item, source, candidate }: { item: ProgramReference } & Refer
           }}
         />
       )}
+      {item.skill_uses.map((use) => (
+        <ProgramUse key={JSON.stringify(use)} use={use} />
+      ))}
       {item.program_scope && <p>{t(item.program_scope === 'turn' ? 'turn' : 'sessionPick')}</p>}
       {item.via_kind && (
         <p>

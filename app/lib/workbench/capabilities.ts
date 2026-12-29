@@ -93,7 +93,11 @@ const editionOperation = skillOperation.extend({
 })
 export type ToolRequirement = z.infer<typeof skillOperation>
 
-const programNeed = programPin.extend({ purpose: z.string().min(1).max(300) })
+const programNeed = programPin.extend({
+  entry: z.string().min(1).max(200),
+  trigger: z.string().min(1).max(300).nullable(),
+  purpose: z.string().min(1).max(300),
+})
 const programOption = programPin.extend({
   name: z.string(),
   entry: z.string(),
@@ -101,9 +105,11 @@ const programOption = programPin.extend({
 })
 const programMatch = programPin.extend({
   name: z.string().nullable(),
-  status: z.enum(['matched', 'different', 'unavailable']),
+  entry: z.string().nullable(),
+  status: z.enum(['matched', 'different', 'unavailable', 'review']),
 })
 const editionProgram = programNeed.extend({
+  entry: programNeed.shape.entry.nullable(),
   origin: z.enum(['confirmed', 'declared']),
   suggestion: editionOperation.shape.suggestion,
 })
@@ -829,6 +835,19 @@ const registryScriptCallDetail = z
       .strictObject({
         destination: z.string().min(1),
         turn_id: z.string().min(1),
+        skill: z
+          .strictObject({
+            skill_id: z.uuid(),
+            read_id: z.uuid(),
+            use: operationDigest,
+            digest: operationDigest,
+            name: z.string(),
+            version: z.string(),
+            entry: z.string(),
+            purpose: programNeed.shape.purpose,
+            trigger: programNeed.shape.trigger,
+          })
+          .optional(),
         arguments: z.record(z.string(), z.unknown()),
         approval_token: z.string(),
       })

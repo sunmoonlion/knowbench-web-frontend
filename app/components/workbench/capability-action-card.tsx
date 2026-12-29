@@ -1,5 +1,6 @@
 'use client'
 
+import { ProgramUse } from './skill-programs'
 import { OriginalList } from '@/components/program-editor/shared/trial-originals'
 import { LookupEvidence } from '@/components/workbench/lookup-evidence'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -280,6 +281,20 @@ export function CapabilityActionCard({
             </p>
           )}
           <p>{t('operationId', { id: call.id })}</p>
+          {programReview?.skill && (
+            <div className="space-y-2 rounded border p-3 text-sm [overflow-wrap:anywhere]">
+              <p>
+                {t('skillProgram', {
+                  name: programReview.skill.name,
+                  version: programReview.skill.version,
+                })}
+              </p>
+              <ProgramUse use={programReview.skill} />
+              {pending && programReview.skill.trigger && (
+                <p className="font-medium">{t('confirmTrigger')}</p>
+              )}
+            </div>
+          )}
           {programReview && (
             <>
               <p>

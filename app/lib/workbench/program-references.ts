@@ -14,6 +14,15 @@ const item = z.strictObject({
   via_id: z.uuid().nullable(),
   defaults: z.array(z.enum(['chat', 'work'])).max(2),
   session_kind: z.enum(['chat', 'work']).nullable(),
+  skill_uses: z
+    .array(
+      z.strictObject({
+        entry: z.string().nullable(),
+        purpose: z.string(),
+        trigger: z.string().nullable(),
+      }),
+    )
+    .max(30),
   program_scope: z.enum(['turn', 'session']).nullable(),
   project_id: z.uuid().nullable(),
 })

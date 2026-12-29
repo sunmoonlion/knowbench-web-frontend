@@ -192,7 +192,7 @@ it('distinguishes a missing declaration from a confirmed program and preserves t
     contract_digest: program.contract_digest,
     version: 1,
   }
-  const declared = { ...pin, purpose: '仅核对退货' }
+  const declared = { ...pin, entry: program.entry, trigger: null, purpose: '仅核对退货' }
   const { confirm } = show(vi.fn(), {
     ...page,
     program_options: [{ ...program, version: 1 }, program],
@@ -200,7 +200,7 @@ it('distinguishes a missing declaration from a confirmed program and preserves t
       {
         ...item,
         program_requirements: [declared],
-        program_status: [{ ...pin, status: 'different', name: null }],
+        program_status: [{ ...pin, entry: program.entry, status: 'different', name: null }],
       },
     ],
   })
@@ -209,20 +209,23 @@ it('distinguishes a missing declaration from a confirmed program and preserves t
   selectLines()
   fireEvent.click(await screen.findByText(t.send))
   const select = (await screen.findByRole('combobox')) as HTMLSelectElement
-  expect(select.options).toHaveLength(3)
-  expect(select.options[2].text).toContain(program.source_id)
-  fireEvent.change(select, { target: { value: select.options[2].value } })
+  expect(select.options).toHaveLength(4)
+  expect(select.options[3].text).toContain(program.source_id)
+  fireEvent.change(select, { target: { value: select.options[3].value } })
   fireEvent.click(button(t.accept))
   fireEvent.click(button(zh.skillImport.confirm))
   expect(confirm).toHaveBeenCalledWith(
     expect.objectContaining({
       tool_requirements: [],
-      program_requirements: [declared, { ...pin, version: 2, purpose }],
+      program_requirements: [
+        declared,
+        { ...pin, entry: program.entry, trigger: null, version: 2, purpose },
+      ],
       adoptions: [{ operation_id: expect.any(String), proof, index: 0, program: 1 }],
     }),
   )
   fireEvent.click(screen.getByText(/本人补录中心程序/))
-  const input = screen.getByRole('textbox', { name: /什么时候需要\s*多仓订单履约核对/ })
+  const input = screen.getByRole('textbox', { name: /用 多仓订单履约核对 做什么/ })
   fireEvent.change(input, { target: { value: '另行核对超卖' } })
   fireEvent.click(button(zh.skillImport.confirm))
   expect(confirm.mock.calls[1][0]).not.toHaveProperty('adoptions')
@@ -279,4 +282,27 @@ it('keeps the original charge visible separately from the preview', async () => 
   fireEvent.click(screen.getByText(t.history))
   fireEvent.click(button(t.latest))
   await waitFor(() => expect(screen.getAllByText(/0.02 CNY/)).toHaveLength(2))
+})
+
+it('keeps separate conditions for the same program without duplicating a use', () => {
+  const { confirm } = show(vi.fn(), { ...page, program_options: [program] })
+  fireEvent.click(screen.getByText(/本人补录中心程序/))
+  fireEvent.click(screen.getByRole('checkbox', { name: /多仓订单履约核对/ }))
+  fireEvent.click(button(zh.skillImport.anotherUse))
+  for (const input of screen.getAllByRole('textbox', { name: /多仓订单履约核对/ })) {
+    fireEvent.change(input, { target: { value: '补交签收' } })
+  }
+  expect(screen.getByText(zh.skillImport.duplicateUse)).toBeVisible()
+  expect(button(zh.skillImport.confirm)).toBeDisabled()
+  fireEvent.click(screen.getAllByRole('checkbox', { name: zh.skillImport.conditionalUse })[1])
+  expect(button(zh.skillImport.confirm)).toBeDisabled()
+  fireEvent.change(screen.getByRole('textbox', { name: zh.skillImport.trigger }), {
+    target: { value: '发生退货时' },
+  })
+  fireEvent.click(button(zh.skillImport.confirm))
+  expect(confirm.mock.calls[0][0].program_requirements).toEqual(
+    [null, '发生退货时'].map((trigger) =>
+      expect.objectContaining({ trigger, purpose: '补交签收', entry: program.entry }),
+    ),
+  )
 })

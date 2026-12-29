@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { OperationResources } from '@/components/workbench/operation-caption'
 import { LookupTerms } from '@/components/workbench/lookup-evidence'
-import { programKey, ProgramIdentity } from '@/components/workbench/skill-programs'
+import { programUseKey, ProgramUse, ProgramIdentity } from '@/components/workbench/skill-programs'
 import type * as api from '@/lib/workbench/capabilities'
 import { operationIdentity, reviewedOption } from '@/lib/workbench/skill-changes'
 
@@ -45,16 +45,17 @@ export function SkillDifference({
 }: {
   options: api.DependencyOption[]
   current: api.Edition
-  candidate: Pick<
-    Candidate,
-    'files' | 'requirements' | 'program_requirements' | 'scripts' | 'version' | 'description'
-  >
+  candidate: Pick<Candidate, 'files' | 'requirements' | 'scripts' | 'version' | 'description'> & {
+    program_requirements?: (api.ProgramNeed | api.EditionProgram)[]
+  }
 }) {
   const t = useTranslations('skillVersions')
   const prior = current.program_requirements ?? []
   const next = candidate.program_requirements ?? []
-  const changed = (a: api.ProgramNeed[], b: api.ProgramNeed[]) =>
-    a.filter((p) => !b.some((o) => programKey(o) === programKey(p) && o.purpose === p.purpose))
+  const changed = (
+    a: (api.ProgramNeed | api.EditionProgram)[],
+    b: (api.ProgramNeed | api.EditionProgram)[],
+  ) => a.filter((p) => !b.some((o) => programUseKey(o) === programUseKey(p)))
   const before = new Map(current.files.map((f) => [f.path, f.sha256]))
   const after = new Map(candidate.files.map((f) => [f.path, f.sha256]))
   const files = [...new Set([...before.keys(), ...after.keys()])].filter(
@@ -103,8 +104,9 @@ export function SkillDifference({
         ...newPrograms.map((p) => ({ p, action: t('program') })),
         ...changed(prior, next).map((p) => ({ p, action: t('removed') })),
       ].map(({ p, action }) => (
-        <div key={action + programKey(p)}>
-          {action} · {p.purpose}
+        <div key={action + programUseKey(p)}>
+          {action}
+          <ProgramUse use={p} />
           <ProgramIdentity pin={p} />
         </div>
       ))}

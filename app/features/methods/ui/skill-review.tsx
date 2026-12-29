@@ -4,7 +4,12 @@ import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import type { Adoption } from '@/lib/workbench/skill-suggestions'
-import { SkillPrograms, programKey, ProgramIdentity } from '@/components/workbench/skill-programs'
+import {
+  SkillPrograms,
+  programKey,
+  programUseKey,
+  ProgramIdentity,
+} from '@/components/workbench/skill-programs'
 import { SkillSuggestions } from './skill-suggestions'
 import type * as api from '@/lib/workbench/capabilities'
 import { operationIdentity, reviewedOption } from '@/lib/workbench/skill-changes'
@@ -13,7 +18,8 @@ import { SkillDifference } from './skill-difference'
 type Candidate = api.SkillPage['candidates'][number]
 const input = 'mt-1 w-full min-w-0 rounded-lg border bg-background px-3 py-2 text-sm'
 
-type Extra = Record<string, { purpose: string; source?: Adoption }>
+type Added = { purpose: string; source?: Adoption; trigger?: string | null }
+type Extra = Record<string, Added[]>
 type Choice = api.DependencyOption | api.ProgramOption
 const optionKey = (o: Choice) =>
   'source_id' in o ? programKey(o) : JSON.stringify([o.url, o.name, o.descriptor_digest])
@@ -111,7 +117,7 @@ function ManualChoices({
                 checked={checked}
                 onChange={(e) => {
                   const next = { ...additional }
-                  if (e.target.checked) next[key] = { purpose: '' }
+                  if (e.target.checked) next[key] = [{ purpose: '' }]
                   else delete next[key]
                   set(next)
                 }}
@@ -129,22 +135,81 @@ function ManualChoices({
               )}
             </label>
             {'source_id' in tool && <ProgramIdentity pin={tool} />}
-            {checked && (
-              <label className="block">
-                {t('operationPurpose', { name: tool.name })}
-                <input
-                  className={input}
-                  required
-                  maxLength={300}
-                  value={additional[key].purpose}
-                  onChange={(e) => set({ ...additional, [key]: { purpose: e.target.value } })}
-                />
-                {'descriptor_digest' in tool && (
-                  <small className="text-muted-foreground block break-all">
-                    {c('operationPin')} · {tool.descriptor_digest}
-                  </small>
-                )}
-              </label>
+            {additional[key]?.map((row, index, rows) => {
+              const program = 'source_id' in tool
+              const update = (change: Partial<Added>) =>
+                set({
+                  ...additional,
+                  [key]: rows.map((r, i) =>
+                    i === index ? { purpose: r.purpose, trigger: r.trigger, ...change } : r,
+                  ),
+                })
+              return (
+                <fieldset key={index} className="min-w-0 space-y-2">
+                  <label className="block">
+                    {program
+                      ? t('programPurpose', { name: tool.name })
+                      : t('operationPurpose', { name: tool.name })}
+                    <input
+                      className={input}
+                      required
+                      maxLength={300}
+                      value={row.purpose}
+                      onChange={(e) => update({ purpose: e.target.value })}
+                    />
+                  </label>
+                  {program ? (
+                    <>
+                      <label className="flex min-h-11 items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={row.trigger != null}
+                          onChange={(e) => update({ trigger: e.target.checked ? '' : null })}
+                        />
+                        {t('conditionalUse')}
+                      </label>
+                      {row.trigger != null ? (
+                        <label className="block">
+                          {t('trigger')}
+                          <input
+                            className={input}
+                            required
+                            maxLength={300}
+                            value={row.trigger}
+                            onChange={(e) => update({ trigger: e.target.value })}
+                          />
+                        </label>
+                      ) : (
+                        <p>{c('useRequired')}</p>
+                      )}
+                      {rows.length > 1 && (
+                        <button
+                          type="button"
+                          className="min-h-11 underline"
+                          onClick={() =>
+                            set({ ...additional, [key]: rows.filter((_, i) => i !== index) })
+                          }
+                        >
+                          {t('removeUse')}
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <small className="text-muted-foreground block break-all">
+                      {c('operationPin')} · {tool.descriptor_digest}
+                    </small>
+                  )}
+                </fieldset>
+              )
+            })}
+            {checked && 'source_id' in tool && additional[key].length < 30 && (
+              <button
+                type="button"
+                className="min-h-11 underline"
+                onClick={() => set({ ...additional, [key]: [...additional[key], { purpose: '' }] })}
+              >
+                {t('anotherUse')}
+              </button>
             )}
           </div>
         )
@@ -180,45 +245,44 @@ export function SkillReview({
       : options.filter((o) => !declared.some((r) => operationIdentity(r) === operationIdentity(o)))
   const chosen = choices.filter((o) => Object.hasOwn(additional, optionKey(o)))
   const required = item.program_requirements ?? []
-  const programs =
-    page.kind === 'platform'
-      ? []
-      : (page.program_options ?? []).filter(
-          (o) => !required.some((r) => r.source_id === o.source_id && r.version === o.version),
-        )
+  const programs = page.kind === 'platform' ? [] : (page.program_options ?? [])
   const picked = programs.filter((o) => Object.hasOwn(additional, optionKey(o)))
+  const uses = picked.flatMap((o) => additional[optionKey(o)].map((use) => ({ o, use })))
   const adoptions = [
     ...chosen.flatMap((o, index) => {
-      const source = additional[optionKey(o)].source
+      const source = additional[optionKey(o)][0].source
       return source ? [{ ...source, requirement: declared.length + index }] : []
     }),
-    ...picked.flatMap((o, index) => {
-      const source = additional[optionKey(o)].source
-      return source ? [{ ...source, program: required.length + index }] : []
-    }),
+    ...uses.flatMap(({ use }, index) =>
+      use.source ? [{ ...use.source, program: required.length + index }] : [],
+    ),
   ]
   const programNeeds = [
     ...required,
-    ...picked.map((o) => ({
+    ...uses.map(({ o, use }) => ({
       source_id: o.source_id,
       version: o.version,
       digest: o.digest,
       contract_digest: o.contract_digest,
-      purpose: additional[optionKey(o)].purpose.trim(),
+      entry: o.entry,
+      purpose: use.purpose.trim(),
+      trigger: use.trigger?.trim() ?? null,
     })),
   ]
+  const duplicate = new Set(programNeeds.map(programUseKey)).size !== programNeeds.length
   const extra = chosen.map((o) => ({
     url: o.url,
     name: o.name,
     descriptor_digest: o.descriptor_digest,
-    purpose: additional[optionKey(o)].purpose.trim(),
+    purpose: additional[optionKey(o)][0].purpose.trim(),
   }))
   const stale = extra.length + picked.length !== Object.keys(additional).length
   const invalid =
     stale ||
     programNeeds.length > 30 ||
     adoptions.length > 30 ||
-    programNeeds.some((p) => !p.purpose) ||
+    duplicate ||
+    programNeeds.some((p) => !p.purpose || p.trigger === '') ||
     extra.some((o) => !o.purpose) ||
     declared.length + extra.length > 30
   const version = item.version ?? page.commit
@@ -355,7 +419,7 @@ export function SkillReview({
               selected={adoptions}
               adopt={(key, purpose, source) =>
                 set((old) =>
-                  Object.hasOwn(old, key) ? old : { ...old, [key]: { purpose, source } },
+                  Object.hasOwn(old, key) ? old : { ...old, [key]: [{ purpose, source }] },
                 )
               }
             />
@@ -364,6 +428,7 @@ export function SkillReview({
           <SkillPrograms needs={required} status={item.program_status} />
           <ManualChoices choices={choices} additional={additional} set={set} />
           <ManualChoices choices={programs} additional={additional} set={set} />
+          {duplicate && <p role="alert">{t('duplicateUse')}</p>}
           {stale && (
             <button type="button" className="min-h-11 underline" onClick={() => set({})}>
               {t('resetOperations')}
