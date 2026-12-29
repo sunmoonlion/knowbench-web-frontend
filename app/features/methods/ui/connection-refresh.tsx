@@ -90,7 +90,21 @@ export function ConnectionRefresh({
       const id = crypto.randomUUID()
       sessionStorage.setItem(key, id)
       remember(id)
-      return checkOperations(asset.id, id, { csrfToken, revision: asset.revision })
+      try {
+        return await checkOperations(asset.id, id, { csrfToken, revision: asset.revision })
+      } catch (error) {
+        // Refusal to read a previous receipt never clears it.
+        if (
+          error instanceof WorkbenchError &&
+          error.status === 429 &&
+          error.code === 'busy_before_acceptance' &&
+          pending(key) === id
+        ) {
+          sessionStorage.removeItem(key)
+          remember(null)
+        }
+        throw error
+      }
     },
     onSuccess: async (receipt) => {
       if (!['fetching', 'unknown'].includes(receipt.status)) {
@@ -116,7 +130,17 @@ export function ConnectionRefresh({
         <summary className="min-h-11 cursor-pointer py-3 text-sm">{t('history')}</summary>
         {history && <RefreshHistory id={asset.id} />}
       </details>
-      {request.isError && <p role="alert">{operation ? t('lost') : t('checkConnection')}</p>}
+      {request.isError && (
+        <p role="alert">
+          {operation || running
+            ? t('lost')
+            : request.error instanceof WorkbenchError &&
+                request.error.status === 429 &&
+                request.error.code === 'busy_before_acceptance'
+              ? t('busy')
+              : t('checkConnection')}
+        </p>
+      )}
       {(operation || asset.status === 'active') && (
         <Button
           type="button"

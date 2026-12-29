@@ -7,6 +7,7 @@ export function requestFailureKind(error: unknown) {
     error && typeof error === 'object' ? (error as { code?: string; status?: number }) : {}
   if (value.status === 401 || value.code === 'auth_required' || value.code === 'session_expired')
     return 'authentication'
+  if (value.status === 429 && value.code === 'busy_before_acceptance') return 'busy'
   if (value.status === 403) return 'forbidden'
   if (value.status === 404) return 'notFound'
   if (value.code === 'contract_invalid') return 'contract'

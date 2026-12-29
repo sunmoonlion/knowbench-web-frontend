@@ -32,6 +32,7 @@ export function pendingSubmission(key: string) {
       if (
         error instanceof WorkbenchError &&
         ([400, 401, 403, 404, 422].includes(error.status ?? 0) ||
+          (error.status === 429 && error.code === 'busy_before_acceptance') ||
           (error.status === 409 && error.code === 'stale_state_version'))
       )
         clear(operation)

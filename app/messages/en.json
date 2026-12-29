@@ -785,6 +785,7 @@
       "openExpert": "Open expert task",
       "model_selection_changed": "Review this turn’s model again. The settings or connections have changed.",
       "ai_role_unavailable": "The selected connection is unavailable. Change it or reconnect.",
+      "busy_before_acceptance": "The service is busy. This message was not accepted. Your draft is still here. Send it later.",
       "submission_unknown": "The receipt is still unavailable. Check the original submission on Home before sending again.",
       "verification_required": "The question is on record. Check the original conversation or report a problem to verify the outcome.",
       "contract_invalid": "The receipt does not match the request. Check the original record first.",
@@ -1138,6 +1139,7 @@
     "problem": {
       "model_selection_changed": "Review this turn’s model again. The settings or connections have changed.",
       "ai_role_unavailable": "The selected connection is unavailable. Change it or reconnect.",
+      "busy_before_acceptance": "The service is busy. This message was not accepted. Your draft is still here. Send it later.",
       "submission_unknown": "The receipt is still unavailable. Check the original submission on Home before sending again.",
       "verification_required": "The question is on record. Check the original conversation or report a problem to verify the outcome.",
       "contract_invalid": "The receipt does not match the request. Check the original record first.",
@@ -2285,6 +2287,7 @@
     "reopen": "Reopen page"
   },
   "requestFailure": {
+    "busy": "The service is busy. This request was not accepted. Check any earlier submission by its original ID.",
     "authentication": "Your sign-in is no longer valid. Sign in to continue.",
     "forbidden": "This account does not have access to this content.",
     "notFound": "This content does not exist or has been removed.",
@@ -4419,6 +4422,7 @@
     "connect": "Connect account"
   },
   "connectionRefresh": {
+    "busy": "The service is busy. This check did not start. Try again later.",
     "summary": "{count} operation(s) changed",
     "same": "Updated. No operation changes.",
     "last": "Last complete check {time}",

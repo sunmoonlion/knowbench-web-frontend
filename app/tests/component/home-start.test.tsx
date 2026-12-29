@@ -401,3 +401,31 @@ it('查无回执时换本次模型仍只查原号，未确认请求不重投', a
   })
   expect(posts).toBe(1)
 })
+
+it('只在明确未受理时保留可继续发送的草稿，重新确认沿用原号', async () => {
+  vi.stubGlobal('crypto', webcrypto)
+  const submitted: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_path: string, init: RequestInit) => {
+      if (init.method === 'GET') return Response.json({ code: 'not_found' }, { status: 404 })
+      const body = JSON.parse(String(init.body))
+      submitted.push(body.request_id)
+      return submitted.length === 1
+        ? Response.json({ code: 'busy_before_acceptance' }, { status: 429 })
+        : Response.json(receipt(body), { status: 202 })
+    }),
+  )
+  const { result } = mount()
+  await act(async () => {
+    await expect(result.current.start.mutateAsync(input)).rejects.toMatchObject({
+      code: 'busy_before_acceptance',
+    })
+  })
+  expect(submitted).toHaveLength(1)
+  expect(localStorage.length).toBe(0)
+  await act(async () => {
+    await result.current.start.mutateAsync(input)
+  })
+  expect(submitted).toEqual([submitted[0], submitted[0]])
+})

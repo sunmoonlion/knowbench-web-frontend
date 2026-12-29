@@ -785,6 +785,7 @@
       "openExpert": "查看专家任务",
       "model_selection_changed": "设置或可用连接有变化，请重新核对本次模型后再发送。",
       "ai_role_unavailable": "选定连接不可用，请调整本次选择或重新连接。",
+      "busy_before_acceptance": "当前请求较多，本次提问未受理。草稿已保留，请稍后再发送。",
       "submission_unknown": "还没查到受理结果。请在首页查原提交，暂时别重复发送。",
       "verification_required": "原问题已有记录，执行结果仍待核实。请查看原会话或报告问题。",
       "contract_invalid": "回执与原请求不符，请先核对原记录。",
@@ -1138,6 +1139,7 @@
     "problem": {
       "model_selection_changed": "设置或可用连接有变化，请重新核对本次模型后再发送。",
       "ai_role_unavailable": "选定连接不可用，请调整本次选择或重新连接。",
+      "busy_before_acceptance": "当前请求较多，本次提问未受理。草稿已保留，请稍后再发送。",
       "submission_unknown": "还没查到受理结果。请在首页查原提交，暂时别重复发送。",
       "verification_required": "原问题已有记录，执行结果仍待核实。请查看原会话或报告问题。",
       "contract_invalid": "回执与原请求不符，请先核对原记录。",
@@ -2285,6 +2287,7 @@
     "reopen": "重新打开页面"
   },
   "requestFailure": {
+    "busy": "当前请求较多，本次请求未受理。已提交的事项仍可按原号查回。",
     "authentication": "登录状态已失效，请重新登录后继续。",
     "forbidden": "当前账号没有查看此内容的权限。",
     "notFound": "这项内容不存在或已被移除。",
@@ -4415,6 +4418,7 @@
     "connect": "连接账号"
   },
   "connectionRefresh": {
+    "busy": "当前请求较多，本次核对尚未开始。请稍后再试。",
     "summary": "已更新，{count} 项操作有变化",
     "same": "已更新，操作无变化",
     "last": "上次完整核对时间 {time}",

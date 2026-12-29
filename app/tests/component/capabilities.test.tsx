@@ -2904,3 +2904,35 @@ it('previews just the approved description and charge before sending a single wo
     basis: 'b'.repeat(64),
   })
 })
+
+it('keeps a refused receipt lookup separate from a refused new discovery', async () => {
+  const { id, revision } = catalog.assets[0]
+  const path = '/api/workbench/method-skill-center/connections/' + id + '/refresh'
+  const original = global.fetch
+  let posts = 0
+  let gets = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string, init: RequestInit = {}) => {
+      if (input === path) {
+        posts++
+        if (posts === 2) throw new Error('lost')
+      } else if (input.startsWith(path + '/')) gets++
+      else return original(input, init)
+      return Response.json({ code: 'busy_before_acceptance' }, { status: 429 })
+    }),
+  )
+  page(<Installation kind="connection" pin={{ id, revision }} handoff={null} done={vi.fn()} />)
+  const submit = () => screen.findByRole('button', { name: zh.capabilities.refreshTools })
+  fireEvent.click(await submit())
+  await screen.findByText(zh.connectionRefresh.busy)
+  expect(posts).toBe(1)
+  fireEvent.click(await submit())
+  await screen.findByText(zh.connectionRefresh.lost)
+  fireEvent.click(await screen.findByRole('button', { name: zh.connectionRefresh.retrieve }))
+  await waitFor(() => expect(gets).toBe(1))
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: zh.connectionRefresh.retrieve })).toBeEnabled(),
+  )
+  expect(posts).toBe(2)
+})

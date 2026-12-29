@@ -1,3 +1,5 @@
+import { WorkbenchError } from '@/components/program-editor/error'
+import { pendingSubmission } from '@/components/program-editor/shared/pending-submission'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
@@ -643,3 +645,18 @@ it('only submits original references, reviews the source and shows runtime and c
   expect(screen.getByText(t.files.scope)).toBeVisible()
   expect(seen).toHaveLength(2)
 })
+
+it.each(['busy_before_acceptance', 'rate_limited'])(
+  'separates rejected and uncertain 429 receipts (%s)',
+  async (code) => {
+    const key = crypto.randomUUID()
+    const id = crypto.randomUUID()
+    const pending = pendingSubmission(key)
+    const send = vi.fn(async () => {
+      throw new WorkbenchError(code, 429)
+    })
+    await expect(pending.submit(send, id)).rejects.toMatchObject({ code })
+    expect(pending.read()).toBe(code === 'busy_before_acceptance' ? null : id)
+    expect(send).toHaveBeenCalledOnce()
+  },
+)
