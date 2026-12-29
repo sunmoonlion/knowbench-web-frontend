@@ -399,7 +399,7 @@
     "recover": "Open the last accepted request",
     "sourceVersions": "Material versions on the original request ({count})",
     "accountNotice": "Account selection is for preparation only. Access, purpose and destination will be rechecked before confirmation.",
-    "repair": "Open the method and skill center in a new tab",
+    "repair": "Open the tool and skill center in a new tab",
     "checkAccounts": "Check available accounts",
     "accountsChanged": "Inputs changed. Check accounts for the selected steps again.",
     "unmatched": "{count} previous selections no longer match these steps.",
@@ -647,7 +647,7 @@
       "settings": "Settings",
       "memory": "Memory",
       "agents": "Agents",
-      "methods": "Method and skill center"
+      "methods": "Tool and skill center"
     },
     "project": {
       "new": "New project",
@@ -2291,8 +2291,8 @@
     "contract": "The service returned an unexpected data format. Retry, or report the problem if it persists.",
     "unavailable": "The service is unavailable. Please try again later.",
     "retry": "Read again",
-    "differentAccount": "The provider returned a different account. The original connection is unchanged. Add another account in the Method & Skill Center, then select its operations.",
-    "capabilityReauth": "The credential expired or lacks access. Check the account and permissions in the Method & Skill Center, then reconfirm your selection.",
+    "differentAccount": "The provider returned a different account. The original connection is unchanged. Add another account in the Tool & Skill Center, then select its operations.",
+    "capabilityReauth": "The credential expired or lacks access. Check the account and permissions in the Tool & Skill Center, then reconfirm your selection.",
     "capability": "Capability configuration or authorization is not ready. Check the connection, skill dependencies and current selection before retrying.",
     "changed": "These settings changed elsewhere. Reload before saving."
   },
@@ -2787,7 +2787,7 @@
   "methodSkillCenter": {
     "programVersions": "{count, plural, one {# version} other {# versions}} · Latest v{version}",
     "recommended": "Recommended v{version}",
-    "title": "Method and skill center",
+    "title": "Tool and skill center",
     "refresh": "Refresh",
     "loading": "Loading registrations…",
     "previousPage": "Previous page",
@@ -3006,7 +3006,7 @@
     "next": "Continue to private draft",
     "cancel": "Cancel",
     "saved": "Saved “{name}” v{version} privately. Current and default selections are unchanged.",
-    "center": "View in the method and skill center",
+    "center": "View in the tool and skill center",
     "back": "Return to conversation"
   },
   "directRegistry": {
