@@ -29,7 +29,8 @@ import { RequestFailure } from '@/components/common/request-failure'
 import { useClock } from '@/lib/workbench/use-clock'
 
 import type { StopRequest } from '@/lib/workbench/commission-control'
-import { temporaryRunFailure, useReview, useRun, useRunActions, useRunStep } from '../api/run'
+import { temporaryReadFailure } from '@/lib/workbench/read-receipt'
+import { useReview, useRun, useRunActions, useRunStep } from '../api/run'
 import { shownStep, tokenOf } from '../model/run'
 import { amountText, AttemptHistory, NowStrip, StepDetail, StepRail, TaskPlan } from './parts'
 import { CancellationReceipt } from './cancellation-receipt'
@@ -106,7 +107,7 @@ export function ExpertRunScreen({
     return (
       <div className="space-y-2 p-4 text-sm wrap-anywhere">
         <RequestFailure error={run.error} retry={() => void run.refetch()} />
-        {temporaryRunFailure(run.error) && sheet.task_id === task && (
+        {temporaryReadFailure(run.error) && sheet.task_id === task && (
           <p role="status">
             {t('band.lastReceipt', {
               id: sheet.task_id,

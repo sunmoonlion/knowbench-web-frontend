@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { ConnectorTerms, ProviderFee } from '@/components/workbench/connector-terms'
 import { ReadApprovalControl } from '@/components/workbench/read-approval-control'
 import { useWorkbench } from '@/lib/workbench/context'
+import { temporaryReadFailure, readReceipt } from '@/lib/workbench/read-receipt'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { AccountLink, BillingLinks } from './billing-links'
 import { ResourceLink } from './resource-link'
@@ -57,6 +58,7 @@ export function ResourceHistory({
   grants?: GrantLink
 }) {
   const t = useTranslations('resourceHistory')
+  const client = useQueryClient()
   const [filters, set] = useState<UsageFilters>(initial)
   const [version, reset] = useState(0)
   const [invalid, issue] = useState(false)
@@ -227,7 +229,10 @@ export function ResourceHistory({
         >
           {t('clear')}
         </button>
-        <button className={action} onClick={() => apply(filters)}>
+        <button
+          className={action}
+          onClick={() => void client.refetchQueries({ queryKey: usageKey(owner), type: 'active' })}
+        >
           {t('refresh')}
         </button>
       </div>
@@ -256,19 +261,34 @@ function Results({ owner, filters, grants, pinned, inside = false }: Scope & { i
   const [back, move] = useState<string[]>([])
   const cursor = back.at(-1)
   const args = { ...filters, cursor }
+  const client = useQueryClient()
+  const key = [...usageKey(owner), 'list', args]
   const query = useQuery({
-    queryKey: [...usageKey(owner), 'list', args],
-    queryFn: () => usagePage(args, csrfToken),
+    queryKey: key,
+    queryFn: () => readReceipt(client, key, () => usagePage(args, csrfToken)),
     gcTime: 0,
     staleTime: 0,
     retry: false,
   })
   if (query.isError)
     return (
-      <RequestFailure
-        error={query.error}
-        retry={() => (cursor ? move([]) : void query.refetch())}
-      />
+      <>
+        <RequestFailure error={query.error} retry={() => void query.refetch()} />
+        {temporaryReadFailure(query.error) && query.data && !query.isPlaceholderData && (
+          <ul className="space-y-1 wrap-anywhere">
+            {query.data.items.map((item) => (
+              <li key={item.record_id}>
+                <LastRecord record={item} checked={query.dataUpdatedAt} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {cursor && (
+          <button className={action} onClick={() => move(back.slice(0, -1))}>
+            {t('prev')}
+          </button>
+        )}
+      </>
     )
   const page = query.data
   if (!page) return <p role="status">{t('loading')}</p>
@@ -416,6 +436,20 @@ function RelatedCalls({ row, owner }: { row: UsageDetail; owner: string }) {
   )
 }
 
+function LastRecord({ record, checked }: { record: UsageRecord; checked: number }) {
+  const t = useTranslations('resourceHistory')
+  const { locale } = useWorkbench()
+  return (
+    <p role="status" className="text-sm wrap-anywhere">
+      {t('lastReceipt', {
+        id: record.record_id,
+        state: t('status.' + record.status),
+        time: new Date(checked).toLocaleString(locale),
+      })}
+    </p>
+  )
+}
+
 function RecordDetail({
   pinned,
   owner,
@@ -432,9 +466,10 @@ function RecordDetail({
   const { csrfToken, locale } = useWorkbench()
   const record = item.record_id
   const [trialOpen, openTrial] = useState(false)
+  const key = [...usageKey(owner), 'receipt', record]
   const query = useQuery({
-    queryKey: [...usageKey(owner), 'receipt', record],
-    queryFn: () => usageDetail(record),
+    queryKey: key,
+    queryFn: () => readReceipt(client, key, () => usageDetail(record)),
     retry: false,
     staleTime: 0,
     gcTime: 0,
@@ -453,7 +488,16 @@ function RecordDetail({
     onSettled: () => client.invalidateQueries({ queryKey: usageKey(owner) }),
   })
   if (query.isError)
-    return <RequestFailure error={query.error} retry={() => void query.refetch()} />
+    return (
+      <>
+        <RequestFailure error={query.error} retry={() => void query.refetch()} />
+        {temporaryReadFailure(query.error) &&
+          query.data?.record_id === record &&
+          !query.isPlaceholderData && (
+            <LastRecord record={query.data} checked={query.dataUpdatedAt} />
+          )}
+      </>
+    )
   const row = query.data
   if (!row) return <p role="status">{t('loading')}</p>
   if (pinned) return <UsageEvidence row={row} />

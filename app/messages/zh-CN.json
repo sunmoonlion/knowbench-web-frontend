@@ -876,6 +876,10 @@
     "platform": "使用沙箱的默认账号，实际费用以账单为准。"
   },
   "usageOrigin": {
+    "trialNumber": "试跑编号 {id}",
+    "openTrial": "查看原试跑",
+    "hideTrial": "收起原试跑",
+    "lastReceipt": "暂时无法更新。上次已核对计量凭据 {id}，核对时间 {time}。",
     "title": "核对本次用量",
     "conversation": "会话",
     "instruction": "指令",
@@ -3748,6 +3752,7 @@
     "incomplete": "未能核全影响范围。仍可停用并回原单核实已发出的结果。"
   },
   "resourceHistory": {
+    "lastReceipt": "上次核对时间 {time}。原记录 {id}，当时状态为{state}。",
     "checkCosts": "核对费用",
     "turnCosts": "同一回合的多项操作共用模型用量。以下会话账项按回合计量，请勿重复相加。",
     "billingPending": "费用待核实。请保留原调用，稍后刷新使用记录。",

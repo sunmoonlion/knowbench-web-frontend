@@ -12,18 +12,10 @@ import {
 import { useWorkbench } from '@/lib/workbench/context'
 import { getJson, seg, WorkbenchError } from '@/lib/workbench/http'
 import { useInteractionAnswer } from '@/lib/workbench/interaction-answer'
+import { readReceipt } from '@/lib/workbench/read-receipt'
 import { workbenchKeys } from '@/lib/workbench/queries'
 
 const runKey = workbenchKeys.run
-
-export function temporaryRunFailure(error: unknown) {
-  return (
-    error instanceof WorkbenchError &&
-    (error.status === undefined
-      ? error.code === 'backend_unavailable'
-      : error.status === 408 || error.status === 429 || error.status >= 500)
-  )
-}
 
 // 一件委托：委托单、现在在干什么、每一步的状态。`beat` 变了就重取（页面拿事件的条数当它）
 export function useRun(task: string, beat: number) {
@@ -32,16 +24,12 @@ export function useRun(task: string, beat: number) {
   const key = [...runKey(task), 'sheet', actor]
   const run = useQuery({
     queryKey: key,
-    queryFn: async () => {
-      try {
+    queryFn: () =>
+      readReceipt(client, key, async () => {
         const value = await getJson(runSchema, `/api/workbench/tasks/${seg(task)}/steps`)
         if (value.task.task_id !== task) throw new WorkbenchError('contract_invalid')
         return value
-      } catch (error) {
-        if (!temporaryRunFailure(error) && client.getQueryData(key)) client.setQueryData(key, null)
-        throw error
-      }
-    },
+      }),
     gcTime: 0,
     retry: false,
     // 数据服务可能只更新采单，没有新模型事件；同步等待原因，避免一直显示采集中。

@@ -876,6 +876,10 @@
     "platform": "Uses the sandbox account. Check the statement for actual charges."
   },
   "usageOrigin": {
+    "trialNumber": "Trial {id}",
+    "openTrial": "View original trial",
+    "hideTrial": "Hide trial",
+    "lastReceipt": "Update unavailable. Metering receipt {id} was last verified at {time}.",
     "title": "Review usage",
     "conversation": "Conversation",
     "instruction": "Instruction",
@@ -3752,6 +3756,7 @@
     "incomplete": "Some impacts could not be checked. You can still disable access and verify dispatched actions at the source."
   },
   "resourceHistory": {
+    "lastReceipt": "Last checked at {time}. Record {id} was {state}.",
     "checkCosts": "Check costs",
     "turnCosts": "Several actions can share a model turn. Count each conversation entry only once across these actions.",
     "billingPending": "Some charges are awaiting verification. Keep the original action and refresh usage history later.",

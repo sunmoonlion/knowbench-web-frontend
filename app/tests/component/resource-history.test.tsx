@@ -1,3 +1,4 @@
+import { WorkbenchError } from '@/lib/workbench/http'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
@@ -590,4 +591,28 @@ it('retrieves only the Skill read tied to this call', async () => {
       'csrf',
     ]),
   )
+})
+
+it('刷新分开处理暂时失败、撤权和恢复，不能重复发起资源操作', async () => {
+  const pages = vi
+    .spyOn(api, 'usagePage')
+    .mockResolvedValueOnce(page)
+    .mockRejectedValueOnce(new WorkbenchError('backend_unavailable', 503))
+    .mockRejectedValueOnce(new WorkbenchError('forbidden', 403))
+    .mockRejectedValueOnce(new WorkbenchError('backend_unavailable', 503))
+    .mockResolvedValue(page)
+  const write = vi.spyOn(api, 'changeVisibility')
+  render(fixture()())
+  await screen.findByText('Office · 5')
+  await click(t.refresh)
+  expect(await screen.findByText(/上次核对时间/)).toHaveTextContent(record)
+  expect(screen.queryByText(/Office/)).toBeNull()
+  await click(t.refresh)
+  await waitFor(() => expect(screen.queryByText(/上次核对时间/)).toBeNull())
+  await click(t.refresh)
+  await waitFor(() => expect(pages).toHaveBeenCalledTimes(4))
+  expect(screen.queryByText(/上次核对时间/)).toBeNull()
+  await click(t.refresh)
+  await screen.findByText('Office · 5')
+  expect(write).not.toHaveBeenCalled()
 })
