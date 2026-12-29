@@ -1175,6 +1175,28 @@
     "notBuilt": "这一页还在做"
   },
   "work": {
+    "condition": {
+      "source": "第 {step} 步依据第 {source} 步",
+      "version": "结果第 {version} 版",
+      "met": "条件成立，按原流程办理。",
+      "unmet": "条件不成立，本步未触发。",
+      "pending": "条件待定，本步尚未发出。",
+      "invalid": "无法判断，已停止。",
+      "compared": "已按约定核对前一步结果。",
+      "provided": "已提供约定的内容。",
+      "confirmed_omission": "已确认可选项未提供。",
+      "predecessor_missing": "前一步的结果还没到。",
+      "source_excluded": "提供依据的步骤未执行。",
+      "invalid_predecessor": "无法核对前一步结果。",
+      "missing_output": "前一步缺少约定的交付。",
+      "undeclared_output": "引用了约定范围以外的成果。",
+      "invalid_output": "前一步的成果不符合约定。",
+      "invalid_pointer": "在已交成果中找不到指定内容。",
+      "invalid_fact": "判断依据无效。",
+      "invalid_rule": "判断规则无效。",
+      "null_fact": "判断所需的值为空。",
+      "incompatible_type": "值的类型不符合条件要求。"
+    },
     "placeholder": "接着让它做…",
     "directory": "目录",
     "toEnd": "回到最新",

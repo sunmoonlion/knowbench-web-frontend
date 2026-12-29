@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { expect, it } from 'vitest'
 
+import { ConditionHistory } from '@/features/expert/ui/condition-history'
 import { AgentDetails } from '@/components/workbench/agent-details'
 import { conversationEventSchema, runStepDetailSchema } from '@/contracts/workbench-v2'
 import { thread } from '@/features/chat/model/thread'
@@ -304,4 +305,24 @@ it('没有步骤清单时逐条显示本会话的原尝试，不把串单或重�
   expect(screen.getByRole('region', { name: '执行尝试' })).toBeVisible()
   expect(screen.getAllByText('执行信息')).toHaveLength(2)
   expect(screen.queryByText(original.attempt_id!)).toBeNull()
+})
+
+it('条件回执只显示授权范围内的判断与依据版本', () => {
+  const payload = { step: 2, source: 1, version: 4, state: 'unmet', reason: 'compared' }
+  const original = event('formal/condition', payload)
+  const events = [
+    original,
+    event('formal/condition', { ...payload, args: 'hidden' }),
+    { ...original, task_id: crypto.randomUUID() },
+    { ...original, session_id: crypto.randomUUID() },
+  ]
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      <ConditionHistory events={events} session={original.session_id} task={assignment.work_id} />
+    </NextIntlClientProvider>,
+  )
+  expect(screen.getByText(/第 2 步依据第 1 步/)).toHaveTextContent('结果第 4 版')
+  expect(screen.getByText(/条件不成立，本步未触发/)).toHaveTextContent(
+    messages.work.condition.compared,
+  )
 })

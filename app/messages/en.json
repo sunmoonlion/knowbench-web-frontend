@@ -1175,6 +1175,28 @@
     "notBuilt": "This page is still being built"
   },
   "work": {
+    "condition": {
+      "source": "Step {step} uses step {source}",
+      "version": "result version {version}",
+      "met": "Condition met. Follow the original process.",
+      "unmet": "Condition not met. This step was skipped.",
+      "pending": "Condition pending. This step has not been dispatched.",
+      "invalid": "Cannot evaluate this condition. Stopped.",
+      "compared": "Compared the earlier result with the agreed condition.",
+      "provided": "The requested item was provided.",
+      "confirmed_omission": "Confirmed that the optional item was omitted.",
+      "predecessor_missing": "The earlier result has not arrived.",
+      "source_excluded": "The source step did not run.",
+      "invalid_predecessor": "The earlier result could not be verified.",
+      "missing_output": "A required output is missing.",
+      "undeclared_output": "The requested output is outside the agreement.",
+      "invalid_output": "The earlier output does not meet its requirements.",
+      "invalid_pointer": "The requested item is missing from the delivered result.",
+      "invalid_fact": "The evidence is invalid.",
+      "invalid_rule": "The condition is invalid.",
+      "null_fact": "The required value is null.",
+      "incompatible_type": "The value is of the wrong type."
+    },
     "placeholder": "Tell it what to do next…",
     "directory": "Folder",
     "toEnd": "Back to latest",

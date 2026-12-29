@@ -1,5 +1,6 @@
 'use client'
 
+import { ConditionHistory } from './condition-history'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 
@@ -369,6 +370,7 @@ export function ExpertRunScreen({
                   <p>{models('attempts')}</p>
                 </details>
               ) : null}
+              <ConditionHistory events={events} session={sheet.session_id} task={task} />
               <ResourcePermissions task={task} shown={shown} />
               {user?.actorId && (
                 <RunUsage key={user.actorId + task} owner={user.actorId} task={task} />
