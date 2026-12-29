@@ -167,8 +167,7 @@ export const receipt = z
   .refine((row) =>
     row.state === 'succeeded'
       ? row.actual !== null &&
-        row.amount !== null &&
-        row.seconds !== null &&
+        (row.amount === null) === (row.seconds === null) &&
         row.exit_code === 0 &&
         row.failure === null
       : row.actual === null && row.comparison !== 'matched' && row.comparison !== 'different',

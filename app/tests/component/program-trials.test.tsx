@@ -320,6 +320,39 @@ it('preserves typed values, pins each quote, and retrieves a lost reply only by 
   expect(sessionStorage.length).toBe(0)
 })
 
+it('shows a verified output before its meter and keeps only the scoped status on a failed refresh', async () => {
+  const row: TrialReceipt = { ...trial(), amount: null, seconds: null, fee_confirmed: false }
+  expect(receipt.safeParse({ ...row, fee_confirmed: true }).success).toBe(false)
+  expect(receipt.safeParse({ ...row, amount: '0' }).success).toBe(false)
+  expect(receipt.safeParse({ ...row, seconds: '0' }).success).toBe(false)
+  const requests: string[] = []
+  const replies = [200, 503, 403, 503, 200]
+  vi.stubGlobal('fetch', async (_: string, init: RequestInit) => {
+    requests.push(init.method!)
+    const status = replies.shift()
+    return status === 200 ? Response.json(row) : new Response(null, { status })
+  })
+  page({ ...source, state: 'disabled' })
+  await click(/试跑与记录/)
+  await screen.findByText(t.meterPending, { exact: false })
+  expect(screen.getByText(/"days": 2/)).toBeVisible()
+  await click(t.refresh)
+  expect(await screen.findByText(/上次核对于/)).toBeVisible()
+  expect(screen.getByText(row.trial_id)).toBeVisible()
+  expect(screen.getByText(new RegExp(t.state.succeeded))).toBeVisible()
+  expect(screen.getByText(new RegExp(t.compare.different))).toBeVisible()
+  expect(screen.queryByText(/"days": 2/)).toBeNull()
+  await click(t.refresh)
+  await waitFor(() => expect(screen.queryByText(row.trial_id)).toBeNull())
+  await click(t.refresh)
+  await waitFor(() => expect(screen.getByRole('button', { name: t.refresh })).toBeEnabled())
+  expect(screen.queryByText(row.trial_id)).toBeNull()
+  Object.assign(row, { amount: '0.030000', seconds: '3', fee_confirmed: true })
+  await click(t.refresh)
+  await screen.findByText(/已核费用 0.030000 CNY/)
+  expect(requests).toEqual(['GET', 'GET', 'GET', 'GET', 'GET'])
+})
+
 it('keeps a completed result while refreshing only its outstanding cost', async () => {
   const row = { ...trial(), fee_confirmed: false }
   const methods: string[] = []

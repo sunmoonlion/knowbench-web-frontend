@@ -5,6 +5,7 @@ import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useEditor, RequestFailure, notifyUsage, receiptPrefix } from '../host'
+import { WorkbenchError } from '../error'
 import { OriginalList } from './trial-originals'
 import { StreamWarnings } from './stream-warnings'
 import {
@@ -31,6 +32,16 @@ export function Values({ label, value }: { label: string; value: Record<string, 
   )
 }
 
+function canKeepSummary(error: unknown) {
+  if (error instanceof WorkbenchError) {
+    return error.status === undefined
+      ? error.code === 'backend_unavailable'
+      : error.status === 408 || error.status === 429 || error.status >= 500
+  }
+  // The workshop's fetch reports a connection loss before it has an HTTP response.
+  return error instanceof TypeError
+}
+
 export function TrialHistory({
   target,
   cursor,
@@ -40,12 +51,22 @@ export function TrialHistory({
   cursor?: TrialCursor
   navigate?: (next?: TrialCursor) => void
 }) {
-  const { user, readTrial } = useEditor()
+  const { user, readTrial, locale } = useEditor()
+  const client = useQueryClient()
   const t = useTranslations('programTrial')
   const key = receiptKey(user?.actorId, target, cursor)
   const query = useQuery({
     queryKey: key,
-    queryFn: () => readTrial(target, cursor),
+    queryFn: async () => {
+      try {
+        return await readTrial(target, cursor)
+      } catch (error) {
+        // An access denial or a mismatched response must also invalidate the
+        // previous summary before any subsequent network failure.
+        if (!canKeepSummary(error) && client.getQueryData(key)) client.setQueryData(key, null)
+        throw error
+      }
+    },
     retry: false,
     gcTime: 0,
     staleTime: 0,
@@ -87,7 +108,25 @@ export function TrialHistory({
         )}
       </div>
       {query.isError ? (
-        <RequestFailure error={query.error} />
+        <>
+          <RequestFailure error={query.error} />
+          {row && canKeepSummary(query.error) && (
+            <div role="status" className="space-y-1 text-sm">
+              <p>
+                {t('lastChecked', { time: new Date(query.dataUpdatedAt).toLocaleString(locale) })}
+              </p>
+              <p>
+                {t('trialId')} <span className="font-mono text-xs">{row.trial_id}</span>
+              </p>
+              <p>
+                {t('execution')} · {t('state.' + row.state)}
+              </p>
+              <p>
+                {t('comparison')} · {t('compare.' + row.comparison)}
+              </p>
+            </div>
+          )}
+        </>
       ) : query.isPending ? (
         <p role="status">{t('loading')}</p>
       ) : row ? (
@@ -196,7 +235,7 @@ function Receipt({ row, refresh }: { row: TrialReceipt; refresh: () => void }) {
         )}
         <p>
           {row.amount === null
-            ? t('unverifiedCost')
+            ? t(row.state === 'succeeded' ? 'meterPending' : 'unverifiedCost')
             : t(row.fee_confirmed ? 'verifiedCost' : 'pendingCost', {
                 value: row.amount + ' ' + row.currency,
               })}{' '}

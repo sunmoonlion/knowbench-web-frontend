@@ -2900,6 +2900,8 @@
     "elapsed": "Container time",
     "seconds": "{value} s",
     "unverified": "No verified record yet",
+    "lastChecked": "Last checked at {time}. Refresh failed. Showing the previously verified status only.",
+    "meterPending": "Cost pending verification. Metering has not been verified yet.",
     "unverifiedCost": "No cost record available yet",
     "verifiedCost": "Verified cost {value}",
     "pendingCost": "Cost pending verification, estimated at {value}",

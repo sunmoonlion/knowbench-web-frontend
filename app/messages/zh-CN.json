@@ -2896,6 +2896,8 @@
     "elapsed": "容器耗时",
     "seconds": "{value} 秒",
     "unverified": "暂无可核记录",
+    "lastChecked": "上次核对于 {time}。本次刷新失败，仅显示上次核对的状态。",
+    "meterPending": "费用待核，尚未收到可核实的计量。",
     "unverifiedCost": "暂无可核对的费用记录",
     "verifiedCost": "已核费用 {value}",
     "pendingCost": "费用待核，当前估算 {value}",
