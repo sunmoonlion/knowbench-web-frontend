@@ -1,5 +1,6 @@
 'use client'
 
+import { FirstResources } from '@/components/workbench/message-resources'
 import { useTurnModel } from '@/components/workbench/turn-model'
 import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
 import { useHomeDraft } from '@/lib/workbench/drafts'
@@ -108,13 +109,8 @@ function HomeComposer() {
   )
   const reference = mode === 'expert' ? query.get('formal_method') : null
   const incoming = reference ? (new URLSearchParams(fragment.slice(1)).get('question') ?? '') : ''
-  const { text, projectId, setText, setProjectId, clearDraft } = useHomeDraft(
-    user?.actorId,
-    mode,
-    given,
-    reference,
-    incoming,
-  )
+  const { text, projectId, setText, setProjectId, clearDraft, resources, setResources } =
+    useHomeDraft(user?.actorId, mode, given, reference, incoming)
   const resumeParams = new URLSearchParams({ mode })
   if (projectId) resumeParams.set('project', projectId)
   if (reference) resumeParams.set('formal_method', reference)
@@ -164,6 +160,7 @@ function HomeComposer() {
         project: projectId,
         text: text.trim(),
         modelChoice: model.choice,
+        resources,
       })
       model.clear()
       clearDraft()
@@ -296,6 +293,9 @@ function HomeComposer() {
               className="max-h-64 min-h-20 resize-none border-0 bg-transparent px-2 text-[15px] shadow-none focus-visible:ring-0 dark:bg-transparent"
             />
             {model.view}
+            {mode !== 'expert' && (
+              <FirstResources disabled={start.isPending} value={resources} change={setResources} />
+            )}
             <div className="flex flex-wrap items-center gap-2 px-1 pt-1">
               <div className="flex-1" />
               {mode === 'expert' && projectId ? (

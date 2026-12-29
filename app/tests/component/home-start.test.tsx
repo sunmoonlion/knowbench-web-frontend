@@ -227,6 +227,7 @@ it('旧追问有受理痕迹但没有可核命令，重开仍保留原号和原�
       await expect(
         h.result.current.submit({
           conversation,
+          resources: { mode: 'session' },
           modelChoice: input.modelChoice,
           text: input.text,
           revision,
@@ -268,7 +269,12 @@ it('追问错会话和网关的空 404 都不能解除原号或重发', async ()
   const h = mount()
   await act(async () => {
     const submit = () =>
-      h.result.current.submit({ conversation, modelChoice: input.modelChoice, text: input.text })
+      h.result.current.submit({
+        conversation,
+        resources: { mode: 'none' },
+        modelChoice: input.modelChoice,
+        text: input.text,
+      })
     await expect(submit()).rejects.toMatchObject({ code: 'contract_invalid' })
     await expect(submit()).rejects.toMatchObject({ code: 'backend_unavailable' })
   })

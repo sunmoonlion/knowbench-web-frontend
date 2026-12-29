@@ -408,6 +408,11 @@ export function TimelineEntry({
             <span className="text-muted-foreground block text-xs">{t('earlierChat')}</span>
           )}
           {entry.text}
+          {entry.resourceMode && (
+            <span className="text-muted-foreground block text-xs">
+              {tc('resources.' + entry.resourceMode)}
+            </span>
+          )}
           {entry.requestId ? (
             <div>
               <ReportRuntimeIssue request={entry.requestId} />

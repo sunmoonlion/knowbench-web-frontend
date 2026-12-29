@@ -2,6 +2,8 @@
 
 import { ArrowUpIcon, SquareIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { useMessageResources } from './message-resources'
+import type { MessageResources } from '@/lib/workbench/message-resources'
 import { useTurnModel } from './turn-model'
 import type { TurnChoice } from '@/contracts/turn-models'
 import { useConversationDraft } from '@/lib/workbench/drafts'
@@ -35,7 +37,7 @@ export function Composer({
   stopping: boolean
   stopCheck?: boolean
   problem: string | null
-  onSend: (text: string, choice: TurnChoice) => Promise<unknown>
+  onSend: (text: string, choice: TurnChoice, resources: MessageResources) => Promise<unknown>
   onStop?: () => void
   children?: React.ReactNode
   placeholder: string
@@ -50,17 +52,25 @@ export function Composer({
     !busy && !disabledReason ? { session: conversationId, project: projectId, revision } : null,
     sending,
   )
+  const resources = useMessageResources(conversationId, !busy && !disabledReason, sending)
   const ready =
-    !!model.choice && draft.trim().length > 0 && !busy && !sending && disabledReason === null
+    !resources.invalid &&
+    !!model.choice &&
+    draft.trim().length > 0 &&
+    !busy &&
+    !sending &&
+    disabledReason === null
 
   async function send() {
     if (!ready || !model.choice) return
     const text = draft.trim()
     try {
-      await onSend(text, model.choice)
+      await onSend(text, model.choice, resources.value)
+      resources.clear()
       model.clear()
       clearIfUnchanged()
     } catch {
+      void resources.refresh()
       model.refresh()
       // 没发出去：话留在输入框里，原因由上面显示
     }
@@ -96,6 +106,7 @@ export function Composer({
           className="max-h-[40vh] min-h-12 resize-none border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
         {model.view}
+        {resources.view}
         <div className="flex items-center gap-2 px-1 pt-1">
           {children}
           <div className="flex-1" />

@@ -2,6 +2,7 @@
 // 时间线不是气泡：重点是「它在我的目录里做了什么」。
 // 一段过程（它说了一句要做什么，接着跑了几条命令）收成一行，点开才看细节；
 // 改文件、等你批准、没有数据这三样一直摆在外面，不收起来。
+import { recordedMode, type ResourceMode } from '@/lib/workbench/message-resources'
 import { displayTurnKeys, turnThread, personalCodeItems } from './turn-identity'
 import { turnAssignments, type AgentAssignment } from './agent-dispatch'
 import { z } from 'zod'
@@ -98,6 +99,7 @@ export type Entry =
       kind: 'user'
       key: string
       text: string
+      resourceMode?: ResourceMode
       requestId?: string
       wasChat?: true
       assignment?: AgentAssignment
@@ -343,6 +345,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
         if (!payload.operation_need)
           entries.push({
             kind: 'user',
+            resourceMode: recordedMode(payload.resources),
             requestId: text(payload.request_id) || undefined,
             key: `user:${event.cursor}`,
             ...(lastChatCursor !== undefined && event.cursor < lastChatCursor

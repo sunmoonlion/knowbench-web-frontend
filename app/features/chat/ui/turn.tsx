@@ -84,6 +84,11 @@ export function Turn({
             <Bubble variant="secondary" align="end">
               <BubbleContent className="whitespace-pre-wrap">{turn.text}</BubbleContent>
             </Bubble>
+            {turn.resourceMode && (
+              <span className="text-muted-foreground text-xs">
+                {t('resources.' + turn.resourceMode)}
+              </span>
+            )}
             <ReportRuntimeIssue request={turn.key} />
           </MessageContent>
         </Message>

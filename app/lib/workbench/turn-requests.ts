@@ -1,5 +1,6 @@
 'use client'
 
+import type { MessageResources } from './message-resources'
 import type { TurnChoice } from '@/contracts/turn-models'
 import { useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -23,8 +24,15 @@ export type FirstInput = {
   project: string | null
   text: string
   modelChoice: TurnChoice
+  resources?: 'session' | 'none'
 }
-type Followup = { conversation: string; text: string; revision?: number; modelChoice: TurnChoice }
+type Followup = {
+  resources: MessageResources
+  conversation: string
+  text: string
+  revision?: number
+  modelChoice: TurnChoice
+}
 type Input = FirstInput | Followup
 type Draft = Omit<FirstInput, 'modelChoice'>
 const prefix = (actor: string) => 'workbench:turn:' + actor + ':'
@@ -163,6 +171,7 @@ export function useSubmitTurn() {
                 expected_revision: submission.revision,
                 text: input.text,
                 model_choice: input.modelChoice,
+                resources: input.resources,
               },
             },
           )
@@ -174,6 +183,7 @@ export function useSubmitTurn() {
               project_id: input.project,
               text: input.text,
               model_choice: input.modelChoice,
+              resources: input.resources,
             },
           })
       if (receipt.status === 'verification_required')

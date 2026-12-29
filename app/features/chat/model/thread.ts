@@ -1,5 +1,6 @@
 // 事件 → 聊天页上要显示的东西。纯函数，不取数、不渲染。
 // 一轮：用户的一句话，模型在回答之前做的事（查数据、读文件、顺口说的话），最后的回答。
+import { recordedMode, type ResourceMode } from '@/lib/workbench/message-resources'
 import { displayTurnKeys, personalCodeItems } from '@/lib/workbench/turn-identity'
 import { z } from 'zod'
 import { turnAssignments, type AgentAssignment } from '@/lib/workbench/agent-dispatch'
@@ -30,6 +31,7 @@ export type TurnStatus =
 export type Activity = 'waiting' | 'thinking' | 'tool' | 'file' | 'writing'
 
 export type TurnView = {
+  resourceMode?: ResourceMode
   continuation?: boolean
   emptyReply?: boolean
   assignment?: AgentAssignment
@@ -86,6 +88,7 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
         assignment: assignments.get(text(payload.request_id)),
         text: payload.operation_need ? '' : text(payload.text),
         continuation: !!payload.operation_need,
+        resourceMode: recordedMode(payload.resources),
         at: event.created_at,
         steps: [],
         answer: null,

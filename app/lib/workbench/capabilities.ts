@@ -650,6 +650,7 @@ export const selectionSchema = z
       .nullable(),
     issues: z.array(z.object({ ref: z.string(), code: z.string() }).strict()),
     tool_limit: z.int().positive(),
+    script_skills: z.array(z.uuid()).max(100),
     operation_accounts: z.array(
       z.strictObject({
         connection_id: z.uuid(),

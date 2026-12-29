@@ -307,7 +307,9 @@ export function WorkScreen({
             stopping={Boolean(control?.stopping || act.stop.isPending || stoppedRequest)}
             stopCheck={Boolean((!control && !awaitingReply) || verifying)}
             problem={problem}
-            onSend={(text, modelChoice) => act.say.mutateAsync({ text, modelChoice })}
+            onSend={(text, modelChoice, resources) =>
+              act.say.mutateAsync({ text, modelChoice, resources })
+            }
             onStop={control ? () => act.stop.mutate(control.target) : undefined}
             placeholder={t('placeholder')}
             disabledReason={

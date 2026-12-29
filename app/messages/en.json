@@ -1142,6 +1142,22 @@
       "other": "It did not work. Please try again."
     },
     "askExpert": "Ask an expert",
+    "resources": {
+      "choose": "Tools and skills for this message",
+      "session": "Session settings",
+      "only": "This message only",
+      "none": "Use none",
+      "first": "Skip default tools and skills for this first message",
+      "loading": "Checking the session selection",
+      "retry": "Unable to check. Retry",
+      "changed": "The selection changed. Review again",
+      "empty": "Save some options in Current capabilities first.",
+      "selected": "{count} selected for this message only.",
+      "filter": "Filter by account or name",
+      "script": "Allow requests for scripts in {name}. Running requires approval.",
+      "noMatch": "No items found",
+      "noTools": "Use only the supplied content and permitted history."
+    },
     "composer": {
       "label": "Say to it",
       "send": "Send",

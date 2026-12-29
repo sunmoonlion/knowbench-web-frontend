@@ -192,7 +192,9 @@ export function ChatScreen({
             stopping={!control || control.stopping || act.stop.isPending || stoppedRequest}
             stopCheck={Boolean(!control || verifying)}
             problem={problem}
-            onSend={(text, modelChoice) => act.say.mutateAsync({ text, modelChoice })}
+            onSend={(text, modelChoice, resources) =>
+              act.say.mutateAsync({ text, modelChoice, resources })
+            }
             onStop={() => {
               if (control) act.stop.mutate(control.target)
             }}

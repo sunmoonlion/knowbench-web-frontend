@@ -9,7 +9,12 @@ import type { Mode } from './routes'
 import { discardDraftMarkers, useVisitDraft } from './visit-draft'
 
 const prefix = 'workbench:draft:'
-const draft = z.object({ text: z.string(), project: z.string().nullable(), incoming: z.string() })
+const draft = z.object({
+  text: z.string(),
+  project: z.string().nullable(),
+  incoming: z.string(),
+  resources: z.enum(['session', 'none']).optional(),
+})
 const noSubscription = () => () => {}
 const noSnapshot = () => null
 
@@ -100,6 +105,8 @@ export function useHomeDraft(
   return {
     text: current.text,
     projectId,
+    resources: current.resources ?? 'session',
+    setResources: (resources: 'session' | 'none') => write({ ...current, resources }),
     setText: (text: string) => write({ ...current, text }),
     setProjectId: (project: string) => write({ ...current, project }),
     clearDraft: clearIfUnchanged,

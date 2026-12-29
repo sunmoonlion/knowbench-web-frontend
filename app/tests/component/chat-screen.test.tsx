@@ -378,6 +378,7 @@ it('retains the unsent second draft when the first send is acknowledged', async 
   expect(calls.filter((c) => c.path.endsWith('/turns')).map((c) => c.body)).toEqual([
     {
       text: 'first question',
+      resources: { mode: 'session' },
       request_id: expect.any(String),
       expected_revision: 0,
       model_choice: {
@@ -856,4 +857,34 @@ it.each(['chat', 'work'] as const)('在%s的原问题下先选账号，核对后
     ).toBe(true),
   )
   expect(submitted()).toHaveLength(1)
+})
+
+it.each(['only', 'none'] as const)('把消息范围 %s 随原问发送一次，不写会话选项', async (mode) => {
+  const sample = (await import('../fixtures/capabilities-v1.samples.json')).default.Selection
+  const chosen = { ...sample, session_id: CHAT, script_skills: sample.skills }
+  workReplies = (path, method) =>
+    method === 'GET' && path.endsWith('/capabilities') ? answer(chosen) : undefined
+  page()
+  const box = await screen.findByRole('textbox', { name: '对它说' })
+  fireEvent.change(box, { target: { value: '核对一次' } })
+  const send = screen.getByRole('button', { name: '发送' })
+  fireEvent.click(screen.getByRole('radio', { name: mode === 'none' ? '本次不用' : '仅本次' }))
+  if (mode === 'only') {
+    expect(send).toBeDisabled()
+    const option = await screen.findByRole('checkbox', { name: /Office mail.*send/ })
+    const bundled = screen.getByRole('checkbox', { name: /随包脚本/ })
+    expect(bundled).toBeDisabled()
+    fireEvent.click(option)
+    expect(bundled).toBeDisabled()
+  }
+  await waitFor(() => expect(send).toBeEnabled())
+  fireEvent.click(send)
+  await waitFor(() => expect(calls.filter((c) => c.path.endsWith('/turns'))).toHaveLength(1))
+  expect(calls.find((c) => c.path.endsWith('/turns'))?.body).toMatchObject({
+    text: '核对一次',
+    resources:
+      mode === 'none' ? { mode } : { mode, revision: chosen.revision, refs: [chosen.tools[0]] },
+  })
+  expect(calls.some((c) => c.path.endsWith('/capabilities') && c.method !== 'GET')).toBe(false)
+  await waitFor(() => expect(screen.getByRole('radio', { name: '沿用会话' })).toBeChecked())
 })
