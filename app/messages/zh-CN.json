@@ -2665,6 +2665,8 @@
     "scriptStopRecorded": "已记录停止请求。请在原尝试的执行信息中核对容器退出和实际用量。",
     "scriptRunning": "脚本正在隔离容器中运行，结果会自动更新。",
     "waitingForCapacity": "执行环境正忙，本次尚未启动。环境空闲后会重新核对授权和预算，再按原调用号执行。",
+    "upstreamQueue": "服务正忙，本次操作正在排队，尚未发出。轮到时会重新核对授权。",
+    "taskQueue": "服务正忙，任务中的这一步尚未发出。请回原任务查看或停止。",
     "cancelWait": "取消等待",
     "scriptExit": "退出码：{code}",
     "scriptTimeout": "脚本达到执行时限，已停止。",

@@ -654,6 +654,39 @@ function quotedScript(
   })
 }
 
+it.each(['cancel_wait', 'task'] as const)(
+  'shows the original queued action and respects its stop scope (%s)',
+  async (control) => {
+    const call = callSchema.parse({
+      ...calls.calls[0],
+      status: 'pending_dispatch',
+      receipt_problem: 'upstream_capacity',
+      queue_control: control,
+    })
+    page(<CapabilityActionCard call={call} />)
+    const c = zh.capabilities
+    expect(
+      await screen.findByText(control === 'task' ? c.taskQueue : c.upstreamQueue),
+    ).toBeVisible()
+    expect(
+      screen
+        .getAllByText(c.operationId.replace('{id}', call.id))
+        .some((node) => node.closest('details') === null),
+    ).toBe(true)
+    if (control === 'task') {
+      expect(screen.queryByRole('button', { name: c.cancelWait })).toBeNull()
+      expect(writes).toHaveLength(0)
+    } else {
+      fireEvent.click(screen.getByRole('button', { name: c.cancelWait }))
+      await waitFor(() =>
+        expect(writes.map((w) => w.path)).toEqual([
+          expect.stringContaining('/' + call.id + '/cancel'),
+        ]),
+      )
+    }
+  },
+)
+
 it.each(['formal_script', 'registry_script'] as const)(
   'can cancel a confirmed pre-creation wait for %s',
   async (kind) => {

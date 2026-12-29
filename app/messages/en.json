@@ -2670,6 +2670,8 @@
     "scriptStopRecorded": "Stop request recorded. Check the original attempt for container exit and measured usage.",
     "scriptRunning": "The script is running in an isolated container. Results update automatically.",
     "waitingForCapacity": "The execution environment is busy. This job has not started. When a slot opens, the original request will be checked again for authorization and budget before it runs.",
+    "upstreamQueue": "The service is busy. This action is queued and has not been sent. Authorization will be checked again before dispatch.",
+    "taskQueue": "The service is busy. This task step has not been sent. Return to the task to check or stop it.",
     "cancelWait": "Cancel wait",
     "scriptExit": "Exit code: {code}",
     "scriptTimeout": "The script reached its time limit and was stopped.",

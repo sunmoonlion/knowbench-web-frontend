@@ -11,7 +11,7 @@ import { useState } from 'react'
 import { workbenchKeys } from '@/lib/workbench/queries'
 import { routes } from '@/lib/workbench/routes'
 import { Button } from '@/components/ui/button'
-import { RequestFailure } from '@/components/common/request-failure'
+import { RequestFailure, requestFailureKind } from '@/components/common/request-failure'
 import { useWorkbench } from '@/lib/workbench/context'
 import { AccountLink } from './billing-links'
 import { ConnectorSummary } from './connector-summary'
@@ -88,7 +88,8 @@ export function CapabilityActionCard({
     !skillScript &&
     call.status === 'pending_dispatch' &&
     call.receipt_problem === 'slot_occupied_before_creation'
-  const canStop = running || waiting
+  const queue = call.status === 'pending_dispatch' ? call.queue_control : null
+  const canStop = running || waiting || queue === 'cancel_wait'
   const result = call.detail.result
   const stopRequested =
     isScript &&
@@ -186,7 +187,7 @@ export function CapabilityActionCard({
       ? approval.read_until
       : null
   const stop = useMutation({
-    mutationFn: () => api.cancelScript(call.id, csrfToken),
+    mutationFn: () => api.stopAction(call.id, csrfToken),
     retry: false,
     onSettled: async () => {
       await Promise.all([
@@ -599,26 +600,39 @@ export function CapabilityActionCard({
           )}
         </div>
       ) : null}
-      {canStop ? (
+      {canStop || queue ? (
         <div className="space-y-2">
-          <p role="status">
-            {t(
-              waiting
-                ? 'waitingForCapacity'
-                : stopRequested
-                  ? skillScript
-                    ? 'skillStopPending'
-                    : 'scriptStopping'
-                  : 'scriptRunning',
-            )}
-          </p>
-          <Button
-            variant="outline"
-            disabled={stopRequested || stop.isPending || stop.isError}
-            onClick={() => stop.mutate()}
-          >
-            {t(waiting ? 'cancelWait' : 'stopScript')}
-          </Button>
+          {queue ? (
+            <>
+              <p role="status">{t(queue === 'task' ? 'taskQueue' : 'upstreamQueue')}</p>
+              <p>{t('operationId', { id: call.id })}</p>
+            </>
+          ) : (
+            <p role="status">
+              {t(
+                waiting
+                  ? 'waitingForCapacity'
+                  : stopRequested
+                    ? skillScript
+                      ? 'skillStopPending'
+                      : 'scriptStopping'
+                    : 'scriptRunning',
+              )}
+            </p>
+          )}
+          {canStop && (
+            <Button
+              variant="outline"
+              disabled={
+                stopRequested ||
+                stop.isPending ||
+                (stop.isError && requestFailureKind(stop.error) !== 'busy')
+              }
+              onClick={() => stop.mutate()}
+            >
+              {t(waiting || queue ? 'cancelWait' : 'stopScript')}
+            </Button>
+          )}
         </div>
       ) : call.status === 'unknown' || call.status === 'dispatching' ? (
         <p role="status">{t('unknownOutcome')}</p>

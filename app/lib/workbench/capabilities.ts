@@ -981,6 +981,7 @@ export const callSchema = z
     updated_at: z.string(),
     receipt_retry_at: z.iso.datetime({ offset: true }).nullish(),
     receipt_problem: z.string().nullish(),
+    queue_control: z.enum(['cancel_wait', 'task']).nullish(),
     detail: z.union([
       modelCallDetail,
       hostCallDetail,
@@ -1006,7 +1007,7 @@ export const controlLocal = (call: CapabilityCall, command: LinkCommand, csrfTok
     body: { command, generation, control_revision },
   })
 }
-export const cancelScript = (callId: string, csrfToken: string) =>
+export const stopAction = (callId: string, csrfToken: string) =>
   sendJson(callSchema, `/api/workbench/capability-calls/${callId}/cancel`, { csrfToken, body: {} })
 export const scriptResultSchema = z.object({
   exit_code: z.number().nullable(),
