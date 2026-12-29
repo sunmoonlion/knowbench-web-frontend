@@ -169,6 +169,8 @@ export function ExecutionPreview({
   const locked = submit.isPending || submit.isSuccess || !!pending || recover.isSuccess
   const available = eligibleActions(result?.steps ?? [])
   const grants = resources.values(result?.steps ?? [])
+  const ready =
+    result && !draft && !result.work_budget.blocked && !result.dispatch_gap && !result.issues.length
   return (
     <section className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
       <Button
@@ -255,7 +257,9 @@ export function ExecutionPreview({
               {t('proposedLimit', {
                 current: result.work_budget.current ?? t('noPrevious'),
                 proposed: result.work_budget.proposed ?? t('noCeiling'),
-                available: result.work_budget.available ?? t('noCeiling'),
+                available: result.work_budget.blocked
+                  ? t('availabilityPending')
+                  : (result.work_budget.available ?? t('noCeiling')),
                 unit: result.work_budget.currency,
               })}
             </p>
@@ -282,7 +286,7 @@ export function ExecutionPreview({
             locked={locked || !!resources.editing}
             onApply={onApply}
           />
-          {!draft && !result.dispatch_gap && !result.issues.length && result.steps.length > 0 && (
+          {ready && result.steps.length > 0 && (
             <ResourceSummary
               steps={result.steps}
               hours={result.resource_hours}
@@ -348,7 +352,7 @@ export function ExecutionPreview({
               </li>
             ))}
           </ol>
-          {!draft && !result.dispatch_gap && !result.issues.length && result.steps.length > 0 && (
+          {ready && result.steps.length > 0 && (
             <fieldset disabled={locked} className="space-y-2 rounded-md border p-3 text-sm">
               <legend className="px-1 font-medium">{t('businessReview')}</legend>
               {changed && <p role="status">{t('selectionChanged')}</p>}
@@ -438,7 +442,7 @@ export function ExecutionPreview({
           {result.dispatch_gap && result.dispatch_gap !== 'preview_incomplete' && (
             <p>{t(`previewIssues.${result.dispatch_gap}`)}</p>
           )}
-          {!draft && !result.dispatch_gap && !result.issues.length && (
+          {ready && (
             <div className="space-y-2">
               {result.work_budget.increase && (
                 <label className="flex min-h-11 items-center gap-2 text-sm">

@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { reviewSchema, runSchema, runStepDetailSchema } from '@/contracts/workbench-v2'
@@ -9,18 +10,40 @@ import {
   type ScheduleRequest,
 } from '@/lib/workbench/commission-control'
 import { useWorkbench } from '@/lib/workbench/context'
-import { getJson, seg } from '@/lib/workbench/http'
+import { getJson, seg, WorkbenchError } from '@/lib/workbench/http'
 import { useInteractionAnswer } from '@/lib/workbench/interaction-answer'
 import { workbenchKeys } from '@/lib/workbench/queries'
 
 const runKey = workbenchKeys.run
 
+export function temporaryRunFailure(error: unknown) {
+  return (
+    error instanceof WorkbenchError &&
+    (error.status === undefined
+      ? error.code === 'backend_unavailable'
+      : error.status === 408 || error.status === 429 || error.status >= 500)
+  )
+}
+
 // 一件委托：委托单、现在在干什么、每一步的状态。`beat` 变了就重取（页面拿事件的条数当它）
 export function useRun(task: string, beat: number) {
-  return useQuery({
-    queryKey: [...runKey(task), beat],
-    queryFn: () => getJson(runSchema, `/api/workbench/tasks/${seg(task)}/steps`),
-    placeholderData: (previous) => previous,
+  const actor = useWorkbench().user?.actorId
+  const client = useQueryClient()
+  const key = [...runKey(task), 'sheet', actor]
+  const run = useQuery({
+    queryKey: key,
+    queryFn: async () => {
+      try {
+        const value = await getJson(runSchema, `/api/workbench/tasks/${seg(task)}/steps`)
+        if (value.task.task_id !== task) throw new WorkbenchError('contract_invalid')
+        return value
+      } catch (error) {
+        if (!temporaryRunFailure(error) && client.getQueryData(key)) client.setQueryData(key, null)
+        throw error
+      }
+    },
+    gcTime: 0,
+    retry: false,
     // 数据服务可能只更新采单，没有新模型事件；同步等待原因，避免一直显示采集中。
     refetchInterval: (query) => {
       if (query.state.data?.control?.paused) return 10000
@@ -39,16 +62,24 @@ export function useRun(task: string, beat: number) {
         : false
     },
   })
+  const last = useRef({ actor, task, beat })
+  const { refetch } = run
+  useEffect(() => {
+    const previous = last.current
+    last.current = { actor, task, beat }
+    if (previous.actor === actor && previous.task === task && previous.beat !== beat) void refetch()
+  }, [actor, task, beat, refetch])
+  return run
 }
 
 // 一步的细节：每一次交回了什么、验收的每一条、过程
 export function useRunStep(task: string, step: number | null, beat: number) {
+  const actor = useWorkbench().user?.actorId
   return useQuery({
-    queryKey: [...runKey(task), 'step', step, beat],
+    queryKey: [...runKey(task), 'step', actor, step, beat],
     queryFn: async () =>
       (await getJson(runStepDetailSchema, `/api/workbench/tasks/${seg(task)}/steps/${step}`)).step,
     enabled: step !== null,
-    placeholderData: (previous) => previous,
   })
 }
 

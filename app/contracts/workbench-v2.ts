@@ -541,6 +541,9 @@ export type RunStep = z.infer<typeof runStepSchema>
 
 const budgetSchema = z
   .object({
+    reserved: z.string(),
+    left: z.string().nullable(),
+    availability_pending: z.literal(true).optional(),
     currency: z.string(),
     used: z.string(),
     running: z.string(),

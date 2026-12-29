@@ -184,6 +184,7 @@ it('正式专家匹配比较两个精确版本，改题即撤下旧选项，选�
           currency: 'CNY',
           model_rows: [],
           work_budget: {
+            blocked: false,
             id: 'd8b1f128-a682-40fe-8640-1fedca2b1bdd',
             currency: 'CNY',
             decision: 'initial',

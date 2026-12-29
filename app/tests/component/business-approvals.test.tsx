@@ -76,6 +76,7 @@ it('勾选仅限本人的本单和可选范围，换序后保留原项，实际�
         currency: 'CNY',
         model_rows: [],
         work_budget: {
+          blocked: false,
           id: 'd8b1f128-a682-40fe-8640-1fedca2b1bdd',
           currency: 'CNY',
           decision: 'initial',
@@ -306,6 +307,7 @@ it('逐项授权从空选开始，期限随选择保存，提前批准、取消�
         currency: 'CNY',
         model_rows: [],
         work_budget: {
+          blocked: false,
           id: 'd8b1f128-a682-40fe-8640-1fedca2b1bdd',
           currency: 'CNY',
           decision: 'initial',
@@ -433,6 +435,7 @@ it('只调整本单复核者，重算前不能确认，仅提交连接引用和�
       currency: 'CNY',
       model_rows: [row, { ...row, role: 'reviewer', options: [item, other] }],
       work_budget: {
+        blocked: false,
         id: 'd8b1f128-a682-40fe-8640-1fedca2b1bdd',
         currency: 'CNY',
         decision: 'initial',
@@ -504,6 +507,7 @@ it('授权回包丢失时重开只查原回执，不能用别的准备修订确�
           model_rows: [],
           dispatch_gap: null,
           work_budget: {
+            blocked: false,
             id: 'd8b1f128-a682-40fe-8640-1fedca2b1bdd',
             currency: 'CNY',
             decision: 'initial',
@@ -551,4 +555,51 @@ it('授权回包丢失时重开只查原回执，不能用别的准备修订确�
   await waitFor(() => expect(onConfirmed).toHaveBeenCalledTimes(1))
   expect(puts).toBe(1)
   expect(reads).toBe(2)
+})
+
+it('未核清的占用不能显示成不限额，也不能确认执行', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      Response.json({
+        revision: 1,
+        task_id: task,
+        dispatch_gap: null,
+        preview_digest: review('4'),
+        resource_hours: 24,
+        currency: 'CNY',
+        model_rows: [],
+        work_budget: {
+          id: task,
+          currency: 'CNY',
+          decision: 'initial',
+          current: '10',
+          proposed: '10',
+          used: '0',
+          held: '6',
+          pending: 1,
+          available: null,
+          blocked: true,
+          increase: false,
+        },
+        estimated_maximum: '1',
+        issues: [{ code: 'budget_unverified', path: [], slot: null }],
+        steps: [step('甲', '1', 'a')],
+      }),
+    ),
+  )
+  mount(
+    <ExecutionPreview
+      reprice={false}
+      savedModels={{}}
+      onApply={() => {}}
+      task={task}
+      revision={1}
+      onConfirmed={() => {}}
+    />,
+  )
+  fireEvent.click(screen.getByText(t.checkExecution))
+  expect(await screen.findByText(/可用于后续步骤 待核对/)).toBeInTheDocument()
+  expect(screen.queryByText(/不限额/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: t.confirmExecution })).not.toBeInTheDocument()
 })

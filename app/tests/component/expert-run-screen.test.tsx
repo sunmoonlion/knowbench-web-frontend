@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -52,6 +52,8 @@ type Call = { method: string; path: string; body: unknown; csrf: string | null }
 let calls: Call[] = []
 let revision = 7,
   paused = false
+let readFailure: number | null = null
+let wrongTask = false
 let withoutNow = false
 let supplyingData = false
 let withKnowbase = false
@@ -67,6 +69,8 @@ beforeEach(() => {
   supplyingData = false
   withKnowbase = false
   methodView = null
+  readFailure = null
+  wrongTask = false
   adjudication = false
   dataPreparation = false
   vi.stubGlobal('EventSource', FakeEventSource)
@@ -154,7 +158,17 @@ beforeEach(() => {
         }
       }
       if (method === 'GET' && path.endsWith('/steps') && body) {
-        const run = body as Run
+        if (readFailure) return Response.json({ code: 'not_available' }, { status: readFailure })
+        const original = body as Run
+        // Recorded scenarios have independent IDs. Bind each fixture to this route.
+        const run = {
+          ...original,
+          task: {
+            ...original.task,
+            task_id: wrongTask ? crypto.randomUUID() : path.split('/').at(-2)!,
+          },
+        }
+        body = run
         if (!run.control.cancellation) {
           body = {
             ...run,
@@ -192,8 +206,10 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-function page(conversation: string) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function page(
+  conversation: string,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
       <QueryClientProvider client={client}>
@@ -516,3 +532,46 @@ describe('专家处理中', () => {
     expect(screen.queryByText(/这一步已经做了/)).toBeNull()
   })
 })
+
+it.each(['denied', 'foreign'])(
+  '读取最新状态失败只留原单摘要，%s 后不能复现旧摘要',
+  async (failure) => {
+    const conversation = conversationOf('专家处理中')
+    const task = taskOf(conversation)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = runSchema.parse(dynamicFixture)
+    methodView = {
+      ...view,
+      task: {
+        ...view.task,
+        budget: {
+          ...view.task.budget,
+          spent: null,
+          left: null,
+          reserved: '6.00',
+          availability_pending: true,
+        },
+      },
+    }
+    page(conversation, client)
+    expect(await screen.findByText(/可用预算待核对/)).toHaveTextContent('本段已占用 6.00 CNY')
+    async function refresh(status: number | null) {
+      readFailure = status
+      await act(async () => {
+        await client.refetchQueries({ queryKey: ['workbench', 'run', task, 'sheet'] })
+      })
+    }
+    await refresh(503)
+    expect(await screen.findByText(/上次核对时间/)).toHaveTextContent(task)
+    expect(screen.queryByText(/可用预算待核对/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '取消委托' })).not.toBeInTheDocument()
+    await refresh(null)
+    expect(await screen.findByText(/可用预算待核对/)).toBeInTheDocument()
+    wrongTask = failure === 'foreign'
+    await refresh(wrongTask ? null : 403)
+    expect(screen.queryByText(/上次核对时间/)).not.toBeInTheDocument()
+    await refresh(503)
+    expect(screen.queryByText(/上次核对时间/)).not.toBeInTheDocument()
+    expect(calls.every((c) => c.method === 'GET')).toBe(true)
+  },
+)

@@ -29,7 +29,7 @@ import { RequestFailure } from '@/components/common/request-failure'
 import { useClock } from '@/lib/workbench/use-clock'
 
 import type { StopRequest } from '@/lib/workbench/commission-control'
-import { useReview, useRun, useRunActions, useRunStep } from '../api/run'
+import { temporaryRunFailure, useReview, useRun, useRunActions, useRunStep } from '../api/run'
 import { shownStep, tokenOf } from '../model/run'
 import { amountText, AttemptHistory, NowStrip, StepDetail, StepRail, TaskPlan } from './parts'
 import { CancellationReceipt } from './cancellation-receipt'
@@ -63,7 +63,7 @@ export function ExpertRunScreen({
   const clock = useClock()
   // 每来一条事件就重取一次：步骤的状态、花了多少、现在在干什么都跟着变
   const beat = events.length
-  const { user } = useWorkbench()
+  const { user, locale } = useWorkbench()
   const run = useRun(task, beat)
   const data = useTaskData(task, beat)
   const act = useRunActions(task)
@@ -91,28 +91,38 @@ export function ExpertRunScreen({
 
   if (!run.data) {
     if (run.isError) return <RequestFailure error={run.error} retry={() => void run.refetch()} />
-    return (
-      <p className="text-muted-foreground p-6 text-sm">
-        {run.isError ? t('failedToLoad') : t('loading')}
-      </p>
-    )
+    return <p className="text-muted-foreground p-6 text-sm">{t('loading')}</p>
   }
   const { task: sheet, now, position, steps } = run.data
   if (
     scope &&
     (sheet.task_id !== task ||
       sheet.session_id !== scope.conversation ||
-      sheet.project_id !== scope.project ||
-      run.isError)
+      sheet.project_id !== scope.project)
   ) {
     return <RequestFailure error={run.error ?? { status: 404 }} retry={() => void run.refetch()} />
   }
+  if (run.isError) {
+    return (
+      <div className="space-y-2 p-4 text-sm wrap-anywhere">
+        <RequestFailure error={run.error} retry={() => void run.refetch()} />
+        {temporaryRunFailure(run.error) && sheet.task_id === task && (
+          <p role="status">
+            {t('band.lastReceipt', {
+              id: sheet.task_id,
+              state: sheet.state_word ?? t('band.unverifiedState'),
+              time: new Date(run.dataUpdatedAt).toLocaleString(locale),
+            })}
+          </p>
+        )}
+      </div>
+    )
+  }
   const changes =
-    run.isError || run.isPlaceholderData || sheet.task_id !== task
+    sheet.task_id !== task
       ? []
       : taskFileChanges(events, task, sheet.session_id, run.data.file_origins)
-  const control =
-    sheet.task_id === task && !run.isError && !run.isPlaceholderData ? run.data.control : undefined
+  const control = sheet.task_id === task ? run.data.control : undefined
   const receipt = sheet.state === 'CANCELLED' ? control?.cancellation : undefined
   const paused = sheet.task_id === task && !!run.data.control?.paused
   const busy = act.schedule.isPending
@@ -268,6 +278,17 @@ export function ExpertRunScreen({
           </Button>
         ) : null}
       </header>
+      {(sheet.budget.availability_pending ||
+        sheet.budget.left !== null ||
+        Number(sheet.budget.reserved) > 0) && (
+        <p className="border-b px-4 py-2 text-sm wrap-anywhere">
+          {t('band.reserved', { amount: sheet.budget.reserved, currency: sheet.budget.currency })}{' '}
+          {sheet.budget.availability_pending
+            ? t('band.availabilityPending')
+            : sheet.budget.left !== null &&
+              t('band.available', { amount: sheet.budget.left, currency: sheet.budget.currency })}
+        </p>
+      )}
       {failed && live && (
         <p role="alert" className="border-b px-4 py-2 text-sm">
           {t('schedule.failed')}
@@ -326,7 +347,7 @@ export function ExpertRunScreen({
       <div className="flex min-h-64 flex-1 flex-col @min-[40rem]/run:min-h-48 @min-[40rem]/run:flex-row">
         {steps.length > 0 && <StepRail steps={steps} shown={shown} onPick={setPicked} />}
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-          {sheet.task_id === task && !run.isPlaceholderData && !run.isError && (
+          {sheet.task_id === task && (
             <>
               {sheet.confirmed_models?.length ? (
                 <details className="mx-3 my-2 rounded-md border px-3 py-2 text-sm [overflow-wrap:anywhere]">
@@ -352,17 +373,14 @@ export function ExpertRunScreen({
             </>
           )}
           {receipt && <CancellationReceipt receipt={receipt} steps={steps} />}
-          {sheet.expert.id === 'formal-expert' &&
-            sheet.task_id === task &&
-            !run.isPlaceholderData &&
-            !run.isError && (
-              <BusinessApprovals
-                key={task + '-' + user?.actorId}
-                task={task}
-                session={sheet.session_id}
-                live={live}
-              />
-            )}
+          {sheet.expert.id === 'formal-expert' && sheet.task_id === task && (
+            <BusinessApprovals
+              key={task + '-' + user?.actorId}
+              task={task}
+              session={sheet.session_id}
+              live={live}
+            />
+          )}
           {data.isError ? (
             <RequestFailure error={data.error} retry={() => void data.refetch()} />
           ) : data.data ? (
@@ -374,7 +392,7 @@ export function ExpertRunScreen({
               paused={paused}
             />
           ) : null}
-          {steps.length === 0 && !run.isError && sheet.task_id === task ? (
+          {steps.length === 0 && sheet.task_id === task ? (
             <AttemptHistory
               events={events}
               assignments={dispatch.attempts}

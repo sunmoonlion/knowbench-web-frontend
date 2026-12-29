@@ -122,6 +122,7 @@ const preview = z.object({
     current: z.string().nullable(),
     proposed: z.string().nullable(),
     available: z.string().nullable(),
+    blocked: z.boolean(),
     used: z.string(),
     held: z.string(),
     pending: z.int().nonnegative(),
