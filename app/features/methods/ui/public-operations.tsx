@@ -115,6 +115,14 @@ function Listing({ service, reload }: { service: ConnectionService; reload: () =
               at: new Date(result.listing.checked_at).toLocaleString(locale),
             })}
           </p>
+          <p>
+            {t('counts', {
+              published: result.listing.count ?? 0,
+              reviewed: result.approved_count,
+              agent: result.agent_count,
+              direct: result.direct_count,
+            })}
+          </p>
           <p role="status">
             {result.total
               ? t('range', {
@@ -139,6 +147,12 @@ function Listing({ service, reload }: { service: ConnectionService; reload: () =
                       })
                     : c('unverified')}
                 </p>
+                {tool.reviewed && (
+                  <p>
+                    {c(tool.reviewed.agent_approved ? 'agentOn' : 'agentOff')} ·{' '}
+                    {c(tool.reviewed.direct_approved ? 'directOn' : 'directOff')}
+                  </p>
+                )}
                 <LookupTerms scope={tool.reviewed?.browser ?? tool.reviewed?.local} />
                 <OperationDefinition tool={tool} digest={tool.descriptor_digest} />
               </li>

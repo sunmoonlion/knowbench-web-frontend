@@ -92,6 +92,15 @@ export function OperationBrowser({
           ? t('pairedDestination', { url, device: paired.device_id.slice(-8) })
           : t('destination', { url })}
       </p>
+      {choice && (
+        <p>
+          {t('availableHere', {
+            count: rows.filter(
+              ({ review }) => review?.eligibility === 'active' && review.agent_approved,
+            ).length,
+          })}
+        </p>
+      )}
       {pending && (
         <p role="status" className="text-amber-700">
           {refresh(pending)}
@@ -200,6 +209,7 @@ export function OperationBrowser({
                       !selected &&
                       (replaced ||
                         review?.eligibility !== 'active' ||
+                        !review.agent_approved ||
                         !review.effect ||
                         choice.selected.length >= choice.limit)
                     }
@@ -222,6 +232,12 @@ export function OperationBrowser({
                 <p>
                   {t('operationVersion', { version: review.operation_version })} ·{' '}
                   {capabilities(review.verified_zero_cost ? 'zeroActionCost' : 'unknownActionCost')}
+                </p>
+              )}
+              {review?.operation_version && (
+                <p>
+                  {t(review.agent_approved ? 'agentOn' : 'agentOff')} ·{' '}
+                  {t(review.direct_approved ? 'directOn' : 'directOff')}
                 </p>
               )}
               {review?.effect && <OperationResources op={review} />}

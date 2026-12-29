@@ -10,11 +10,13 @@ type Evidence = Awaited<ReturnType<typeof openInstallation>>['operation_evidence
 export function ConnectionOperations({
   asset,
   evidence,
+  published,
   added,
   listing,
 }: {
   asset: Asset
   evidence: Evidence
+  published?: number | null
   added?: string[]
   listing?: RefreshReceipt['status']
 }) {
@@ -40,6 +42,14 @@ export function ConnectionOperations({
       <summary className="min-h-11 cursor-pointer py-3 font-medium">
         {t('show', { visible: rows.length, eligible: eligible.length })}
       </summary>
+      <p>
+        {t('personalCounts', {
+          published: published == null ? t('notPublished') : String(published),
+          reviewed: rows.filter(({ review }) => review?.operation_version).length,
+          direct: rows.filter(({ review }) => review?.direct_approved).length,
+        })}
+      </p>
+      <p>{t('noStep')}</p>
       <OperationBrowser
         key={asset.id}
         service={asset.name}

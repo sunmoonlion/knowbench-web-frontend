@@ -4095,6 +4095,7 @@
     "loading": "正在核对默认操作…"
   },
   "publicOperations": {
+    "counts": "已公布 {published} 项 · 已审核 {reviewed} 项 · 可智能调用 {agent} 项 · 获准直调 {direct} 项",
     "unavailable": "当前查不到完整的公开清单。",
     "login": "该服务需要连接账号后才能查看操作。",
     "show": "公开操作 · {count} 项",
@@ -4336,6 +4337,14 @@
     "scope": "为 {name} 修改本账号的说明。原生定义和权限保持不变。"
   },
   "connectionOperations": {
+    "agentOn": "已核准智能调用",
+    "agentOff": "未核准智能调用",
+    "directOn": "已核准直调",
+    "directOff": "未核准直调",
+    "personalCounts": "已公布 {published} · 账号清单中已审核 {reviewed} 项，获准直调 {direct} 项",
+    "notPublished": "暂无完整清单",
+    "noStep": "尚未选择任务。执行时还要核对权限和本次批准。",
+    "availableHere": "本步可选 {count} 项智能操作，实际执行还需核对本次授权。",
     "operationVersion": "操作版本 {version}",
     "group": "按用途浏览",
     "noMatch": "没有匹配的操作，请换个名称或用途再试。",

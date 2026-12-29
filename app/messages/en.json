@@ -4099,6 +4099,7 @@
     "loading": "Checking defaults…"
   },
   "publicOperations": {
+    "counts": "Published {published} · Reviewed {reviewed} · Agent {agent} · Direct {direct}",
     "unavailable": "A complete public list is unavailable.",
     "login": "Connect an account to see the operations this service offers.",
     "show": "Public operations · {count}",
@@ -4340,6 +4341,14 @@
     "scope": "Edit {name} for this account. The native definition and access stay unchanged."
   },
   "connectionOperations": {
+    "agentOn": "Agent calls approved",
+    "agentOff": "Agent calls unavailable",
+    "directOn": "Direct calls approved",
+    "directOff": "Direct calls unavailable",
+    "personalCounts": "Published {published} · Reviewed for this account {reviewed} · Direct {direct}",
+    "notPublished": "No complete list",
+    "noStep": "No task selected. Permission and approval are checked before execution.",
+    "availableHere": "Agent actions eligible here {count}. Authorization is checked before execution.",
     "operationVersion": "Operation version {version}",
     "group": "Browse by purpose",
     "noMatch": "No matches. Try a different operation name or purpose.",

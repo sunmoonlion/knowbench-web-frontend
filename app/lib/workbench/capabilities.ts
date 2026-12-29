@@ -444,6 +444,9 @@ export const publicOperationsSchema = z.strictObject({
   service_id: z.uuid(),
   revision: z.int().positive(),
   listing: publicListing,
+  approved_count: z.int().nonnegative(),
+  agent_count: z.int().nonnegative(),
+  direct_count: z.int().nonnegative(),
   total: z.int().nonnegative(),
   offset: z.int().nonnegative(),
   items: z
@@ -455,6 +458,8 @@ export const publicOperationsSchema = z.strictObject({
           .strictObject({
             browser: browserScope.nullish(),
             local: localScope.nullish(),
+            agent_approved: z.boolean(),
+            direct_approved: z.boolean(),
             operation: z.string(),
             version: z.string(),
             effect: z.enum(['read', 'write', 'send']),
@@ -513,6 +518,8 @@ const operationTerms = z.strictObject({
 const operationReview = operationTerms.extend({
   label: operationLabel.nullish(),
   operation_version: z.string().min(1).nullable(),
+  agent_approved: z.boolean(),
+  direct_approved: z.boolean(),
   verified_zero_cost: z.boolean(),
   effect: z.enum(['read', 'write', 'send']).nullable(),
   eligibility: z.enum(['active', 'inactive', 'unverified', 'held']),
@@ -527,6 +534,7 @@ export const installationSchema = z
     history: skillHistory.nullish(),
     platform_offers: z.array(platformOffer).optional(),
     affected_sessions: affectedSessions.default([]),
+    published_count: z.int().nonnegative().nullish(),
     operation_evidence: z.record(
       z.string(),
       operationReview.extend({ has_wording_turn: z.boolean().optional() }),
