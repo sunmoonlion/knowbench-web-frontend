@@ -548,6 +548,7 @@ it.each(['denied', 'foreign'])(
           ...view.task.budget,
           spent: null,
           left: null,
+          limit: '10.00',
           reserved: '6.00',
           availability_pending: true,
         },
@@ -555,6 +556,7 @@ it.each(['denied', 'foreign'])(
     }
     page(conversation, client)
     expect(await screen.findByText(/可用预算待核对/)).toHaveTextContent('本段已占用 6.00 CNY')
+    expect(screen.getByText(/可用预算待核对/)).toHaveTextContent('本段上限 10.00 CNY')
     async function refresh(status: number | null) {
       readFailure = status
       await act(async () => {

@@ -85,10 +85,22 @@ export function useRunStep(task: string, step: number | null, beat: number) {
 
 // 专家停下来问我的那件事：为什么停、哪几条没过、每个选项选了会怎样
 export function useReview(pending: string | null) {
+  const actor = useWorkbench().user?.actorId
+  const client = useQueryClient()
+  const key = ['workbench', 'review', pending, actor]
   return useQuery({
-    queryKey: ['workbench', 'review', pending],
-    queryFn: async () =>
-      (await getJson(reviewSchema, `/api/workbench/interactions/${seg(pending!)}`)).interaction,
+    queryKey: key,
+    queryFn: async () => {
+      try {
+        const item = (await getJson(reviewSchema, `/api/workbench/interactions/${seg(pending!)}`))
+          .interaction
+        if (item.interaction_id !== pending) throw new WorkbenchError('contract_invalid')
+        return item
+      } catch (error) {
+        if (client.getQueryData(key)) client.setQueryData(key, null)
+        throw error
+      }
+    },
     enabled: pending !== null,
     gcTime: 0,
     refetchInterval: (query) => {

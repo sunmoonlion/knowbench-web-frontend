@@ -282,6 +282,8 @@ export function ExpertRunScreen({
         sheet.budget.left !== null ||
         Number(sheet.budget.reserved) > 0) && (
         <p className="border-b px-4 py-2 text-sm wrap-anywhere">
+          {sheet.budget.limit &&
+            t('band.limit', { amount: sheet.budget.limit, currency: sheet.budget.currency })}{' '}
           {t('band.reserved', { amount: sheet.budget.reserved, currency: sheet.budget.currency })}{' '}
           {sheet.budget.availability_pending
             ? t('band.availabilityPending')

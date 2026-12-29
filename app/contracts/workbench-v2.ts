@@ -541,6 +541,7 @@ export type RunStep = z.infer<typeof runStepSchema>
 
 const budgetSchema = z
   .object({
+    limit: z.string().nullish(),
     reserved: z.string(),
     left: z.string().nullable(),
     availability_pending: z.literal(true).optional(),
@@ -697,6 +698,34 @@ export type Run = z.infer<typeof runSchema>
 export const runStepDetailSchema = z.object({ step: runStepSchema }).loose()
 
 // ---------------- 审查面：专家停下来问我 ----------------
+const budgetMoney = z.string().regex(/^\d{1,12}(?:\.\d{1,6})?$/)
+const nextBudget = z
+  .object({
+    limit: budgetMoney,
+    segment_limit: budgetMoney.nullable(),
+    amount: budgetMoney,
+  })
+  .strict()
+const workBudget = z
+  .object({
+    work_id: uuid,
+    currency: z.literal('CNY'),
+    limit: budgetMoney.nullable(),
+    used: budgetMoney,
+    reserved: budgetMoney,
+    pending: z.number().int().nonnegative(),
+    segment_limit: budgetMoney.nullable(),
+    segment_used: budgetMoney,
+    segment_reserved: budgetMoney,
+    left: budgetMoney.nullable(),
+    availability_pending: z.boolean(),
+    required: budgetMoney.nullable(),
+    change: z.string().nullable(),
+    can_increase: z.boolean(),
+    can_resume: z.boolean(),
+  })
+  .strict()
+
 export const reviewSchema = z
   .object({
     interaction: z
@@ -736,7 +765,6 @@ export const reviewSchema = z
                   id: z.string(),
                   label: z.string(),
                   consequence: z.string(),
-                  needs_amount: z.boolean().optional(),
                 })
                 .loose(),
             ),
@@ -746,6 +774,7 @@ export const reviewSchema = z
         decision: z
           .object({
             decided: z.boolean(),
+            budget_receipt: nextBudget.optional(),
             resource_operation: uuid.optional(),
             receipt: z
               .discriminatedUnion('kind', [
@@ -784,6 +813,7 @@ export const reviewSchema = z
         subject: z
           .object({
             digest: z.string().nullable().optional(),
+            budget: workBudget.nullish(),
             connector_call_id: uuid.optional(),
             command: z.string().nullable().optional(),
             cwd: z.string().nullable().optional(),

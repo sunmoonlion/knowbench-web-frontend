@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import type { Review } from '@/contracts/workbench-v2'
 
+import { BudgetReview } from './budget-review'
+
 export type ReviewAnswer = {
   decision: string
   task_permission_digest?: string
@@ -60,8 +62,6 @@ export function ReviewPanel({
           : [],
   }
   const [note, setNote] = useState('')
-  const [amount, setAmount] = useState('')
-  const validAmount = /^\d{1,12}(?:\.\d{1,6})?$/.test(amount) && Number(amount) > 0
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const questions = review.subject?.questions ?? []
   const isQuestion = review.kind === 'question'
@@ -132,6 +132,17 @@ export function ReviewPanel({
         </p>
       ) : held ? (
         <p role="status">{t('schedule.held')}</p>
+      ) : review.kind === 'resource' ? (
+        <>
+          <BudgetReview
+            key={review.subject?.digest ?? review.interaction_id}
+            review={review}
+            disabled={answering || !token || review.status !== 'pending'}
+            onAnswer={onAnswer}
+          />
+          {!token && <p role="alert">{t('review.noToken')}</p>}
+          {failed && <p role="alert">{t('review.budgetUnconfirmed')}</p>}
+        </>
       ) : !isQuestion && !pending.options.length ? (
         <div className="text-[13px]">
           <p>{pending.question}</p>
@@ -204,16 +215,6 @@ export function ReviewPanel({
         <div>
           <p className="text-muted-foreground text-xs font-medium">{t('review.choose')}</p>
           <p className="mt-1 text-[13px] whitespace-pre-line">{pending.question}</p>
-          {pending.options.some((option) => option.needs_amount) && (
-            <label className="mt-2 block text-sm">
-              {t('review.topupAmount')}
-              <Input
-                value={amount}
-                inputMode="decimal"
-                onChange={(event) => setAmount(event.target.value)}
-              />
-            </label>
-          )}
           <ul className="mt-2 space-y-2">
             {pending.options.map((option) => (
               <li key={option.id} className="flex items-start gap-3">
@@ -224,12 +225,8 @@ export function ReviewPanel({
                       ? 'outline'
                       : 'default'
                   }
-                  disabled={answering || token === null || (option.needs_amount && !validAmount)}
-                  onClick={() =>
-                    option.needs_amount
-                      ? onAnswer({ decision: option.id, amount })
-                      : send(option.id)
-                  }
+                  disabled={answering || token === null}
+                  onClick={() => send(option.id)}
                   className="shrink-0"
                 >
                   {option.label}
@@ -261,6 +258,14 @@ export function ReviewPanel({
         </div>
       )}
 
+      {review.decision.budget_receipt && (
+        <p>
+          {t('review.newBudget', {
+            amount: review.decision.budget_receipt.amount,
+            limit: review.decision.budget_receipt.limit,
+          })}
+        </p>
+      )}
       {review.validity.expires_at && chosen === null ? (
         <p className="text-muted-foreground border-t border-amber-200 pt-2 text-xs dark:border-amber-900">
           {t('review.expires', {
