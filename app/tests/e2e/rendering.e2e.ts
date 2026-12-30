@@ -135,7 +135,9 @@ test('paired run API streams evidence and accepts the authenticated confirmation
   })
   expect(created.ok()).toBe(true)
   const snapshot = runSnapshotSchema.parse(await created.json())
-  expect(runSnapshotSchema.safeParse({ ...snapshot, provider_token: 'forbidden' }).success).toBe(false)
+  expect(runSnapshotSchema.safeParse({ ...snapshot, provider_token: 'forbidden' }).success).toBe(
+    false,
+  )
   const path = `/api/web/v1/runs/${snapshot.run_id}`
   const stream = await api.get(`${path}/events`)
   expect(stream.headers()['content-type']).toContain('text/event-stream')
@@ -812,6 +814,7 @@ test('author registers a standalone script and publishes a second text revision'
   await activate(page.getByRole('button', { name: 'Save private version v1' }))
   await activate(page.getByRole('button', { name: /reconcile.py.*v1/ }))
   await expect.poll(() => checked.includes(1)).toBe(true)
+  await activate(page.getByRole('button', { name: 'View source' }))
   await activate(page.getByRole('button', { name: 'Create new version' }))
   await page.getByRole('textbox', { name: 'Content', exact: true }).fill('print(2)')
   await page
@@ -928,6 +931,8 @@ async function privateWording(page: Page, hasTouch: boolean, lost: boolean) {
             effect: 'read',
             eligibility: 'active',
             operation_version: '1',
+            agent_approved: true,
+            direct_approved: false,
             verified_zero_cost: false,
             resource_fields: [],
             attachment_field: null,
