@@ -500,50 +500,6 @@
     "settings": "Settings",
     "workbench": "Workbench"
   },
-  "interaction": {
-    "loading": "Loading the research run...",
-    "loadFailed": "The live workspace could not be loaded",
-    "loadFailedHint": "The paired backend failed or returned an incompatible contract.",
-    "pilotLabel": "Real research pilot",
-    "newRunTitle": "Start an evidence-grounded research run",
-    "newRunHint": "A real model will answer using only authorized Knowledge retrieval evidence. You will confirm before completion.",
-    "titleLabel": "Title (optional)",
-    "titlePlaceholder": "For example: LangGraph long-term memory practices",
-    "questionLabel": "Research question",
-    "questionPlaceholder": "Enter a question to retrieve, analyze, and answer with citations",
-    "createRun": "Start research",
-    "creating": "Creating...",
-    "createFailed": "The run could not be created. Check service health and retry.",
-    "cancelRun": "Cancel",
-    "cancelling": "Cancelling...",
-    "cancelFailed": "Cancellation was not accepted. Reconcile the run first.",
-    "startAnother": "Start another run",
-    "answer": "Answer timeline",
-    "answerPending": "Waiting for streamed output...",
-    "citations": "Citations",
-    "citationsPending": "No verified citations yet.",
-    "citationFallback": "Source {index}",
-    "confirmAction": "Confirm and continue",
-    "submitting": "Submitting...",
-    "actionFailed": "The action was not accepted. Reconcile and try again.",
-    "responseLabel": "Response",
-    "responsePlaceholder": "Enter the requested response",
-    "status": {
-      "queued": "Queued",
-      "running": "Running",
-      "waiting_for_input": "Waiting for input",
-      "succeeded": "Succeeded",
-      "failed": "Failed",
-      "cancelled": "Cancelled"
-    },
-    "stream": {
-      "connecting": "Connecting",
-      "open": "Live",
-      "reconciling": "Reconciling",
-      "offline": "Reconnecting",
-      "closed": "Complete"
-    }
-  },
   "Dashboard": {
     "dashboardWelcome": "Welcome to Knowbench",
     "title": "Console"

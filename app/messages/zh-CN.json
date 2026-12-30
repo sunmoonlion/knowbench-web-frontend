@@ -500,50 +500,6 @@
     "settings": "设置",
     "workbench": "工作台"
   },
-  "interaction": {
-    "loading": "正在加载研究运行…",
-    "loadFailed": "实时工作区加载失败",
-    "loadFailedHint": "配对后端不可用或返回了不兼容的契约。",
-    "pilotLabel": "真实研究试点",
-    "newRunTitle": "开始一项有据可查的研究",
-    "newRunHint": "问题将由真实模型处理，并仅使用经过授权的 Knowledge 检索证据。执行完成前需要你确认。",
-    "titleLabel": "标题（可选）",
-    "titlePlaceholder": "例如：LangGraph 长期记忆实践",
-    "questionLabel": "研究问题",
-    "questionPlaceholder": "请输入需要检索、分析并引用来源回答的问题",
-    "createRun": "开始研究",
-    "creating": "正在创建…",
-    "createFailed": "创建失败。请核对服务状态后重试。",
-    "cancelRun": "取消",
-    "cancelling": "正在取消…",
-    "cancelFailed": "取消请求未被接受，请先对账运行状态。",
-    "startAnother": "开始新研究",
-    "answer": "回答时间线",
-    "answerPending": "正在等待流式输出…",
-    "citations": "引用",
-    "citationsPending": "暂时没有已验证引用。",
-    "citationFallback": "来源 {index}",
-    "confirmAction": "确认并继续",
-    "submitting": "正在提交…",
-    "actionFailed": "操作未被接受，请对账后重试。",
-    "responseLabel": "回复内容",
-    "responsePlaceholder": "请输入请求的回复内容",
-    "status": {
-      "queued": "排队中",
-      "running": "运行中",
-      "waiting_for_input": "等待输入",
-      "succeeded": "已完成",
-      "failed": "失败",
-      "cancelled": "已取消"
-    },
-    "stream": {
-      "connecting": "正在连接",
-      "open": "实时连接",
-      "reconciling": "正在对账",
-      "offline": "正在重连",
-      "closed": "已结束"
-    }
-  },
   "Dashboard": {
     "dashboardWelcome": "欢迎使用 Knowbench",
     "title": "控制台"

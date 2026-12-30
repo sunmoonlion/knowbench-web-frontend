@@ -44,7 +44,6 @@ export default defineConfig({
             APP_ORIGIN: baseURL,
             BACKEND_INTERNAL_URL: `http://127.0.0.1:${pairBackendPort}`,
             DEPLOYMENT_ID: 'arch-v2-r2-web-e2e',
-            REFERENCE_UI_ENABLED: 'true',
             HOSTNAME: '127.0.0.1',
             PORT: String(nextPort),
           },

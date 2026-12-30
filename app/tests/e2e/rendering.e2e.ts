@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { runActionSchema, runEventSchema, runSnapshotSchema } from '../fixtures/run-contract'
 import { inspected } from '../fixtures/program-inspection'
 import { readFile } from 'node:fs/promises'
 import { expect, type Locator, type Page, test } from '@playwright/test'
@@ -133,7 +134,9 @@ test('paired run API streams evidence and accepts the authenticated confirmation
     },
   })
   expect(created.ok()).toBe(true)
-  const path = `/api/web/v1/runs/${(await created.json()).run_id}`
+  const snapshot = runSnapshotSchema.parse(await created.json())
+  expect(runSnapshotSchema.safeParse({ ...snapshot, provider_token: 'forbidden' }).success).toBe(false)
+  const path = `/api/web/v1/runs/${snapshot.run_id}`
   const stream = await api.get(`${path}/events`)
   expect(stream.headers()['content-type']).toContain('text/event-stream')
   const events = (await stream.text())
@@ -142,6 +145,9 @@ test('paired run API streams evidence and accepts the authenticated confirmation
     .map((line) => JSON.parse(line.slice(6)))
   expect(events.map((event) => event.type)).toEqual(['delta', 'citation', 'input_required'])
   expect(events[0].data.text.trim()).toBe('A streamed FastAPI response fragment.')
+  for (const event of events) {
+    expect(runEventSchema.parse(event).run_id).toBe(snapshot.run_id)
+  }
   const citation = events[1].data.citation
   expect(citation.title).toBe('FastAPI authorized reference')
   expect((await request.get(citation.source_href, { maxRedirects: 0 })).status()).toBe(401)
@@ -150,10 +156,18 @@ test('paired run API streams evidence and accepts the authenticated confirmation
   expect(authorized.headers().location).toContain('/api/web/v1/reference/sources/')
   const completed = await api.post(`${path}/actions`, {
     headers,
-    data: { contract_version: 1, action_id: events[2].data.action.action_id, value: 'confirm' },
+    data: runActionSchema.parse({
+      contract_version: 1,
+      action_id: events[2].data.action.action_id,
+      value: 'confirm',
+    }),
   })
   expect(completed.ok()).toBe(true)
-  expect(await completed.json()).toMatchObject({ status: 'succeeded', required_action: null })
+  expect(runSnapshotSchema.parse(await completed.json())).toMatchObject({
+    run_id: snapshot.run_id,
+    status: 'succeeded',
+    required_action: null,
+  })
 })
 
 test('unknown route renders a not-found boundary', async ({ page }) => {

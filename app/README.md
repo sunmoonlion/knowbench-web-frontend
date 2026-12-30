@@ -5,7 +5,7 @@ SunmoonAI Knowbench 的 Next Web 实例。它完整继承模板通用能力，�
 组成发布和验收单元；B5/B6 后默认配对同契约 FastAPI BFF，Nest 作为可选 profile。
 本实例提供 App Router、明确的 public/authenticated 渲染边界、
 next-intl、Tailwind/shadcn UI、同源 `/api` 接入和自托管 standalone 构建。
-本仓库在共同底座之上承载 Knowbench 的 Research Agent 工作区与交互 DTO。
+本仓库提供 KnowBench 工作台。聊天、审批与回执从工作台的会话和原事项进入。
 
 ## 本地开发
 
@@ -56,9 +56,8 @@ Ingress 或受控 Node server 对外提供服务。发布前必须同时记录�
   契约错误 fail closed。浏览器 logout 只使用同源 POST+CSRF，不保存第二份 auth 状态。
 - B2 通过只证明身份内核、DAL/DTO 和受控配对 fixture；真实 Casdoor、双 Pod、滚动与
   回滚资格仍由 B4 验收。
-- B3 增加实现无关的 Run snapshot、typed query、SSE cursor/去重/断档对账、HITL action、
-  browser-safe Citation 和稳定 error adapter。参考 UI 仅在
-  `REFERENCE_UI_ENABLED=true` 时启用；生产默认关闭，fixture 不代表真实 Run 成功。
+- 通用 Run 协议只在配对测试中核对。用 `tests/fixtures/run-contract.ts` 验证模板向量、
+  配对后端的快照、事件归属、引用和确认回执。线上会话使用工作台自己的事件流和恢复逻辑。
 - BFF、session/cookie、SSE cursor/reconcile、Citation DTO 和缓存归属以
   ADR-001/002/004/005/014 为准，不在模板中伪造业务成功。
 - 后续模板同步必须保留 Knowbench 领域页面，并按迁移前 tag、候选镜像 digest、

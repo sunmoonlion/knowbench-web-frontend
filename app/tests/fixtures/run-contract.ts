@@ -3,7 +3,7 @@ import { z } from 'zod'
 const uuid = z.uuid()
 const dateTime = z.iso.datetime({ offset: true })
 
-export const runStatusSchema = z.enum([
+const runStatusSchema = z.enum([
   'queued',
   'running',
   'waiting_for_input',
@@ -12,7 +12,7 @@ export const runStatusSchema = z.enum([
   'cancelled',
 ])
 
-export const citationSchema = z
+const citationSchema = z
   .object({
     contract_version: z.literal(1),
     evidence_id: uuid,
@@ -37,7 +37,7 @@ export const citationSchema = z
     'source_href must identify evidence_id',
   )
 
-export const requiredActionSchema = z
+const requiredActionSchema = z
   .object({
     action_id: uuid,
     kind: z.enum(['confirmation', 'input']),
@@ -95,43 +95,3 @@ export const runActionSchema = z
     value: z.string().max(4000),
   })
   .strict()
-
-export const createRunRequestSchema = z
-  .object({
-    contract_version: z.literal(1),
-    idempotency_key: uuid,
-    title: z.string().min(1).max(512).nullable().optional(),
-    input: z
-      .object({
-        text: z.string().min(1).max(20000),
-      })
-      .strict(),
-  })
-  .strict()
-
-export const cancelRunRequestSchema = z
-  .object({
-    contract_version: z.literal(1),
-    idempotency_key: uuid,
-    reason: z.string().max(1000).nullable().optional(),
-  })
-  .strict()
-
-export const apiErrorSchema = z
-  .object({
-    error: z
-      .object({
-        code: z.string().min(1).max(128),
-        message: z.string().min(1).max(1000),
-        operation_id: z.string().min(1).max(128),
-      })
-      .strict(),
-  })
-  .strip()
-
-export type Citation = z.infer<typeof citationSchema>
-export type RunSnapshot = z.infer<typeof runSnapshotSchema>
-export type RunEvent = z.infer<typeof runEventSchema>
-export type RunAction = z.infer<typeof runActionSchema>
-export type CreateRunRequest = z.infer<typeof createRunRequestSchema>
-export type CancelRunRequest = z.infer<typeof cancelRunRequestSchema>
