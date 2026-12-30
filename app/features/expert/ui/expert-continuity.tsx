@@ -3,12 +3,13 @@
 import { z } from 'zod'
 import { routes } from '@/lib/workbench/routes'
 import { useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MatchCap, useMatchCap } from '@/components/workbench/match-cap'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import {
+  type DutyDelivery,
   adoptVersion,
   changeDuty,
   readDuty,
@@ -148,11 +149,35 @@ function DutyFacts({
         <>
           {d.paused ? (
             <p>{t('paused')}</p>
-          ) : !d.problem && d.approved ? (
+          ) : !d.problem && (d.approved || d.config.output === null) ? (
             <p>{t('next', { when: new Date(d.next_at).toLocaleString(locale) })}</p>
           ) : null}
           {d.problem && <p role="alert">{t('blocked', { reason: d.problem })}</p>}
-          {!d.approved && <p>{t('awaiting')}</p>}
+          {d.config.output === null ? (
+            <p>{t('noPrevious')}</p>
+          ) : (
+            !d.approved && !d.outstanding_input && <p>{t('awaiting')}</p>
+          )}
+          {d.outstanding_input && (
+            <p>
+              {t('awaitBinding', {
+                name: d.outstanding_input.output,
+                version: d.outstanding_input.version,
+                when: new Date(d.outstanding_input.period).toLocaleString(locale),
+              })}{' '}
+              · {d.outstanding_input.sha256}
+            </p>
+          )}
+          {d.approved && d.config.output && (
+            <p>
+              {t('released', { name: d.config.output })}{' '}
+              {d.approved.version && (
+                <>
+                  · v{d.approved.version} · {d.approved.sha256}
+                </>
+              )}
+            </p>
+          )}
         </>
       )}
     </>
@@ -188,7 +213,14 @@ export function ProjectDuty({ project, id }: { project: string; id: string }) {
       ) : (
         <>
           <DutyFacts d={d} archived={d.state === 'archived'} />
-          {d.approved && <p>{t('released', { name: d.config.output })}</p>}
+          {d.state !== 'archived' && d.outstanding_input && (
+            <a
+              className="mr-2 inline-flex min-h-11 items-center underline"
+              href={routes.askExpert(locale, project) + '?formalMatch=' + d.origin}
+            >
+              {t('reviewPrior')}
+            </a>
+          )}
           {d.state !== 'archived' && (
             <a
               className="inline-flex min-h-11 items-center underline"
@@ -217,27 +249,34 @@ export function ExpertDuty({
   origin,
   task,
   execution,
-  outputs,
-  slots,
+  delivery,
   question,
 }: {
   origin: string
   task: string
   execution?: string
-  slots: string[]
-  outputs: string[]
+  delivery?: DutyDelivery | null
   question: string
 }) {
   const t = useTranslations('expertContinuity')
-  const { csrfToken } = useWorkbench()
+  const { csrfToken, locale, user } = useWorkbench()
+  const cache = useQueryClient()
+  const key = ['expert-duty', user?.actorId, origin]
+  const outputs = Object.keys(delivery?.slots ?? {})
   const [open, setOpen] = useState(false)
   const [instruction, setInstruction] = useState(question)
   const [hours, setHours] = useState('24')
-  const [field, setField] = useState(outputs[0] ?? '')
+  const [field, setField] = useState<string | null>(null)
+  const slots = (field && delivery?.slots[field]) || []
   const [slot, setSlot] = useState('')
   const query = useQuery({
-    queryKey: ['expert-duty', origin],
-    queryFn: () => readDuty(origin),
+    queryKey: key,
+    queryFn: async () => {
+      const current = await readDuty(origin)
+      if (current && current.origin !== origin) throw Error('Unexpected duty')
+      return current
+    },
+    gcTime: 0,
     enabled: open,
     retry: false,
   })
@@ -249,26 +288,34 @@ export function ExpertDuty({
       action: Parameters<typeof changeDuty>[1]
       body: Record<string, unknown>
     }) => changeDuty(origin, action, csrfToken, body),
-    onSuccess: () => query.refetch(),
+    retry: false,
+    onMutate: () => cache.cancelQueries({ queryKey: key }),
+    onSuccess: (result) => cache.setQueryData(key, result),
   })
   const d = query.data
+  const revocable = d?.approved ?? d?.outstanding_input
+  const busy = save.isPending || query.isFetching || query.isError || save.isError
   const cap = useMatchCap(
     'scheduled',
     'duty/' + origin,
     open && ((d === null && !!execution) || d?.config.match_budget === null),
   )
   return (
-    <section>
+    <section className="space-y-2 [overflow-wrap:anywhere]">
       <Button
         variant="outline"
+        disabled={save.isPending || query.isFetching}
         onClick={() => {
           setOpen(true)
-          if (open) void query.refetch()
+          if (open)
+            void query.refetch().then((latest) => {
+              if (latest.isSuccess) save.reset()
+            })
         }}
       >
-        {t('duty')}
+        {open ? t('checkDuty') : t('duty')}
       </Button>
-      {open && d === null && execution && (
+      {open && d === null && execution && delivery && (
         <div className="grid gap-2">
           <label>
             {t('instruction')}
@@ -284,16 +331,33 @@ export function ExpertDuty({
           </label>
           <label>
             {t('field')}
-            <select value={field} onChange={(e) => setField(e.target.value)}>
+            <select
+              className="min-h-11 max-w-full"
+              value={field === null ? '' : field ? 'output:' + field : 'none'}
+              onChange={(e) => {
+                setField(e.target.value === 'none' ? '' : e.target.value.slice('output:'.length))
+                setSlot('')
+              }}
+            >
+              <option value="" disabled>
+                {t('field')}
+              </option>
+              <option value="none">{t('noPrevious')}</option>
               {outputs.map((o) => (
-                <option key={o}>{o}</option>
+                <option key={o} value={'output:' + o}>
+                  {o}
+                </option>
               ))}
             </select>
           </label>
           {slots.length > 0 && (
             <label>
               {t('slot')}
-              <select value={slot} onChange={(e) => setSlot(e.target.value)}>
+              <select
+                className="min-h-11 max-w-full"
+                value={slot}
+                onChange={(e) => setSlot(e.target.value)}
+              >
                 <option value="">{t('referenceOnly')}</option>
                 {slots.map((name) => (
                   <option key={name}>{name}</option>
@@ -301,15 +365,16 @@ export function ExpertDuty({
               </select>
             </label>
           )}
-          {slot && <p>{t('convert')}</p>}
-          <MatchCap cap={cap} disabled={save.isPending} />
+          <MatchCap cap={cap} disabled={busy} />
           <p>{t('terms')}</p>
           <Button
             disabled={
-              save.isPending ||
+              busy ||
               !cap.valid ||
               !instruction.trim() ||
-              !field ||
+              field === null ||
+              (!!field && !outputs.includes(field)) ||
+              (!!slot && !slots.includes(slot)) ||
               !Number.isSafeInteger(Number(hours)) ||
               Number(hours) < 1
             }
@@ -320,8 +385,8 @@ export function ExpertDuty({
                   instruction: instruction.trim(),
                   interval_hours: Number(hours),
                   match_budget: cap.terms,
-                  output: field,
-                  material_slot: slot.trim() || null,
+                  output: field || null,
+                  value_slot: slot || null,
                 },
               })
             }
@@ -335,10 +400,10 @@ export function ExpertDuty({
           <DutyFacts d={d} />
           {d.config.match_budget === null ? (
             <>
-              <MatchCap cap={cap} disabled={save.isPending} />
+              <MatchCap cap={cap} disabled={busy} />
               <p>{t('confirmHint')}</p>
               <Button
-                disabled={save.isPending || query.isFetching || !d.paused || !cap.valid}
+                disabled={busy || !d.paused || !cap.valid}
                 onClick={() =>
                   save.mutate({
                     action: '/budget',
@@ -352,7 +417,7 @@ export function ExpertDuty({
           ) : (
             <Button
               variant="outline"
-              disabled={save.isPending}
+              disabled={busy}
               onClick={() => save.mutate({ action: '/state', body: { paused: !d.paused } })}
             >
               {t(d.paused ? 'resume' : 'pause')}
@@ -363,16 +428,15 @@ export function ExpertDuty({
               {t('current')}
             </a>
           )}
-          {d.approved && (
+          {revocable && (
             <div>
-              <p>{t('released', { name: d.config.output })}</p>
               <Button
                 variant="outline"
-                disabled={save.isPending}
+                disabled={busy}
                 onClick={() =>
                   save.mutate({
                     action: '/withdrawal',
-                    body: { execution_id: d.approved!.execution },
+                    body: { execution_id: revocable.execution, revision: d.revision },
                   })
                 }
               >
@@ -380,23 +444,50 @@ export function ExpertDuty({
               </Button>
             </div>
           )}
+          {!d.approved && d.config.material_slot && <p role="alert">{t('oldInput')}</p>}
           {!d.paused &&
-            !d.approved &&
+            !revocable &&
+            !d.config.material_slot &&
             d.current_match === task &&
             execution &&
+            delivery &&
+            d.config.output &&
             outputs.includes(d.config.output) && (
-              <Button
-                disabled={save.isPending}
-                onClick={() =>
-                  save.mutate({ action: '/output', body: { execution_id: execution } })
-                }
-              >
-                {t('release', { name: d.config.output })}
-              </Button>
+              <div className="space-y-2">
+                <p>
+                  {t('scope', {
+                    name: d.config.output,
+                    version: delivery.version,
+                    when: new Date(d.next_at).toLocaleString(locale),
+                    target: d.config.value_slot || t('referenceOnly'),
+                  })}
+                </p>
+                <p className="break-all">SHA-256 · {delivery.sha256}</p>
+                <Button
+                  className="h-auto min-h-11 max-w-full whitespace-normal"
+                  disabled={busy}
+                  onClick={() =>
+                    save.mutate({
+                      action: '/output',
+                      body: {
+                        execution_id: execution,
+                        revision: d.revision,
+                        artifact: delivery.artifact,
+                        version: delivery.version,
+                        sha256: delivery.sha256,
+                        output: d.config.output,
+                      },
+                    })
+                  }
+                >
+                  {t('release', { name: d.config.output })}
+                </Button>
+              </div>
             )}
         </div>
       )}
-      {(query.isError || save.isError) && <p role="alert">{t('unavailable')}</p>}
+      {open && query.isFetching && <p role="status">{t('loading')}</p>}
+      {(query.isError || save.isError) && <p role="alert">{t('uncertain')}</p>}
     </section>
   )
 }

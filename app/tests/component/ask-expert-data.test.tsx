@@ -150,7 +150,7 @@ describe('请专家：数据按问题定', () => {
         })
       }),
     )
-    page(<ExpertDuty origin={origin} task={origin} outputs={[]} slots={[]} question="核对交付" />)
+    page(<ExpertDuty origin={origin} task={origin} question="核对交付" />)
     fireEvent.click(screen.getByRole('button', { name: t.duty }))
     const agree = await screen.findByRole('button', { name: t.confirmCap })
     expect(agree).toBeDisabled()
@@ -576,4 +576,155 @@ it('操作号无法落盘时保留问题并在发送前停下', async () => {
   } finally {
     put.mockRestore()
   }
+})
+describe('周期委托与个人知识库分开办理', () => {
+  const t = messages.expertContinuity
+  const id = 'ad7eec69-9806-4056-8591-532ffaaf8f84'
+  const execution = '9f51ecdd-3ecd-49f9-9402-0480232a8ad2'
+  const pin = {
+    artifact: 'd2670b68-9806-4056-8591-532ffaaf8f84',
+    version: 3,
+    sha256: '3'.repeat(64),
+  }
+  const config = {
+    instruction: '核对交付',
+    reference: { method_id: id, version: 2, digest: 'sha256:' + '4'.repeat(64) },
+    interval_hours: 24,
+    match_budget: { limit: '2', currency: 'CNY' },
+    output: 'summary',
+    value_slot: 'prior',
+  }
+  const plan = {
+    origin: id,
+    current_match: id,
+    revision: '1'.repeat(64),
+    config,
+    approved: null,
+    paused: false,
+    problem: null,
+    next_at: '2026-12-12T09:30:00Z',
+  }
+  const endpoint = '/api/workbench/find-expert/' + id + '/duty'
+  function open() {
+    page(
+      <ExpertDuty
+        origin={id}
+        task={id}
+        execution={execution}
+        question="核对交付"
+        delivery={{ ...pin, slots: { summary: ['prior'], report: [] } }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: t.duty }))
+  }
+  it('放行丢回包只能查原计划。查回后再遇读取失败仍能看到原版，防止重复提交', async () => {
+    let released = false,
+      offline = false
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init: RequestInit = {}) => {
+        if (init.method === 'PUT') {
+          calls.push({ method: 'PUT', path: input, body: JSON.parse(String(init.body)) })
+          released = true
+          throw new TypeError('lost reply')
+        }
+        if (offline || input !== endpoint) throw new TypeError('offline')
+        return Response.json(
+          released ? { ...plan, revision: '9'.repeat(64), approved: { execution, ...pin } } : plan,
+        )
+      }),
+    )
+    open()
+    const release = await screen.findByRole('button', { name: '仅向下一期放行「summary」' })
+    expect(screen.getByText(/仅供.*prior.*不会存入个人知识库/)).toBeVisible()
+    fireEvent.click(release)
+    expect(await screen.findByText(t.uncertain)).toBeVisible()
+    expect(release).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: t.checkDuty }))
+    const withdraw = await screen.findByRole('button', { name: t.withdraw })
+    expect(withdraw).toBeEnabled()
+    offline = true
+    fireEvent.click(screen.getByRole('button', { name: t.checkDuty }))
+    expect(await screen.findByText(t.uncertain)).toBeVisible()
+    expect(withdraw).toBeDisabled()
+    expect(screen.getByText(/已放行「summary」.*v3/)).toBeVisible()
+    expect(calls).toEqual([
+      {
+        method: 'PUT',
+        path: endpoint + '/output',
+        body: { ...pin, revision: plan.revision, execution_id: execution, output: 'summary' },
+      },
+    ])
+  })
+  it('下一期领单后仍能在执行前撤回上期成果，按原放行任务核对', async () => {
+    const next = { ...plan, current_match: pin.artifact }
+    const outstanding_input = { ...pin, execution, output: config.output, period: plan.next_at }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init: RequestInit = {}) => {
+        if (init.method === 'PUT') {
+          calls.push({ method: 'PUT', path: input, body: JSON.parse(String(init.body)) })
+          return Response.json(next)
+        }
+        return Response.json({ ...next, outstanding_input })
+      }),
+    )
+    open()
+    const release = await screen.findByRole('button', { name: t.withdraw })
+    expect(screen.getByText(/已受理，执行前仍可撤回/)).toBeVisible()
+    fireEvent.click(release)
+    await waitFor(() => expect(release).not.toBeInTheDocument())
+    expect(calls).toEqual([
+      {
+        method: 'PUT',
+        path: endpoint + '/withdrawal',
+        body: { execution_id: execution, revision: plan.revision },
+      },
+    ])
+  })
+  it('不默认跳过放行。选为不需要上期时撤掉已选输入并独立推进', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string, init: RequestInit = {}) => {
+        if (init.method === 'PUT') {
+          const body = JSON.parse(String(init.body))
+          calls.push({ method: 'PUT', path: input, body })
+          return Response.json({ ...plan, config: { ...config, ...body } })
+        }
+        return Response.json(null)
+      }),
+    )
+    open()
+    const field = await screen.findByRole('combobox')
+    fireEvent.change(screen.getByRole('spinbutton', { name: messages.formalIntake.scheduledCap }), {
+      target: { value: '2' },
+    })
+    const create = screen.getByRole('button', { name: t.create })
+    expect(create).toBeDisabled()
+    function select(name: string) {
+      fireEvent.change(field, {
+        target: { value: (screen.getByRole('option', { name }) as HTMLOptionElement).value },
+      })
+    }
+    select('summary')
+    fireEvent.change(screen.getByRole('combobox', { name: t.slot }), { target: { value: 'prior' } })
+    select(t.noPrevious)
+    expect(screen.queryByRole('combobox', { name: t.slot })).toBeNull()
+    fireEvent.click(create)
+    expect(await screen.findByText(/下一期计划时间/)).toBeVisible()
+    expect(screen.queryByText(t.awaiting)).toBeNull()
+    expect(calls).toEqual([
+      {
+        method: 'PUT',
+        path: endpoint,
+        body: {
+          instruction: '核对交付',
+          interval_hours: 24,
+          match_budget: config.match_budget,
+          output: null,
+          value_slot: null,
+        },
+      },
+    ])
+  })
 })

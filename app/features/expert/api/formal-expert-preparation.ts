@@ -70,6 +70,7 @@ export type ModelRow = z.infer<typeof modelRow>
 const view = accountChoices.extend({
   account_inputs: z.boolean(),
   input_types: z.record(z.string(), z.string()),
+  released_input: z.string().nullish(),
   material_slots: z.array(z.string()),
   revision: z.number().int(),
   bindings: z.object({

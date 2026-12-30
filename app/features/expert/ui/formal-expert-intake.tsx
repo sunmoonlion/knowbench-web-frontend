@@ -158,6 +158,7 @@ export function FormalExpertIntake({
     !result?.ended
       ? result?.match.clarification
       : null
+  const prior = round.data?.followup?.released
   function openRound(id: string, submittedQuestion: string) {
     onSubmitted(submittedQuestion)
     setTask(id)
@@ -187,12 +188,19 @@ export function FormalExpertIntake({
           >
             {t('sourceRequest')}
           </a>
-          {round.data.followup.released && (
-            <p>
-              {t('priorMaterial', { name: round.data.followup.released.output })} ·{' '}
-              {round.data.followup.released.material.material_id} · v
-              {round.data.followup.released.material.version_no} ·{' '}
-              {round.data.followup.released.material.sha256}
+          {prior && (
+            <p className="break-all">
+              {t('priorMaterial', { name: prior.output })} ·{' '}
+              {'material' in prior ? (
+                <>
+                  {prior.material.material_id} · v{prior.material.version_no} ·{' '}
+                  {prior.material.sha256}
+                </>
+              ) : (
+                <>
+                  {prior.artifact} · v{prior.version} · {prior.sha256}
+                </>
+              )}
             </p>
           )}
         </div>
@@ -283,8 +291,7 @@ export function FormalExpertIntake({
               task={task}
               origin={round.data.followup?.kind === 'duty' ? round.data.followup.origin : task}
               execution={round.data.execution.task_id}
-              outputs={Object.keys(round.data.delivery)}
-              slots={round.data.duty_material_slots ?? []}
+              delivery={round.data.duty_delivery}
               question={current}
             />
           )}

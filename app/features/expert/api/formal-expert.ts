@@ -72,6 +72,14 @@ const feedback = z.object({
 })
 export type Feedback = z.infer<typeof feedback>
 
+const deliveryPin = z.object({
+  artifact: z.uuid(),
+  version: z.number().int().positive(),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+})
+const dutyDelivery = deliveryPin.extend({ slots: z.record(z.string(), z.array(z.string())) })
+export type DutyDelivery = z.infer<typeof dutyDelivery>
+
 const reviewed = z.object({
   task_id: z.uuid(),
   project_id: z.string(),
@@ -83,16 +91,27 @@ const reviewed = z.object({
       kind: z.enum(['duty', 'handoff']),
       origin: z.uuid(),
       released: z
-        .object({
-          output: z.string(),
-          material: z.object({ material_id: z.uuid(), version_no: z.number(), sha256: z.string() }),
-        })
+        .union([
+          deliveryPin.extend({
+            output: z.string(),
+            value_slot: z.string().nullable(),
+            period: z.string(),
+          }),
+          z.object({
+            output: z.string(),
+            material: z.object({
+              material_id: z.uuid(),
+              version_no: z.number(),
+              sha256: z.string(),
+            }),
+          }),
+        ])
         .optional(),
     })
     .optional(),
   superseded_by: z.uuid().optional(),
   feedback: feedback.optional(),
-  duty_material_slots: z.array(z.string()).optional(),
+  duty_delivery: dutyDelivery.nullish(),
   temporary_delivery: z.boolean().optional(),
   execution_state: z.string().optional(),
   delivery: z.record(z.string(), z.json()).nullable().optional(),
@@ -371,9 +390,16 @@ const duty = z.object({
     instruction: z.string(),
     interval_hours: z.number(),
     match_budget: z.strictObject({ currency: z.literal('CNY'), limit: z.string() }).nullable(),
-    output: z.string(),
+    output: z.string().nullable(),
+    value_slot: z.string().nullish(),
+    material_slot: z.string().nullish(),
   }),
-  approved: z.object({ execution: z.uuid() }).nullable(),
+  outstanding_input: deliveryPin
+    .extend({ execution: z.uuid(), output: z.string(), period: z.string() })
+    .nullish(),
+  approved: z
+    .object({ execution: z.uuid(), version: z.number().optional(), sha256: z.string().optional() })
+    .nullable(),
 })
 const taskPath = (task: string) => `/api/workbench/find-expert/${seg(task)}`
 export const readDuty = (task: string) => getJson(duty.nullable(), taskPath(task) + '/duty')

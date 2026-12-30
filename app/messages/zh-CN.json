@@ -436,7 +436,8 @@
     "approveUncapped": "我同意取消本单预算上限",
     "availabilityPending": "待核对",
     "noCeiling": "不限额",
-    "noPrevious": "未设置"
+    "noPrevious": "未设置",
+    "fromPrior": "已按本期放行的上期成果填入，不能修改。"
   },
   "meta": {
     "title": "SunmoonAI Knowbench",
@@ -2319,7 +2320,11 @@
       "unavailable": "当前找不到可用的指定版本。可保留需求，使用前再补齐。"
     },
     "dependencyDeclarationHint": "声明只说明需要哪些操作。使用时再选账号、核对授权。",
-    "origin": { "declared": "包内声明", "confirmed": "本人补录", "unverified": "来源待核" },
+    "origin": {
+      "declared": "包内声明",
+      "confirmed": "本人补录",
+      "unverified": "来源待核"
+    },
     "purposeMissing": "未说明具体用途",
     "operationPin": "指定的操作定义摘要",
     "dependencyUnknownTool": "原连接中的工具已不可用",
@@ -3343,9 +3348,9 @@
     "duty": "长期职责",
     "instruction": "长期交代",
     "hours": "间隔（小时）",
-    "field": "批准后可交给下一期的成稿",
-    "slot": "下一期用于读取成稿的资料输入名（可留空）",
-    "terms": "每期按此版本和已确认的匹配上限发起匹配。每期成稿单独放行，执行仍须确认。",
+    "field": "下一期需要的成果",
+    "slot": "下一期接收这项成果的输入",
+    "terms": "每期按已确认的匹配上限发起委托。需要上期成果时，逐期由本人放行。执行仍须确认。",
     "create": "保存职责",
     "cadence": "每 {hours} 小时",
     "matchCap": "每期匹配上限 {amount} 元",
@@ -3359,9 +3364,8 @@
     "pause": "暂停职责",
     "current": "查看最近一期委托",
     "released": "已放行「{name}」",
-    "release": "将「{name}」写入我的 KnowBase 产出区，并允许下一期引用",
+    "release": "仅向下一期放行「{name}」",
     "referenceOnly": "仅引用成稿",
-    "convert": "请在 KnowBase 将成稿转为数据，再在下一期的执行准备中选取该副本。",
     "changes": "查看变化",
     "before": "原版",
     "after": "候选版本",
@@ -3378,7 +3382,13 @@
       "outputs": "输出",
       "requirements": "权限",
       "approvals": "批准"
-    }
+    },
+    "noPrevious": "不需要上期成果",
+    "scope": "本期工作区「{name}」第 {version} 版，仅供 {when} 这一期使用。用途为「{target}」。不会存入个人知识库。",
+    "awaitBinding": "{when} 这一期已受理，执行前仍可撤回「{name}」第 {version} 版。",
+    "reviewPrior": "回原计划核对或撤回放行",
+    "oldInput": "此计划要求旧版资料输入，无法新增放行。请暂停并核对原计划。",
+    "uncertain": "暂时无法确认结果，请点「重新核对」查回原计划，避免重复操作。"
   },
   "commission": {
     "search": "按会话标题查找",

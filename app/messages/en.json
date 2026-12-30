@@ -436,7 +436,8 @@
     "approveUncapped": "I approve removing the limit for this commission",
     "availabilityPending": "Under review",
     "noCeiling": "Uncapped",
-    "noPrevious": "Not set"
+    "noPrevious": "Not set",
+    "fromPrior": "Filled from the output released for this period. This value is read-only."
   },
   "meta": {
     "title": "SunmoonAI Knowbench",
@@ -3347,9 +3348,9 @@
     "duty": "Recurring duty",
     "instruction": "Standing instruction",
     "hours": "Interval (hours)",
-    "field": "Output to release to the next period",
-    "slot": "Material input for the next period (optional)",
-    "terms": "Each period uses this version and the confirmed matching cap. Release each output and confirm each execution separately.",
+    "field": "Prior output for the next period",
+    "slot": "Receiving input for the next period",
+    "terms": "Each period uses the confirmed matching cap. If a prior output is needed, release it separately each period. Execution still requires confirmation.",
     "create": "Save duty",
     "cadence": "Every {hours} hours",
     "matchCap": "Matching cap {amount} CNY per period",
@@ -3363,9 +3364,8 @@
     "pause": "Pause duty",
     "current": "Open latest request",
     "released": "Released {name}",
-    "release": "Write {name} to my KnowBase outputs and allow the next period to reference it",
+    "release": "Release {name} for the next period only",
     "referenceOnly": "Reference only",
-    "convert": "Convert the released output to data in KnowBase, then select that copy when preparing the next execution.",
     "changes": "Review changes",
     "before": "Previous",
     "after": "Candidate",
@@ -3382,7 +3382,13 @@
       "outputs": "Outputs",
       "requirements": "Permissions",
       "approvals": "Approvals"
-    }
+    },
+    "noPrevious": "No prior output required",
+    "scope": "Workspace output {name} v{version} will be available only for {when}. Use it for {target}. This does not save it to your personal library.",
+    "awaitBinding": "The commission for {when} was accepted. You can still withdraw {name} v{version} before execution is confirmed.",
+    "reviewPrior": "Review or withdraw the release in the original plan",
+    "oldInput": "This plan requires a legacy material input. Pause and review it before any new release.",
+    "uncertain": "Result not confirmed. Check the original plan before taking any further action."
   },
   "commission": {
     "search": "Search conversation titles",

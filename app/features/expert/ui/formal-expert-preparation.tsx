@@ -162,6 +162,7 @@ function BindingEditor({
               {t('inputValue', { slot: inputName(slot) })}
               <input
                 type="text"
+                readOnly={slot.name === view.released_input}
                 value={Object.hasOwn(texts, slot.name) ? texts[slot.name] : ''}
                 onChange={(e) => setTexts({ ...texts, [slot.name]: e.target.value })}
                 aria-invalid={invalidValues.has(slot.name)}
@@ -171,7 +172,8 @@ function BindingEditor({
             {view.input_types[slot.name] !== 'string' && (
               <small>{t('valueFormat', { type: view.input_types[slot.name] })}</small>
             )}
-            {Object.hasOwn(texts, slot.name) && (
+            {slot.name === view.released_input && <small>{t('fromPrior')}</small>}
+            {slot.name !== view.released_input && Object.hasOwn(texts, slot.name) && (
               <Button
                 type="button"
                 variant="outline"
