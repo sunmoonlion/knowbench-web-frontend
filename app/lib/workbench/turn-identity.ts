@@ -1,6 +1,19 @@
 import type { ConversationEvent } from '@/contracts/workbench-v2'
 import { text, turnIdOf, type Item } from './items'
 
+export function withheldStatus(reason: unknown) {
+  switch (reason) {
+    case 'resource_budget':
+      return 'resourceWithheld'
+    case 'model_selection_changed':
+      return 'modelWithheld'
+    case 'history_unavailable':
+      return 'historyWithheld'
+    default:
+      return null
+  }
+}
+
 // 接收回执和原生事件各有字段名。冲突的标识不能用来更新任何回合。
 export function turnThread(payload: Item): string | null | undefined {
   const turn = payload.turn as Item | undefined

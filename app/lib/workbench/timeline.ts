@@ -3,7 +3,7 @@
 // 一段过程（它说了一句要做什么，接着跑了几条命令）收成一行，点开才看细节；
 // 改文件、等你批准、没有数据这三样一直摆在外面，不收起来。
 import { recordedMode, type ResourceMode } from '@/lib/workbench/message-resources'
-import { displayTurnKeys, turnThread, personalCodeItems } from './turn-identity'
+import { withheldStatus, displayTurnKeys, turnThread, personalCodeItems } from './turn-identity'
 import { turnAssignments, type AgentAssignment } from './agent-dispatch'
 import { z } from 'zod'
 import type { ConversationEvent, TaskFileOrigin } from '@/contracts/workbench-v2'
@@ -161,7 +161,13 @@ export type Entry =
   | {
       kind: 'notice'
       key: string
-      what: 'stopped' | 'failed' | 'modelWithheld' | 'resourceWithheld' | 'emptyReply'
+      what:
+        | 'stopped'
+        | 'failed'
+        | 'modelWithheld'
+        | 'historyWithheld'
+        | 'resourceWithheld'
+        | 'emptyReply'
     }
   // 一步久无可见进展：只提醒，不停、不算失败（账 183）
   | { kind: 'notice'; key: string; what: 'stalled'; minutes: number }
@@ -374,12 +380,7 @@ export function timeline(events: readonly ConversationEvent[]): Timeline {
           entries.push({
             kind: 'notice',
             key: 'notice:' + event.cursor,
-            what:
-              payload.reason === 'resource_budget'
-                ? 'resourceWithheld'
-                : payload.reason === 'model_selection_changed'
-                  ? 'modelWithheld'
-                  : 'stopped',
+            what: withheldStatus(payload.reason) ?? 'stopped',
           })
         }
         break

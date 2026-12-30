@@ -1105,6 +1105,7 @@
       "offline": "Connection lost, reconnecting"
     },
     "emptyReply": "The model returned no text. Check this turn’s tool requests and receipts before continuing. Do not repeat an action with an unknown result.",
+    "historyWithheld": "Your message was not sent. The original conversation context is unavailable. Check the earlier results here.",
     "resourceWithheld": "The complete tool definitions did not fit. This message was not sent. Select fewer items for one message or review long tool definitions.",
     "modelWithheld": "The selected model connection changed before dispatch. Your message was not sent. Check your connection before choosing again.",
     "stopped": "You stopped this turn.",

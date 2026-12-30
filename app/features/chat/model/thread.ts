@@ -1,7 +1,7 @@
 // 事件 → 聊天页上要显示的东西。纯函数，不取数、不渲染。
 // 一轮：用户的一句话，模型在回答之前做的事（查数据、读文件、顺口说的话），最后的回答。
 import { recordedMode, type ResourceMode } from '@/lib/workbench/message-resources'
-import { displayTurnKeys, personalCodeItems } from '@/lib/workbench/turn-identity'
+import { withheldStatus, displayTurnKeys, personalCodeItems } from '@/lib/workbench/turn-identity'
 import { z } from 'zod'
 import { turnAssignments, type AgentAssignment } from '@/lib/workbench/agent-dispatch'
 import type { ConversationEvent } from '@/contracts/workbench-v2'
@@ -26,6 +26,7 @@ export type TurnStatus =
   | 'interrupted'
   | 'failed'
   | 'modelWithheld'
+  | 'historyWithheld'
   | 'resourceWithheld'
 
 // 模型这会儿在干什么。只在这一轮还在跑的时候有
@@ -143,12 +144,7 @@ export function thread(events: readonly ConversationEvent[]): TurnView[] {
       turn.activity = null
       for (const step of turn.steps) if (step.kind !== 'said') step.running = false
     } else if (event.type === 'turn/cancelled' && turn.status === 'queued') {
-      turn.status =
-        payload.reason === 'resource_budget'
-          ? 'resourceWithheld'
-          : payload.reason === 'model_selection_changed'
-            ? 'modelWithheld'
-            : 'interrupted'
+      turn.status = withheldStatus(payload.reason) ?? 'interrupted'
       turn.activity = null
     } else if (event.type === 'command/failed') {
       if (live && payload.kind === 'turn.start') {

@@ -109,6 +109,7 @@ export function Turn({
             </Marker>
           )}
           {turn.status === 'interrupted' ||
+          turn.status === 'historyWithheld' ||
           turn.status === 'modelWithheld' ||
           turn.status === 'resourceWithheld' ? (
             <Marker>
