@@ -1,5 +1,8 @@
 'use client'
 
+import { useState } from 'react'
+import { DeliveryFiles } from './delivery-files'
+import { useTaskData } from '@/lib/workbench/task-data'
 import { FileTextIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -60,6 +63,7 @@ export function DossierPanel({
                 </li>
               ))}
             </ul>
+            {task.state === 'SUCCEEDED' && <DossierFiles task={task.id} />}
           </div>
         )
       })}
@@ -79,4 +83,30 @@ export function stateOf(state: string): 'done' | 'stopped' | 'failed' | 'running
   if (state === 'CANCELLED') return 'stopped'
   if (state === 'FAILED' || state === 'REJECTED') return 'failed'
   return 'running'
+}
+
+function DossierFiles({ task }: { task: string }) {
+  const [open, setOpen] = useState(false)
+  const t = useTranslations('expert.files')
+  return (
+    <>
+      <button
+        className="text-sm underline"
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {t('results')}
+      </button>
+      {open && <FileResults task={task} />}
+    </>
+  )
+}
+
+function FileResults({ task }: { task: string }) {
+  const query = useTaskData(task)
+  const t = useTranslations('expert.files')
+  if (!query.data) return <p role="status">{query.isError ? t('failedRead') : t('checking')}</p>
+  if (!query.data.delivery_files.length) return <p>{t('none')}</p>
+  return <DeliveryFiles task={task} files={query.data.delivery_files} />
 }

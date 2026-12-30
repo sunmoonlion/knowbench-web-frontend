@@ -1080,6 +1080,38 @@ export const listedItemSchema = z
   .loose()
 export type ListedItem = z.infer<typeof listedItemSchema>
 // 委托用的数据（清单 v2）：在定数据、钉了哪几份、在等哪几项、专家提出了什么、没取到的
+export const deliveryFileSchema = z.object({
+  id: z.string().uuid(),
+  path: z.string().min(1),
+  status: z.enum([
+    'closed',
+    'workspace',
+    'unverified',
+    'declined',
+    'saving',
+    'saved',
+    'restricted',
+    'conflict',
+    'unconfirmed',
+    'written',
+    'failed',
+  ]),
+  operation: z.string().uuid().nullable(),
+  run: z.string().nullable(),
+  revision: z.number().int().positive().nullable(),
+  version: z.number().int().positive().nullable(),
+  sha256: z.string().nullable(),
+  material_id: z.string().nullable(),
+  version_no: z.number().int().positive().nullable(),
+  reason: z.string().nullable(),
+  preview: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
+  incomplete: z.boolean().optional(),
+})
+export type DeliveryFile = z.infer<typeof deliveryFileSchema>
+
 export const taskDataSchema = z
   .object({
     view_digest: z.string().nullable().optional(),
@@ -1141,10 +1173,7 @@ export const taskDataSchema = z
     pinned: z
       .array(z.object({ name: z.string(), need: z.string().nullable() }).loose())
       .default([]),
-    // 成稿没存进 knowbase 的（写明原因，0043 第 2.6 节；委托页显示）
-    outputs_not_saved: z
-      .array(z.object({ path: z.string(), reason: z.string().nullable() }).loose())
-      .default([]),
+    delivery_files: z.array(deliveryFileSchema).default([]),
   })
   .loose()
 export type TaskData = z.infer<typeof taskDataSchema>

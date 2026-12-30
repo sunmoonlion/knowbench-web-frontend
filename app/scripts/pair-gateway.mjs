@@ -32,7 +32,12 @@ const server = createServer((request, response) => {
       upstreamResponse.pipe(response)
     },
   )
+  // An abandoned event stream still occupies an API slot until its upstream closes.
+  response.once('close', () => {
+    if (!response.writableFinished) upstream.destroy()
+  })
   upstream.on('error', () => {
+    if (response.destroyed) return
     if (!response.headersSent) response.writeHead(502, { 'content-type': 'text/plain' })
     response.end('upstream unavailable')
   })

@@ -12,7 +12,11 @@ describe('where knowbench takes people', () => {
         params: ['section', 'currency', 'usage_ref'],
       },
       'knowservice.center': { target: 'knowservice', segments: ['dashboard'], params: ['section'] },
-      'knowbase.library': { target: 'knowbase', segments: ['library'] },
+      'knowbase.library': {
+        target: 'knowbase',
+        segments: ['library'],
+        params: ['material', 'version_no', 'category'],
+      },
       'knowlab.studio': { target: 'knowlab', segments: ['studio'], params: ['method_kind'] },
       'knowlab.methods': {
         target: 'knowlab',

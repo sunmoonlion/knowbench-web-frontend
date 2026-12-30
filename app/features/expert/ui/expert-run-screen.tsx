@@ -386,7 +386,7 @@ export function ExpertRunScreen({
               live={live}
             />
           )}
-          {data.isError ? (
+          {data.isError && !data.data ? (
             <RequestFailure error={data.error} retry={() => void data.refetch()} />
           ) : data.data ? (
             <TaskDataPanel

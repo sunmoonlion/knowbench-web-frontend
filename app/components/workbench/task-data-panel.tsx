@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
+import { DeliveryFiles } from './delivery-files'
 import { CrossAppLink } from '@/components/common/cross-app-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -111,7 +112,7 @@ function TaskDataForm({
     picks: request?.review_picks ?? {},
   }))
   const duration = useDuration()
-  if (!data.listed) return <NotSaved data={data} />
+  if (!data.listed) return <DeliveryFiles task={task} files={data.delivery_files} />
   const missing = data.requests.filter((each) => each.status === 'missing')
   const busy = act.confirm.isPending || act.decline.isPending || act.recheck.isPending
   const failure = (act.confirm.error ??
@@ -243,7 +244,7 @@ function TaskDataForm({
           {t('incomplete', { items: data.incomplete.join('；') })}
         </p>
       ) : null}
-      <NotSaved data={data} />
+      <DeliveryFiles task={task} files={data.delivery_files} />
       {!compact && data.pinned.length ? (
         <p className="text-muted-foreground truncate">
           {t('pinned', {
@@ -295,27 +296,6 @@ function PrematchLine({ prematch }: { prematch: Prematch }) {
     >
       {parts.join(' · ')}
     </p>
-  )
-}
-
-// 成稿没存进 knowbase 的：一份一行，写明原因（内置专家的委托也显示）
-function NotSaved({ data }: { data: TaskData }) {
-  const t = useTranslations('expert.data')
-  if (!data.outputs_not_saved.length) return null
-  return (
-    <ul
-      className="text-muted-foreground space-y-0.5 text-[13px]"
-      data-testid="task-output-not-saved"
-    >
-      {data.outputs_not_saved.map((each) => (
-        <li key={each.path}>
-          {t('notSaved', {
-            name: each.path.split('/').pop() ?? each.path,
-            reason: each.reason ?? '—',
-          })}
-        </li>
-      ))}
-    </ul>
   )
 }
 

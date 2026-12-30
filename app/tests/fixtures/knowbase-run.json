@@ -29,13 +29,8 @@
       "cancel_requested": false,
       "reason": {
         "data": "requested",
-        "requests": [
-          "r1"
-        ],
-        "waiting_for": [
-          "最近一年的年报",
-          "上一年比较"
-        ]
+        "requests": ["r1"],
+        "waiting_for": ["最近一年的年报", "上一年比较"]
       },
       "reason_text": "",
       "budget": {
@@ -98,9 +93,7 @@
         "summary": "只依据给定文档核对，不补充未提供的文字。",
         "why": "",
         "uses": [],
-        "tools": [
-          "read_input"
-        ],
+        "tools": ["read_input"],
         "returns": "__method_output__:inspect_1",
         "checks": [
           {
@@ -186,7 +179,7 @@
   "data": {
     "contract_version": 2,
     "listed": true,
-    "outputs_not_saved": [],
+    "delivery_files": [],
     "status": "ready",
     "confirm_in": "here",
     "waiting_for": [],
@@ -197,10 +190,7 @@
     "requests": [
       {
         "id": "r1",
-        "labels": [
-          "最近一年的年报",
-          "上一年比较"
-        ],
+        "labels": ["最近一年的年报", "上一年比较"],
         "review_dropped": [],
         "review_picks": {},
         "status": "pending",
@@ -221,14 +211,7 @@
             "topics": [],
             "caliber": null,
             "edition": "full",
-            "formats": [
-              "pdf",
-              "excel",
-              "csv",
-              "text",
-              "markdown",
-              "html"
-            ],
+            "formats": ["pdf", "excel", "csv", "text", "markdown", "html"],
             "reading": "pages",
             "sources": [],
             "subject": "600519.SH",
@@ -256,14 +239,7 @@
             "topics": [],
             "caliber": null,
             "edition": "full",
-            "formats": [
-              "pdf",
-              "excel",
-              "csv",
-              "text",
-              "markdown",
-              "html"
-            ],
+            "formats": ["pdf", "excel", "csv", "text", "markdown", "html"],
             "reading": "pages",
             "sources": [],
             "subject": "600519.SH",

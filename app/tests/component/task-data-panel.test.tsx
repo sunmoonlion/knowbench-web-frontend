@@ -56,7 +56,7 @@ const proposed: TaskData = {
   waiting_for: [],
   incomplete: [],
   pinned: [{ name: '专家自带的资料', need: null }],
-  outputs_not_saved: [],
+  delivery_files: [],
   requests: [
     {
       id: 'r1',
@@ -332,15 +332,110 @@ describe('上传回来与成稿没存进 knowbase（独立审 10-30 第二轮）
     expect(screen.queryByRole('button', { name: '传好了，重新查' })).toBeNull()
   })
 
+  it('核对后可以取消，多份同名文件分别确认，丢回包只查原号，失败只补一份', async () => {
+    const makeFile = (): TaskData['delivery_files'][number] => ({
+      id: crypto.randomUUID(),
+      run: crypto.randomUUID(),
+      status: 'workspace',
+      sha256: 'a'.repeat(64),
+      version: 1,
+      revision: 2,
+      operation: null,
+      material_id: null,
+      version_no: null,
+      path: '文件/明细.csv',
+      reason: null,
+    })
+    const one = makeFile(),
+      two = makeFile()
+    const route = (id: string) => 'POST /api/workbench/tasks/' + TASK + '/files/' + id + '/filing'
+    const saved = {
+      ...one,
+      status: 'saved',
+      operation: crypto.randomUUID(),
+      material_id: crypto.randomUUID(),
+      version_no: 1,
+    }
+    replies['GET /api/web/v1/cross-app/links'] = {
+      app: 'knowbench',
+      targets: { knowbase: { web_base_url: 'https://knowbase.example' } },
+    }
+    const preview = (file: typeof one) => ({ ...file, preview: 'f'.repeat(64), incomplete: false })
+    replies[route(one.id)] = preview(one)
+    replies[route(two.id)] = preview(two)
+    wrap(<TaskDataPanel task={TASK} data={{ ...proposed, delivery_files: [one, two] }} />)
+    const choose = () => fireEvent.click(screen.getAllByRole('button', { name: '收入个人知识' })[0])
+    choose()
+    fireEvent.click(await screen.findByRole('button', { name: '取消选择' }))
+    expect(
+      calls.filter((c) => (c.body as { operation?: string } | undefined)?.operation),
+    ).toHaveLength(0)
+    choose()
+    await screen.findByRole('button', { name: '取消选择' })
+    choose()
+    const confirm = await screen.findByRole('button', { name: '确认收入所选文件（2）' })
+    replies[route(one.id)] = { broken: true }
+    const declined = {
+      ...two,
+      status: 'declined',
+      operation: crypto.randomUUID(),
+      reason: 'changed',
+    }
+    replies[route(two.id)] = declined
+    fireEvent.click(confirm)
+    expect(await screen.findByText(messages.expert.files.changed)).toBeVisible()
+    expect(
+      calls.filter((c) => (c.body as { operation?: string } | undefined)?.operation),
+    ).toHaveLength(2)
+    replies[route(one.id)] = saved
+    fireEvent.click(screen.getByRole('button', { name: '查回原结果' }))
+    const link = await screen.findByRole('link', { name: '查看个人版本' })
+    expect(new URL(link.getAttribute('href')!).searchParams.get('material')).toBe(saved.material_id)
+    expect(new URL(link.getAttribute('href')!).searchParams.get('version_no')).toBe('1')
+    expect(
+      calls.filter((c) => (c.body as { operation?: string } | undefined)?.operation),
+    ).toHaveLength(2)
+    replies[route(two.id)] = preview(two)
+    fireEvent.click(screen.getByRole('button', { name: '重新核对这一份' }))
+    const retry = await screen.findByRole('button', { name: '确认收入所选文件（1）' })
+    replies[route(two.id)] = {
+      ...saved,
+      id: two.id,
+      run: two.run,
+      material_id: crypto.randomUUID(),
+    }
+    fireEvent.click(retry)
+    await waitFor(() =>
+      expect(screen.getAllByRole('link', { name: '查看个人版本' })).toHaveLength(2),
+    )
+    expect(
+      calls
+        .filter((c) => (c.body as { operation?: string } | undefined)?.operation)
+        .map((c) => c.path),
+    ).toEqual([one, two, two].map((x) => route(x.id).slice(5)))
+  })
+
   it('成稿没存进 knowbase 的写明原因；没有清单的委托也显示', () => {
-    const notSaved = [
-      { path: '底稿/a/成稿.md', reason: '成稿交付后改过，和交付时的那份对不上，没写' },
+    const notSaved: TaskData['delivery_files'] = [
+      {
+        id: crypto.randomUUID(),
+        status: 'failed',
+        operation: null,
+        version: null,
+        revision: null,
+        run: null,
+        sha256: null,
+        material_id: null,
+        version_no: null,
+        path: '底稿/a/成稿.md',
+        reason: '成稿交付后改过，和交付时的那份对不上，没写',
+      },
     ]
     const { unmount } = wrap(
-      <TaskDataPanel task={TASK} data={{ ...proposed, outputs_not_saved: notSaved }} />,
+      <TaskDataPanel task={TASK} data={{ ...proposed, delivery_files: notSaved }} />,
     )
     expect(screen.getByTestId('task-output-not-saved')).toHaveTextContent(
-      '这份成稿没存进 knowbase：成稿.md——成稿交付后改过，和交付时的那份对不上，没写',
+      '历史成稿未存入资料库。成稿.md，成稿交付后改过，和交付时的那份对不上，没写',
     )
     unmount()
     wrap(
@@ -353,7 +448,7 @@ describe('上传回来与成稿没存进 knowbase（独立审 10-30 第二轮）
           incomplete: [],
           requests: [],
           pinned: [],
-          outputs_not_saved: notSaved,
+          delivery_files: notSaved,
         }}
       />,
     )
