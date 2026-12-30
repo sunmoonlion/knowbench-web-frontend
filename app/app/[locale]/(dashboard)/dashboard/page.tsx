@@ -17,7 +17,12 @@ export default async function DashboardPage({
   const { locale } = await params
   const query = await searchParams
   let suffix = ''
-  if ('report' in query) {
+  if ('reading' in query) {
+    const reference = z.uuid().safeParse(query.reading)
+    if (!reference.success || query.from !== 'knowbase' || Object.keys(query).length !== 2)
+      notFound()
+    suffix = '?reading=' + reference.data + '&from=knowbase'
+  } else if ('report' in query) {
     const id = z.uuid().safeParse(query.report)
     if (!id.success || Object.keys(query).length !== 1) notFound()
     suffix = '?report=' + id.data

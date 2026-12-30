@@ -1,16 +1,23 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import DashboardPage from '@/app/[locale]/(dashboard)/dashboard/page'
 import LoginPage from '@/app/[locale]/(auth)/login/page'
-import { getBrowserSession } from '@/lib/server/auth-session'
+import { getBrowserSession, requireBrowserSession } from '@/lib/server/auth-session'
 import { redirect } from 'next/navigation'
 
 vi.mock('@/components/auth/switch-account', () => ({
   SwitchAccount: () => <button>switch-account</button>,
 }))
-vi.mock('@/lib/server/auth-session', () => ({ getBrowserSession: vi.fn() }))
+vi.mock('@/lib/server/auth-session', () => ({
+  getBrowserSession: vi.fn(),
+  requireBrowserSession: vi.fn(),
+}))
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }))
 vi.mock('next/navigation', () => ({
+  notFound: () => {
+    throw new Error('notFound')
+  },
   redirect: vi.fn((url: string) => {
     throw new Error(`redirect:${url}`)
   }),
@@ -95,4 +102,33 @@ it.each([
   render(await login({ error: 'auth_failed', reason }))
   expect(screen.getByRole('alert')).toHaveTextContent(expected)
   expect(redirect).not.toHaveBeenCalled()
+})
+
+describe('personal reading handoff', () => {
+  const reading = '38dd4f3b-8320-40c3-a0bb-33b529a33e0a'
+  const from = 'knowbase'
+  function open(query: Record<string, string | string[] | undefined>) {
+    return DashboardPage({
+      params: Promise.resolve({ locale: 'zh-CN' }),
+      searchParams: Promise.resolve(query),
+    })
+  }
+  it('keeps the locator across login without carrying text or a return URL', async () => {
+    const suffix = '?reading=' + reading + '&from=knowbase'
+    await expect(open({ from, reading })).rejects.toThrow('redirect:/zh-CN/workbench' + suffix)
+    expect(requireBrowserSession).toHaveBeenCalledWith('zh-CN', '/zh-CN/dashboard' + suffix)
+    await expect(login({ next: '/zh-CN/dashboard' + suffix })).rejects.toThrow(
+      'redirect:/api/auth/web/login?return_to=' + encodeURIComponent('/zh-CN/dashboard' + suffix),
+    )
+  })
+  it.each([
+    { reading, from: 'knowmart' },
+    { reading: 'invalid', from },
+    { reading: [reading, reading], from },
+    { from, reading, report: reading },
+    { reading, from, next: '/en' },
+  ])('rejects conflicting intent %#', async (data) => {
+    await expect(open(data)).rejects.toThrow('notFound')
+    expect(requireBrowserSession).not.toHaveBeenCalled()
+  })
 })

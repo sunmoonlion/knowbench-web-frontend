@@ -42,6 +42,7 @@ import { settingsFrom } from '@/lib/workbench/settings-return'
 
 import { FormalExpertStart } from '@/components/workbench/formal-expert-start'
 
+import { ReadingDraft } from './reading-draft'
 import { useOpenTaskFromRef } from '../api/open-task'
 import { useStart } from '../api/start'
 import { blockerOf, projectIsRequired } from '../model/start'
@@ -55,6 +56,15 @@ export function HomeScreen() {
   const query = useSearchParams()
   const refs = query.getAll('ref')
   const reports = query.getAll('report')
+  const readings = query.getAll('reading')
+  if (readings.length) {
+    const valid =
+      readings.length === 1 &&
+      query.getAll('from').length === 1 &&
+      query.get('from') === 'knowbase' &&
+      [...query.keys()].every((k) => k === 'from' || k === 'reading')
+    return <ReadingDraft reference={valid ? readings[0] : null} />
+  }
   if (reports.length)
     return <OpenReport id={reports.length === 1 && !refs.length ? reports[0] : ''} />
   if (refs.length) return <ReturnToTask reference={refs.length === 1 ? refs[0] : null} />

@@ -345,3 +345,47 @@ it('拒绝混用报告和旧任务引用', () => {
   expect(screen.getByRole('alert')).toBeVisible()
   expect(fetch).not.toHaveBeenCalled()
 })
+
+describe('从知识库核对选段', () => {
+  it.each(['&ref=' + TASK, '&project=' + PROJECT, '&reading=' + OTHER, '&from=knowmart'])(
+    '冲突地址 %s 不发请求',
+    async (extra) => {
+      show('?reading=' + TASK + '&from=knowbase' + extra)
+      expect(await screen.findByText(messages.readingDraft.invalid)).toBeVisible()
+      expect(fetch).not.toHaveBeenCalled()
+    },
+  )
+  it('查回准备项不调用委托或工作派发', async () => {
+    const read = vi.fn(async () =>
+      Response.json({
+        source: {
+          reference: TASK,
+          purpose: 'chat',
+          version_no: 1,
+          kind: 'lines',
+          rendition: null,
+          sheet: 0,
+          number: 2,
+          start: 1,
+          end: 2,
+          expires_at: new Date(Date.now() + 120000).toISOString(),
+        },
+        prepared: {
+          question: '核对价格',
+          session_id: null,
+          project_id: null,
+          expected_revision: null,
+        },
+      }),
+    )
+    vi.stubGlobal('fetch', read)
+    show('?reading=' + TASK + '&from=knowbase')
+    expect(await screen.findByText('核对价格')).toBeVisible()
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(read).toHaveBeenCalledWith(
+      '/api/workbench/reading-references/' + TASK,
+      expect.objectContaining({ method: 'GET' }),
+    )
+    expect(replace).not.toHaveBeenCalled()
+  })
+})
