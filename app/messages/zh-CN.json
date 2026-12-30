@@ -359,7 +359,7 @@
     "batchPartial": "缺项时由委托人确认部分范围。",
     "partialObjects": "未交付对象：{objects}",
     "previewIssues": {
-      "environment_offline": "原电脑离线。请在原电脑启动 Link，连接后重新核对执行步骤与费用。",
+      "environment_offline": "原电脑暂时不可用。请核对 Link 连接、版本和目录授权，恢复后重新核对步骤与费用。",
       "model_unresolved": "本步骤的模型待确认，请核对本次模型。",
       "model_selection_changed": "连接或模型已失效，请重新连接或调整本次选择。",
       "invalid_object_list": "清单须包含范围内的非空、不重复对象编号。",
@@ -769,14 +769,14 @@
     "blocker": {
       "noSandbox": "还没有可用的沙箱：先登记模型的 key、拉起沙箱。",
       "needProject": "先选一个项目。",
-      "machineOffline": "请在原电脑上检查 Link 连接和项目目录授权，再提交。",
+      "machineOffline": "请在原电脑上检查 Link 连接、版本和项目目录授权，再提交。",
       "notBuilt": "这一页还在做，做好之后这里就能用。",
       "missingProject": "无法打开此项目，请核对当前账号和项目。",
       "needDirectory": "该项目还没有工作目录。可以先写下问题，准备好目录再提交。"
     },
     "toSettings": "去设置",
     "problem": {
-      "environment_offline": "请在原电脑上检查 Link 连接和项目目录授权，再提交。",
+      "environment_offline": "请在原电脑上检查 Link 连接、版本和项目目录授权，再提交。",
       "project_archived": "项目已归档，请返回项目列表核对。",
       "project_directory_missing": "请先在项目中准备工作目录。",
       "root_outside_whitelist": "原工作目录已不在允许范围内。请核对原电脑的目录授权。",
@@ -919,7 +919,7 @@
     "projectBusy": "专家正在处理这个项目，本轮保留在原处，等待项目交回。",
     "openHolder": "打开占用项目的委托",
     "openProject": "查看原项目",
-    "waitingDevice": "这轮工作还没派出。请在原电脑上检查 Link 连接和目录授权。恢复后会继续原请求，也可以在这里停止。",
+    "waitingDevice": "这轮工作还没派出。请核对原电脑的 Link 连接、版本和目录授权。恢复后会继续原请求，也可以在这里停止。",
     "waitingVersion": "当前 Agent 或职责版本无法接手，原提交已保留。可等待平台恢复，也可在这里停止本轮，无需重新发送。",
     "changed": "本轮受理时为第 {from} 版，从本轮起由兼容的第 {to} 版执行。",
     "evidence": {
@@ -1105,6 +1105,7 @@
       "offline": "连接断了，正在重连"
     },
     "emptyReply": "模型没有返回正文。如涉及工具操作，请先核对本轮的申请和回执，结果不明时请勿重发。",
+    "engineWithheld": "这条消息没有发送。未能核实沙箱的执行引擎版本，请联系运行人员核对。之前的结果仍可查看。",
     "historyWithheld": "这条消息没有发送。暂时找不到原对话的上下文，请在这里核对之前的结果。",
     "resourceWithheld": "工具与技能的完整说明超出本轮可用空间。消息未发送。请在「仅本次」里减少选项，或调整过长的工具定义。",
     "modelWithheld": "派工前模型连接有变化，这条消息未发送。请核对连接后重新选择。",
@@ -1715,7 +1716,7 @@
     "blocker": {
       "noQuestion": "先写清楚要解决什么问题。",
       "noSandbox": "还没有可用的沙箱：先登记模型的 key、拉起沙箱。",
-      "offline": "请在原电脑上检查 Link 连接和项目目录授权，再提交。",
+      "offline": "请在原电脑上检查 Link 连接、版本和项目目录授权，再提交。",
       "noMachine": "还没有登记电脑。先接入电脑，再开始工作或请专家。"
     },
     "toSettings": "去设置",
@@ -2008,6 +2009,10 @@
     "current": "已接入的电脑",
     "online": "本地 link 连着",
     "offline": "连接未确认",
+    "releaseMissing": "还没有收到完整的版本信息。",
+    "releaseMismatch": "电脑上报的版本与工作台要求不符。",
+    "commandUnavailable": "暂不能在这台电脑上执行新命令。请核对版本和连接。之前的结果仍可在原工作中查看。",
+    "plannedRelease": "命令所需版本",
     "offlineNote": "无法确认「{name}」的连接。请在这台电脑上检查 Link 和设备编号。",
     "remove": "移除这台电脑",
     "removing": "正在移除…",

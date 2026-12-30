@@ -19,6 +19,7 @@ const B = '7c9e6679-7425-40de-944b-e07fc1f90ae7'
 const machine = {
   id: '33333333-3333-4333-8333-333333333333',
   name: 'zymun',
+  command_release: { status: 'missing', link: '0.5.9', codex: '0.170.0' },
   status: 'online',
   roots: [],
   device_id: A,

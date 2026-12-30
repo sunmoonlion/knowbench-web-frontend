@@ -359,7 +359,7 @@
     "batchPartial": "Ask the owner to confirm partial scope if objects are missing.",
     "partialObjects": "Missing objects: {objects}",
     "previewIssues": {
-      "environment_offline": "The original computer is offline. Start Link there, then check the steps and cost again.",
+      "environment_offline": "The original computer is unavailable. Check the Link connection, versions and folder access, then check the steps and cost again.",
       "model_unresolved": "Review the model for this step.",
       "model_selection_changed": "Reconnect the account or adjust the selection for this task.",
       "invalid_object_list": "Provide a bounded list of unique, nonempty object identifiers.",
@@ -769,14 +769,14 @@
     "blocker": {
       "noSandbox": "No sandbox available yet: register a model key and start the sandbox first.",
       "needProject": "Choose a project first.",
-      "machineOffline": "Check the Link connection and project folder access on the original computer before submitting.",
+      "machineOffline": "Check the Link connection, versions and project folder access on the original computer before submitting.",
       "notBuilt": "This page is still being built; it will work here once it is done.",
       "missingProject": "This project is unavailable. Check your account and project.",
       "needDirectory": "The project has no working folder. You can draft your question now and submit it after setup."
     },
     "toSettings": "Go to settings",
     "problem": {
-      "environment_offline": "Check the Link connection and project folder access on the original computer before submitting.",
+      "environment_offline": "Check the Link connection, versions and project folder access on the original computer before submitting.",
       "project_archived": "The project was archived. Check your projects.",
       "project_directory_missing": "Set up the working directory in the project first.",
       "root_outside_whitelist": "Check permission for the original workspace on the selected computer.",
@@ -919,7 +919,7 @@
     "projectBusy": "An expert is working in this project. This turn will wait for handback.",
     "openHolder": "Open the task using the project",
     "openProject": "View project",
-    "waitingDevice": "This turn has not been sent. Check Link and folder access on the original computer. The request will continue when access returns. You can also stop it here.",
+    "waitingDevice": "This turn has not been sent. Check the Link connection, versions and folder access on the original computer. The request will continue when access returns. You can also stop it here.",
     "waitingVersion": "The current Agent or role version cannot take over. Your request is saved. Wait for the platform to restore compatibility or stop this turn here. No need to resend.",
     "changed": "Accepted with version {from}. This turn ran with compatible version {to}.",
     "evidence": {
@@ -1105,6 +1105,7 @@
       "offline": "Connection lost, reconnecting"
     },
     "emptyReply": "The model returned no text. Check this turn’s tool requests and receipts before continuing. Do not repeat an action with an unknown result.",
+    "engineWithheld": "Your message was not sent. The sandbox engine version could not be verified. Contact operations for a check. Earlier results are still available.",
     "historyWithheld": "Your message was not sent. The original conversation context is unavailable. Check the earlier results here.",
     "resourceWithheld": "The complete tool definitions did not fit. This message was not sent. Select fewer items for one message or review long tool definitions.",
     "modelWithheld": "The selected model connection changed before dispatch. Your message was not sent. Check your connection before choosing again.",
@@ -1715,7 +1716,7 @@
     "blocker": {
       "noQuestion": "Write what should be solved first.",
       "noSandbox": "No sandbox available yet: register a model key and start the sandbox first.",
-      "offline": "Check the Link connection and project folder access on the original computer before submitting.",
+      "offline": "Check the Link connection, versions and project folder access on the original computer before submitting.",
       "noMachine": "No computer registered. Connect one before starting Work or Expert."
     },
     "toSettings": "Go to settings",
@@ -2008,6 +2009,10 @@
     "current": "Connected computer",
     "online": "local link connected",
     "offline": "Connection unconfirmed",
+    "releaseMissing": "The version report is incomplete.",
+    "releaseMismatch": "The reported versions do not meet the workbench requirements.",
+    "commandUnavailable": "New commands are unavailable on this computer. Check the versions and connection. Earlier results remain in the original work.",
+    "plannedRelease": "Required for commands",
     "offlineNote": "Check Link and the device ID on “{name}” to confirm the connection.",
     "remove": "Remove this computer",
     "removing": "Removing…",

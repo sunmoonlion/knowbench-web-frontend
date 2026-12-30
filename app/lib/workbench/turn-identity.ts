@@ -7,6 +7,8 @@ export function withheldStatus(reason: unknown) {
       return 'resourceWithheld'
     case 'model_selection_changed':
       return 'modelWithheld'
+    case 'engine_unverified':
+      return 'engineWithheld'
     case 'history_unavailable':
       return 'historyWithheld'
     default:

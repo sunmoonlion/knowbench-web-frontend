@@ -53,7 +53,14 @@ beforeEach(() => {
       if (where === 'http://testserver/api/workbench/environments')
         return json(200, {
           environments: [
-            { id: ENV, device_id: 'test-device', name: 'zymun', status: 'online', roots: [ROOT] },
+            {
+              id: ENV,
+              device_id: 'test-device',
+              name: 'zymun',
+              command_release: { status: 'missing', link: '0.5.9', codex: '0.170.0' },
+              status: 'online',
+              roots: [ROOT],
+            },
           ],
         })
       if (where.endsWith('/projects/check')) return json(200, body)

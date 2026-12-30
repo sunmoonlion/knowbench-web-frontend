@@ -5,8 +5,8 @@
    "id": "0f79a87c-7bf3-5956-be15-01e3988797ee",
    "owner_actor_id": "32acccbe-ed1a-57c5-9d32-d928a7337e57",
    "name": "办公室的电脑",
-   "agent_version": "0.1.0",
-   "codex_version": "0.155.1",
+   "agent_version": "0.5.9",
+   "codex_version": "0.170.0",
    "roots": [
     "/home/demo/research",
     "/home/demo/notes"
@@ -22,7 +22,12 @@
    "device_id": "5ae7813b-a5b7-5c98-881b-33152b36aa7b",
    "host": null,
    "os": null,
-   "first_host": null
+   "first_host": null,
+   "command_release": {
+    "status": "aligned",
+    "link": "0.5.9",
+    "codex": "0.170.0"
+   }
   }
  ]
 }

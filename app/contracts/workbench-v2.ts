@@ -168,6 +168,11 @@ export const machineSchema = z
     status: z.string(),
     roots: z.array(z.string()),
     agent_version: z.string().nullable().optional(),
+    command_release: z.strictObject({
+      status: z.enum(['aligned', 'missing', 'mismatch']),
+      link: z.string().min(1).max(64),
+      codex: z.string().min(1).max(64),
+    }),
     codex_version: z.string().nullable().optional(),
     last_seen_at: z.string().nullable().optional(),
     created_at: z.string().nullable().optional(),

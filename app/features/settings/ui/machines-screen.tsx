@@ -350,6 +350,16 @@ function MachineList() {
                     : t('offlineNote', { name: machine.name })}
                 </p>
               )}
+              {machine.command_release.status === 'aligned' ? null : (
+                <p className="text-sm text-amber-700">
+                  {t(
+                    machine.command_release.status === 'missing'
+                      ? 'releaseMissing'
+                      : 'releaseMismatch',
+                  )}{' '}
+                  {t('commandUnavailable')}
+                </p>
+              )}
               {machine.status === 'online' ? null : (
                 <p className="text-sm">
                   <button
@@ -372,6 +382,10 @@ function MachineList() {
                 <dd>{machine.agent_version ?? t('unknown')}</dd>
                 <dt className={label}>{t('codex')}</dt>
                 <dd>{machine.codex_version ?? t('unknown')}</dd>
+                <dt className={label}>{t('plannedRelease')}</dt>
+                <dd className="min-w-0 break-words">
+                  Link {machine.command_release.link} · Codex {machine.command_release.codex}
+                </dd>
                 <dt className={label}>{t('lastSeen')}</dt>
                 <dd>
                   {machine.last_seen_at

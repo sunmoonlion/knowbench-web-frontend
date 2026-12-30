@@ -351,6 +351,7 @@ it.each([
   ['resource_budget', 'resourceWithheld'],
   ['model_selection_changed', 'modelWithheld'],
   ['history_unavailable', 'historyWithheld'],
+  ['engine_unverified', 'engineWithheld'],
 ])('未派发的回合在聊天和工作中均明确显示未发送 %s', (reason, what) => {
   const events = [
     event('turn/requested', { request_id: 'x', text: 'draft' }),

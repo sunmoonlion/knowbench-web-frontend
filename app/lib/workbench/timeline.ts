@@ -165,6 +165,7 @@ export type Entry =
         | 'stopped'
         | 'failed'
         | 'modelWithheld'
+        | 'engineWithheld'
         | 'historyWithheld'
         | 'resourceWithheld'
         | 'emptyReply'

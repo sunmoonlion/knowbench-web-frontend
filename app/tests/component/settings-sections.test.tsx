@@ -27,6 +27,7 @@ const machines = {
     {
       id: '0f79a87c-7bf3-5956-be15-01e3988797ee',
       name: '办公室的电脑',
+      command_release: { status: 'missing', link: '0.5.9', codex: '0.170.0' },
       status: 'online',
       roots: ['D:\\研究', 'D:\\笔记'],
       ceiling: { sandbox: 'workspace-write', network: false },
@@ -392,6 +393,8 @@ describe('设置分三类（0021）', () => {
     const local = (await screen.findByRole('heading', { name: '这台电脑上的设置' })).closest(
       'section',
     )!
+    expect(await screen.findByText(/还没有收到完整的版本信息/)).toBeVisible()
+    expect(screen.getByText('Link 0.5.9 · Codex 0.170.0')).toBeVisible()
     // 候选目录两个，勾着一个
     const research = await within(local).findByLabelText('D:\\研究')
     const notes = within(local).getByLabelText('D:\\笔记')

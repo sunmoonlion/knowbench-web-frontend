@@ -26,6 +26,7 @@ export type TurnStatus =
   | 'interrupted'
   | 'failed'
   | 'modelWithheld'
+  | 'engineWithheld'
   | 'historyWithheld'
   | 'resourceWithheld'
 

@@ -5,8 +5,8 @@
    "id": "00736fe0-2700-5cd5-977e-e0e594884060",
    "owner_actor_id": "e824e960-e14f-5f42-8843-61bc18a78346",
    "name": "家里的电脑",
-   "agent_version": "0.1.0",
-   "codex_version": "0.155.1",
+   "agent_version": "0.5.9",
+   "codex_version": "0.170.0",
    "roots": [
     "/home/demo/research",
     "/home/demo/notes"
@@ -22,7 +22,12 @@
    "device_id": "09e06f6e-eee5-5c37-b579-b534b06bfda2",
    "host": null,
    "os": null,
-   "first_host": null
+   "first_host": null,
+   "command_release": {
+    "status": "aligned",
+    "link": "0.5.9",
+    "codex": "0.170.0"
+   }
   }
  ]
 }

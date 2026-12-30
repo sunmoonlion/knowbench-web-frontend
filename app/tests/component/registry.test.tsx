@@ -1113,6 +1113,7 @@ it('checks tools only on demand and keeps browser and desktop availability separ
   const machine = {
     id: asset_id,
     name: 'Test device',
+    command_release: { status: 'missing', link: '0.5.9', codex: '0.170.0' },
     status: 'online',
     device_id: device,
     roots: [],
