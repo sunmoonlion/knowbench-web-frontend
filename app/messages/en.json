@@ -4272,6 +4272,7 @@
       "expired": "Permission to explain has expired.",
       "changed": "The draft changed. Permission no longer applies."
     },
+    "tooLong": "Shorten the description to 4,000 characters before previewing.",
     "draftHint": "Describe the task and expected result. A revision replaces only the selected lines. Preview saves a private draft without contacting a model.",
     "explainHint": "Explain the purpose, parameters and limits without changing the code or interface. Preview sends no source to a model.",
     "select": "There are {count} lines. Select only those needed for this request.",

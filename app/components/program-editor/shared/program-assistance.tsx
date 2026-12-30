@@ -18,6 +18,7 @@ import type { useProgramDraft } from './use-program-draft'
 type Draft = ReturnType<typeof useProgramDraft>
 type View = { offer: AssistanceQuote; request: AssistanceRequest } | AssistanceReceipt
 type Props = {
+  requirements?: string
   opening: RefObject<string | undefined>
   draft: Draft
   disabled: boolean
@@ -27,7 +28,14 @@ type Props = {
 const textStyle =
   'bg-muted max-h-52 overflow-auto rounded p-3 whitespace-pre-wrap [overflow-wrap:anywhere]'
 
-export function ProgramAssistance({ draft, disabled, canExplain, onBusy, opening }: Props) {
+export function ProgramAssistance({
+  requirements,
+  draft,
+  disabled,
+  canExplain,
+  onBusy,
+  opening,
+}: Props) {
   const t = useTranslations('programAssistance')
   const {
     user,
@@ -229,6 +237,7 @@ export function ProgramAssistance({ draft, disabled, canExplain, onBusy, opening
         <Scope
           key={form}
           action={form}
+          initialRequirements={form === 'compose' ? requirements : undefined}
           content={fields.content}
           disabled={paused}
           ready={
@@ -307,6 +316,7 @@ export function ProgramAssistance({ draft, disabled, canExplain, onBusy, opening
 }
 
 function Scope({
+  initialRequirements,
   action,
   content,
   ready,
@@ -314,6 +324,7 @@ function Scope({
   cancel,
   preview,
 }: {
+  initialRequirements?: string
   action: AssistanceAction
   content: string
   ready: boolean
@@ -322,7 +333,7 @@ function Scope({
   preview: (input: Omit<AssistanceRequest, 'revision' | 'stamp'>) => void
 }) {
   const t = useTranslations('programAssistance')
-  const [requirements, change] = useState('')
+  const [requirements, change] = useState(initialRequirements ?? '')
   const [include, select] = useState(false)
   const [first, start] = useState('')
   const [last, end] = useState('')
@@ -347,6 +358,7 @@ function Scope({
       {writing && (
         <label className="block">
           {t('requirements')}
+          {requirements.length > 4000 && <span role="alert">{t('tooLong')}</span>}
           <textarea
             rows={3}
             className="block w-full rounded border p-2"
@@ -404,7 +416,11 @@ function Scope({
         </Button>
         <Button
           type="button"
-          disabled={!ready || (writing && !requirements.trim()) || (excerpt && !fragment.trim())}
+          disabled={
+            !ready ||
+            (writing && (!requirements.trim() || requirements.length > 4000)) ||
+            (excerpt && !fragment.trim())
+          }
           onClick={() =>
             preview({
               action,

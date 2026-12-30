@@ -55,7 +55,7 @@ export function Editor({
   saved?: (row: DirectSource) => void
   cancel: () => void
   initial?: ProgramDraft
-  preset?: { id: string; fields: ProgramFields }
+  preset?: { id: string; fields: ProgramFields; requirements?: string }
   shelf?: React.ReactNode
   VersionReview?: React.ComponentType<{
     target: ProgramTarget
@@ -141,6 +141,7 @@ export function Editor({
       {!source && !initial && !base && !dirty && !loadingFile && !busy && shelf}
       {!confirm && !remote && (
         <ProgramAssistance
+          requirements={preset?.requirements}
           opening={opening}
           draft={draft}
           disabled={loadingFile || !!fileError || contentTooLarge || moved}
