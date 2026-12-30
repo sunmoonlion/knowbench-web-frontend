@@ -50,3 +50,41 @@ it('hides stale counts after a newer revision and rejects the old card', async (
   await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(3))
   expect(screen.queryByText('3 unread reminders')).toBeNull()
 })
+
+function openMenu() {
+  menu()
+  const dialog = document.querySelector('dialog')!
+  dialog.showModal = () => {
+    dialog.open = true
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Account menu' }))
+}
+
+it.each(['offline', 'missing', 'wrong site'])(
+  'rechecks the library in place after %s',
+  async (gap) => {
+    const app = 'knowbench'
+    const targets = { knowbase: { web_base_url: 'https://base.example.test' } }
+    let lookups = 0
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (path, init) => {
+      if (!String(path).endsWith('/links')) return Response.json(card)
+      expect(init?.method ?? 'GET').toBe('GET')
+      if (++lookups === 1) {
+        if (gap === 'offline') return new Response(null, { status: 503 })
+        return Response.json(
+          gap === 'missing' ? { app, targets: {} } : { app: 'knowbase', targets },
+        )
+      }
+      return Response.json({ app, targets })
+    })
+    openMenu()
+    const retry = await screen.findByRole('button', { name: /my library/i })
+    expect(screen.queryByRole('link', { name: 'My library' })).toBeNull()
+    fireEvent.click(retry)
+    const link = await screen.findByRole('link', { name: 'My library' })
+    expect(link).toHaveAttribute('href', 'https://base.example.test/en/library?from=' + app)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(lookups).toBe(2)
+  },
+)
