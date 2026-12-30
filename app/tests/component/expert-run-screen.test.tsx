@@ -521,7 +521,9 @@ describe('专家处理中', () => {
     // 「选了会怎样」是后端写的
     expect(review.getByText(/专家重做这一步/)).toBeInTheDocument()
     expect(review.getByText(/把做完的 2 步交回给你/)).toBeInTheDocument()
-    expect(review.getByText(/过期不等于同意/)).toBeInTheDocument()
+    const guidance = review.getByText(/过期不等于同意/)
+    expect(guidance).toHaveTextContent(/原事项.*不要重复提交/)
+    expect(guidance).not.toHaveTextContent('重新发起')
     fireEvent.click(review.getByRole('button', { name: '再试一次' }))
     await waitFor(() => expect(calls.some((call) => call.path.endsWith('/respond'))).toBe(true))
     const sent = calls.find((call) => call.path.endsWith('/respond'))!

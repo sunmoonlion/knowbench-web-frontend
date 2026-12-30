@@ -47,7 +47,7 @@
   "validity": {
    "expires_at": "2026-12-19T07:08:19.954179Z",
    "seconds_left": 259194,
-   "after_expiry": "过期不等于同意，也不等于拒绝：委托停在等待，要重新请专家或重新发起"
+   "after_expiry": "过期不等于同意。请回到原事项核对进度和回执，结果未明时不要重复提交。"
   },
   "decision": {
    "decided": true,

@@ -32,14 +32,12 @@
     {
      "id": "accept",
      "label": "允许本次",
-     "consequence": "只允许这一次。你机器上的白名单仍然有效，白名单之外的写入照样会被拒",
-     "needs_amount": false
+     "consequence": "只允许这一次。你机器上的白名单仍然有效，白名单之外的写入照样会被拒"
     },
     {
      "id": "cancel",
      "label": "停止本轮",
-     "consequence": "整轮停下。专家停在这一步等你决定：带着你的要求重做，还是停止",
-     "needs_amount": false
+     "consequence": "整轮停下。专家停在这一步等你决定：带着你的要求重做，还是停止"
     }
    ],
    "unknowns": [],
@@ -61,7 +59,6 @@
    "grantRoot": null,
    "cwd": "/home/demo/research/恒瑞医药",
    "returned": null,
-   "budget": null,
    "after_decline": false,
    "dependents": [],
    "questions": [],
@@ -70,7 +67,7 @@
   "validity": {
    "expires_at": "2026-12-16T08:08:23.128092Z",
    "seconds_left": 3597,
-   "after_expiry": "过期不等于同意，也不等于拒绝：委托停在等待，要重新请专家或重新发起"
+   "after_expiry": "过期不等于同意。请回到原事项核对进度和回执，结果未明时不要重复提交。"
   },
   "decision": {
    "decided": false,
