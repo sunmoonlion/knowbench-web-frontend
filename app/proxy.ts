@@ -1,7 +1,7 @@
 import createMiddleware from 'next-intl/middleware'
 import type { NextRequest } from 'next/server'
 import { routing } from './i18n/routing'
-import { routes } from './lib/workbench/routes'
+import { routes, taskIdOf } from './lib/workbench/routes'
 import { createContentSecurityPolicy } from './lib/security/content-security-policy'
 
 const routeByLocale = createMiddleware(routing)
@@ -22,7 +22,13 @@ export default function proxy(request: NextRequest) {
         (section) => path === `/${locale}/workbench/settings/${section}`,
       ),
   )
-  request.headers.set('x-workbench-center', center ? '1' : '0')
+  const query = request.nextUrl.searchParams
+  const task =
+    routing.locales.some((locale) => path === routes.home(locale)) &&
+    (query.size === 1 || (query.size === 2 && query.get('from') === 'knowbase'))
+      ? taskIdOf(query.get('ref'))
+      : null
+  request.headers.set('x-workbench-entry', center ? 'methods' : (task ?? ''))
   request.headers.set('x-nonce', nonce)
   request.headers.set('Content-Security-Policy', policy)
 

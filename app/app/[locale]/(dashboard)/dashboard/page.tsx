@@ -22,10 +22,11 @@ export default async function DashboardPage({
     if (!reference.success || query.from !== 'knowbase' || Object.keys(query).length !== 2)
       notFound()
     suffix = '?reading=' + reference.data + '&from=knowbase'
-  } else if ('report' in query) {
-    const id = z.uuid().safeParse(query.report)
+  } else if ('report' in query || 'ref' in query) {
+    const key = 'report' in query ? 'report' : 'ref'
+    const id = z.uuid().safeParse(query[key])
     if (!id.success || Object.keys(query).length !== 1) notFound()
-    suffix = '?report=' + id.data
+    suffix = `?${key}=${id.data}`
   }
   await requireBrowserSession(locale, `/${locale}/dashboard` + suffix)
   redirect(`/${locale}/workbench` + suffix)

@@ -6,7 +6,8 @@ import { NextIntlClientProvider } from 'next-intl'
 import messages from '@/messages/zh-CN.json'
 import { CommissionView } from '@/features/expert/ui/commission-view'
 import { HomeScreen } from '@/features/home'
-import { taskIdOf, useOpenTaskFromRef } from '@/features/home/api/open-task'
+import { taskIdOf } from '@/lib/workbench/routes'
+import { useOpenTaskFromRef } from '@/features/home/api/open-task'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 
 const replace = vi.fn()

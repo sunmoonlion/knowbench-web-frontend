@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { conversationKindSchema } from '@/contracts/workbench-v2'
 import { useWorkbench } from '@/lib/workbench/context'
 import { getJson, seg } from '@/lib/workbench/http'
-import { commissionRoute, conversationRoute } from '@/lib/workbench/routes'
+import { commissionRoute, conversationRoute, taskIdOf } from '@/lib/workbench/routes'
 
 // 从 KnowBase 上传返回的任务号只提供定位线索。按原任务查当前可见位置，不读取附件、办理结果或申请授权。
 const location = z
@@ -26,10 +26,6 @@ const location = z
       (row.project_id !== null || row.kind === 'chat') &&
       (row.kind === 'expert') === (row.commission_id !== null),
   )
-
-export function taskIdOf(ref: string | null): string | null {
-  return z.uuid().safeParse(ref).data?.toLowerCase() ?? null
-}
 
 export function useOpenTaskFromRef(ref: string | null) {
   const router = useRouter()

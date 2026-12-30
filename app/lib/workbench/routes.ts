@@ -1,4 +1,5 @@
 // 工作台各页的地址（PRD/apps/investment.md 第四节）。页面与功能都从这里取，不自己拼。
+import { z } from 'zod'
 import type { ConversationKind } from '@/contracts/workbench-v2'
 
 export type Mode = 'chat' | 'work' | 'expert'
@@ -9,6 +10,10 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
 
 function at(locale: string, ...parts: string[]) {
   return `/${[locale, 'workbench', ...parts].map(encodeURIComponent).join('/')}`
+}
+
+export function taskIdOf(ref: string | null): string | null {
+  return z.uuid().safeParse(ref).data?.toLowerCase() ?? null
 }
 
 export const routes = {

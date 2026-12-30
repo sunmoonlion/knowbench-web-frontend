@@ -104,7 +104,7 @@ it.each([
   expect(redirect).not.toHaveBeenCalled()
 })
 
-describe('personal reading handoff', () => {
+describe('personal knowledge handoff', () => {
   const reading = '38dd4f3b-8320-40c3-a0bb-33b529a33e0a'
   const from = 'knowbase'
   function open(query: Record<string, string | string[] | undefined>) {
@@ -113,6 +113,11 @@ describe('personal reading handoff', () => {
       searchParams: Promise.resolve(query),
     })
   }
+  it('preserves a single task for an owner check after sign-in', async () => {
+    const suffix = '?ref=' + reading
+    await expect(open({ ref: reading })).rejects.toThrow('redirect:/zh-CN/workbench' + suffix)
+    expect(requireBrowserSession).toHaveBeenCalledWith('zh-CN', '/zh-CN/dashboard' + suffix)
+  })
   it('keeps the locator across login without carrying text or a return URL', async () => {
     const suffix = '?reading=' + reading + '&from=knowbase'
     await expect(open({ from, reading })).rejects.toThrow('redirect:/zh-CN/workbench' + suffix)
@@ -127,6 +132,10 @@ describe('personal reading handoff', () => {
     { reading: [reading, reading], from },
     { from, reading, report: reading },
     { reading, from, next: '/en' },
+    { ref: [reading, reading] },
+    { ref: 'invalid' },
+    { ref: reading, next: '/en' },
+    { ref: reading, report: reading },
   ])('rejects conflicting intent %#', async (data) => {
     await expect(open(data)).rejects.toThrow('notFound')
     expect(requireBrowserSession).not.toHaveBeenCalled()
