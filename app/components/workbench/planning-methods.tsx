@@ -26,6 +26,7 @@ function CandidateDeclaration({
   const { csrfToken, user } = useWorkbench()
   const [open, setOpen] = useState(false)
   const query = useQuery({
+    refetchOnWindowFocus: true,
     queryKey: ['planning-methods', user?.actorId, 'declaration', reference],
     queryFn: () => planningDeclaration(reference, csrfToken),
     enabled: open,
@@ -35,7 +36,7 @@ function CandidateDeclaration({
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t('candidateDeclaration')}</summary>
       {open &&
-        (query.isError ? (
+        (query.isError || query.isPaused ? (
           <RequestFailure error={query.error} retry={() => void query.refetch()} />
         ) : !query.data || query.isFetching ? (
           <p>{t('loading')}</p>
@@ -110,16 +111,20 @@ export function PlanningMethods({
     setFacet(allMethods)
   }
   const regular = useQuery({
+    refetchOnWindowFocus: true,
     enabled: !facet.kind,
     queryKey: ['planning-methods', user?.actorId, 'planning', offset, basis],
     queryFn: () => listPlanningMethods(offset, basis, csrfToken),
   })
   const filtered = useQuery({
+    refetchOnWindowFocus: true,
     queryKey: ['planning-methods', user?.actorId, 'browse', facet, offset, basis],
     enabled: !!facet.kind,
     queryFn: () => browsePlanningDirectory(facet, offset, basis, csrfToken),
   })
   const query = facet.kind ? filtered : regular
+  const current =
+    facet.kind && filtered.isSuccess && filtered.fetchStatus === 'idle' ? filtered.data : undefined
   return (
     <div className="space-y-3">
       <DirectoryFacets
@@ -128,8 +133,8 @@ export function PlanningMethods({
           setFacet(v)
           setPages([0])
         }}
-        categories={filtered.data?.categories}
-        total={filtered.data?.total}
+        categories={current?.categories}
+        total={current?.total}
       />
       {forQuestion === undefined && (
         <form
@@ -181,9 +186,9 @@ export function PlanningMethods({
           ? t('planningScope')
           : t('planningRank', { question: basis.question })}
       </p>
-      {query.isError ? (
+      {query.isError || query.isPaused ? (
         <RequestFailure error={query.error} retry={() => void query.refetch()} />
-      ) : !query.data ? (
+      ) : !query.data || query.isFetching ? (
         <p>{t('loading')}</p>
       ) : (
         <>

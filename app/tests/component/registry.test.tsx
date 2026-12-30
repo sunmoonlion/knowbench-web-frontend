@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -1030,6 +1030,27 @@ it('uses the current question and hands its exact version to the planning draft 
     { stage: 'composition', question: '核对原行' },
     'csrf',
   )
+
+  let deny!: () => void
+  browse.mockImplementationOnce(
+    () =>
+      new Promise((_, reject) => {
+        deny = () => reject(new Error('access withdrawn'))
+      }),
+  )
+  try {
+    focusManager.setFocused(false)
+    focusManager.setFocused(true)
+    await waitFor(() => expect(deny).toBeTypeOf('function'))
+    await waitFor(() => expect(screen.queryByText('共 1 项')).toBeNull())
+    expect(screen.queryByRole('button', { name: zh.planningMethods.chooseVersion })).toBeNull()
+    deny()
+    await screen.findByRole('alert')
+    expect(screen.queryByText('共 1 项')).toBeNull()
+    expect(screen.queryByRole('button', { name: zh.planningMethods.chooseVersion })).toBeNull()
+  } finally {
+    focusManager.setFocused(undefined)
+  }
 })
 
 it('拒绝详情返回的其他账号和修订', async () => {
