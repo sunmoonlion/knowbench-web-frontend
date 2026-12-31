@@ -872,6 +872,8 @@
     "platform": "Uses the sandbox account. Check the statement for actual charges."
   },
   "usageOrigin": {
+    "organization": "Organization request {id}",
+    "openOrganization": "Return to organization request",
     "trialNumber": "Trial {id}",
     "openTrial": "View original trial",
     "hideTrial": "Hide trial",

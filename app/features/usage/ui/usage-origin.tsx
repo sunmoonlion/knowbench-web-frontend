@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 import { ExecutionSummary } from '@/components/workbench/agent-details'
 import { useWorkbench } from '@/lib/workbench/context'
 import { conversationRoute, routes } from '@/lib/workbench/routes'
+import { CrossAppLink } from '@/components/common/cross-app-link'
 import { BillingLinks } from '@/components/workbench/billing-links'
 import { useUsageOrigin } from '../api/usage-origin'
 
@@ -43,7 +44,19 @@ export function UsageOrigin({ reference }: { reference: string }) {
         {data ? (
           <>
             <BillingLinks receipts={[data.receipt]} />
-            {data.kind === 'program-trial' ? (
+            {data.kind === 'library-organize' ? (
+              <>
+                <p>{t('organization', { id: data.operation })}</p>
+                <CrossAppLink
+                  to="knowbase.library"
+                  values={{ organization_work: data.operation }}
+                  className={action}
+                  fallback={<p>{t('noLink')}</p>}
+                >
+                  {t('openOrganization')}
+                </CrossAppLink>
+              </>
+            ) : data.kind === 'program-trial' ? (
               <OriginalTrial key={data.trial_id} id={data.trial_id} target={data.target} />
             ) : (
               <>

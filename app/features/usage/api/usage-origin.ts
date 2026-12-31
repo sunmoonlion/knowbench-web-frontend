@@ -45,7 +45,12 @@ const trial = z.strictObject({
   trial_id: uuid,
   target: z.union([draftTarget, programTarget]),
 })
-const usageOriginSchema = z.discriminatedUnion('kind', [conversation, trial])
+const organization = z.strictObject({
+  kind: z.literal('library-organize'),
+  operation: uuid,
+  receipt: billingReceiptSchema.extend({ kind: z.literal('instruction') }),
+})
+const usageOriginSchema = z.discriminatedUnion('kind', [conversation, trial, organization])
 
 export function useUsageOrigin(reference: string) {
   const { user } = useWorkbench()

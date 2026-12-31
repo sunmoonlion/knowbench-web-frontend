@@ -62,13 +62,19 @@ test('sign-in preserves only the localized center destination', async ({ page })
   expect(new URL(page.url()).searchParams.get('return_to')).toBe('/en/dashboard')
 })
 
-test('anonymous task return keeps only one task id for the current locale', async ({ page }) => {
+test('anonymous task and usage return keeps only one verified id for the current locale', async ({
+  page,
+}) => {
   const id = '2c0584ad-326a-4736-923c-b841abe61275'
   await page.route('**/api/auth/web/login?**', (route) =>
     route.fulfill({ contentType: 'text/plain', body: 'SSO authorization started' }),
   )
   await page.setExtraHTTPHeaders({ 'x-workbench-entry': id })
   for (const [path, expected] of [
+    ['/en/workbench/usage/' + id, '/en/workbench/usage/' + id],
+    ['/zh-CN/workbench/usage/' + id, '/zh-CN/workbench/usage/' + id],
+    ['/en/workbench/usage/unknown', '/en/dashboard'],
+    ['/en/workbench/usage/' + id + '?ref=' + id, '/en/dashboard'],
     ['/en/workbench?ref=' + id, '/en/dashboard?ref=' + id],
     ['/zh-CN/workbench?from=knowbase&ref=' + id, '/zh-CN/dashboard?ref=' + id],
     ['/en/workbench?ref=' + id + '&ref=' + id, '/en/dashboard'],

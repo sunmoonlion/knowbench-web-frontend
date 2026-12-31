@@ -12,6 +12,13 @@ function at(locale: string, ...parts: string[]) {
   return `/${[locale, 'workbench', ...parts].map(encodeURIComponent).join('/')}`
 }
 
+export function usageReturn(path: string | null, locale: string) {
+  const prefix = at(locale, 'usage') + '/'
+  if (!path?.startsWith(prefix)) return null
+  const id = z.uuid().safeParse(path.slice(prefix.length))
+  return id.success ? prefix + id.data.toLowerCase() : null
+}
+
 export function taskIdOf(ref: string | null): string | null {
   return z.uuid().safeParse(ref).data?.toLowerCase() ?? null
 }

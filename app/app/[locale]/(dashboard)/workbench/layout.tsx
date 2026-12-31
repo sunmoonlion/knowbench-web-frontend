@@ -1,5 +1,5 @@
 import { headers } from 'next/headers'
-import { routes, taskIdOf } from '@/lib/workbench/routes'
+import { routes, taskIdOf, usageReturn } from '@/lib/workbench/routes'
 import { SessionBoundary } from '@/components/auth/session-boundary'
 import { WorkbenchShell } from '@/features/shell'
 import { requireBrowserSession } from '@/lib/server/auth-session'
@@ -23,7 +23,7 @@ export default async function WorkbenchLayout({
       ? routes.methods(locale)
       : task
         ? `/${locale}/dashboard?ref=${task}`
-        : undefined
+        : (usageReturn(entry, locale) ?? undefined)
   const session = await requireBrowserSession(locale, next)
   return (
     <SessionBoundary session={session} locale={locale}>

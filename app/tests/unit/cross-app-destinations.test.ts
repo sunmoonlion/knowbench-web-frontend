@@ -15,7 +15,7 @@ describe('where knowbench takes people', () => {
       'knowbase.library': {
         target: 'knowbase',
         segments: ['library'],
-        params: ['material', 'version_no', 'category'],
+        params: ['material', 'version_no', 'category', 'organization_work'],
       },
       'knowlab.studio': { target: 'knowlab', segments: ['studio'], params: ['method_kind'] },
       'knowlab.methods': {

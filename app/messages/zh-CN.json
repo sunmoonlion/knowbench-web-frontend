@@ -872,6 +872,8 @@
     "platform": "使用沙箱的默认账号，实际费用以账单为准。"
   },
   "usageOrigin": {
+    "organization": "智能整理请求 {id}",
+    "openOrganization": "返回原整理请求",
     "trialNumber": "试跑编号 {id}",
     "openTrial": "查看原试跑",
     "hideTrial": "收起原试跑",

@@ -155,3 +155,35 @@ it.each(['draft', 'version'])('账户按凭据只定位本人原试跑，点开�
   })
   expect(screen.getByText(new RegExp(trial))).toBeVisible()
 })
+
+it('从本人用量沿整理请求回原库，不显示内部会话和原文', async () => {
+  const operation = crypto.randomUUID()
+  const fetcher = vi.fn(async (path: string, options?: RequestInit) => {
+    expect(options?.method ?? 'GET').toBe('GET')
+    if (path.endsWith('/cross-app/links'))
+      return Response.json({
+        app: 'knowbench',
+        targets: { knowbase: { web_base_url: 'https://base.example.test' } },
+      })
+    expect(path).toMatch('/usage/' + reference)
+    return Response.json({
+      kind: 'library-organize',
+      operation,
+      receipt: {
+        reference,
+        currency: 'CNY',
+        kind: 'instruction',
+        occurred: '2026-12-31T12:34:56Z',
+      },
+    })
+  })
+  vi.stubGlobal('fetch', fetcher)
+  render(view(reference))
+  const link = await screen.findByRole('link', { name: '返回原整理请求' })
+  const url = new URL(link.getAttribute('href')!)
+  expect(url.origin + url.pathname).toBe('https://base.example.test/zh-CN/library')
+  expect(url.searchParams.get('organization_work')).toBe(operation)
+  expect(url.searchParams.has('session')).toBe(false)
+  expect(url.searchParams.has('material')).toBe(false)
+  expect(fetcher).toHaveBeenCalledTimes(2)
+})
