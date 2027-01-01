@@ -15,6 +15,7 @@ import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
 import * as planning from '@/lib/workbench/planning-methods'
 import * as controls from '@/lib/workbench/program-controls'
+import samples from '../fixtures/capabilities-v1.samples.json'
 import { inspected } from '../fixtures/program-inspection'
 import * as review from '@/lib/workbench/program-inspection'
 import * as drafts from '@/lib/workbench/program-drafts'
@@ -1399,4 +1400,42 @@ it('从旧版入口进详情展开命中版，详情只显示该版的归属', a
   expect(detail.queryByText(/银行/)).toBeNull()
   expect(detail.getByText(zh.specialty.unclassified)).toBeVisible()
   expect(write).not.toHaveBeenCalled()
+})
+
+it('查回 Skill 安装原号后，列表临时失败保留归属回执，撤权后撤下', async () => {
+  const result = api.skillImportResult.parse(samples.SkillImportResult)
+  const t = zh.methodSkillCenter
+  const read = vi.spyOn(api, 'skillImportReceipt').mockResolvedValue(result)
+  const confirm = vi.spyOn(api, 'confirmSkill')
+  vi.spyOn(api, 'openInstallation').mockResolvedValue(
+    api.installationSchema.parse(samples.InstallationView),
+  )
+  let reject = 503
+  const list = vi.spyOn(registry, 'searchResources').mockImplementation(async (q) => {
+    if (q.asset_id === result.id) throw new WorkbenchError('unavailable', reject)
+    return resources([])
+  })
+  vi.stubGlobal('fetch', async () => Response.json({ code: 'unavailable' }, { status: 503 }))
+  const key = 'skill-import:' + asset_id + ':center'
+  sessionStorage.setItem(key, result.operation_id)
+  try {
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: t.add.skill }))
+    fireEvent.click(await screen.findByRole('button', { name: zh.skillImport.check }))
+    const receipt = await screen.findByText(/Bank \/ Loans/)
+    expect(receipt).toHaveTextContent(result.operation_id)
+    await waitFor(() => expect(list.mock.calls.some(([f]) => f.asset_id === result.id)).toBe(true))
+    expect(receipt).toBeVisible()
+    expect(read).toHaveBeenCalledOnce()
+    expect(read.mock.calls[0][0]).toBe(result.operation_id)
+    expect(sessionStorage.getItem(key)).toBeNull()
+    reject = 403
+    fireEvent.click(screen.getByRole('button', { name: t.refresh }))
+    expect(await screen.findByText(zh.resourceSpecialties.revoked)).toBeVisible()
+    expect(screen.queryByText(new RegExp(result.operation_id))).toBeNull()
+    expect(screen.queryByText(/Bank \/ Loans/)).toBeNull()
+    expect(confirm).not.toHaveBeenCalled()
+  } finally {
+    sessionStorage.removeItem(key)
+  }
 })

@@ -111,6 +111,14 @@ beforeEach(() => {
     'fetch',
     vi.fn(async (input: string, init: RequestInit = {}) => {
       const path = String(input)
+      if (path.endsWith('/resources/specialties'))
+        return Response.json({
+          classification_revision: 3,
+          industries: [{ code: 'ind_bank', label: 'Bank', parent: null, active: true }],
+          specialties: [
+            { code: 'spc_loan', industry: 'ind_bank', label: 'Loans', parent: null, active: true },
+          ],
+        })
       if (path.includes('/operations/wording?')) {
         return Response.json({
           basis: 'b'.repeat(64),
@@ -335,7 +343,10 @@ beforeEach(() => {
         if (path.includes('/skill-imports/') && init.method === 'DELETE')
           return new Response(null, { status: 204 })
         if (path.includes('/skill-imports/') && path.endsWith('/confirm'))
-          return Response.json(catalog.assets[1], { status: 201 })
+          return Response.json(
+            { ...catalog.assets[1], operation_id: body.operation_id, classification: null },
+            { status: 201 },
+          )
         if (path.endsWith('/capabilities')) {
           const { tool_proofs, ...fields } = body
           selection = {
@@ -1033,6 +1044,7 @@ it('imports a pure instruction skill with explicitly chosen connection dependenc
       },
     ],
   })
+  expect(writes[1].body.classification).toBeUndefined()
   expect(writes[1].body.dependencies).toBeUndefined()
   expect(writes[1].body.content).toBeUndefined()
   expect(writes[0].body.source).toEqual({
@@ -3009,4 +3021,145 @@ it('keeps a refused receipt lookup separate from a refused new discovery', async
     expect(screen.getByRole('button', { name: zh.connectionRefresh.retrieve })).toBeEnabled(),
   )
   expect(posts).toBe(2)
+})
+
+it('keeps the whole Skill classification through preview, reads the lost receipt and never re-installs', async () => {
+  const normal = globalThis.fetch
+  const imported = vi.fn()
+  const confirmed = fixtures.SkillImportResult
+  let operation = '',
+    reads = 0,
+    cancelled = 0
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
+    if (path.includes('/results/')) {
+      reads++
+      expect(path.endsWith('/results/' + operation)).toBe(true)
+      return Response.json({
+        ...confirmed,
+        operation_id: operation,
+        classification: { ...confirmed.classification, operation },
+      })
+    }
+    const response = await normal(path, init)
+    if (init.method === 'DELETE') cancelled++
+    if (path.endsWith('/confirm')) {
+      operation = JSON.parse(String(init.body)).operation_id
+      throw new TypeError('reply lost')
+    }
+    return response
+  })
+  const view = () =>
+    page(<Installation kind="skill" handoff={null} done={vi.fn()} imported={imported} />)
+  const prior = view()
+  fireEvent.change(await screen.findByLabelText(zh.capabilities.repositoryUrl), {
+    target: { value: 'https://github.com/owner/first' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
+  fireEvent.change(await screen.findByLabelText(zh.specialty.addService), {
+    target: { value: 'ind_bank' },
+  })
+  fireEvent.change(screen.getByLabelText(zh.specialty.addTopic), { target: { value: 'spc_loan' } })
+  fireEvent.click(screen.getByRole('button', { name: zh.skillImport.confirm }))
+  await screen.findByText(zh.skillImport.pending)
+  expect(screen.getByText(operation)).toBeVisible()
+  expect(writes[1].body.classification).toEqual({
+    classification_revision: 3,
+    service_industries: ['ind_bank'],
+    specialties: ['spc_loan'],
+  })
+  prior.unmount()
+  view()
+  fireEvent.click(await screen.findByRole('button', { name: zh.skillImport.check }))
+  await waitFor(() =>
+    expect(imported).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operation_id: operation,
+        classification: expect.objectContaining({ operation, paths: ['Bank / Loans'] }),
+      }),
+    ),
+  )
+  expect(writes).toHaveLength(2)
+  expect([reads, cancelled]).toEqual([1, 0])
+  expect(JSON.stringify(sessionStorage)).not.toContain(operation)
+})
+
+it('keeps a separate draft per candidate and clears all choices when returning to the source', async () => {
+  const normal = globalThis.fetch
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
+    const response = await normal(path, init)
+    if (!path.endsWith('/skill-imports')) return response
+    const data = await response.json()
+    const [one] = data.candidates
+    return Response.json({
+      ...data,
+      total: 2,
+      count: 2,
+      candidates: [one, { ...one, path: 'other', name: 'another' }],
+    })
+  })
+  page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
+  fireEvent.change(await screen.findByLabelText(zh.capabilities.repositoryUrl), {
+    target: { value: 'https://github.com/owner/pair' },
+  })
+  const preview = () =>
+    fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
+  const select = async (name: RegExp) => fireEvent.click(await screen.findByRole('radio', { name }))
+  const selected = () => screen.queryByRole('button', { name: zh.skillImport.omit })
+  preview()
+  await select(/notice/)
+  fireEvent.change(await screen.findByLabelText(zh.specialty.addService), {
+    target: { value: 'ind_bank' },
+  })
+  expect(selected()).toBeVisible()
+  await select(/another/)
+  expect(selected()).toBeNull()
+  await select(/notice/)
+  expect(selected()).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: zh.skillImport.back }))
+  preview()
+  await select(/notice/)
+  expect(selected()).toBeNull()
+  expect(writes.filter((w) => w.path.endsWith('/confirm'))).toEqual([])
+})
+
+it('keeps only the preview number after losing its response and clears the content after loss of access', async () => {
+  const normal = globalThis.fetch
+  let id = '',
+    attempts = 0,
+    reads = 0
+  let original: Response
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit = {}) => {
+    if (path.endsWith('/skill-imports')) {
+      id = JSON.parse(String(init.body)).preview_id
+      original = await normal(path, init)
+      attempts++
+      throw new TypeError('preview lost')
+    }
+    if (id && path.includes('/skill-imports/' + id + '?')) {
+      reads++
+      return original
+    }
+    if (path.endsWith('/confirm')) return Response.json({ code: 'denied' }, { status: 403 })
+    return normal(path, init)
+  })
+  const view = () => page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
+  const prior = view()
+  fireEvent.change(await screen.findByLabelText(zh.capabilities.repositoryUrl), {
+    target: { value: 'https://github.com/owner/restricted' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
+  await screen.findByText(zh.skillImport.pendingPreview)
+  expect(screen.getByText(id)).toBeVisible()
+  prior.unmount()
+  view()
+  fireEvent.click(await screen.findByRole('button', { name: zh.skillImport.lookupPreview }))
+  const confirm = await screen.findByRole('button', { name: zh.skillImport.confirm })
+  fireEvent.change(await screen.findByLabelText(zh.specialty.addService), {
+    target: { value: 'ind_bank' },
+  })
+  fireEvent.click(confirm)
+  await waitFor(() => expect(screen.queryByRole('radio', { name: /notice/ })).toBeNull())
+  expect(screen.queryByText(zh.skillImport.classify)).toBeNull()
+  expect([attempts, reads]).toEqual([1, 1])
+  expect(JSON.stringify(sessionStorage)).not.toContain(id)
 })

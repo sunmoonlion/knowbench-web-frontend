@@ -4707,6 +4707,12 @@
     "manual": "当前没有其他可选操作或程序。请核对已填写的内容，仍可跳过建议并安装。"
   },
   "skillImport": {
+    "classify": "这份 Skill 的专业分类（可选）",
+    "privateScope": "安装后仅自己可见。选择只用于查找这份 Skill，引用的程序入口单独整理。",
+    "omit": "本次留空",
+    "previewUnconfirmed": "暂未查到预览，请保留原号。",
+    "pendingPreview": "刚才的预览结果待核，请按原号查回。",
+    "lookupPreview": "查回预览",
     "switch": "确认保存并切换版本",
     "repository": "从仓库导入",
     "file": "从文件导入",

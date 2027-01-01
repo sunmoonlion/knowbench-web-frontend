@@ -101,7 +101,7 @@ export function Installation({
   handoff,
 }: {
   skillChanged?: (saved: DecisionReceipt) => void
-  imported?: (id: string) => void
+  imported?: (result: api.SkillImportResult) => void
   connected?: OpenAccount
   connectionChanged?: (result: ChangeReceipt) => void
   refreshed?: (receipt: api.RefreshReceipt) => void

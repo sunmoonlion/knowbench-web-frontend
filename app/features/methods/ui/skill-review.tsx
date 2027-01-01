@@ -13,6 +13,9 @@ import {
 import { SkillSuggestions } from './skill-suggestions'
 import type * as api from '@/lib/workbench/capabilities'
 import { operationIdentity, reviewedOption } from '@/lib/workbench/skill-changes'
+import { SpecialtyPicker } from '@/components/common/specialty-picker'
+import { classificationIssue, selection, type Assignment } from '@/contracts/specialty'
+import { useSpecialties } from './resource-specialties'
 import { SkillDifference } from './skill-difference'
 
 type Candidate = api.SkillPage['candidates'][number]
@@ -224,6 +227,8 @@ export function SkillReview({
   options,
   scriptsEnabled,
   locked,
+  assignment,
+  choose,
   confirm,
 }: {
   item: Candidate
@@ -231,10 +236,17 @@ export function SkillReview({
   options: api.DependencyOption[]
   scriptsEnabled: boolean
   locked: boolean
+  assignment: Assignment
+  choose: (next: Assignment) => void
   confirm: (body: api.SkillConfirmation) => void
 }) {
   const c = useTranslations('capabilities')
   const t = useTranslations('skillImport')
+  const labels = useTranslations('resourceSpecialties')
+  const vocabulary = useSpecialties(item.nested.length === 0)
+  const v = vocabulary.isError ? undefined : vocabulary.data
+  const { classification_revision, service_industries, specialties } = assignment
+  const hasChoice = !!(service_industries.length || specialties.length)
   const [additional, set] = useState<Extra>({})
   const [newVersion, setNewVersion] = useState('')
   const [description, setDescription] = useState('')
@@ -278,6 +290,7 @@ export function SkillReview({
   }))
   const stale = extra.length + picked.length !== Object.keys(additional).length
   const invalid =
+    (hasChoice && (!classification_revision || !v || !!classificationIssue(assignment, v, true))) ||
     stale ||
     programNeeds.length > 30 ||
     adoptions.length > 30 ||
@@ -296,6 +309,9 @@ export function SkillReview({
         const missing = (key: string) => String(form.get(key) ?? '').trim()
         confirm({
           kind: page.kind,
+          ...(hasChoice && classification_revision
+            ? { classification: { classification_revision, service_industries, specialties } }
+            : {}),
           switch: item.comparison?.switch,
           path: item.path,
           digest: item.digest,
@@ -424,6 +440,30 @@ export function SkillReview({
               }
             />
           )}
+          <div className="min-w-0 space-y-2 rounded-lg border p-3">
+            <p className="font-medium">{t('classify')}</p>
+            <p>{t('privateScope')}</p>
+            {v ? (
+              <SpecialtyPicker
+                vocabulary={v}
+                value={assignment}
+                set={(patch) => choose({ ...assignment, ...patch })}
+              />
+            ) : (
+              vocabulary.isError && <p role="alert">{labels('unavailable')}</p>
+            )}
+            {hasChoice && (
+              <Button type="button" variant="outline" onClick={() => choose(selection(null))}>
+                {t('omit')}
+              </Button>
+            )}
+            {(vocabulary.isError ||
+              (v && hasChoice && classificationIssue(assignment, v, true))) && (
+              <Button type="button" variant="outline" onClick={() => void vocabulary.refetch()}>
+                {labels('reload')}
+              </Button>
+            )}
+          </div>
           <OperationRequirements declared={declared} options={options} />
           <SkillPrograms needs={required} status={item.program_status} />
           <ManualChoices choices={choices} additional={additional} set={set} />

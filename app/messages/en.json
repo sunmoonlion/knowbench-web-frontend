@@ -4707,6 +4707,12 @@
     "manual": "No other operations or programs are available. Check any manual entries, or skip and install."
   },
   "skillImport": {
+    "classify": "Specialties for this Skill (optional)",
+    "privateScope": "Only you can see this after installation. These choices help you find the whole Skill. Classify program entries separately.",
+    "omit": "Leave blank",
+    "previewUnconfirmed": "The preview is unavailable. Keep its original number.",
+    "pendingPreview": "Check the original preview before continuing.",
+    "lookupPreview": "Check preview",
     "switch": "Save and switch version",
     "repository": "From repository",
     "file": "From file",

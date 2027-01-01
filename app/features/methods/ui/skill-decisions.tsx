@@ -20,7 +20,7 @@ type Props = {
   history?: api.SkillHistory | null
   options: api.DependencyOption[]
   scriptsEnabled: boolean
-  installed: (id: string) => void
+  installed: (result: api.SkillImportResult) => void
   finished: (saved: changes.DecisionReceipt) => void
 }
 

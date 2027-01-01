@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, expect, it, vi } from 'vitest'
+import { selection } from '@/contracts/specialty'
 import { SkillReview } from '@/features/methods/ui/skill-review'
 import { SkillAdviceHistory } from '@/features/methods/ui/skill-suggestions'
 import { WorkbenchProvider } from '@/lib/workbench/context'
@@ -90,6 +91,8 @@ function show(confirm = vi.fn(), preview: SkillPage = page) {
         >
           <SkillAdviceHistory />
           <SkillReview
+            assignment={selection(null)}
+            choose={vi.fn()}
             page={preview}
             item={preview.candidates[0]}
             scriptsEnabled
@@ -128,7 +131,13 @@ function network(mode: 'ok' | 'lost' | 'wrong' | 'scope' = 'ok') {
     }
     throw new Error('unexpected path')
   })
-  vi.stubGlobal('fetch', send)
+  vi.stubGlobal('fetch', (path: string, init: RequestInit) =>
+    path.endsWith('/resources/specialties')
+      ? Promise.resolve(
+          Response.json({ classification_revision: 3, industries: [], specialties: [] }),
+        )
+      : send(path, init),
+  )
   return send
 }
 afterEach(() => {
@@ -153,7 +162,7 @@ it('quotes only explicit lines and saves adoption only on installation', async (
   expect(button(t.accept)).toBeDisabled()
   fireEvent.click(button(t.ignore))
   fireEvent.click(button(t.undo))
-  const select = screen.getByRole('combobox') as HTMLSelectElement
+  const select = screen.getByRole('combobox', { name: t.resource }) as HTMLSelectElement
   fireEvent.change(select, { target: { value: select.options[1].value } })
   fireEvent.click(button(t.accept))
   expect(screen.getByText(t.accepted)).toBeVisible()
@@ -208,7 +217,7 @@ it('distinguishes a missing declaration from a confirmed program and preserves t
   expect(screen.getByText(declared.purpose)).toBeVisible()
   selectLines()
   fireEvent.click(await screen.findByText(t.send))
-  const select = (await screen.findByRole('combobox')) as HTMLSelectElement
+  const select = (await screen.findByRole('combobox', { name: t.resource })) as HTMLSelectElement
   expect(select.options).toHaveLength(4)
   expect(select.options[3].text).toContain(program.source_id)
   fireEvent.change(select, { target: { value: select.options[3].value } })

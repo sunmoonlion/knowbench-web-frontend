@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   assetSchema,
+  skillImportResult,
   installationSchema,
   publicOperationsSchema,
   selectionSchema,
@@ -70,6 +71,14 @@ describe('provider-owned capability v1', () => {
     expect(
       installationSchema.safeParse({ ...samples.InstallationView, units: undefined }).success,
     ).toBe(false)
+    expect(skillImportResult.parse(samples.SkillImportResult).classification?.paths).toEqual([
+      'Bank / Loans',
+    ])
+    expect(
+      skillImportResult.safeParse({ ...samples.SkillImportResult, operation_id: samples.Asset.id })
+        .success,
+    ).toBe(false)
+    expect(skillImportResult.safeParse(samples.Asset).success).toBe(false)
     const [service] = installationSchema.parse(samples.InstallationView).services
     const page = publicOperationsSchema.parse(samples.PublicOperations)
     expect(page.listing).toEqual(service.public_listing)

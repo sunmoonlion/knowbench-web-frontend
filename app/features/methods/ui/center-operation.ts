@@ -13,8 +13,19 @@ function read(key: string) {
   }
 }
 
+export function rejected(error: unknown) {
+  return (
+    error instanceof WorkbenchError && [400, 403, 404, 409, 413, 422].includes(error.status ?? 0)
+  )
+}
+
 export function useCenterOperation(
-  kind: 'mcp-connection' | 'skill-import' | 'skill-decision' | 'resource-specialty',
+  kind:
+    | 'mcp-connection'
+    | 'skill-preview'
+    | 'skill-import'
+    | 'skill-decision'
+    | 'resource-specialty',
   handoff: string | null,
 ) {
   const { user } = useWorkbench()
@@ -40,11 +51,7 @@ export function useCenterOperation(
       clear(id)
       return saved
     } catch (error) {
-      if (
-        error instanceof WorkbenchError &&
-        error.status &&
-        [400, 403, 404, 409, 422].includes(error.status)
-      ) {
+      if (rejected(error)) {
         clear(id)
       } else setWaiting(id)
       throw error

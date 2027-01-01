@@ -24,15 +24,15 @@ const unitKey = z.strictObject({
   revision: z.int().positive(),
   definition: z.string().regex(/^[a-f0-9]{64}$/),
 })
-const tagged = methodAssignmentSchema.extend({ operation: z.uuid() })
-const unit = unitKey.extend({ purpose: z.string(), classification: tagged.nullable() })
+export const resourceAssignment = methodAssignmentSchema.extend({ operation: z.uuid() })
+const unit = unitKey.extend({ purpose: z.string(), classification: resourceAssignment.nullable() })
 export type ResourceUnit = z.infer<typeof unit>
 export const resourceUnits = z
   .record(z.string(), unit)
   .refine((rows) => Object.entries(rows).every(([key, value]) => key === value.entry))
 const receipt = z.strictObject({
   target: unitKey.extend({ kind: resourceKind, asset_id: z.uuid() }),
-  classification: tagged,
+  classification: resourceAssignment,
 })
 export type SpecialtyReceipt = z.infer<typeof receipt>
 const resource = z.strictObject({

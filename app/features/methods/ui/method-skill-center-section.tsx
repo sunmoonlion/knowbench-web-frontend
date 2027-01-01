@@ -11,7 +11,7 @@ import {
 import { ChangeResult } from '@/components/workbench/connection-changes'
 import type { ChangeReceipt } from '@/lib/workbench/connection-changes'
 import { RefreshResult } from './connection-refresh'
-import type { RefreshReceipt } from '@/lib/workbench/capabilities'
+import type { RefreshReceipt, SkillImportResult } from '@/lib/workbench/capabilities'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { AuthorizationResult } from './connection-results'
@@ -190,7 +190,7 @@ function Center({
       page: 1,
     }))
   }
-  function imported(id: string) {
+  function imported({ id, operation_id, classification }: SkillImportResult) {
     type('')
     change({
       kind: 'skill',
@@ -200,7 +200,9 @@ function Center({
       attention: false,
       term: '',
     })
-    report(t('imported'))
+    report(
+      [t('imported'), classification?.paths.join(' · '), operation_id].filter(Boolean).join(' · '),
+    )
     requestAnimationFrame(() => heading.current?.focus())
   }
   function openAccount(id: string) {
@@ -592,7 +594,7 @@ function Center({
               <Button size="sm" variant="outline" onClick={close}>
                 {t('back')}
               </Button>
-              {!handoff && <ClassificationNotice edits={edits} />}
+              {!handoff && <ClassificationNotice edits={edits} asset={row?.id ?? null} />}
               <h2 className="font-semibold">{row?.name ?? t('add.' + panel.kind)}</h2>
               {panel.account && !row && query.isPending ? (
                 <p role="status">{c('loading')}</p>

@@ -34,7 +34,7 @@ import {
 } from '@/lib/workbench/method-skill-center'
 import { useCenterOperation } from './center-operation'
 
-function denied(error: unknown) {
+export function denied(error: unknown) {
   return (
     error instanceof SessionRequestError ||
     (error instanceof WorkbenchError && [401, 403, 404].includes(error.status ?? 0))
@@ -167,7 +167,13 @@ export function useResourceEdits(
     original &&
     page &&
     page.revision !== confirmed?.listed &&
-    !page.items.some((r) => r.unit?.definition === receipt.target.definition)
+    !page.items.some(
+      (r) =>
+        r.id === receipt.target.asset_id &&
+        r.unit?.entry === receipt.target.entry &&
+        r.unit.revision === receipt.target.revision &&
+        r.unit.definition === receipt.target.definition,
+    )
   const access = useQuery({
     queryKey: [
       ...methodSkillCenterKey,
@@ -195,7 +201,7 @@ export function useResourceEdits(
 type Edits = ReturnType<typeof useResourceEdits>
 export type ShowClassification = (unit: ResourceUnit | undefined) => React.ReactNode
 
-export function ClassificationNotice({ edits }: { edits: Edits }) {
+export function ClassificationNotice({ edits, asset }: { edits: Edits; asset?: string | null }) {
   const t = useTranslations('resourceSpecialties')
   const { op, lookup, receipt, busy, forbidden } = edits
   const id =
@@ -209,6 +215,7 @@ export function ClassificationNotice({ edits }: { edits: Edits }) {
     )
   if (!id) return null
   const result = receipt?.classification.operation === id ? receipt : undefined
+  if (result && asset !== undefined && asset !== result.target.asset_id) return null
   return (
     <section
       role="status"

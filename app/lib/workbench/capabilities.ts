@@ -12,7 +12,7 @@ import { changeReceipt, affectedSessions } from './connection-changes'
 import { withHandoff } from './resource-handoffs'
 import { z } from 'zod'
 import { getJson, sendJson } from '@/lib/workbench/http'
-import { resourceUnits } from './method-skill-center'
+import { resourceAssignment, resourceUnits } from './method-skill-center'
 
 export const methodRequirementsSchema = z
   .object({
@@ -1392,7 +1392,24 @@ export type SkillSource =
   | { kind: 'repository'; url: string }
   | { kind: 'markdown' | 'written'; content: string }
   | { kind: 'zip'; archive_base64: string }
+export const skillImportResult = assetSchema
+  .extend({
+    kind: z.literal('skill'),
+    operation_id: z.uuid(),
+    classification: resourceAssignment.nullable(),
+  })
+  .refine(
+    (r) =>
+      !r.classification ||
+      (r.classification.operation === r.operation_id && r.classification.revision === 1),
+  )
+export type SkillImportResult = z.infer<typeof skillImportResult>
 export type SkillConfirmation = {
+  classification?: {
+    classification_revision: number
+    service_industries: string[]
+    specialties: string[]
+  }
   switch?: z.infer<typeof switchSchema>
   kind: SkillPage['kind']
   path: string
@@ -1414,10 +1431,15 @@ export const previewSkill = (
   source: SkillSource,
   csrfToken: string,
   update?: SkillHistory['pin'],
-) => sendJson(previewSchema, skillImports, { csrfToken, body: { preview_id, source, update } })
+) =>
+  sendJson(
+    previewSchema.refine((p) => p.preview_id === preview_id && p.kind === source.kind),
+    skillImports,
+    { csrfToken, body: { preview_id, source, update } },
+  )
 export const skillPage = (id: string, search: string, offset: number) =>
   getJson(
-    previewSchema,
+    previewSchema.refine((p) => p.preview_id === id),
     importPath(id) + '?' + new URLSearchParams({ search, offset: String(offset) }),
   )
 export const cancelPreview = (id: string, csrfToken: string) =>
@@ -1429,9 +1451,20 @@ export const confirmSkill = (
   csrfToken: string,
   handoff: string | null,
 ) =>
-  sendJson(assetSchema, withHandoff(importPath(id) + '/confirm', handoff), {
-    csrfToken,
-    body: { ...body, operation_id },
-  })
+  sendJson(
+    skillImportResult.refine(
+      (r) =>
+        r.operation_id === operation_id &&
+        r.classification?.classification_revision === body.classification?.classification_revision,
+    ),
+    withHandoff(importPath(id) + '/confirm', handoff),
+    {
+      csrfToken,
+      body: { ...body, operation_id },
+    },
+  )
 export const skillImportReceipt = (operation: string) =>
-  getJson(assetSchema, skillImports + '/results/' + encodeURIComponent(operation))
+  getJson(
+    skillImportResult.refine((r) => r.operation_id === operation),
+    skillImports + '/results/' + z.uuid().parse(operation),
+  )
