@@ -1,3 +1,4 @@
+import { WorkbenchError } from '@/lib/workbench/http'
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
@@ -49,6 +50,9 @@ const item: registry.Resource = {
 const resources = (items: registry.Resource[]) => ({
   items,
   revision: 'b'.repeat(64),
+  source_count: items.length,
+  unit_count: items.length,
+  skill_count: items.filter((x) => x.kind === 'skill').length,
   total: items.length,
   checked_at: '2026-12-16T11:00:00Z',
 })
@@ -81,12 +85,17 @@ it('keeps center actions off the page until their event handlers are ready', () 
   expect(markup).not.toContain('<button')
 })
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 it('只取本人资源，切换筛选重置翻页，返回后恢复焦点', async () => {
-  const list = vi
-    .spyOn(registry, 'searchResources')
-    .mockImplementation(async (q) => ({ ...resources([item]), total: q.kind ? 1 : 21 }))
+  const list = vi.spyOn(registry, 'searchResources').mockImplementation(async (q) => ({
+    ...resources([item]),
+    source_count: q.kind ? 1 : 21,
+    total: q.kind ? 1 : 21,
+  }))
   vi.spyOn(records, 'usagePage').mockResolvedValue({
     items: [],
     total: 0,
@@ -1187,4 +1196,150 @@ it('checks tools only on demand and keeps browser and desktop availability separ
   expect(await screen.findByText(t.browser + ' · ' + t.found)).toBeVisible()
   expect(screen.getByText(t.desktop + ' · ' + t.incomplete)).toBeVisible()
   expect(inventory).toEqual([JSON.stringify({ device_id: device })])
+})
+
+it('专业分类回执丢失只查原号，刷新失败保留原路径，失权后撤下结果', async () => {
+  const t = zh.resourceSpecialties
+  const url = '/api/workbench/method-skill-center/resources/'
+  const unit = {
+    entry: 'sample.py',
+    definition: '9'.repeat(64),
+    revision: 1,
+    purpose: '私有程序说明',
+    classification: null,
+  }
+  let operation = ''
+  let writes = 0,
+    reads = 0,
+    failed = false,
+    revoke = false
+  const branch = { code: 'ind_bank', label: '某行业', parent: null, active: true }
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    if (path === url + 'specialties' && init.method === 'GET')
+      return Response.json({ classification_revision: 7, industries: [branch], specialties: [] })
+    if (path === url + 'search') {
+      if (failed) return new Response(null, { status: 503 })
+      const byUnit = JSON.parse(String(init.body)).view === 'units'
+      return Response.json(resources([{ ...item, ...(byUnit ? { unit } : {}) }]))
+    }
+    const target = {
+      asset_id: item.id,
+      kind: item.kind,
+      entry: unit.entry,
+      revision: 1,
+      definition: unit.definition,
+    }
+    if (path === url + 'specialties' && init.method === 'POST') {
+      writes++
+      const body = JSON.parse(String(init.body))
+      operation = body.operation
+      expect(body).toEqual({
+        operation,
+        target,
+        expected_revision: 0,
+        classification_revision: 7,
+        service_industries: ['ind_bank'],
+        specialties: [],
+      })
+      return new Response('{', { status: 200 })
+    }
+    if (operation && path === url + 'specialties/' + operation && init.method === 'GET') {
+      reads++
+      if (revoke) return new Response(null, { status: 403 })
+      failed = true
+      return Response.json({
+        target,
+        classification: {
+          operation,
+          revision: 1,
+          classification_revision: 7,
+          affiliations: { ind_bank: [] },
+          paths: ['旧路径'],
+        },
+      })
+    }
+    throw new Error(path)
+  })
+  const view = renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: t.units }))
+  const edit = await screen.findByRole('button', { name: t.edit })
+  await waitFor(() => expect(edit).toBeEnabled())
+  fireEvent.click(edit)
+  fireEvent.change(screen.getByLabelText(zh.specialty.addService), {
+    target: { value: branch.code },
+  })
+  fireEvent.click(screen.getByRole('button', { name: t.save }))
+  await waitFor(() => expect(writes).toBe(1))
+  expect(await screen.findByText(operation)).toBeVisible()
+  view.unmount()
+  renderPage()
+  expect(await screen.findByText(operation)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: t.lookup }))
+  expect(await screen.findByText(/旧路径/)).toBeVisible()
+  expect(await screen.findByRole('alert')).toBeVisible()
+  expect(screen.getByText(operation)).toBeVisible()
+  revoke = true
+  fireEvent.click(screen.getByRole('button', { name: t.lookup }))
+  expect(await screen.findByText(t.revoked)).toBeVisible()
+  expect(screen.queryByText(/旧路径/)).toBeNull()
+  expect(screen.queryByText(operation)).toBeNull()
+  expect(screen.queryByText(unit.purpose)).toBeNull()
+  expect([writes, reads]).toEqual([1, 2])
+})
+
+it('手机详情中失权仍可见提示，刷新后只恢复获准的列表', async () => {
+  const t = zh.methodSkillCenter
+  let denied = false
+  const list = vi.spyOn(registry, 'searchResources').mockImplementation(async () => {
+    if (denied) throw new WorkbenchError('denied', 403)
+    return resources([item])
+  })
+  vi.spyOn(registry, 'programVersions').mockResolvedValue([])
+  renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: /回执/ }))
+  expect(await screen.findByRole('button', { name: t.back })).toBeVisible()
+  denied = true
+  fireEvent.click(screen.getByRole('button', { name: t.refresh }))
+  const notice = await screen.findByText(zh.resourceSpecialties.revoked)
+  expect(notice.closest('.hidden')).toBeNull()
+  expect(screen.queryByText(item.name)).toBeNull()
+  expect(screen.queryByRole('button', { name: t.back })).toBeNull()
+  denied = false
+  fireEvent.click(screen.getByRole('button', { name: t.refresh }))
+  expect(await screen.findByRole('button', { name: /回执/ })).toBeVisible()
+  expect(screen.queryByRole('button', { name: t.back })).toBeNull()
+  expect(list).toHaveBeenCalledTimes(3)
+})
+it('连续切换能力筛选共用当前词表，明确刷新时重新查版本', async () => {
+  const t = zh.resourceSpecialties
+  const branch = { code: 'ind_bank', label: '某行业', parent: null, active: true }
+  const vocabulary = vi
+    .spyOn(registry, 'resourceVocabulary')
+    .mockResolvedValue({ classification_revision: 7, industries: [branch], specialties: [] })
+  vi.spyOn(registry, 'searchResources').mockImplementation(async (q) =>
+    resources([
+      {
+        ...item,
+        ...(q.view === 'units'
+          ? {
+              unit: {
+                entry: 'sample.py',
+                definition: '9'.repeat(64),
+                revision: 1,
+                purpose: '说明',
+                classification: null,
+              },
+            }
+          : {}),
+      },
+    ]),
+  )
+  renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: t.units }))
+  await waitFor(() => expect(screen.getByRole('button', { name: t.edit })).toBeEnabled())
+  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.kind.program }))
+  await waitFor(() => expect(screen.getByRole('button', { name: t.edit })).toBeEnabled())
+  expect(vocabulary).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.refresh }))
+  await waitFor(() => expect(vocabulary).toHaveBeenCalledTimes(2))
 })

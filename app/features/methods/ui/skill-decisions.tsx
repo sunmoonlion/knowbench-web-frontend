@@ -10,7 +10,7 @@ import * as api from '@/lib/workbench/capabilities'
 import * as changes from '@/lib/workbench/skill-changes'
 import { useWorkbench } from '@/lib/workbench/context'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
-import { useImportOperation } from './import-operation'
+import { useCenterOperation } from './center-operation'
 import { SkillImporter } from './skill-importer'
 import { SkillDifference } from './skill-difference'
 
@@ -48,7 +48,7 @@ export function SkillNotice({
   finished: (item: changes.DecisionReceipt) => void
 }) {
   const t = useTranslations('skillVersions')
-  const op = useImportOperation('skill-decision', null)
+  const op = useCenterOperation('skill-decision', null)
   const client = useQueryClient()
   const read = useMutation({
     mutationFn: changes.check,
@@ -149,7 +149,7 @@ export function SkillDecisions(props: Props) {
   const t = useTranslations('skillVersions')
   const c = useTranslations('capabilities')
   const { csrfToken, user } = useWorkbench()
-  const op = useImportOperation('skill-decision', null)
+  const op = useCenterOperation('skill-decision', null)
   const [editing, edit] = useState(false)
   const [choice, set] = useState<{ action: changes.Decision; target: string }>()
   const review = useQuery({

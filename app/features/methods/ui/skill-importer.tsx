@@ -10,7 +10,7 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { WorkbenchError } from '@/lib/workbench/http'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import { useCheckResult } from './maintenance'
-import { useImportOperation } from './import-operation'
+import { useCenterOperation } from './center-operation'
 import { SkillReview } from './skill-review'
 import { SkillAdviceHistory } from './skill-suggestions'
 
@@ -35,7 +35,7 @@ const input = 'mt-1 w-full min-w-0 rounded-lg border bg-background px-3 py-2 tex
 export function SkillImporter({ options, scriptsEnabled, handoff, done, update, offers }: Props) {
   const t = useTranslations('skillImport')
   const c = useTranslations('capabilities')
-  const op = useImportOperation('skill-import', handoff)
+  const op = useCenterOperation('skill-import', handoff)
   const { csrfToken } = useWorkbench()
   const client = useQueryClient()
   const check = useCheckResult(handoff)

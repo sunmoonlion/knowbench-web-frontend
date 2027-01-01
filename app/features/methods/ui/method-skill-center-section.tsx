@@ -1,5 +1,12 @@
 'use client'
 
+import {
+  ClassificationNotice,
+  SpecialtySearch,
+  UnitClassification,
+  useResourceEdits,
+  useSpecialties,
+} from './resource-specialties'
 import { ChangeResult } from '@/components/workbench/connection-changes'
 import type { ChangeReceipt } from '@/lib/workbench/connection-changes'
 import { RefreshResult } from './connection-refresh'
@@ -82,6 +89,7 @@ function Center({
   id?: string
 }) {
   const t = useTranslations('methodSkillCenter')
+  const tags = useTranslations('resourceSpecialties')
   const c = useTranslations('capabilities')
   const callers = useTranslations('directRegistry.callers')
   function versionLabel(item: Resource) {
@@ -102,6 +110,8 @@ function Center({
   const [tab, setTab] = useState<Tab>('resources')
   const [filters, filter] = useState<ResourceFilters>({
     kind,
+    view: 'sources',
+    groups: null,
     term: '',
     attention: false,
     page: 1,
@@ -128,7 +138,17 @@ function Center({
     retry: false,
     gcTime: 0,
   })
-  const data = query.isError ? undefined : query.data
+  const vocab = useSpecialties(
+    !query.isPending &&
+      !handoff &&
+      tab === 'resources' &&
+      (filters.view === 'units' || !!filters.groups),
+  )
+  const edits = useResourceEdits(query.error, query.isFetching ? undefined : query.data, () => {
+    filter((prev) => ({ ...prev, page: 1, revision: undefined }))
+    void client.invalidateQueries({ queryKey: resourcePages(owner, locale) })
+  })
+  const data = query.isError || edits.forbidden ? undefined : query.data
   const row = panel?.account
     ? data?.items.find((item) => item.id === panel.account && item.kind === 'mcp')
     : panel?.item
@@ -148,14 +168,21 @@ function Center({
   }
   function imported(id: string) {
     type('')
-    change({ kind: 'skill', asset_id: id, attention: false, term: '' })
+    change({
+      kind: 'skill',
+      view: 'sources',
+      groups: null,
+      asset_id: id,
+      attention: false,
+      term: '',
+    })
     report(t('imported'))
     requestAnimationFrame(() => heading.current?.focus())
   }
   function openAccount(id: string) {
     setTab('resources')
     type('')
-    change({ kind: 'mcp', asset_id: id, attention: false, term: '' })
+    change({ kind: 'mcp', view: 'sources', groups: null, asset_id: id, attention: false, term: '' })
     open({ kind: 'mcp', account: id })
     requestAnimationFrame(() => detail.current?.focus())
   }
@@ -183,7 +210,6 @@ function Center({
     filter({
       ...filters,
       term: term.trim(),
-      asset_id: undefined,
       page: 1,
       revision: undefined,
       ...next,
@@ -195,6 +221,20 @@ function Center({
     setSkillResult(null)
   }
   function refresh() {
+    if (edits.forbidden) {
+      open(null)
+      report('')
+      refreshed(null)
+      connectionChanged(null)
+      setSkillResult(null)
+      void query.refetch().then((result) => {
+        if (result.isSuccess) {
+          edits.lookup.reset()
+          edits.save.reset()
+        }
+      })
+      return
+    }
     if (handoff) void client.invalidateQueries({ queryKey: handoffKey(owner, handoff) })
     void client.invalidateQueries({ queryKey: methodSkillCenterKey })
     if (owner) {
@@ -219,16 +259,26 @@ function Center({
   const visibleScope = tab === 'grants' ? grantScope : scope
   const only = visibleScope.asset_id
   const selected = filters.kind ? [filters.kind] : kinds
+  const header = (
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold">
+        {t('title')}
+      </h1>
+      <Button variant="outline" size="sm" onClick={refresh} disabled={query.isFetching}>
+        {t('refresh')}
+      </Button>
+    </header>
+  )
+  if (edits.forbidden)
+    return (
+      <section className="min-w-0 space-y-4 wrap-anywhere">
+        {header}
+        <ClassificationNotice edits={edits} />
+      </section>
+    )
   return (
     <section className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold">
-          {t('title')}
-        </h1>
-        <Button variant="outline" size="sm" onClick={refresh} disabled={query.isFetching}>
-          {t('refresh')}
-        </Button>
-      </header>
+      {header}
       {operation && <AuthorizationResult operation={operation} handoff={null} open={openAccount} />}
       <div className="flex flex-wrap gap-2">
         {(['resources', 'grants', 'usage'] as const).map((k) => (
@@ -280,6 +330,30 @@ function Center({
           }
         >
           <div className={'min-w-0 space-y-3 ' + (panel ? 'hidden xl:block' : '')}>
+            {!handoff && (
+              <>
+                <div className="flex flex-wrap gap-2">
+                  {(['sources', 'units'] as const).map((view) => (
+                    <Button
+                      key={view}
+                      className="min-h-11"
+                      aria-pressed={view === filters.view}
+                      variant={view === filters.view ? 'default' : 'outline'}
+                      onClick={() => change({ view })}
+                    >
+                      {tags(view)}
+                    </Button>
+                  ))}
+                </div>
+                <SpecialtySearch
+                  v={vocab.isError ? undefined : vocab.data}
+                  groups={filters.groups}
+                  apply={(groups) => change({ groups })}
+                  reload={() => void vocab.refetch()}
+                />
+                <ClassificationNotice edits={edits} />
+              </>
+            )}
             <form
               className="flex flex-wrap items-center gap-2"
               onSubmit={(e) => {
@@ -314,7 +388,12 @@ function Center({
                     size="sm"
                     variant={filters.kind === k ? 'default' : 'outline'}
                     aria-pressed={filters.kind === k}
-                    onClick={() => change({ kind: k })}
+                    onClick={() =>
+                      change({
+                        kind: k,
+                        asset_id: k && filters.kind !== k ? undefined : filters.asset_id,
+                      })
+                    }
                   >
                     {t('kind.' + (k ?? 'all'))}
                   </Button>
@@ -343,7 +422,7 @@ function Center({
             {receipt && <RefreshResult receipt={receipt} />}
             {saved && <p role="status">{saved}</p>}
             {filters.asset_id && (
-              <Button size="sm" variant="outline" onClick={() => change({})}>
+              <Button size="sm" variant="outline" onClick={() => change({ asset_id: undefined })}>
                 {t('showAll')} ×
               </Button>
             )}
@@ -366,12 +445,24 @@ function Center({
                     time: new Date(data.checked_at).toLocaleTimeString(locale),
                   })}
                 </p>
+                {!handoff && (
+                  <p className="text-sm" role="status">
+                    {tags('counts', {
+                      sources: data.source_count,
+                      units: data.unit_count - data.skill_count,
+                      skills: data.skill_count,
+                    })}
+                  </p>
+                )}
                 {!data.items.length && (
                   <p role="status">
                     {t(
                       filters.asset_id
                         ? 'missing'
-                        : filters.term || filters.attention
+                        : filters.term ||
+                            filters.attention ||
+                            filters.groups ||
+                            filters.view === 'units'
                           ? 'noMatch'
                           : 'empty',
                     )}
@@ -379,10 +470,17 @@ function Center({
                 )}
                 <ul className="divide-y">
                   {data.items.map((item) => (
-                    <li key={item.kind + item.id}>
+                    <li
+                      className="min-w-0"
+                      key={item.kind + item.id + (item.unit?.definition ?? '')}
+                    >
                       <button
                         type="button"
-                        onClick={(e) => show({ kind: item.kind, item }, e.currentTarget)}
+                        onClick={(e) =>
+                          !item.unit && filters.groups
+                            ? change({ view: 'units', asset_id: item.id, kind: item.kind })
+                            : show({ kind: item.kind, item }, e.currentTarget)
+                        }
                         className="hover:bg-muted flex w-full flex-wrap items-center justify-between gap-3 py-3 text-left text-sm"
                       >
                         <span className="min-w-0 flex-1 space-y-1">
@@ -398,16 +496,45 @@ function Center({
                               {item.origin}
                             </span>
                           )}
-                          {item.purpose && <span className="line-clamp-2">{item.purpose}</span>}
+                          {!item.unit && item.purpose && (
+                            <span className="line-clamp-2">{item.purpose}</span>
+                          )}
                         </span>
                         <span
                           className={
                             item.attention ? 'font-medium text-amber-700' : 'text-muted-foreground'
                           }
                         >
-                          {t('state.' + item.status)} ›
+                          {item.unit
+                            ? tags('source')
+                            : filters.groups
+                              ? tags('matches')
+                              : t('state.' + item.status)}{' '}
+                          ›
                         </span>
                       </button>
+                      {item.unit ? (
+                        <UnitClassification
+                          item={item}
+                          v={vocab.isError ? undefined : vocab.data}
+                          edits={edits}
+                        />
+                      ) : (
+                        !handoff &&
+                        !filters.groups &&
+                        item.status !== 'task' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="mb-2"
+                            onClick={() =>
+                              change({ view: 'units', asset_id: item.id, kind: item.kind })
+                            }
+                          >
+                            {tags('matches')}
+                          </Button>
+                        )
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -498,6 +625,8 @@ function Center({
                           page: 1,
                           term: '',
                           kind: 'program',
+                          view: 'sources',
+                          groups: null,
                           asset_id: source.source_id,
                           attention: false,
                         }

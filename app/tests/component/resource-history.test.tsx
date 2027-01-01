@@ -296,6 +296,9 @@ it('drops detail, previous pages and return targets on account changes', async (
   const wrapper = fixture()
   vi.spyOn(registry, 'searchResources').mockResolvedValue({
     items: [],
+    source_count: 0,
+    unit_count: 0,
+    skill_count: 0,
     total: 0,
     revision: 'a'.repeat(64),
     checked_at: '2026-12-15T12:00:00Z',
@@ -324,6 +327,9 @@ it('counts one decision covering two paths, opens its exact receipts and resets 
   const grant = crypto.randomUUID()
   vi.spyOn(registry, 'searchResources').mockResolvedValue({
     items: [],
+    source_count: 0,
+    unit_count: 0,
+    skill_count: 0,
     total: 0,
     revision: 'a'.repeat(64),
     checked_at: '2026-12-15T12:00:00Z',
@@ -424,6 +430,9 @@ it('opens only the account that needs authorization from the current grants view
   const account = crypto.randomUUID()
   const queries = vi.spyOn(registry, 'searchResources').mockResolvedValue({
     items: [],
+    source_count: 0,
+    unit_count: 0,
+    skill_count: 0,
     total: 0,
     revision: 'b'.repeat(64),
     checked_at: item.at,

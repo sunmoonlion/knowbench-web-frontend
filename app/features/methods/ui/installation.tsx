@@ -27,7 +27,7 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
 import * as api from '@/lib/workbench/capabilities'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
-import { useImportOperation, type ImportOperation } from './import-operation'
+import { useCenterOperation, type CenterOperation } from './center-operation'
 import { SkillImporter } from './skill-importer'
 import { SkillConnections } from '@/components/workbench/skill-connections'
 import { SkillPrograms, programUseKey } from '@/components/workbench/skill-programs'
@@ -119,7 +119,7 @@ export function Installation({
     gcTime: 0,
   })
   const client = useQueryClient()
-  const op = useImportOperation('mcp-connection', handoff)
+  const op = useCenterOperation('mcp-connection', handoff)
   const go: OpenAccount = (id) => (connected && !handoff ? connected(id) : done())
   const [renewing, setRenewing] = useState<string | null>(null)
   const checkResult = useCheckResult(handoff)
@@ -444,7 +444,7 @@ function ConnectionForm({
 }: {
   handoff: string | null
   service: api.ConnectionService
-  op: ImportOperation
+  op: CenterOperation
   go: OpenAccount
   done: () => void
 }) {
@@ -690,7 +690,7 @@ function RenewForm({
 }: {
   handoff: string | null
   asset: api.Asset
-  op: ImportOperation
+  op: CenterOperation
   go: OpenAccount
 }) {
   const t = useTranslations('capabilities'),

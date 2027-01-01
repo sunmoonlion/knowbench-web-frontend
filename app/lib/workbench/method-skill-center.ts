@@ -1,5 +1,12 @@
 import { z } from 'zod'
 import {
+  methodAssignmentSchema,
+  specialtyVocabulary,
+  classificationCriteria,
+  type Assignment,
+  type SearchGroup,
+} from '@/contracts/specialty'
+import {
   programEnvironment,
   programContract,
   programListing,
@@ -12,7 +19,20 @@ export const methodSkillCenterKey = ['workbench-method-skill-center'] as const
 export const resourcePages = (owner: string | undefined, locale: string) =>
   [...methodSkillCenterKey, owner, locale, 'page'] as const
 const resourceKind = z.enum(['mcp', 'skill', 'program'])
+const unitKey = z.strictObject({
+  entry: z.string().min(1),
+  revision: z.int().positive(),
+  definition: z.string().regex(/^[a-f0-9]{64}$/),
+})
+const tagged = methodAssignmentSchema.extend({ operation: z.uuid() })
+const unit = unitKey.extend({ purpose: z.string(), classification: tagged.nullable() })
+const receipt = z.strictObject({
+  target: unitKey.extend({ kind: resourceKind, asset_id: z.uuid() }),
+  classification: tagged,
+})
+export type SpecialtyReceipt = z.infer<typeof receipt>
 const resource = z.strictObject({
+  unit: unit.optional(),
   kind: resourceKind,
   id: z.union([z.uuid(), z.enum(['materials', 'data'])]),
   name: z.string(),
@@ -42,6 +62,9 @@ const resource = z.strictObject({
   ]),
 })
 const page = z.strictObject({
+  source_count: z.int().nonnegative(),
+  unit_count: z.int().nonnegative(),
+  skill_count: z.int().nonnegative(),
   total: z.number().int().nonnegative(),
   revision: z.string().regex(/^[a-f0-9]{64}$/),
   checked_at: z.iso.datetime({ offset: true }),
@@ -50,6 +73,8 @@ const page = z.strictObject({
 export type Resource = z.infer<typeof resource>
 export type ResourceKind = Resource['kind']
 export type ResourceFilters = {
+  view: 'units' | 'sources'
+  groups: SearchGroup[] | null
   asset_id?: string
   kind: ResourceKind | null
   term: string
@@ -58,11 +83,66 @@ export type ResourceFilters = {
   revision?: string
 }
 export function searchResources(filters: ResourceFilters, locale: string, csrfToken: string) {
-  return sendJson(page, '/api/workbench/method-skill-center/resources/search', {
-    method: 'POST',
-    body: { ...filters, locale },
-    csrfToken,
-  })
+  const { groups, ...search } = filters
+  return sendJson(
+    page.refine(
+      (p) =>
+        p.skill_count <= p.unit_count &&
+        p.items.every((x) => Boolean(x.unit) === (search.view === 'units')) &&
+        p.total === (search.view === 'units' ? p.unit_count : p.source_count),
+    ),
+    '/api/workbench/method-skill-center/resources/search',
+    {
+      method: 'POST',
+      body: { ...search, classification: classificationCriteria(groups), locale },
+      csrfToken,
+    },
+  )
+}
+
+const specialties = '/api/workbench/method-skill-center/resources/specialties'
+export const resourceVocabulary = () => getJson(specialtyVocabulary, specialties)
+export const readSpecialty = (operation: string) =>
+  getJson(
+    receipt.refine((value) => value.classification.operation === operation),
+    specialties + '/' + z.uuid().parse(operation),
+  )
+export function saveSpecialty(
+  item: Resource,
+  value: Assignment,
+  operation: string,
+  csrfToken: string,
+) {
+  if (!item.unit) throw new Error('Select a single entry')
+  const { definition, entry, revision, classification } = item.unit
+  const target = { asset_id: item.id, kind: item.kind, entry, revision, definition }
+  const expected_revision = classification?.revision ?? 0
+  const { classification_revision, service_industries, specialties: topics } = value
+  return sendJson(
+    receipt.refine(
+      (r) =>
+        r.classification.operation === operation &&
+        r.classification.classification_revision === classification_revision &&
+        r.classification.revision === expected_revision + 1 &&
+        r.target.asset_id === item.id &&
+        r.target.kind === item.kind &&
+        r.target.definition === definition &&
+        r.target.revision === revision &&
+        r.target.entry === entry,
+    ),
+    specialties,
+    {
+      body: {
+        operation,
+        target,
+        expected_revision,
+        classification_revision,
+        service_industries,
+        specialties: topics,
+      },
+      csrfToken,
+    },
+  )
 }
 
 const sourcePath = '/api/workbench/method-skill-center/sources'

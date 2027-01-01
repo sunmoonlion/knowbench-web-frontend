@@ -13,8 +13,8 @@ function read(key: string) {
   }
 }
 
-export function useImportOperation(
-  kind: 'mcp-connection' | 'skill-import' | 'skill-decision',
+export function useCenterOperation(
+  kind: 'mcp-connection' | 'skill-import' | 'skill-decision' | 'resource-specialty',
   handoff: string | null,
 ) {
   const { user } = useWorkbench()
@@ -54,4 +54,4 @@ export function useImportOperation(
   }
   return { owner, waiting, busy, clear, run, handoff }
 }
-export type ImportOperation = ReturnType<typeof useImportOperation>
+export type CenterOperation = ReturnType<typeof useCenterOperation>

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import type { ImportOperation } from './import-operation'
+import type { CenterOperation } from './center-operation'
 import { RequestFailure } from '@/components/common/request-failure'
 import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
@@ -85,7 +85,7 @@ function ResultRow({
   )
 }
 
-export function ConnectionResults({ op, open }: { op: ImportOperation; open?: OpenAccount }) {
+export function ConnectionResults({ op, open }: { op: CenterOperation; open?: OpenAccount }) {
   const t = useTranslations('connectionResults')
   const client = useQueryClient()
   const check = useCheckResult(op.handoff)
