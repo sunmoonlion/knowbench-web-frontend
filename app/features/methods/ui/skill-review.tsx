@@ -250,6 +250,7 @@ export function SkillReview({
   const classification = entryChoice(assignment)
   const [additional, set] = useState<Extra>({})
   const [newVersion, setNewVersion] = useState('')
+  const [newName, setName] = useState('')
   const [description, setDescription] = useState('')
   const declared = item.requirements
   const choices =
@@ -387,7 +388,14 @@ export function SkillReview({
           {!item.name && (
             <label className="block">
               {t('name')}
-              <input required maxLength={100} name="name" className={input} />
+              <input
+                required
+                maxLength={100}
+                name="name"
+                className={input}
+                value={newName}
+                onChange={(e) => setName(e.target.value)}
+              />
             </label>
           )}
           {!item.description && (
@@ -407,6 +415,7 @@ export function SkillReview({
           <EntrySpecialties
             title={t('classify')}
             hint={t('privateScope')}
+            evidence={{ name: item.name ?? newName, purpose: item.description ?? description }}
             vocabulary={vocabulary}
             value={assignment}
             choose={choose}

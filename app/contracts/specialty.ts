@@ -27,7 +27,9 @@ export type Assignment = {
   specialties: string[]
 }
 
-export function selection(assignment: MethodAssignment | null): Assignment {
+export function selection(
+  assignment: Pick<MethodAssignment, 'classification_revision' | 'affiliations'> | null,
+): Assignment {
   return {
     industry: '',
     classification_revision: assignment?.classification_revision ?? null,

@@ -157,6 +157,7 @@ export function useMessageResources(id: string, enabled: boolean, sending: boole
                       onChange={(e) => toggle(item.ref, e.target.checked)}
                     />
                     {item.scriptFor ? t('script', { name: item.label }) : item.label}
+                    {filter.badge(item.ref)}
                   </label>
                 ))}
                 {matching.length > limit && (

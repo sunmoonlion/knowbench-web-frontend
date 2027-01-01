@@ -1,6 +1,6 @@
 {
   "provider": "knowbench-backend",
   "contract": "capabilities-v1",
-  "sha256": "097fac932d65f8ec81dd658b829ce721b8388041bcef71da9a31366b367b8b7c",
-  "samples_sha256": "3c307b79fa20589dd833039ef17f62afd67593dfe106854d852511157300b244"
+  "sha256": "eae811726a788d29aff2e2d0aa23b65e05d55b8a3d0a0e063eedb74c19c20160",
+  "samples_sha256": "6cea730e0e690209aeb1b757fa856093f485a2a5b4973e0bcf42dd004a8208be"
 }

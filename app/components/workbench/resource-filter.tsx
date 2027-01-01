@@ -60,26 +60,31 @@ export function useResourceFilter(
     refetchOnWindowFocus: 'always',
   })
   const data = enabled && result.isSuccess && !result.isFetching ? result.data : undefined
-  const allowed = new Set(
-    choices
-      .filter(
-        ({ target: r }) =>
-          !groups ||
-          (r &&
-            data?.items.some(
-              (i) =>
-                i.kind === r.kind &&
-                i.id === r.asset_id &&
-                i.unit?.revision === r.revision &&
-                (!r.entry || i.unit.entry === r.entry),
-            )),
+  const allowed = new Map<string, boolean>()
+  for (const { ref, target } of choices) {
+    if (!groups) {
+      allowed.set(ref, false)
+      continue
+    }
+    if (!target) continue
+    const matches = data?.items.filter(
+      (i) =>
+        i.kind === target.kind &&
+        i.id === target.asset_id &&
+        i.unit?.revision === target.revision &&
+        (!target.entry || i.unit.entry === target.entry),
+    )
+    if (matches?.length)
+      allowed.set(
+        ref,
+        matches.every((i) => !!i.unit?.suggestion),
       )
-      .map((i) => i.ref),
-  )
+  }
   const reload = () => void vocab.refetch()
   const retry = () => (position ? move(undefined) : void result.refetch())
   return {
     matches: (key: string) => unfiltered || allowed.has(key),
+    badge: (key: string) => (allowed.get(key) ? ' · ' + t('suggested') : ''),
     unfiltered,
     programGroups: (source === 'program' || source === 'all') && !invalid ? groups : undefined,
     controls: (

@@ -89,6 +89,7 @@ function Catalog({
 }) {
   const t = useTranslations('capabilities.programs')
   const { user, csrfToken } = useWorkbench()
+  const advice = useTranslations('resourceSpecialties')
   const [text, edit] = useState('')
   const [position, find] = useState({ term: '', page: 1, groups })
   const { term } = position
@@ -140,7 +141,9 @@ function Catalog({
               return (
                 <li className="space-y-1 py-2" key={row.pin.source_id + '/' + row.pin.version}>
                   <p className="font-medium">
-                    {label(row)} · {!row.entries && t('entry.' + row.entry) + ' · '}
+                    {label(row)}
+                    {row.suggested && ' · ' + advice('suggested')} ·{' '}
+                    {!row.entries && t('entry.' + row.entry) + ' · '}
                     {row.pin.source_id.slice(0, 8)}
                   </p>
                   <p>{row.purpose}</p>

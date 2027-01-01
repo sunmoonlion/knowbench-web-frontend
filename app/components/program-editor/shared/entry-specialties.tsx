@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import {
   classificationIssue,
   selection,
+  nodePaths,
   type Assignment,
   type SpecialtyVocabulary,
 } from '@/contracts/specialty'
@@ -60,25 +61,96 @@ export function needsReview(choice: ResourceChoice | undefined, vocabulary: Voca
   )
 }
 
+type Fields = Partial<Record<'name' | 'purpose' | 'input' | 'output', string>>
+function title(schema: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(schema)
+    return parsed &&
+      typeof parsed === 'object' &&
+      'title' in parsed &&
+      typeof parsed.title === 'string'
+      ? parsed.title
+      : undefined
+  } catch (error) {
+    if (error instanceof SyntaxError) return
+    throw error
+  }
+}
+
+// Unsaved drafts stay local. Use complete, unambiguous paths only, as in the directory.
+function preview(v: SpecialtyVocabulary, fields: Fields) {
+  const paths = nodePaths(v)
+  const found = v.specialties.filter((n) => Object.values(fields).includes(paths.get(n.code) ?? ''))
+  const [item] = found
+  if (
+    found.length !== 1 ||
+    !item.active ||
+    !v.industries.some((n) => n.code === item.industry && n.active)
+  )
+    return
+  const path = paths.get(item.code)
+  const source = (['input', 'name', 'output', 'purpose'] as const).find(
+    (k) => path && fields[k] === path,
+  )
+  if (!source) return
+  return {
+    source,
+    path,
+    value: selection({
+      classification_revision: v.classification_revision,
+      affiliations: { [item.industry]: [item.code] },
+    }),
+  }
+}
+
+export function AdviceLabel({ source }: { source: keyof Fields | 'agent_name' | 'agent_purpose' }) {
+  const t = useTranslations('resourceSpecialties')
+  const key = (
+    {
+      name: 'basisName',
+      purpose: 'basisPurpose',
+      input: 'basisInput',
+      output: 'basisOutput',
+      agent_name: 'agentName',
+      agent_purpose: 'agentPurpose',
+    } as const
+  )[source]
+  return <span>{t('suggestedBy', { field: t(key) })}</span>
+}
+
 export function EntrySpecialties({
   title,
   hint,
+  evidence,
   vocabulary,
   value,
   choose,
 }: {
   title: string
   hint: string
+  evidence?: Fields
   vocabulary: Vocabulary
   value: Assignment
   choose: (value: Assignment) => void
 }) {
   const t = useTranslations('resourceSpecialties')
   const choice = entryChoice(value)
+  const suggestion =
+    !choice && evidence && vocabulary.isSuccess ? preview(vocabulary.data, evidence) : undefined
   return (
     <fieldset className="min-w-0 space-y-2 rounded-lg border p-3 text-sm [overflow-wrap:anywhere]">
       <legend className="font-medium">{title}</legend>
       <p>{hint}</p>
+      {suggestion && (
+        <div className="space-y-1">
+          <p>
+            {suggestion.path} · <AdviceLabel source={suggestion.source} />
+          </p>
+          <Button type="button" variant="outline" onClick={() => choose(suggestion.value)}>
+            {t('useSuggestion')}
+          </Button>
+        </div>
+      )}
       {vocabulary.isError ? (
         <p role={choice ? 'alert' : 'status'}>{t('unavailable')}</p>
       ) : (
@@ -123,6 +195,16 @@ export function ProgramSpecialties({
         key={index + '-' + launchKey(entry)}
         title={t('classify', { name: label })}
         hint={t('scope')}
+        evidence={
+          entries.length === 1
+            ? {
+                name: fields.name,
+                purpose: fields.purpose,
+                input: title(fields.input_schema),
+                output: title(fields.output_schema),
+              }
+            : undefined
+        }
         vocabulary={vocabulary}
         value={{ ...selection(null), ...entry.classification }}
         choose={(value) =>

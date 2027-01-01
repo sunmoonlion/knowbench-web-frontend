@@ -4,6 +4,7 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { AdviceLabel } from '@/components/program-editor/shared/entry-specialties'
 import { SpecialtyPicker } from '@/components/common/specialty-picker'
 import {
   classificationIssue,
@@ -153,11 +154,15 @@ export function UnitClassification({
   const [base, pin] = useState<string>()
   const { save, busy, op, lookup } = edits
   if (!item.unit) return null
-  const { classification, public_classification, revision, entry, purpose } = item.unit
+  const { classification, public_classification, suggestion, revision, entry, purpose } = item.unit
   const tag = classification ?? public_classification
-  const basis = classification?.operation ?? String(public_classification?.revision ?? 0)
-  const value = selection(tag)
-  const paths = v ? selectedPaths(value, v) : tag?.paths
+  const basis =
+    classification?.operation ??
+    (public_classification
+      ? 'public-' + public_classification.revision
+      : JSON.stringify(suggestion))
+  const value = selection(tag ?? suggestion)
+  const paths = v ? selectedPaths(value, v) : (tag ?? suggestion)?.paths
   const stale =
     v &&
     classificationIssue({ ...value, classification_revision: v.classification_revision }, v, true)
@@ -170,7 +175,10 @@ export function UnitClassification({
       </p>
       {purpose && <p>{purpose}</p>}
       <p>
-        {paths?.join(' · ') || s('unclassified')} {tag && t(classification ? 'private' : 'public')}
+        {paths?.join(' · ') || s('unclassified')}{' '}
+        {tag
+          ? t(classification ? 'private' : 'public')
+          : suggestion && <AdviceLabel source={suggestion.source} />}
       </p>
       {stale && <p role="alert">{s('check')}</p>}
       {!v && <p role="alert">{t('unavailable')}</p>}

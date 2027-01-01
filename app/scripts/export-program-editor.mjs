@@ -54,7 +54,10 @@ for (const locale of ['zh-CN', 'en']) {
       m.wordingRequest,
       'cost recipient price not_called pending measured task attempt',
     ),
-    resourceSpecialties: select(m.resourceSpecialties, 'reload unavailable omit filter or rules'),
+    resourceSpecialties: select(
+      m.resourceSpecialties,
+      'reload unavailable omit filter or rules suggestedBy useSuggestion basisName basisPurpose basisInput basisOutput agentName agentPurpose',
+    ),
     programAssistance: m.programAssistance,
     programTrial: m.programTrial,
   }

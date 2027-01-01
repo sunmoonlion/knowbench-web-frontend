@@ -29,6 +29,12 @@ const unit = unitKey.extend({
   purpose: z.string(),
   classification: resourceAssignment.nullable(),
   public_classification: methodAssignmentSchema.nullable(),
+  suggestion: methodAssignmentSchema
+    .omit({ revision: true })
+    .extend({
+      source: z.enum(['name', 'purpose', 'input', 'output', 'agent_name', 'agent_purpose']),
+    })
+    .nullable(),
 })
 export type ResourceUnit = z.infer<typeof unit>
 export const resourceUnits = z
@@ -41,6 +47,7 @@ const receipt = z.strictObject({
 export type SpecialtyReceipt = z.infer<typeof receipt>
 const resource = z.strictObject({
   unit: unit.optional(),
+  suggested: z.boolean().optional(),
   kind: resourceKind,
   id: z.union([z.uuid(), z.enum(['materials', 'data'])]),
   name: z.string(),

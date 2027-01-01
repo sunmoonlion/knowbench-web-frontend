@@ -334,7 +334,7 @@ function SelectionForm({
               listing={account.listing}
               rows={account.tools
                 .filter((op) => filter.matches(op.key))
-                .map((tool) => ({ tool, review: tool }))}
+                .map((tool) => ({ tool, review: tool, extra: filter.badge(tool.key) }))}
               choice={{
                 selected: tools,
                 stale: staleTools,
@@ -368,6 +368,7 @@ function SelectionForm({
                 />
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   {skillName(skill)} · {skill.detail.version}
+                  {filter.badge('skill:' + skill.id)}
                   <small className="text-muted-foreground block">{skill.detail.description}</small>
                 </span>
               </label>

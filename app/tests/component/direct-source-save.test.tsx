@@ -49,6 +49,7 @@ async function editProgram(size: number) {
     ],
     specialties: [
       { code: 'spc_a31c59f8e144', label: '授信', industry: 'ind_0021', active: true, parent: null },
+      { code: 'spc_research', label: '研究', industry: 'ind_0022', active: true, parent: null },
     ],
   })
   const inspect = vi.spyOn(review, 'inspectProgram').mockResolvedValue(inspected)
@@ -91,6 +92,30 @@ async function editProgram(size: number) {
   if (size && size < 87382) await waitFor(() => expect(submit).toBeEnabled(), { timeout: 2500 })
   return { save, submit, write, read, saved, inspect }
 }
+
+it('suggests an exact visible title only for one unambiguous entry', async () => {
+  const { save } = await editProgram(1)
+  const set = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  const use = () => screen.queryByRole('button', { name: zh.resourceSpecialties.useSuggestion })
+  set(
+    t.inputSchema,
+    JSON.stringify({
+      type: 'object',
+      title: '银行 / 授信',
+      properties: {},
+      additionalProperties: false,
+    }),
+  )
+  expect(await screen.findByText('建议 · 依据输入名称')).toBeVisible()
+  set(t.purpose, '非银金融 / 研究')
+  expect(use()).toBeNull()
+  set(t.purpose, '不用于非银金融 / 研究')
+  expect(use()).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: t.launch.add }))
+  expect(use()).toBeNull()
+  expect(save).not.toHaveBeenCalled()
+})
 
 it('keeps separate specialties per launch and drops a renamed function choice', async () => {
   const { write, submit } = await editProgram(1)

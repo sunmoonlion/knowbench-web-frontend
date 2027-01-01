@@ -13,6 +13,7 @@ const revision = z.int().nonnegative()
 const version = programPin.extend({ control_revision: revision, entry_key: entryKey.optional() })
 const scope = z.enum(['turn', 'session'])
 const summary = z.strictObject({
+  suggested: z.boolean().optional(),
   pin: version,
   entries: z.array(entryKey).min(1).max(16).optional(),
   name: z.string(),

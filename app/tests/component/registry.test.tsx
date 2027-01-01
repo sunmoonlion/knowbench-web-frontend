@@ -1270,6 +1270,7 @@ it('专业分类回执丢失只查原号，刷新失败保留原路径，失权�
     definition: '9'.repeat(64),
     revision: 1,
     purpose: '私有程序说明',
+    suggestion: null,
     public_classification: null,
     classification: null,
   }
@@ -1395,6 +1396,7 @@ it('连续切换能力筛选共用当前词表，明确刷新时重新查版本'
                 definition: '9'.repeat(64),
                 revision: 1,
                 purpose: '说明',
+                suggestion: null,
                 public_classification: null,
                 classification: null,
               },
@@ -1427,6 +1429,7 @@ it('从旧版入口进详情展开命中版，详情只显示该版的归属', a
     definition: '9'.repeat(64),
     purpose: '计算自然日差',
     revision: 1,
+    suggestion: null,
     public_classification: null,
     classification: {
       operation: asset_id,
@@ -1521,6 +1524,7 @@ it('公共分类可作为个人调整起点，不展示维护回执', async () =
     revision: 1,
     purpose: '公开接口',
     classification: null,
+    suggestion: null,
     public_classification: {
       revision: 2,
       classification_revision: 7,
@@ -1541,4 +1545,45 @@ it('公共分类可作为个人调整起点，不展示维护回执', async () =
   expect(within(group).getByRole('button', { name: '移除服务行业 银行' })).toBeVisible()
   fireEvent.click(within(group).getByRole('button', { name: zh.specialty.cancel }))
   expect(write).not.toHaveBeenCalled()
+})
+
+it('建议标明来源，打开再取消不会确认分类或生成操作号', async () => {
+  const t = zh.resourceSpecialties
+  const bank = { code: 'ind_bank', label: '银行', parent: null, active: true }
+  vi.spyOn(registry, 'resourceVocabulary').mockResolvedValue({
+    classification_revision: 7,
+    industries: [bank],
+    specialties: [
+      { code: 'spc_loan', label: '授信评估', industry: bank.code, active: true, parent: null },
+    ],
+  })
+  const unit: registry.ResourceUnit = {
+    entry: 'sample.py',
+    definition: '5'.repeat(64),
+    revision: 2,
+    purpose: '银行 / 授信评估',
+    classification: null,
+    public_classification: null,
+    suggestion: {
+      source: 'purpose',
+      classification_revision: 7,
+      affiliations: { ind_bank: ['spc_loan'] },
+      paths: ['银行 / 授信评估'],
+    },
+  }
+  vi.spyOn(registry, 'searchResources').mockImplementation(async (q) =>
+    resources([{ ...item, ...(q.view === 'units' ? { unit } : { suggested: true }) }]),
+  )
+  const write = vi.spyOn(registry, 'saveSpecialty')
+  renderPage()
+  expect(await screen.findByText('回执 · 建议')).toBeVisible()
+  fireEvent.click(await screen.findByRole('button', { name: t.units }))
+  expect(await screen.findByText('建议 · 依据用途')).toBeVisible()
+  expect(screen.queryByRole('button', { name: t.lookup })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: t.edit }))
+  const group = within(screen.getByRole('group', { name: t.edit }))
+  expect(group.getByRole('button', { name: '移除专业 银行 / 授信评估' })).toBeVisible()
+  fireEvent.click(group.getByRole('button', { name: zh.specialty.cancel }))
+  expect(write).not.toHaveBeenCalled()
+  expect(screen.queryByText(t.recorded)).toBeNull()
 })

@@ -4796,6 +4796,15 @@
     "another": "Add an alternative"
   },
   "resourceSpecialties": {
+    "suggested": "Suggested",
+    "suggestedBy": "Suggested from {field}",
+    "useSuggestion": "Use suggestion",
+    "basisName": "name",
+    "basisPurpose": "purpose",
+    "basisInput": "input title",
+    "basisOutput": "output title",
+    "agentName": "the title prepared by the default Agent",
+    "agentPurpose": "the purpose prepared by the default Agent",
     "scopeSource": "Filter by source",
     "allSources": "All sources",
     "matchesWithin": "{count} matches in this list · Page {page}",

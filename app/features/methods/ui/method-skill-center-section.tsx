@@ -504,7 +504,10 @@ function Center({
                         className="hover:bg-muted flex w-full flex-wrap items-center justify-between gap-3 py-3 text-left text-sm"
                       >
                         <span className="min-w-0 flex-1 space-y-1">
-                          <span className="block font-semibold">{item.name}</span>
+                          <span className="block font-semibold">
+                            {item.name}
+                            {!item.unit && item.suggested && ' · ' + tags('suggested')}
+                          </span>
                           <span className="text-muted-foreground block">
                             {t('kind.' + item.kind)} · {versionLabel(item)}
                           </span>

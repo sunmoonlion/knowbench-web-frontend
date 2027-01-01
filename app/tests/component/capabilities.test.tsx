@@ -936,6 +936,7 @@ it.each(['connection', 'skill'] as const)(
       revision: asset.revision,
       purpose: '核对说明',
       definition: 'c'.repeat(64),
+      suggestion: null,
       public_classification: null,
       classification: null,
     }
@@ -3098,7 +3099,10 @@ it('keeps a separate draft per candidate and clears all choices when returning t
       ...data,
       total: 2,
       count: 2,
-      candidates: [one, { ...one, path: 'other', name: 'another' }],
+      candidates: [
+        { ...one, description: 'Bank / Loans' },
+        { ...one, path: 'other', name: 'another', description: 'Not for Bank / Loans' },
+      ],
     })
   })
   page(<Installation kind="skill" handoff={null} done={vi.fn()} />)
@@ -3111,12 +3115,16 @@ it('keeps a separate draft per candidate and clears all choices when returning t
   const selected = () => screen.queryByRole('button', { name: zh.resourceSpecialties.omit })
   preview()
   await select(/notice/)
-  fireEvent.change(await screen.findByLabelText(zh.specialty.addService), {
-    target: { value: 'ind_bank' },
-  })
+  const useSuggestion = () =>
+    screen.queryByRole('button', { name: zh.resourceSpecialties.useSuggestion })
+  expect(await screen.findByText('建议 · 依据用途')).toBeVisible()
+  expect(selected()).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: zh.resourceSpecialties.useSuggestion }))
   expect(selected()).toBeVisible()
+  expect(useSuggestion()).toBeNull()
   await select(/another/)
   expect(selected()).toBeNull()
+  expect(useSuggestion()).toBeNull()
   await select(/notice/)
   expect(selected()).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: zh.skillImport.back }))

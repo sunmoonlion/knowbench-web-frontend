@@ -4796,6 +4796,15 @@
     "another": "或添加一组"
   },
   "resourceSpecialties": {
+    "suggested": "建议",
+    "suggestedBy": "建议 · 依据{field}",
+    "useSuggestion": "使用这条建议",
+    "basisName": "名称",
+    "basisPurpose": "用途",
+    "basisInput": "输入名称",
+    "basisOutput": "输出名称",
+    "agentName": "默认 Agent 整理的名称",
+    "agentPurpose": "默认 Agent 整理的用途",
     "scopeSource": "筛选资源来源",
     "allSources": "全部来源",
     "matchesWithin": "当前列表匹配 {count} 项，正在查看第 {page} 页",
