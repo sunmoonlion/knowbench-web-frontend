@@ -9,10 +9,11 @@ import { Button } from '@/components/ui/button'
 import { useWorkbench } from '@/lib/workbench/context'
 import { loadSource } from '@/lib/workbench/method-skill-center'
 import { listDrafts, readDraft } from '@/lib/workbench/program-drafts'
-import type { ProgramTarget, DirectSource } from '@/lib/program-editor/sources'
+import type { ProgramTarget } from '@/lib/program-editor/sources'
 import type { DraftSummary, ProgramDraft, ProgramFields } from '@/lib/program-editor/drafts'
 import {
   operationPrefix,
+  type ProgramSaved,
   programFields,
 } from '@/components/program-editor/shared/use-program-draft'
 import { pendingSubmission } from '@/components/program-editor/shared/pending-submission'
@@ -78,7 +79,7 @@ export function DraftShelf({
   saved,
 }: {
   open: (row: ProgramDraft) => void
-  saved: (row: DirectSource) => void
+  saved: ProgramSaved
 }) {
   const t = useTranslations('directRegistry.draft')
   const { user, locale } = useWorkbench()
@@ -116,7 +117,7 @@ export function DraftShelf({
       if (row.operation_id) {
         if (op === row.operation_id) pending.clear(op)
         setHeld(unresolved(user?.actorId))
-        if (row.saved) saved(row.saved)
+        if (row.saved) saved(row.saved, row)
         else await query.refetch()
       } else open(row)
     } catch {

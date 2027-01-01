@@ -7,6 +7,7 @@ import {
   draftLaunches,
   fieldsOf,
   mappedFields,
+  replaceLaunches,
   versionLaunch,
   type Entrypoint,
   type Launch,
@@ -26,7 +27,7 @@ export function ProgramLaunches({
   const t = useTranslations('directRegistry.launch')
   const rows = draftLaunches(fields)
   function update(next: Launch[]) {
-    set({ ...fields, launch: next[0], alternatives: next.length > 1 ? next.slice(1) : undefined })
+    set(replaceLaunches(fields, next))
   }
   function append() {
     const name = suggested?.slice(0, 100) ?? ''
@@ -125,7 +126,7 @@ function ProgramLaunch({
               maxLength={100}
               className={control}
               value={value.name}
-              onChange={(e) => set({ ...value, name: e.target.value })}
+              onChange={(e) => set({ ...value, name: e.target.value, classification: undefined })}
             />
           </label>
           <label className="block">

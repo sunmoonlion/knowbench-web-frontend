@@ -10,6 +10,7 @@ import { Program } from '@/features/methods/ui/method-skill-center-sources'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import * as review from '@/lib/workbench/program-inspection'
 import { inspected } from '../fixtures/program-inspection'
+import * as center from '@/lib/workbench/method-skill-center'
 import * as api from '@/lib/workbench/program-drafts'
 import { WorkbenchError } from '@/lib/workbench/http'
 import zh from '@/messages/zh-CN.json'
@@ -40,6 +41,16 @@ function snapshot(
 }
 
 async function editProgram(size: number) {
+  vi.spyOn(center, 'resourceVocabulary').mockResolvedValue({
+    classification_revision: 7,
+    industries: [
+      { code: 'ind_0021', label: '银行', active: true, parent: null },
+      { code: 'ind_0022', label: '非银金融', active: true, parent: null },
+    ],
+    specialties: [
+      { code: 'spc_a31c59f8e144', label: '授信', industry: 'ind_0021', active: true, parent: null },
+    ],
+  })
   const inspect = vi.spyOn(review, 'inspectProgram').mockResolvedValue(inspected)
   const save = vi.spyOn(api, 'decideDraft').mockRejectedValue(new Error('temporarily unavailable'))
   const write = vi
@@ -80,6 +91,42 @@ async function editProgram(size: number) {
   if (size && size < 87382) await waitFor(() => expect(submit).toBeEnabled(), { timeout: 2500 })
   return { save, submit, write, read, saved, inspect }
 }
+
+it('keeps separate specialties per launch and drops a renamed function choice', async () => {
+  const { write, submit } = await editProgram(1)
+  function select(node: HTMLElement, value: string) {
+    fireEvent.change(node, { target: { value } })
+  }
+  const services = () => screen.getAllByLabelText(zh.specialty.addService)
+  select(await screen.findByLabelText(zh.specialty.addService), 'ind_0021')
+  select(screen.getByLabelText(zh.specialty.addTopic), 'spc_a31c59f8e144')
+  fireEvent.click(screen.getByRole('button', { name: t.launch.add }))
+  select(screen.getByLabelText(t.launch.name), 'rates')
+  select(services()[1], 'ind_0022')
+  const choice = {
+    classification_revision: 7,
+    service_industries: ['ind_0021'],
+    specialties: ['spc_a31c59f8e144'],
+  }
+  const latest = () => write.mock.calls.at(-1)?.[3]
+  await waitFor(
+    () =>
+      expect(latest()?.alternatives?.[0].classification).toEqual({
+        classification_revision: 7,
+        service_industries: ['ind_0022'],
+        specialties: [],
+      }),
+    { timeout: 3000 },
+  )
+  expect(latest()?.launch.classification).toEqual(choice)
+  select(screen.getByLabelText(t.launch.name), 'new_rates')
+  await waitFor(() => expect(latest()?.alternatives?.[0]).toMatchObject({ name: 'new_rates' }), {
+    timeout: 3000,
+  })
+  expect(latest()?.alternatives?.[0].classification).toBeUndefined()
+  expect(latest()?.launch.classification).toEqual(choice)
+  expect(submit).toBeEnabled()
+})
 
 it('keeps a mapped entry private in the draft and discards stale flags when changing mode', async () => {
   const { write, submit } = await editProgram(1)
@@ -218,7 +265,9 @@ it.each([87381, 87382])(
     }
     read.mockResolvedValueOnce({ ...draft, fields: null, operation_id, saved: version })
     fireEvent.click(within(alert).getByRole('button', { name: t.draft.check }))
-    await waitFor(() => expect(saved).toHaveBeenCalledWith(version))
+    await waitFor(() =>
+      expect(saved).toHaveBeenCalledWith(version, expect.objectContaining({ operation_id })),
+    )
     expect(save).toHaveBeenCalledTimes(1)
     expect(read.mock.calls).toEqual([[draft.draft_id], [draft.draft_id]])
   },

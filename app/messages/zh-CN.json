@@ -3143,6 +3143,9 @@
     },
     "viewSource": "查看源码",
     "launch": {
+      "existing": "只有分类发生变化。请返回版本详情整理，原版本和试跑记录都会保留。",
+      "classify": "{name} 的专业分类（选填）",
+      "scope": "仅自己可见。只改分类可到已保存的版本详情办理，无需重新试跑。",
       "add": "添加启动方式",
       "number": "入口 {number}",
       "remove": "移除入口 {number}",
@@ -4709,7 +4712,6 @@
   "skillImport": {
     "classify": "这份 Skill 的专业分类（可选）",
     "privateScope": "安装后仅自己可见。选择只用于查找这份 Skill，引用的程序入口单独整理。",
-    "omit": "本次留空",
     "previewUnconfirmed": "暂未查到预览，请保留原号。",
     "pendingPreview": "刚才的预览结果待核，请按原号查回。",
     "lookupPreview": "查回预览",
@@ -4794,6 +4796,7 @@
     "another": "或添加一组"
   },
   "resourceSpecialties": {
+    "omit": "本次留空",
     "sources": "按来源",
     "units": "按具体能力",
     "filter": "筛选专业分类",

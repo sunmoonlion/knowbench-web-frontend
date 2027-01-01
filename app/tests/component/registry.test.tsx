@@ -801,7 +801,16 @@ it('回包丢失后切换版本只查原推荐操作，不自动改推新版本'
   expect(screen.getByRole('button', { name: '推荐 v2' })).toBeEnabled()
 })
 
-it('保存新版本后只刷新资源列表，不按过期的版本号重查程序', async () => {
+it.each([false, true])('保存新版本后只刷新资源列表，查回登记归属，回包丢失 %s', async (lost) => {
+  const branch = { code: 'ind_0021', label: '银行', active: true, parent: null }
+  vi.spyOn(registry, 'resourceVocabulary').mockResolvedValue({
+    classification_revision: 7,
+    industries: [branch],
+    specialties: [],
+  })
+  const read = vi.spyOn(drafts, 'readDraft')
+  const unitOperation = crypto.randomUUID()
+  const c = zh.methodSkillCenter
   const row = { ...baselineProgram, name: item.name, version: 2 }
   const versions = vi.spyOn(registry, 'programVersions').mockResolvedValue([row])
   vi.spyOn(registry, 'loadSource').mockResolvedValue({ ...row, content: 'print(1)' })
@@ -811,7 +820,11 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
     request: null,
   })
   let current = item
-  vi.spyOn(registry, 'searchResources').mockImplementation(async () => resources([current]))
+  let failure = 0
+  const list = vi.spyOn(registry, 'searchResources').mockImplementation(async () => {
+    if (failure) throw new WorkbenchError('unavailable', failure)
+    return resources([current])
+  })
   vi.spyOn(review, 'inspectProgram').mockResolvedValue(inspected)
   vi.spyOn(drafts, 'writeDraft').mockImplementation(async (draft_id, revision, origin, fields) => ({
     draft_id,
@@ -830,7 +843,28 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
     .mockImplementation(async (draft, action, operation_id) => {
       expect(action).toBe('register')
       current = { ...item, revision: 3, version: '3' }
-      return { ...draft, fields: null, latest: null, operation_id, saved: { ...row, version: 3 } }
+      const result = {
+        ...draft,
+        fields: null,
+        latest: null,
+        operation_id,
+        saved: { ...row, version: 3 },
+        classifications: {
+          'date-diff.py': {
+            operation: unitOperation,
+            classification_revision: 7,
+            revision: 1,
+            affiliations: { ind_0021: [] },
+            paths: ['银行'],
+          },
+        },
+      }
+      if (lost) {
+        failure = 503
+        read.mockResolvedValueOnce(result)
+        throw new Error('reply lost')
+      }
+      return result
     })
   renderPage()
   fireEvent.click(await screen.findByRole('button', { name: /回执/ }))
@@ -838,6 +872,13 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
   fireEvent.click(await screen.findByRole('button', { name: zh.directRegistry.revise }))
   const supported = screen.getByRole('combobox', { name: zh.directRegistry.callers.title })
   expect(supported).toHaveValue('both')
+  fireEvent.change(await screen.findByLabelText(zh.specialty.addService), {
+    target: { value: 'ind_0021' },
+  })
+  expect(screen.getByText(zh.directRegistry.launch.existing)).toBeVisible()
+  expect(
+    await screen.findByRole('button', { name: '保存私有版本 v3' }, { timeout: 2600 }),
+  ).toBeDisabled()
   fireEvent.change(supported, { target: { value: 'codex' } })
   await waitFor(
     () => expect(vi.mocked(drafts.writeDraft).mock.calls.at(-1)?.[3].caller_limit).toBe('codex'),
@@ -846,9 +887,25 @@ it('保存新版本后只刷新资源列表，不按过期的版本号重查程�
   const register = await screen.findByRole('button', { name: '保存私有版本 v3' })
   await waitFor(() => expect(register).toBeEnabled())
   fireEvent.click(register)
-  await screen.findByRole('button', { name: /回执.*v3/ })
+  const receipt = await screen.findByText(new RegExp(unitOperation))
+  const [draft, , operation] = save.mock.calls[0]
+  expect(receipt).toHaveTextContent(operation)
+  expect(receipt).toHaveTextContent('date-diff.py · 银行')
+  expect(draft.fields?.launch.classification?.service_industries).toEqual(['ind_0021'])
+  if (lost) {
+    expect(read).toHaveBeenCalledWith(draft.draft_id)
+    expect(read).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
+    failure = 403
+    fireEvent.click(screen.getByRole('button', { name: c.refresh }))
+    expect(await screen.findByText(zh.resourceSpecialties.revoked)).toBeVisible()
+    expect(screen.queryByText(new RegExp(unitOperation))).toBeNull()
+  } else {
+    await screen.findByRole('button', { name: /回执.*v3/ })
+    expect(read).not.toHaveBeenCalled()
+  }
   expect(save).toHaveBeenCalledTimes(1)
-  expect(save.mock.calls[0][0].fields?.caller_limit).toBe('codex')
+  expect(draft.fields?.caller_limit).toBe('codex')
   expect(versions).toHaveBeenCalledTimes(1)
 })
 it('使用执行服务公布的环境支持状态，不重复维护版本判断', async () => {

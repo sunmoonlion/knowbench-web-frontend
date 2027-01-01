@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useFormatter, useNow, useTranslations } from 'next-intl'
-import type { ProgramListing, DirectSource } from '@/lib/program-editor/sources'
+import type { ProgramListing } from '@/lib/program-editor/sources'
 import { Button } from '@/components/ui/button'
 import { CrossAppLink } from '@/components/common/cross-app-link'
 import { RequestFailure } from '@/components/common/request-failure'
@@ -22,7 +22,10 @@ import { ProgramComparison } from './program-comparison'
 import { ProgramTrials } from './program-trials'
 import { launchKey, programEntries } from '@/lib/program-editor/launch'
 import { LaunchSummary } from '@/components/program-editor/shared/program-launch'
-import type { ProgramRevision } from '@/components/program-editor/shared/use-program-draft'
+import type {
+  ProgramRevision,
+  ProgramSaved,
+} from '@/components/program-editor/shared/use-program-draft'
 import { ProgramControls } from './program-controls'
 import { ProgramRecommendation } from './program-recommendation'
 import { ProgramReferences } from './program-references'
@@ -169,7 +172,7 @@ export function Program({
   initialVersion?: number
   grants: import('@/lib/workbench/resource-grants').GrantLink
   records: (scope: UsageFilters) => void
-  saved: (source: DirectSource) => void
+  saved: ProgramSaved
   close: () => void
 }) {
   const tabs = useTranslations('methodSkillCenter.tabs')
@@ -197,9 +200,9 @@ export function Program({
       {edit && (
         <ProgramEditor
           source={edit === 'new' ? undefined : edit}
-          saved={(row) => {
+          saved={(row, receipt) => {
             setEdit(null)
-            saved(row)
+            saved(row, receipt)
           }}
           cancel={() => (pin ? setEdit(null) : close())}
         />

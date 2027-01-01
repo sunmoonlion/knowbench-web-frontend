@@ -1,4 +1,14 @@
 import { z } from 'zod'
+import { methodAssignmentSchema } from '@/contracts/specialty'
+
+export const resourceAssignment = methodAssignmentSchema.extend({ operation: z.uuid() })
+const affiliation = z.strictObject({
+  classification_revision: z.int().positive(),
+  service_industries: z.array(z.string().min(1)),
+  specialties: z.array(z.string().min(1)),
+})
+export type ResourceChoice = z.infer<typeof affiliation>
+const draftChoice = { classification: affiliation.optional() }
 
 const file = z.strictObject({ kind: z.literal('script_file') })
 const binding = z.strictObject({ field: z.string().max(128), target: z.string().max(100) })
@@ -17,7 +27,11 @@ const fn = z.strictObject({
   result_field: z.string().max(128).nullable(),
 })
 
-export const launch = z.discriminatedUnion('kind', [file, cli, fn])
+export const launch = z.discriminatedUnion('kind', [
+  file.extend(draftChoice),
+  cli.extend(draftChoice),
+  fn.extend(draftChoice),
+])
 export type Launch = z.infer<typeof launch>
 const path = z.string().min(1).max(200)
 const mapping = z.record(z.string(), z.string())
@@ -53,6 +67,10 @@ type Launches = { launch: Launch; alternatives?: Launch[] }
 
 export function draftLaunches(fields: Launches) {
   return [fields.launch, ...(fields.alternatives ?? [])]
+}
+
+export function replaceLaunches<T extends Launches>(fields: T, next: Launch[]): T {
+  return { ...fields, launch: next[0], alternatives: next.length > 1 ? next.slice(1) : undefined }
 }
 
 export function programEntries(contract: { entrypoint: Entrypoint; alternatives?: Entrypoint[] }) {

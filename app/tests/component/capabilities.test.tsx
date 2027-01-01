@@ -3104,7 +3104,7 @@ it('keeps a separate draft per candidate and clears all choices when returning t
   const preview = () =>
     fireEvent.click(screen.getByRole('button', { name: zh.capabilities.previewSource }))
   const select = async (name: RegExp) => fireEvent.click(await screen.findByRole('radio', { name }))
-  const selected = () => screen.queryByRole('button', { name: zh.skillImport.omit })
+  const selected = () => screen.queryByRole('button', { name: zh.resourceSpecialties.omit })
   preview()
   await select(/notice/)
   fireEvent.change(await screen.findByLabelText(zh.specialty.addService), {

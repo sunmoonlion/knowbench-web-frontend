@@ -1,6 +1,7 @@
 'use client'
 import type { QueryClient } from '@tanstack/react-query'
 import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
+import { resourceVocabulary } from '@/lib/workbench/method-skill-center'
 import { useWorkbench } from '@/lib/workbench/context'
 import { usageKey } from '@/lib/workbench/resource-history'
 import { readDraft, writeDraft, decideDraft } from '@/lib/workbench/program-drafts'
@@ -39,6 +40,8 @@ export function useEditor() {
     locale,
     csrfToken,
     workshop: false,
+    specialtyScope: [],
+    readSpecialties: resourceVocabulary,
     afterReceipt,
     readDraft,
     writeDraft,

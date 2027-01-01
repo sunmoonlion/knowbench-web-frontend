@@ -52,6 +52,7 @@ for (const locale of ['zh-CN', 'en']) {
       m.wordingRequest,
       'cost recipient price not_called pending measured task attempt',
     ),
+    resourceSpecialties: select(m.resourceSpecialties, 'reload unavailable omit'),
     programAssistance: m.programAssistance,
     programTrial: m.programTrial,
   }

@@ -1,6 +1,6 @@
 import { z } from 'zod'
+import { resourceAssignment } from '@/lib/program-editor/launch'
 import {
-  methodAssignmentSchema,
   specialtyVocabulary,
   classificationCriteria,
   type Assignment,
@@ -24,7 +24,6 @@ const unitKey = z.strictObject({
   revision: z.int().positive(),
   definition: z.string().regex(/^[a-f0-9]{64}$/),
 })
-export const resourceAssignment = methodAssignmentSchema.extend({ operation: z.uuid() })
 const unit = unitKey.extend({ purpose: z.string(), classification: resourceAssignment.nullable() })
 export type ResourceUnit = z.infer<typeof unit>
 export const resourceUnits = z

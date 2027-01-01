@@ -12,7 +12,8 @@ import { changeReceipt, affectedSessions } from './connection-changes'
 import { withHandoff } from './resource-handoffs'
 import { z } from 'zod'
 import { getJson, sendJson } from '@/lib/workbench/http'
-import { resourceAssignment, resourceUnits } from './method-skill-center'
+import { resourceAssignment, type ResourceChoice } from '@/lib/program-editor/launch'
+import { resourceUnits } from './method-skill-center'
 
 export const methodRequirementsSchema = z
   .object({
@@ -1405,11 +1406,7 @@ export const skillImportResult = assetSchema
   )
 export type SkillImportResult = z.infer<typeof skillImportResult>
 export type SkillConfirmation = {
-  classification?: {
-    classification_revision: number
-    service_industries: string[]
-    specialties: string[]
-  }
+  classification?: ResourceChoice
   switch?: z.infer<typeof switchSchema>
   kind: SkillPage['kind']
   path: string

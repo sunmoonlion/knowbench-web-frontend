@@ -3,18 +3,24 @@
 import { useState, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { programEnvironment, type DirectSource } from '@/lib/program-editor/sources'
-import { type ProgramDraft } from '@/lib/program-editor/drafts'
+import { programEnvironment } from '@/lib/program-editor/sources'
+import { type ProgramDraft, sameFields } from '@/lib/program-editor/drafts'
 import { useInspection, InspectionPanel } from './program-inspection'
 import { ProgramAssistance } from './program-assistance'
 import { DraftTrials } from './program-trials'
 import { ProgramLaunches } from './program-launch'
 import { callerLimit } from '@/lib/program-editor/sources'
-import { validLaunches } from '@/lib/program-editor/launch'
+import { useSpecialties, ProgramSpecialties, needsReview } from './entry-specialties'
+import { draftLaunches, validLaunches, replaceLaunches } from '@/lib/program-editor/launch'
 import { DraftDiff } from './draft-diff'
 import type { ProgramFields } from '@/lib/program-editor/drafts'
 import type { ProgramTarget } from '@/lib/program-editor/sources'
-import { useProgramDraft, type ProgramRevision } from './use-program-draft'
+import {
+  useProgramDraft,
+  type ProgramRevision,
+  type ProgramSaved,
+  programFields,
+} from './use-program-draft'
 
 function closedObjectSchema(text: string) {
   try {
@@ -52,7 +58,7 @@ export function Editor({
   privateNotice,
 }: {
   source?: ProgramRevision
-  saved?: (row: DirectSource) => void
+  saved?: ProgramSaved
   cancel: () => void
   initial?: ProgramDraft
   preset?: { id: string; fields: ProgramFields; requirements?: string }
@@ -86,6 +92,10 @@ export function Editor({
   const version = (base?.latest?.version ?? 0) + 1
   const validEntry = pythonEntry(edit.entrypoint_path)
   const mappingReady = validLaunches(edit)
+  const vocabulary = useSpecialties()
+  const checkChoice = draftLaunches(edit).some((entry) =>
+    needsReview(entry.classification, vocabulary),
+  )
   const validVersion = programEnvironment.shape.version.safeParse(edit.python_version).success
   const validDependencies = programEnvironment.shape.dependencies.safeParse(
     pins(edit.dependencies),
@@ -108,11 +118,25 @@ export function Editor({
     !!edit.purpose.trim() &&
     validEntry &&
     mappingReady &&
+    !checkChoice &&
     validVersion &&
     validDependencies &&
     validSchemas &&
     !contentTooLarge
+  const entries = draftLaunches(edit)
+  const onlyChoices =
+    source &&
+    !base?.compared &&
+    entries.some((row) => row.classification) &&
+    sameFields(
+      programFields(source),
+      replaceLaunches(
+        edit,
+        entries.map((row) => ({ ...row, classification: undefined })),
+      ),
+    )
   const canSave =
+    !onlyChoices &&
     complete &&
     !fileError &&
     !loadingFile &&
@@ -190,7 +214,7 @@ export function Editor({
             ) : (
               <Button
                 type="button"
-                onClick={() => (remote.saved && saved ? saved(remote.saved) : cancel())}
+                onClick={() => (remote.saved && saved ? saved(remote.saved, remote) : cancel())}
               >
                 {t('draft.return')}
               </Button>
@@ -210,7 +234,9 @@ export function Editor({
         )}
         {error && (
           <div role="alert" className="space-y-1">
-            <p>{t(error === 'rejected' ? 'invalidContract' : 'draft.' + error)}</p>
+            <p>
+              {t(error === 'rejected' ? 'invalidContract' : 'draft.' + error)} {draft.operation}
+            </p>
             {error === 'unknown' && (
               <Button type="button" variant="outline" onClick={() => void draft.resolve()}>
                 {t('draft.check')}
@@ -281,6 +307,8 @@ export function Editor({
               onChange={(e) => setEdit({ ...edit, purpose: e.target.value })}
             />
           </label>
+          <ProgramSpecialties fields={edit} set={setEdit} vocabulary={vocabulary} />
+          {onlyChoices && <p role="status">{t('launch.existing')}</p>}
           {edit.content.trim() &&
             !contentTooLarge &&
             !remote &&

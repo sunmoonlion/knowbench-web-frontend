@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { launch, sameLaunches } from './launch'
+import { launch, launchKey, programEntries, resourceAssignment, sameLaunches } from './launch'
 import { callerLimit, programTarget, registeredProgram, type ProgramTarget } from './sources'
 
 export const detail = z.enum([
@@ -59,6 +59,7 @@ export const snapshot = header
     fields: fields.nullable(),
     operation_id: z.uuid().nullable(),
     saved: registeredProgram.nullable(),
+    classifications: z.record(z.string().min(1), resourceAssignment).optional(),
   })
   .refine((row) => {
     if (
@@ -68,6 +69,21 @@ export const snapshot = header
         row.compared.version <= row.origin.version)
     )
       return false
+    if (row.classifications) {
+      const contract = row.saved?.program_contract
+      if (!contract || !row.operation_id) return false
+      const entries = programEntries(contract)
+      const keys = new Set(
+        entries.map((entry) => (entries.length === 1 ? entry.path : launchKey(entry))),
+      )
+      const choices = Object.entries(row.classifications)
+      if (
+        !choices.length ||
+        new Set(choices.map(([, a]) => a.operation)).size !== choices.length ||
+        choices.some(([key, a]) => !keys.has(key) || a.revision !== 1)
+      )
+        return false
+    }
     const reviewed = row.compared ?? row.origin
     return row.operation_id
       ? row.fields === null &&

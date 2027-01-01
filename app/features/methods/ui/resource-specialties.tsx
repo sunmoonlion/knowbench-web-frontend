@@ -25,7 +25,6 @@ import { WorkbenchError } from '@/lib/workbench/http'
 import {
   methodSkillCenterKey,
   readSpecialty,
-  resourceVocabulary,
   saveSpecialty,
   type Resource,
   type Entry,
@@ -39,19 +38,6 @@ export function denied(error: unknown) {
     error instanceof SessionRequestError ||
     (error instanceof WorkbenchError && [401, 403, 404].includes(error.status ?? 0))
   )
-}
-
-export function useSpecialties(enabled = true) {
-  const { user } = useWorkbench()
-  return useQuery({
-    queryKey: [...methodSkillCenterKey, user?.actorId, 'specialties'],
-    queryFn: resourceVocabulary,
-    staleTime: 30_000,
-    refetchOnWindowFocus: 'always',
-    enabled,
-    retry: false,
-    gcTime: 0,
-  })
 }
 
 type Groups = SearchGroup[] | null

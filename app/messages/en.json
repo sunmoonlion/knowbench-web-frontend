@@ -3143,6 +3143,9 @@
     },
     "viewSource": "View source",
     "launch": {
+      "existing": "Only the specialties changed. Edit them in version details to keep the version and trial history.",
+      "classify": "Specialties for {name} (optional)",
+      "scope": "Only you can see these choices. To change them later, open the saved version. No new trial is required.",
       "add": "Add entry",
       "number": "Entry {number}",
       "remove": "Remove entry {number}",
@@ -4709,7 +4712,6 @@
   "skillImport": {
     "classify": "Specialties for this Skill (optional)",
     "privateScope": "Only you can see this after installation. These choices help you find the whole Skill. Classify program entries separately.",
-    "omit": "Leave blank",
     "previewUnconfirmed": "The preview is unavailable. Keep its original number.",
     "pendingPreview": "Check the original preview before continuing.",
     "lookupPreview": "Check preview",
@@ -4794,6 +4796,7 @@
     "another": "Add an alternative"
   },
   "resourceSpecialties": {
+    "omit": "Leave blank",
     "sources": "By source",
     "units": "By capability",
     "filter": "Filter by specialty",

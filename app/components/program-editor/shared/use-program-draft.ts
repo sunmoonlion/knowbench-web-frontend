@@ -18,6 +18,7 @@ import { schema } from '@/lib/program-editor/inspection'
 import { versionLaunch } from '@/lib/program-editor/launch'
 import { pendingSubmission } from './pending-submission'
 
+export type ProgramSaved = (source: DirectSource, receipt?: ProgramDraft) => void
 export type ProgramRevision = DirectSource & { content: string }
 export function programFields(source?: ProgramRevision): ProgramFields {
   const c = source?.program_contract
@@ -41,7 +42,7 @@ export const operationPrefix = (actor: string | undefined) => 'program-draft/' +
 export function useProgramDraft(
   source: ProgramRevision | undefined,
   initial: ProgramDraft | undefined,
-  saved: ((row: DirectSource) => void) | undefined,
+  saved: ProgramSaved | undefined,
   close: () => void,
   preset?: { id: string; fields: ProgramFields },
 ) {
@@ -88,7 +89,7 @@ export function useProgramDraft(
       if (row.operation_id) {
         if (row.operation_id === op) pending.clear(op)
         fail(null)
-        if (row.operation_id === op && row.saved) saved?.(row.saved)
+        if (row.operation_id === op && row.saved) saved?.(row.saved, row)
         else if (row.operation_id === op) close()
         else conflict(row)
       } else if (op) fail('unknown')
@@ -139,7 +140,7 @@ export function useProgramDraft(
         if (pending.read() === undefined) return fail('storage')
         const checked = row
         const result = await pending.submit((op) => decideDraft(checked, intent, op, csrfToken))
-        if (result.saved) saved?.(result.saved)
+        if (result.saved) saved?.(result.saved, result)
         else close()
       } catch (e) {
         if (e instanceof WorkbenchError && e.status === 422) fail('rejected')
@@ -217,6 +218,7 @@ export function useProgramDraft(
     reconcile,
     confirmComparison,
     error,
+    operation: error === 'unknown' ? pendingSubmission(key).read() : null,
     locked,
     busy,
     oversized,

@@ -5,9 +5,9 @@ import {
   SpecialtySearch,
   UnitClassification,
   useResourceEdits,
-  useSpecialties,
   type ShowClassification,
 } from './resource-specialties'
+import { useSpecialties } from '@/components/program-editor/shared/entry-specialties'
 import { ChangeResult } from '@/components/workbench/connection-changes'
 import type { ChangeReceipt } from '@/lib/workbench/connection-changes'
 import { RefreshResult } from './connection-refresh'
@@ -643,7 +643,7 @@ function Center({
                       grants={grants}
                       records={records}
                       close={close}
-                      saved={(source) => {
+                      saved={(source, receipt) => {
                         close()
                         type('')
                         const next: ResourceFilters = {
@@ -661,7 +661,17 @@ function Center({
                           queryKey: [...resourcePages(owner, locale), next],
                           exact: true,
                         })
-                        report(t('saved', { name: source.name + ' · v' + source.version }))
+                        report(
+                          [
+                            t('saved', { name: source.name + ' · v' + source.version }),
+                            ...Object.entries(receipt?.classifications ?? {}).map(([key, a]) =>
+                              [key, ...a.paths, a.operation].join(' · '),
+                            ),
+                            receipt?.operation_id,
+                          ]
+                            .filter(Boolean)
+                            .join(' · '),
+                        )
                       }}
                     />
                   ) : (
