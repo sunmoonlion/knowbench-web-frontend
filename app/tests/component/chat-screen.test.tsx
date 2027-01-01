@@ -885,6 +885,15 @@ it.each(['only', 'none'] as const)('把消息范围 %s 随原问发送一次，�
     expect(bundled).toBeDisabled()
     fireEvent.click(option)
     expect(bundled).toBeDisabled()
+    fireEvent.change(screen.getByRole('combobox', { name: '筛选资源来源' }), {
+      target: { value: 'skill' },
+    })
+    expect(screen.queryByRole('checkbox', { name: /Office mail.*send/ })).toBeNull()
+    expect(
+      within(screen.getByRole('group', { name: '本条消息使用的工具与技能' })).getByText(
+        /Office mail.*send/,
+      ),
+    ).toBeVisible()
   }
   await waitFor(() => expect(send).toBeEnabled())
   fireEvent.click(send)

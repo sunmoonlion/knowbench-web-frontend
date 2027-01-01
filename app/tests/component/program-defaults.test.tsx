@@ -39,7 +39,10 @@ async function openPanel(request: (path: string, init: RequestInit) => Promise<R
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string, init: RequestInit) => {
-      if (path.includes('/program-choices?')) return Response.json({ items: [item], more: false })
+      if (path.endsWith('/program-choices') && init.method === 'POST') {
+        expect(JSON.parse(String(init.body))).toEqual({ term: '', page: 1, classification: null })
+        return Response.json({ items: [item], more: false })
+      }
       return request(path.replace('/api/workbench/method-skill-center/program-defaults', ''), init)
     }),
   )
@@ -51,7 +54,13 @@ async function openPanel(request: (path: string, init: RequestInit) => Promise<R
           locale="zh-CN"
           user={{ actorId, name: '甲', email: null }}
         >
-          <ConversationPrograms selected={[]} visible disabled={false} onChange={() => {}} />
+          <ConversationPrograms
+            groups={null}
+            selected={[]}
+            visible
+            disabled={false}
+            onChange={() => {}}
+          />
         </WorkbenchProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>,

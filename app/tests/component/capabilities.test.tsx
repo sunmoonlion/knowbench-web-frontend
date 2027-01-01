@@ -1156,7 +1156,10 @@ it('opens Programs from a conversation return link and saves only the reviewed p
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: string, init: RequestInit = {}) => {
-      if (input.includes('/program-choices?')) return Response.json({ items: [item], more: false })
+      if (input.endsWith('/program-choices') && init.method === 'POST') {
+        expect(JSON.parse(String(init.body))).toEqual({ term: '', page: 1, classification: null })
+        return Response.json({ items: [item], more: false })
+      }
       if (input.endsWith('/capabilities') && init.method === 'PUT') {
         send.push(JSON.parse(String(init.body)).programs)
         return Response.json({
@@ -3162,4 +3165,108 @@ it('keeps only the preview number after losing its response and clears the conte
   expect(screen.queryByText(zh.skillImport.classify)).toBeNull()
   expect([attempts, reads]).toEqual([1, 1])
   expect(JSON.stringify(sessionStorage)).not.toContain(id)
+})
+
+it('narrows by source and specialty without losing a hidden operation or adding a sibling entry', async () => {
+  const fetcher = globalThis.fetch
+  const t = zh.resourceSpecialties
+  const account = selection.operation_accounts[0],
+    skill = selection.available_skills[0]
+  const scopes: unknown[] = []
+  const pin = {
+    source_id: crypto.randomUUID(),
+    version: 2,
+    digest: 'sha256:' + 'a'.repeat(64),
+    contract_digest: 'sha256:' + 'b'.repeat(64),
+    control_revision: 3,
+  }
+  let error = true
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    if (path.endsWith('/resources/specialties'))
+      return Response.json({ classification_revision: 7, industries: [], specialties: [] })
+    if (path.endsWith('/resources/search')) {
+      const body = JSON.parse(String(init.body))
+      scopes.push(body.within)
+      if (error) return new Response(null, { status: 503 })
+      return Response.json({
+        items: [],
+        unit_count: 0,
+        skill_count: 0,
+        total: 0,
+        source_count: 0,
+        revision: 'b'.repeat(64),
+        checked_at: new Date().toISOString(),
+      })
+    }
+    if (path.endsWith('/program-choices')) {
+      const body = JSON.parse(String(init.body))
+      expect(body.classification).toMatchObject({ revision: 7, choices: [{ unclassified: true }] })
+      return Response.json({
+        items: [
+          {
+            pin,
+            entries: ['function:tally'],
+            entry: 'cli',
+            name: '计数',
+            purpose: '核对',
+            status: 'active',
+          },
+        ],
+        more: false,
+      })
+    }
+    return fetcher(path, init)
+  })
+  page(<CapabilityPanel sessionId={selection.session_id} />)
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.thisRun }))
+  const operation = () => screen.queryByRole('checkbox', { name: /Office mail/ })
+  const filter = await screen.findByRole('checkbox', { name: zh.specialty.unclassified })
+  expect(operation()).toBeChecked()
+  fireEvent.click(filter)
+  const retry = await screen.findByRole('button', { name: t.reloadMatches })
+  expect(operation()).toBeNull()
+  expect(screen.getByText(/本次已选 .*Office mail.*send/)).toBeVisible()
+  expect(scopes).toEqual([
+    [
+      {
+        kind: 'mcp',
+        asset_id: account.connection_id,
+        revision: account.revision,
+        entry: account.tools[0].name,
+      },
+      { kind: 'skill', asset_id: skill.id, revision: skill.revision },
+    ],
+  ])
+  error = false
+  fireEvent.click(retry)
+  await screen.findByText(/当前列表匹配 0 项/)
+  const source = screen.getByRole('combobox', { name: t.scopeSource })
+  fireEvent.change(source, { target: { value: account.connection_id } })
+  await waitFor(() =>
+    expect(scopes.at(-1)).toEqual([
+      {
+        kind: 'mcp',
+        asset_id: account.connection_id,
+        revision: account.revision,
+        entry: account.tools[0].name,
+      },
+    ]),
+  )
+  fireEvent.change(source, { target: { value: 'program' } })
+  expect(filter).toBeChecked()
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.programs.title }))
+  fireEvent.click(await screen.findByRole('button', { name: /选用 v2 · function:tally/ }))
+  expect(screen.queryByRole('button', { name: /选用 v2 · cli/ })).toBeNull()
+  fireEvent.change(source, { target: { value: 'all' } })
+  fireEvent.click(screen.getByRole('button', { name: zh.specialty.resetClassification }))
+  expect(operation()).toBeChecked()
+  expect(screen.getByText(/本次已选 .*function:tally/)).toBeVisible()
+  expect(writes).toHaveLength(0)
+  fireEvent.click(screen.getByRole('button', { name: zh.capabilities.saveSelection }))
+  await waitFor(() => expect(writes).toHaveLength(1))
+  expect(writes[0].body).toMatchObject({
+    tool_proofs: { [account.tools[0].key]: account.tools[0].selection_proof },
+    programs: [{ ...pin, scope: 'turn', entry_key: 'function:tally' }],
+  })
+  expect(writes[0].body).not.toHaveProperty('classification')
 })

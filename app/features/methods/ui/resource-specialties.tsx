@@ -4,19 +4,12 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  ChoicePanel,
-  SpecialtyPicker,
-  useCompactPicker,
-} from '@/components/common/specialty-picker'
-import { SpecialtyFilters } from '@/components/common/specialty-filters'
+import { SpecialtyPicker } from '@/components/common/specialty-picker'
 import {
   classificationIssue,
   selection,
   selectedPaths,
-  nodePaths,
   type Assignment,
-  type SearchGroup,
   type SpecialtyVocabulary,
 } from '@/contracts/specialty'
 import { SessionRequestError } from '@/lib/auth/session-recovery'
@@ -37,90 +30,6 @@ export function denied(error: unknown) {
   return (
     error instanceof SessionRequestError ||
     (error instanceof WorkbenchError && [401, 403, 404].includes(error.status ?? 0))
-  )
-}
-
-type Groups = SearchGroup[] | null
-export function SpecialtySearch({
-  v,
-  groups,
-  apply,
-  reload,
-}: {
-  v?: SpecialtyVocabulary
-  groups: Groups
-  apply: (groups: Groups) => void
-  reload: () => void
-}) {
-  const t = useTranslations('resourceSpecialties')
-  const s = useTranslations('specialty')
-  const mobile = useCompactPicker()
-  const [draft, edit] = useState<Groups | undefined>()
-  const paths = v && nodePaths(v)
-  const labels = groups?.map((g) =>
-    [...g.service_industries, ...g.specialties]
-      .map((k) => paths?.get(k) ?? k)
-      .concat(g.unclassified ? [s('unclassified')] : [], g.descendants ? [s('descendants')] : [])
-      .join(' + '),
-  )
-  return (
-    <div className="min-w-0 space-y-2 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          className="min-h-11"
-          onClick={() => {
-            edit(groups)
-            reload()
-          }}
-          aria-expanded={draft !== undefined}
-        >
-          {t('filter')}
-        </Button>
-        {groups && (
-          <Button
-            variant="outline"
-            onClick={() => {
-              edit(undefined)
-              apply(null)
-            }}
-          >
-            {s('resetClassification')}
-          </Button>
-        )}
-        <span>{labels?.join(t('or'))}</span>
-      </div>
-      {draft !== undefined && (
-        <ChoicePanel
-          title={t('filter')}
-          mobile={mobile}
-          count={
-            draft?.reduce(
-              (n, g) =>
-                n + g.service_industries.length + g.specialties.length + Number(g.unclassified),
-              0,
-            ) ?? 0
-          }
-          cancel={() => edit(undefined)}
-          apply={() => {
-            apply(draft)
-            edit(undefined)
-          }}
-          invalid={!v || draft?.some((g) => !!classificationIssue(g, v, false))}
-        >
-          {v ? (
-            <>
-              <p className="mb-2">{t('rules')}</p>
-              <SpecialtyFilters vocabulary={v} groups={draft} set={edit} />
-            </>
-          ) : (
-            <p role="alert">
-              {t('unavailable')} <Button onClick={reload}>{t('reload')}</Button>
-            </p>
-          )}
-        </ChoicePanel>
-      )}
-    </div>
   )
 }
 
@@ -289,7 +198,11 @@ export function UnitClassification({
         )}
       </div>
       {draft && v && (
-        <div className="min-w-0 space-y-2 rounded-lg border p-3">
+        <div
+          role="group"
+          aria-label={t('edit')}
+          className="min-w-0 space-y-2 rounded-lg border p-3"
+        >
           <p>{t('scope')}</p>
           <SpecialtyPicker
             vocabulary={v}

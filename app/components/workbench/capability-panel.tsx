@@ -1,4 +1,5 @@
 'use client'
+import { useResourceFilter } from './resource-filter'
 import { TurnOperations, savedOperations, operationIndex } from './turn-operations'
 import { OperationBrowser } from './operation-browser'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -191,6 +192,8 @@ function SelectionForm({
     [purpose, setPurpose] = useState(value.purpose)
   const [base, setBase] = useState(value.revision)
   const [programs, setPrograms] = useState(value.programs)
+  const filter = useResourceFilter(value, visible)
+  const tFilter = useTranslations('resourceSpecialties')
   const tools = Object.keys(proofs)
   const current = operationIndex(value)
   const staleTools = tools.filter(
@@ -278,6 +281,24 @@ function SelectionForm({
       {stale && <p role="alert">{t('changedSkills')}</p>}
       {!value.editable ? <p role="status">{t('methodFrozen')}</p> : null}
       <TurnOperations value={value} index={current} />
+      {filter.controls}
+      <p className="[overflow-wrap:anywhere]">
+        {tFilter('selectedNow', {
+          names:
+            [
+              ...tools.map((key) => {
+                const r = current.get(key)
+                return r
+                  ? [r.account.connection_name, r.account.account_label, r.tool.name].join(' · ')
+                  : key.slice(-8)
+              }),
+              ...(Object.keys(pins).length ? [names(pins)] : []),
+              ...programs.map((p) =>
+                [p.name, 'v' + p.pin.version, p.pin.entry_key].filter(Boolean).join(' · '),
+              ),
+            ].join(' / ') || '—',
+        })}
+      </p>
       {staleTools.length > 0 && (
         <div role="alert" className="space-y-2 [overflow-wrap:anywhere]">
           <p>{t('staleTools')}</p>
@@ -300,24 +321,28 @@ function SelectionForm({
         {value.operation_accounts.length > 0 && (
           <p role="status">{t('toolLimit', { selected: tools.length, limit: value.tool_limit })}</p>
         )}
-        {value.operation_accounts.map((account) => (
-          <OperationBrowser
-            key={account.connection_id}
-            account={account.account_label}
-            service={account.connection_name}
-            revision={account.revision}
-            url={account.url}
-            paired={account.paired}
-            listing={account.listing}
-            rows={account.tools.map((tool) => ({ tool, review: tool }))}
-            choice={{
-              selected: tools,
-              stale: staleTools,
-              limit: value.tool_limit,
-              change: choose,
-            }}
-          />
-        ))}
+        {value.operation_accounts
+          .filter((a) => filter.unfiltered || a.tools.some((op) => filter.matches(op.key)))
+          .map((account) => (
+            <OperationBrowser
+              key={account.connection_id}
+              account={account.account_label}
+              service={account.connection_name}
+              revision={account.revision}
+              url={account.url}
+              paired={account.paired}
+              listing={account.listing}
+              rows={account.tools
+                .filter((op) => filter.matches(op.key))
+                .map((tool) => ({ tool, review: tool }))}
+              choice={{
+                selected: tools,
+                stale: staleTools,
+                limit: value.tool_limit,
+                change: choose,
+              }}
+            />
+          ))}
       </fieldset>
       <fieldset disabled={!value.editable || save.isPending} className="space-y-2">
         <legend className="font-medium">{t('skills')}</legend>
@@ -325,34 +350,37 @@ function SelectionForm({
           {t('skillScope')} · {t(value.skill_mode === 'auto' ? 'skillAuto' : 'skillExplicit')}
         </p>
         <p className="text-muted-foreground">{t('skillDiscoveryHint')}</p>
-        {value.available_skills.map((skill) => (
-          <div key={skill.id} className="space-y-2 rounded border p-2">
-            <label className="flex items-start gap-2">
-              <input
-                type="checkbox"
-                checked={skill.id in pins}
-                disabled={skill.status !== 'active' && !(skill.id in pins)}
-                onChange={(e) => {
-                  const next = { ...pins }
-                  if (e.target.checked) next[skill.id] = skill.revision
-                  else delete next[skill.id]
-                  setPins(next)
-                }}
+        {value.available_skills
+          .filter((skill) => filter.matches('skill:' + skill.id))
+          .map((skill) => (
+            <div key={skill.id} className="space-y-2 rounded border p-2">
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={skill.id in pins}
+                  disabled={skill.status !== 'active' && !(skill.id in pins)}
+                  onChange={(e) => {
+                    const next = { ...pins }
+                    if (e.target.checked) next[skill.id] = skill.revision
+                    else delete next[skill.id]
+                    setPins(next)
+                  }}
+                />
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  {skillName(skill)} · {skill.detail.version}
+                  <small className="text-muted-foreground block">{skill.detail.description}</small>
+                </span>
+              </label>
+              <SkillConnections dependencies={skill.detail.dependency_status} />
+              <SkillPrograms
+                needs={skill.detail.program_requirements}
+                status={skill.detail.program_status}
               />
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                {skillName(skill)} · {skill.detail.version}
-                <small className="text-muted-foreground block">{skill.detail.description}</small>
-              </span>
-            </label>
-            <SkillConnections dependencies={skill.detail.dependency_status} />
-            <SkillPrograms
-              needs={skill.detail.program_requirements}
-              status={skill.detail.program_status}
-            />
-          </div>
-        ))}
+            </div>
+          ))}
       </fieldset>
       <ConversationPrograms
+        groups={filter.programGroups}
         disabled={!value.editable || save.isPending || changed}
         selected={programs}
         onChange={setPrograms}

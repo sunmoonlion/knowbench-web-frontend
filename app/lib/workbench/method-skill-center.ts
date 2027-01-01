@@ -76,7 +76,14 @@ const page = z.strictObject({
 export type Resource = z.infer<typeof resource>
 export type ResourceKind = Resource['kind']
 export type Entry = Pick<Resource, 'id' | 'kind' | 'unit'>
+export type CandidateSource = {
+  kind: ResourceKind
+  asset_id: string
+  revision: number
+  entry?: string
+}
 export type ResourceFilters = {
+  within?: CandidateSource[]
   view: 'units' | 'sources'
   groups: SearchGroup[] | null
   asset_id?: string

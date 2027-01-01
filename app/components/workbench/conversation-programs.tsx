@@ -17,12 +17,15 @@ import {
   type Summary,
 } from '@/lib/workbench/conversation-programs'
 
+import type { Groups } from '@/components/common/specialty-search'
+
 type Scene = 'chat' | 'work'
 type Edit = {
   selected: Picked[]
   onChange: (rows: Picked[]) => void
   disabled: boolean
   visible: boolean
+  groups: Groups | undefined
 }
 const sameSource = (item: Summary, row: Summary) => item.pin.source_id === row.pin.source_id
 const label = (row: Summary) =>
@@ -74,27 +77,31 @@ function ProgramList({
 }
 
 function Catalog({
+  groups,
   selected,
   choose,
   disabled,
 }: {
+  groups: Groups
   selected: Summary[]
   choose: (item: Summary) => void
   disabled: boolean
 }) {
   const t = useTranslations('capabilities.programs')
-  const { user } = useWorkbench()
+  const { user, csrfToken } = useWorkbench()
   const [text, edit] = useState('')
-  const [{ term, page }, find] = useState({ term: '', page: 1 })
+  const [position, find] = useState({ term: '', page: 1, groups })
+  const { term } = position
+  const page = groups === position.groups ? position.page : 1
   const query = useQuery({
-    queryKey: ['program-choices', user?.actorId, term, page],
-    queryFn: () => searchPrograms(term, page),
+    queryKey: ['program-choices', user?.actorId, term, page, groups],
+    queryFn: () => searchPrograms(term, page, groups, csrfToken),
     gcTime: 0,
     retry: false,
   })
   const submit = () => {
     if (term === text.trim() && page === 1) void query.refetch()
-    else find({ term: text.trim(), page: 1 })
+    else find({ groups, term: text.trim(), page: 1 })
   }
   return (
     <div className="space-y-2">
@@ -172,7 +179,7 @@ function Catalog({
                 variant="outline"
                 className={button}
                 disabled={page <= 1}
-                onClick={() => find({ term, page: page - 1 })}
+                onClick={() => find({ groups, term, page: page - 1 })}
               >
                 {t('previous')}
               </Button>
@@ -182,7 +189,7 @@ function Catalog({
                 variant="outline"
                 className={button}
                 disabled={!query.data.more}
-                onClick={() => find({ term, page: page + 1 })}
+                onClick={() => find({ groups, term, page: page + 1 })}
               >
                 {t('next')}
               </Button>
@@ -194,7 +201,7 @@ function Catalog({
   )
 }
 
-function Advanced() {
+function Advanced({ groups }: { groups: Groups | undefined }) {
   const t = useTranslations('capabilities.programs')
   const { user, csrfToken } = useWorkbench()
   const [scene, switchTo] = useState<Scene>('chat')
@@ -269,11 +276,14 @@ function Advanced() {
         </div>
       ))}
       <p>{t('editing', { scene: t(scene) })}</p>
-      <Catalog
-        selected={items}
-        disabled={busy}
-        choose={(row) => replace([...items.filter((r) => !sameSource(r, row)), row])}
-      />
+      {groups !== undefined && (
+        <Catalog
+          groups={groups}
+          selected={items}
+          disabled={busy}
+          choose={(row) => replace([...items.filter((r) => !sameSource(r, row)), row])}
+        />
+      )}
       {held ? (
         <p role="alert">{t('pending')}</p>
       ) : changed || (save.isError && !recovered) ? (
@@ -310,7 +320,7 @@ function Advanced() {
   )
 }
 
-export function ConversationPrograms({ selected, onChange, disabled, visible }: Edit) {
+export function ConversationPrograms({ selected, onChange, disabled, visible, groups }: Edit) {
   const t = useTranslations('capabilities.programs')
   const { user } = useWorkbench()
   const [open, toggle] = useState(false)
@@ -356,7 +366,7 @@ export function ConversationPrograms({ selected, onChange, disabled, visible }: 
             </Button>
           </div>
           {advanced ? (
-            <Advanced key={user?.actorId} />
+            <Advanced key={user?.actorId} groups={groups} />
           ) : (
             <>
               <label className="block">
@@ -371,16 +381,19 @@ export function ConversationPrograms({ selected, onChange, disabled, visible }: 
                   <option value="session">{t('session')}</option>
                 </select>
               </label>
-              <Catalog
-                selected={selected}
-                disabled={disabled}
-                choose={(row) =>
-                  onChange([
-                    ...selected.filter((item) => !sameSource(item, row)),
-                    { ...row, scope },
-                  ])
-                }
-              />
+              {groups !== undefined && (
+                <Catalog
+                  groups={groups}
+                  selected={selected}
+                  disabled={disabled}
+                  choose={(row) =>
+                    onChange([
+                      ...selected.filter((item) => !sameSource(item, row)),
+                      { ...row, scope },
+                    ])
+                  }
+                />
+              )}
             </>
           )}
         </>

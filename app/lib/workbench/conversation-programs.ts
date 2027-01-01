@@ -1,3 +1,4 @@
+import { classificationCriteria, type SearchGroup } from '@/contracts/specialty'
 import { z } from 'zod'
 import { entryKey } from '@/lib/program-editor/launch'
 import { programTarget } from '@/lib/program-editor/sources'
@@ -13,7 +14,7 @@ const version = programPin.extend({ control_revision: revision, entry_key: entry
 const scope = z.enum(['turn', 'session'])
 const summary = z.strictObject({
   pin: version,
-  entries: z.array(entryKey).min(2).max(16).optional(),
+  entries: z.array(entryKey).min(1).max(16).optional(),
   name: z.string(),
   purpose: z.string(),
   entry: z.enum(['script_file', 'cli', 'function']),
@@ -41,11 +42,20 @@ export type Picked = z.infer<typeof reviewedPrograms>[number]
 export type Defaults = z.infer<typeof stored>
 export type DefaultReceipt = z.infer<typeof receipt>
 
-export function searchPrograms(term: string, page: number) {
-  const params = new URLSearchParams({ term, page: String(page) })
-  return getJson(
+export function searchPrograms(
+  term: string,
+  page: number,
+  groups: SearchGroup[] | null,
+  csrfToken: string,
+) {
+  return sendJson(
     z.strictObject({ items: z.array(summary).max(12), more: z.boolean() }),
-    base + '/program-choices?' + params,
+    base + '/program-choices',
+    {
+      method: 'POST',
+      body: { term, page, classification: classificationCriteria(groups) },
+      csrfToken,
+    },
   )
 }
 export const readDefaults = () => getJson(stored, defaults)

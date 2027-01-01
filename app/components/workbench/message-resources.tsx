@@ -1,5 +1,6 @@
 'use client'
 
+import { useResourceFilter } from './resource-filter'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -7,7 +8,7 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { useTabDraft } from '@/lib/workbench/drafts'
 import { selection } from '@/lib/workbench/capabilities'
 import {
-  messageItems,
+  resourceItems,
   messageResources,
   type MessageResources,
   type ResourceMode,
@@ -60,7 +61,7 @@ export function useMessageResources(id: string, enabled: boolean, sending: boole
   const selectionView = query.data?.session_id === id && !query.data.method ? query.data : undefined
   const revision = selectionView?.revision
   const mode = saved?.mode ?? 'session'
-  const items = selectionView ? messageItems(selectionView) : []
+  const items = selectionView ? resourceItems(selectionView, true) : []
   const selected = new Set(saved?.refs ?? [])
   const stale =
     mode === 'only' &&
@@ -82,7 +83,14 @@ export function useMessageResources(id: string, enabled: boolean, sending: boole
     }
     write({ mode: 'only', refs: [...selected].sort(), revision })
   }
-  const matching = items.filter((i) => i.label.toLowerCase().includes(search.trim().toLowerCase()))
+  const filter = useResourceFilter(
+    selectionView,
+    enabled && mode === 'only' && !stale && items.length > 0,
+    items,
+  )
+  const matching = items.filter(
+    (i) => filter.matches(i.ref) && i.label.toLowerCase().includes(search.trim().toLowerCase()),
+  )
   return {
     value,
     invalid,
@@ -109,7 +117,7 @@ export function useMessageResources(id: string, enabled: boolean, sending: boole
           ))}
         </div>
         {mode === 'only' && (
-          <div className="max-h-[24dvh] overflow-y-auto rounded-md border px-2">
+          <div className="max-h-[40dvh] overflow-y-auto rounded-md border px-2">
             {query.isError ? (
               <button type="button" onClick={() => void query.refetch()}>
                 {t('retry')}
@@ -125,6 +133,13 @@ export function useMessageResources(id: string, enabled: boolean, sending: boole
             ) : (
               <>
                 <p role="status">{t('selected', { count: selected.size })}</p>
+                <p className="[overflow-wrap:anywhere]">
+                  {items
+                    .filter((i) => selected.has(i.ref))
+                    .map((i) => (i.scriptFor ? t('script', { name: i.label }) : i.label))
+                    .join(' / ')}
+                </p>
+                {filter.controls}
                 <input
                   type="search"
                   className="w-full rounded-md border p-1"

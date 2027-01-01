@@ -2,11 +2,11 @@
 
 import {
   ClassificationNotice,
-  SpecialtySearch,
   UnitClassification,
   useResourceEdits,
   type ShowClassification,
 } from './resource-specialties'
+import { SpecialtySearch } from '@/components/common/specialty-search'
 import { useSpecialties } from '@/components/program-editor/shared/entry-specialties'
 import { ChangeResult } from '@/components/workbench/connection-changes'
 import type { ChangeReceipt } from '@/lib/workbench/connection-changes'
@@ -143,13 +143,7 @@ function Center({
     ? query.data?.items.find((item) => item.id === panel.account && item.kind === 'mcp')
     : panel?.item
   const vocab = useSpecialties(
-    !query.isPending &&
-      !handoff &&
-      tab === 'resources' &&
-      (filters.view === 'units' ||
-        !!filters.groups ||
-        row?.status === 'active' ||
-        row?.status === 'missing_dependency'),
+    !handoff && tab === 'resources' && (!!query.data?.items.length || !!filters.groups),
   )
   const edits = useResourceEdits(query.error, query.isFetching ? undefined : query.data, () => {
     filter((prev) => ({ ...prev, page: 1, revision: undefined }))

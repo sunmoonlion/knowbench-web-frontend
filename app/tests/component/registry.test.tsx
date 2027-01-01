@@ -872,9 +872,12 @@ it.each([false, true])('保存新版本后只刷新资源列表，查回登记�
   fireEvent.click(await screen.findByRole('button', { name: zh.directRegistry.revise }))
   const supported = screen.getByRole('combobox', { name: zh.directRegistry.callers.title })
   expect(supported).toHaveValue('both')
-  fireEvent.change(await screen.findByLabelText(zh.specialty.addService), {
-    target: { value: 'ind_0021' },
-  })
+  fireEvent.change(
+    await within(screen.getByRole('complementary')).findByLabelText(zh.specialty.addService),
+    {
+      target: { value: 'ind_0021' },
+    },
+  )
   expect(screen.getByText(zh.directRegistry.launch.existing)).toBeVisible()
   expect(
     await screen.findByRole('button', { name: '保存私有版本 v3' }, { timeout: 2600 }),
@@ -1326,9 +1329,12 @@ it('专业分类回执丢失只查原号，刷新失败保留原路径，失权�
   const edit = await screen.findByRole('button', { name: t.edit })
   await waitFor(() => expect(edit).toBeEnabled())
   fireEvent.click(edit)
-  fireEvent.change(screen.getByLabelText(zh.specialty.addService), {
-    target: { value: branch.code },
-  })
+  fireEvent.change(
+    within(screen.getByRole('group', { name: t.edit })).getByLabelText(zh.specialty.addService),
+    {
+      target: { value: branch.code },
+    },
+  )
   fireEvent.click(screen.getByRole('button', { name: t.save }))
   await waitFor(() => expect(writes).toBe(1))
   expect(await screen.findByText(operation)).toBeVisible()
@@ -1396,6 +1402,7 @@ it('连续切换能力筛选共用当前词表，明确刷新时重新查版本'
     ]),
   )
   renderPage()
+  expect(await screen.findByLabelText(zh.specialty.addService)).toBeVisible()
   fireEvent.click(await screen.findByRole('button', { name: t.units }))
   await waitFor(() => expect(screen.getByRole('button', { name: t.edit })).toBeEnabled())
   fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.kind.program }))

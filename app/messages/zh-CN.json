@@ -4796,6 +4796,12 @@
     "another": "或添加一组"
   },
   "resourceSpecialties": {
+    "scopeSource": "筛选资源来源",
+    "allSources": "全部来源",
+    "matchesWithin": "当前列表匹配 {count} 项，正在查看第 {page} 页",
+    "selectedNow": "本次已选 {names}",
+    "recheck": "匹配范围需要重新核对。已选项保留。",
+    "reloadMatches": "重新筛选",
     "omit": "本次留空",
     "sources": "按来源",
     "units": "按具体能力",

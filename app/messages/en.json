@@ -4796,6 +4796,12 @@
     "another": "Add an alternative"
   },
   "resourceSpecialties": {
+    "scopeSource": "Filter by source",
+    "allSources": "All sources",
+    "matchesWithin": "{count} matches in this list · Page {page}",
+    "selectedNow": "Currently selected {names}",
+    "recheck": "Check the matching resources again. Your selection is preserved.",
+    "reloadMatches": "Refresh matches",
     "omit": "Leave blank",
     "sources": "By source",
     "units": "By capability",
