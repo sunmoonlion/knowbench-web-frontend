@@ -3,7 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { SpecialtyPicker } from '@/components/common/specialty-picker'
 import { Button } from '@/components/ui/button'
-import { classificationIssue, selection, type Assignment } from '@/contracts/specialty'
+import {
+  classificationIssue,
+  selection,
+  type Assignment,
+  type SpecialtyVocabulary,
+} from '@/contracts/specialty'
 import type { ProgramFields } from '@/lib/program-editor/drafts'
 import {
   draftLaunches,
@@ -15,8 +20,17 @@ import { receiptPrefix, useEditor } from '../host'
 
 export function useSpecialties(enabled = true) {
   const { user, readSpecialties, specialtyScope } = useEditor()
+  return useScopedSpecialties(user?.actorId, readSpecialties, specialtyScope, enabled)
+}
+
+export function useScopedSpecialties(
+  actorId: string | undefined,
+  readSpecialties: () => Promise<SpecialtyVocabulary>,
+  specialtyScope: readonly unknown[],
+  enabled: boolean,
+) {
   return useQuery({
-    queryKey: [...receiptPrefix, user?.actorId, 'specialties', ...specialtyScope],
+    queryKey: [...receiptPrefix, actorId, 'specialties', ...specialtyScope],
     queryFn: readSpecialties,
     staleTime: 30_000,
     refetchOnWindowFocus: 'always',

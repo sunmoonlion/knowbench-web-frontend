@@ -24,6 +24,8 @@ for (const dir of folders)
       throw Error('Keep app-specific dependencies in the host')
     output.set(path, banner + src)
   }
+const picker = 'components/common/specialty-search.tsx'
+output.set(picker, banner + (await readFile(resolve(app, picker), 'utf8')))
 const environment = 'contracts/provider-locks/program-environment.json'
 output.set(environment, await readFile(resolve(app, environment), 'utf8'))
 
@@ -52,7 +54,7 @@ for (const locale of ['zh-CN', 'en']) {
       m.wordingRequest,
       'cost recipient price not_called pending measured task attempt',
     ),
-    resourceSpecialties: select(m.resourceSpecialties, 'reload unavailable omit'),
+    resourceSpecialties: select(m.resourceSpecialties, 'reload unavailable omit filter or rules'),
     programAssistance: m.programAssistance,
     programTrial: m.programTrial,
   }
