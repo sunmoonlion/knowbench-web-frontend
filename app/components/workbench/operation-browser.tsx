@@ -23,6 +23,7 @@ type Choice = {
 const pageSize = 10
 
 export function OperationBrowser({
+  operationName,
   service,
   account,
   revision,
@@ -32,6 +33,7 @@ export function OperationBrowser({
   rows,
   choice,
 }: {
+  operationName?: string
   service: string
   account: string
   revision: number
@@ -45,7 +47,7 @@ export function OperationBrowser({
   const capabilities = useTranslations('capabilities')
   const refresh = useTranslations('connectionRefresh')
   const words = useTranslations('operationLabels')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(operationName ?? '')
   const [category, setCategory] = useState('')
   const [browsePage, setBrowsePage] = useState(0)
   const [searchPage, setSearchPage] = useState(0)
@@ -60,6 +62,7 @@ export function OperationBrowser({
   }
   const current = groups.has(category) ? category : groups.keys().next().value
   const matches = rows.filter((row) => {
+    if (operationName && search === operationName) return row.tool.name === operationName
     if (!query) return !current || groupOf(row) === current
     const wording = row.review?.label?.wording
     return [

@@ -6,6 +6,7 @@ import {
   UnitClassification,
   useResourceEdits,
   useSpecialties,
+  type ShowClassification,
 } from './resource-specialties'
 import { ChangeResult } from '@/components/workbench/connection-changes'
 import type { ChangeReceipt } from '@/lib/workbench/connection-changes'
@@ -138,20 +139,43 @@ function Center({
     retry: false,
     gcTime: 0,
   })
+  const row = panel?.account
+    ? query.data?.items.find((item) => item.id === panel.account && item.kind === 'mcp')
+    : panel?.item
   const vocab = useSpecialties(
     !query.isPending &&
       !handoff &&
       tab === 'resources' &&
-      (filters.view === 'units' || !!filters.groups),
+      (filters.view === 'units' ||
+        !!filters.groups ||
+        row?.status === 'active' ||
+        row?.status === 'missing_dependency'),
   )
   const edits = useResourceEdits(query.error, query.isFetching ? undefined : query.data, () => {
     filter((prev) => ({ ...prev, page: 1, revision: undefined }))
     void client.invalidateQueries({ queryKey: resourcePages(owner, locale) })
+    if (panel)
+      void client.invalidateQueries({
+        queryKey:
+          panel.kind === 'program'
+            ? [...methodSkillCenterKey, 'sources', owner, 'versions']
+            : [...methodSkillCenterKey, owner, 'form'],
+      })
   })
   const data = query.isError || edits.forbidden ? undefined : query.data
-  const row = panel?.account
-    ? data?.items.find((item) => item.id === panel.account && item.kind === 'mcp')
-    : panel?.item
+  const vocabulary = vocab.isError ? undefined : vocab.data
+  const classify: ShowClassification | undefined =
+    !handoff && row
+      ? (unit) =>
+          unit && (
+            <UnitClassification
+              key={unit.definition}
+              item={{ id: row.id, kind: row.kind, unit }}
+              v={vocabulary}
+              edits={edits}
+            />
+          )
+      : undefined
   function skillChanged(saved: DecisionReceipt) {
     setSkillResult(saved)
     filter((current) => ({
@@ -346,12 +370,12 @@ function Center({
                   ))}
                 </div>
                 <SpecialtySearch
-                  v={vocab.isError ? undefined : vocab.data}
+                  v={vocabulary}
                   groups={filters.groups}
                   apply={(groups) => change({ groups })}
                   reload={() => void vocab.refetch()}
                 />
-                <ClassificationNotice edits={edits} />
+                {!panel && <ClassificationNotice edits={edits} />}
               </>
             )}
             <form
@@ -514,11 +538,7 @@ function Center({
                         </span>
                       </button>
                       {item.unit ? (
-                        <UnitClassification
-                          item={item}
-                          v={vocab.isError ? undefined : vocab.data}
-                          edits={edits}
-                        />
+                        <UnitClassification item={item} v={vocabulary} edits={edits} />
                       ) : (
                         !handoff &&
                         !filters.groups &&
@@ -567,11 +587,12 @@ function Center({
               tabIndex={-1}
               ref={detail}
               className="min-w-0 space-y-3 rounded-xl border p-3"
-              key={panel.kind + row?.id + row?.revision}
+              key={panel.kind + row?.id + row?.revision + (row?.unit?.definition ?? '')}
             >
               <Button size="sm" variant="outline" onClick={close}>
                 {t('back')}
               </Button>
+              {!handoff && <ClassificationNotice edits={edits} />}
               <h2 className="font-semibold">{row?.name ?? t('add.' + panel.kind)}</h2>
               {panel.account && !row && query.isPending ? (
                 <p role="status">{c('loading')}</p>
@@ -585,7 +606,7 @@ function Center({
                         {t('kind.' + row.kind)} · {versionLabel(current ?? row)} ·{' '}
                         {t('state.' + (current?.status ?? row.status))}
                       </p>
-                      <p>{row.purpose}</p>
+                      <p>{row.unit?.purpose ?? row.purpose}</p>
                       {row.revision && (
                         <div className="flex flex-wrap gap-2">
                           {handoff && pin && current?.status === 'active' && (
@@ -615,6 +636,8 @@ function Center({
                     <Program
                       key={owner}
                       pin={pin}
+                      initialVersion={row?.unit?.revision}
+                      classify={classify}
                       grants={grants}
                       records={records}
                       close={close}
@@ -648,6 +671,8 @@ function Center({
                       skillChanged={skillChanged}
                       kind={panel.kind === 'skill' ? 'skill' : 'connection'}
                       pin={pin}
+                      operationName={row?.unit?.entry}
+                      classify={classify}
                       done={close}
                       handoff={handoff}
                     />

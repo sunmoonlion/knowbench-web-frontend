@@ -285,6 +285,7 @@ test('center account details redirect the browser for the selected account revis
         asset,
         services: [],
         requirements: [],
+        units: {},
         operation_evidence: {},
         authorization: {
           provider_id: 'office',
@@ -794,6 +795,7 @@ test('author registers a standalone script and publishes a second text revision'
             recommended: false,
             recommendation_basis: 'a'.repeat(64),
             access: 'owner',
+            units: {},
             source_id,
             version,
             name,
@@ -965,6 +967,7 @@ async function privateWording(page: Page, hasTouch: boolean, lost: boolean) {
         asset,
         services: [],
         requirements: [],
+        units: {},
         operation_evidence: {
           [toolKey]: {
             effect: 'read',

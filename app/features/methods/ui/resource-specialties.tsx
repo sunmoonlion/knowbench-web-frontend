@@ -28,6 +28,8 @@ import {
   resourceVocabulary,
   saveSpecialty,
   type Resource,
+  type Entry,
+  type ResourceUnit,
   type SpecialtyReceipt,
 } from '@/lib/workbench/method-skill-center'
 import { useCenterOperation } from './center-operation'
@@ -152,7 +154,7 @@ export function useResourceEdits(
   }
   const lookup = useMutation({ mutationFn: readSpecialty, onSuccess: saved, retry: false })
   const save = useMutation({
-    mutationFn: ({ item, value }: { item: Resource; value: Assignment }) =>
+    mutationFn: ({ item, value }: { item: Entry; value: Assignment }) =>
       op.run((id) => saveSpecialty(item, value, id, csrfToken)),
     onSuccess: (result) => {
       lookup.reset()
@@ -191,6 +193,7 @@ export function useResourceEdits(
   }
 }
 type Edits = ReturnType<typeof useResourceEdits>
+export type ShowClassification = (unit: ResourceUnit | undefined) => React.ReactNode
 
 export function ClassificationNotice({ edits }: { edits: Edits }) {
   const t = useTranslations('resourceSpecialties')
@@ -238,7 +241,7 @@ export function UnitClassification({
   v,
   edits,
 }: {
-  item: Resource
+  item: Entry
   v?: SpecialtyVocabulary
   edits: Edits
 }) {

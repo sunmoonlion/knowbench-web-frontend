@@ -1,6 +1,6 @@
 import { WorkbenchError } from '@/lib/workbench/http'
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -18,7 +18,7 @@ import * as controls from '@/lib/workbench/program-controls'
 import { inspected } from '../fixtures/program-inspection'
 import * as review from '@/lib/workbench/program-inspection'
 import * as drafts from '@/lib/workbench/program-drafts'
-import type { ProgramListing } from '@/lib/program-editor/sources'
+import type { ListedProgram as ProgramListing } from '@/lib/workbench/method-skill-center'
 import * as registry from '@/lib/workbench/method-skill-center'
 import * as api from '@/lib/workbench/capabilities'
 import * as records from '@/lib/workbench/resource-history'
@@ -134,6 +134,7 @@ it.each(['success', 'lost', 'delayed'])(
   '环境申请固定到当前程序版本，回执 %s 后只查询原申请',
   async (response) => {
     const row: ProgramListing = {
+      units: {},
       access: 'owner',
       state: 'active',
       unread: false,
@@ -240,6 +241,7 @@ const uses: NonNullable<controls.ProgramControl['impact']['uses']> = {
   registration: 'active',
 }
 const baselineProgram: ProgramListing = {
+  units: {},
   access: 'owner',
   state: 'active',
   unread: false,
@@ -1070,6 +1072,7 @@ it('拒绝详情返回的其他账号和修订', async () => {
         asset: null,
         services: [],
         requirements: [],
+        units: {},
         operation_evidence: {},
         authorization: null,
         runtime_enabled: true,
@@ -1342,4 +1345,58 @@ it('连续切换能力筛选共用当前词表，明确刷新时重新查版本'
   expect(vocabulary).toHaveBeenCalledTimes(1)
   fireEvent.click(screen.getByRole('button', { name: zh.methodSkillCenter.refresh }))
   await waitFor(() => expect(vocabulary).toHaveBeenCalledTimes(2))
+})
+
+it('从旧版入口进详情展开命中版，详情只显示该版的归属', async () => {
+  const t = zh.resourceSpecialties
+  const branch = { code: 'ind_bank', label: '银行', active: true, parent: null }
+  vi.spyOn(registry, 'resourceVocabulary').mockResolvedValue({
+    classification_revision: 7,
+    industries: [branch],
+    specialties: [],
+  })
+  const unit = {
+    entry: 'date-diff.py',
+    definition: '9'.repeat(64),
+    purpose: '计算自然日差',
+    revision: 1,
+    classification: {
+      operation: asset_id,
+      revision: 1,
+      classification_revision: 7,
+      affiliations: { ind_bank: [] },
+      paths: ['银行'],
+    },
+  }
+  const latest = { ...unit, revision: 2, definition: '8'.repeat(64), classification: null }
+  vi.spyOn(registry, 'searchResources').mockImplementation(async (q) =>
+    resources([{ ...item, ...(q.view === 'units' ? { unit } : {}) }]),
+  )
+  const load = vi.spyOn(registry, 'programVersions').mockResolvedValue([
+    { ...baselineProgram, version: 2, units: { [unit.entry]: latest } },
+    { ...baselineProgram, units: { [unit.entry]: unit } },
+  ])
+  vi.spyOn(registry, 'getProgramEnvironmentRequest').mockResolvedValue({
+    choice: null,
+    supported: true,
+    request: null,
+  })
+  const write = vi.spyOn(registry, 'saveSpecialty')
+  renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: t.units }))
+  await waitFor(() => expect(screen.getByRole('button', { name: t.edit })).toBeEnabled())
+  fireEvent.click(screen.getByRole('button', { name: /^回执/ }))
+  const detail = within(await screen.findByRole('complementary'))
+  expect(await detail.findByRole('button', { name: /日期差 · v1/ })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
+  expect(load).toHaveBeenCalledWith(item.id, 2)
+  expect(detail.getByText(/银行/)).toBeVisible()
+  fireEvent.click(detail.getByRole('button', { name: t.edit }))
+  fireEvent.click(detail.getByRole('button', { name: zh.specialty.cancel }))
+  fireEvent.click(detail.getByRole('button', { name: /日期差 · v2/ }))
+  expect(detail.queryByText(/银行/)).toBeNull()
+  expect(detail.getByText(zh.specialty.unclassified)).toBeVisible()
+  expect(write).not.toHaveBeenCalled()
 })

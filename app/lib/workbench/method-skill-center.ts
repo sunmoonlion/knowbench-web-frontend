@@ -17,7 +17,7 @@ import {
 import { getJson, sendJson } from './http'
 export const methodSkillCenterKey = ['workbench-method-skill-center'] as const
 export const resourcePages = (owner: string | undefined, locale: string) =>
-  [...methodSkillCenterKey, owner, locale, 'page'] as const
+  [...methodSkillCenterKey, owner, 'page', locale] as const
 const resourceKind = z.enum(['mcp', 'skill', 'program'])
 const unitKey = z.strictObject({
   entry: z.string().min(1),
@@ -26,6 +26,10 @@ const unitKey = z.strictObject({
 })
 const tagged = methodAssignmentSchema.extend({ operation: z.uuid() })
 const unit = unitKey.extend({ purpose: z.string(), classification: tagged.nullable() })
+export type ResourceUnit = z.infer<typeof unit>
+export const resourceUnits = z
+  .record(z.string(), unit)
+  .refine((rows) => Object.entries(rows).every(([key, value]) => key === value.entry))
 const receipt = z.strictObject({
   target: unitKey.extend({ kind: resourceKind, asset_id: z.uuid() }),
   classification: tagged,
@@ -72,6 +76,7 @@ const page = z.strictObject({
 })
 export type Resource = z.infer<typeof resource>
 export type ResourceKind = Resource['kind']
+export type Entry = Pick<Resource, 'id' | 'kind' | 'unit'>
 export type ResourceFilters = {
   view: 'units' | 'sources'
   groups: SearchGroup[] | null
@@ -108,7 +113,7 @@ export const readSpecialty = (operation: string) =>
     specialties + '/' + z.uuid().parse(operation),
   )
 export function saveSpecialty(
-  item: Resource,
+  item: Entry,
   value: Assignment,
   operation: string,
   csrfToken: string,
@@ -146,9 +151,11 @@ export function saveSpecialty(
 }
 
 const sourcePath = '/api/workbench/method-skill-center/sources'
+const listedProgram = programListing.safeExtend({ units: resourceUnits })
+export type ListedProgram = z.infer<typeof listedProgram>
 export async function programVersions(id: string, revision: number) {
   const versions = await getJson(
-    z.array(programListing).nonempty(),
+    z.array(listedProgram).nonempty(),
     `${sourcePath}/${encodeURIComponent(id)}?revision=${revision}`,
   )
   if (
@@ -157,6 +164,7 @@ export async function programVersions(id: string, revision: number) {
     versions.some(
       (s, i) =>
         s.source_id !== id ||
+        Object.values(s.units).some((unit) => unit.revision !== s.version) ||
         (s.access === 'owner') !== (versions[0].access === 'owner') ||
         (s.access !== 'owner' &&
           (s.state !== 'active' ||

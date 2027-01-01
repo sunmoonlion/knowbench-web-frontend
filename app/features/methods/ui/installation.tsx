@@ -26,6 +26,7 @@ import type { DecisionReceipt } from '@/lib/workbench/skill-changes'
 import { useWorkbench } from '@/lib/workbench/context'
 import { routes } from '@/lib/workbench/routes'
 import * as api from '@/lib/workbench/capabilities'
+import type { ShowClassification } from './resource-specialties'
 import { methodSkillCenterKey } from '@/lib/workbench/method-skill-center'
 import { useCenterOperation, type CenterOperation } from './center-operation'
 import { SkillImporter } from './skill-importer'
@@ -87,6 +88,8 @@ function InstructionText({ id }: { id: string }) {
 }
 
 export function Installation({
+  classify,
+  operationName,
   connected,
   kind,
   pin,
@@ -104,6 +107,8 @@ export function Installation({
   refreshed?: (receipt: api.RefreshReceipt) => void
   kind: 'connection' | 'skill'
   pin?: api.InstallationPin
+  classify?: ShowClassification
+  operationName?: string
   done: () => void
   handoff: string | null
 }) {
@@ -292,6 +297,9 @@ export function Installation({
                 }}
               />
               <ConnectionOperations
+                classify={classify}
+                operationName={operationName}
+                units={query.data.units}
                 asset={asset}
                 evidence={query.data.operation_evidence}
                 published={query.data.published_count}
@@ -308,6 +316,7 @@ export function Installation({
                   count: asset.detail.tool_requirements?.length ?? 0,
                 })}
               </p>
+              {classify?.(query.data.units.skill)}
               <SkillConnections dependencies={asset.detail.dependency_status} />
               <SkillPrograms
                 needs={asset.detail.program_requirements}

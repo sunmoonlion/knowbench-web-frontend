@@ -14,6 +14,7 @@ import {
 } from '@/components/workbench/capability-action-card'
 import { CapabilityPanel } from '@/components/workbench/capability-panel'
 import { ReadApprovalControl } from '@/components/workbench/read-approval-control'
+import type { ResourceUnit } from '@/lib/workbench/method-skill-center'
 import { WorkbenchProvider } from '@/lib/workbench/context'
 import zh from '@/messages/zh-CN.json'
 import fixtures from '@/tests/fixtures/capabilities-v1.samples.json'
@@ -914,6 +915,43 @@ it.each([false, true])(
   },
 )
 
+it.each(['connection', 'skill'] as const)(
+  '仅回显本版可见的 %s 分类，错版拒绝展示',
+  async (kind) => {
+    const entry = kind === 'connection' ? 'send' : 'skill'
+    const asset = catalog.assets[kind === 'connection' ? 0 : 1]
+    const detail = {
+      entry,
+      revision: asset.revision,
+      purpose: '核对说明',
+      definition: 'c'.repeat(64),
+      classification: null,
+    }
+    const show = vi.fn((u: ResourceUnit | undefined) => (u ? <p>归属项 {u.entry}</p> : null))
+    const view = () =>
+      page(
+        <Installation
+          kind={kind}
+          pin={asset}
+          handoff={null}
+          done={vi.fn()}
+          operationName={entry}
+          classify={show}
+        />,
+      )
+    Object.assign(catalog.units, { [entry]: detail })
+    const opened = view()
+    expect(await screen.findByText('归属项 ' + entry)).toBeVisible()
+    expect(show).toHaveBeenCalledWith(detail)
+    opened.unmount()
+    show.mockClear()
+    detail.revision++
+    view()
+    await screen.findByRole('alert')
+    expect(show).not.toHaveBeenCalled()
+    expect(writes).toHaveLength(0)
+  },
+)
 it('shows the registered service version and how to review disabled connections', async () => {
   const asset = catalog.assets[0]
   Object.assign(asset, { status: 'disabled' })

@@ -37,8 +37,28 @@ describe('provider-owned capability v1', () => {
       '#/$defs/ProgramEnvironment',
     )
     expect(fields).toEqual(contract.$defs.ProgramEnvironment.properties)
+    const resources = '/workbench/method-skill-center/resources'
+    expect(contract.operations['POST ' + resources + '/search']).toEqual({
+      request: ['ResourceSearch'],
+      response: ['PersonalResourcePage'],
+    })
+    expect(contract.operations['POST ' + resources + '/specialties']).toEqual({
+      request: ['ResourceEdit'],
+      response: ['SpecialtyReceipt'],
+    })
+    expect(contract.operations['GET ' + resources + '/specialties'].response).toEqual([
+      'SpecialtyVocabulary',
+    ])
+    expect(contract.operations['GET ' + resources + '/specialties/{operation}'].response).toEqual([
+      'SpecialtyReceipt',
+    ])
+    for (const key of ['ProgramListing', 'InstallationView'])
+      expect(contract.$defs[key].required).toContain('units')
     const defaults = contract.operations['PUT /workbench/method-skill-center/program-defaults']
-    expect(defaults).toEqual({ request: ['SaveProgramDefaults'], response: ['ProgramDefaultReceipt'] })
+    expect(defaults).toEqual({
+      request: ['SaveProgramDefaults'],
+      response: ['ProgramDefaultReceipt'],
+    })
     expect(contract.$defs.ProgramDefaultReceipt.required).toContain('operation_id')
   })
   it('parses provider examples and rejects leaked credentials or invented approvals', () => {
@@ -47,6 +67,9 @@ describe('provider-owned capability v1', () => {
       false,
     )
     expect(assetSchema.parse(samples.Asset).detail.account_label).toBe('office@example.test')
+    expect(
+      installationSchema.safeParse({ ...samples.InstallationView, units: undefined }).success,
+    ).toBe(false)
     const [service] = installationSchema.parse(samples.InstallationView).services
     const page = publicOperationsSchema.parse(samples.PublicOperations)
     expect(page.listing).toEqual(service.public_listing)

@@ -12,6 +12,7 @@ import { changeReceipt, affectedSessions } from './connection-changes'
 import { withHandoff } from './resource-handoffs'
 import { z } from 'zod'
 import { getJson, sendJson } from '@/lib/workbench/http'
+import { resourceUnits } from './method-skill-center'
 
 export const methodRequirementsSchema = z
   .object({
@@ -535,6 +536,7 @@ export const installationSchema = z
     platform_offers: z.array(platformOffer).optional(),
     affected_sessions: affectedSessions.default([]),
     published_count: z.int().nonnegative().nullish(),
+    units: resourceUnits,
     operation_evidence: z.record(
       z.string(),
       operationReview.extend({ has_wording_turn: z.boolean().optional() }),
@@ -1040,8 +1042,15 @@ export async function openInstallation(
       ? view.asset?.id !== pin.id ||
         view.asset.revision !== pin.revision ||
         view.asset.kind !== kind ||
+        Object.values(view.units).some(
+          (u) =>
+            u.revision !== pin.revision ||
+            (kind === 'skill'
+              ? u.entry !== 'skill'
+              : !view.asset?.detail.tools?.some((t) => t.name === u.entry)),
+        ) ||
         view.asset.detail.oauth?.protocol === 'a2a'
-      : view.asset !== null
+      : view.asset !== null || Object.keys(view.units).length > 0
   )
     throw new Error('Unexpected installation')
   return view

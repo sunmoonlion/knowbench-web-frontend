@@ -11,10 +11,12 @@ import { useWorkbench } from '@/lib/workbench/context'
 import { type UsageFilters } from '@/lib/workbench/resource-history'
 import {
   programVersions,
+  type ListedProgram,
   loadSource,
   methodSkillCenterKey,
 } from '@/lib/workbench/method-skill-center'
 
+import type { ShowClassification } from './resource-specialties'
 import { ProgramEditor } from './program-editor'
 import { ProgramComparison } from './program-comparison'
 import { ProgramTrials } from './program-trials'
@@ -28,7 +30,8 @@ import { ProgramEnvironmentRequest } from './program-environment-request'
 
 const sourceKey = [...methodSkillCenterKey, 'sources']
 
-function SourceTerms({ source }: { source: ProgramListing }) {
+type Terms = { source: ListedProgram; classify?: ShowClassification }
+function SourceTerms({ source, classify }: Terms) {
   const t = useTranslations('directRegistry')
   const contract = source.program_contract
   return (
@@ -39,9 +42,20 @@ function SourceTerms({ source }: { source: ProgramListing }) {
           <p>
             {t('callers.title')} · {t('callers.' + (contract.caller_limit ?? 'both'))}
           </p>
-          {programEntries(contract).map((entry) => (
-            <LaunchSummary key={launchKey(entry)} entry={entry} />
-          ))}
+          {programEntries(contract).map((entry) => {
+            const key =
+              source.access !== 'owner' && source.access.entry_key
+                ? source.access.entry_key
+                : contract.alternatives?.length
+                  ? launchKey(entry)
+                  : entry.path
+            return (
+              <div key={key} className="min-w-0 space-y-1">
+                <LaunchSummary entry={entry} />
+                {classify?.(source.units[key])}
+              </div>
+            )
+          })}
           <p>
             {t('pythonVersion')}: Python {contract.environment.version}
           </p>
@@ -66,7 +80,7 @@ function SourceTerms({ source }: { source: ProgramListing }) {
   )
 }
 
-function PlatformVersion({ source }: { source: ProgramListing }) {
+function PlatformVersion({ source, classify }: Terms) {
   const t = useTranslations('directRegistry')
   const format = useFormatter()
   const now = useNow({ updateInterval: 1000 })
@@ -94,7 +108,7 @@ function PlatformVersion({ source }: { source: ProgramListing }) {
           })}
         </p>
       </div>
-      <SourceTerms source={source} />
+      <SourceTerms source={source} classify={classify} />
       {access.trial && <ProgramTrials source={source} editing={false} />}
     </>
   )
@@ -143,12 +157,16 @@ function SourceDetail({
 
 export function Program({
   pin,
+  classify,
+  initialVersion,
   records,
   grants,
   saved,
   close,
 }: {
   pin?: { id: string; revision: number }
+  classify?: ShowClassification
+  initialVersion?: number
   grants: import('@/lib/workbench/resource-grants').GrantLink
   records: (scope: UsageFilters) => void
   saved: (source: DirectSource) => void
@@ -167,7 +185,7 @@ export function Program({
     gcTime: 0,
   })
   const [edit, setEdit] = useState<ProgramRevision | 'new' | null>(pin ? null : 'new')
-  const [selected, select] = useState(pin ? pin.id + '/' + pin.revision : '')
+  const [selected, select] = useState(pin ? pin.id + '/' + (initialVersion ?? pin.revision) : '')
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground text-sm">
@@ -230,7 +248,9 @@ export function Program({
                   {tabs('usage')}
                 </Button>
               )}
-              {key === selected && row.access !== 'owner' && <PlatformVersion source={row} />}
+              {key === selected && row.access !== 'owner' && (
+                <PlatformVersion source={row} classify={classify} />
+              )}
               {key === selected && row.access === 'owner' && (
                 <div className="space-y-2">
                   {row.state !== 'deleting' && row.state !== 'deleted' && (
@@ -238,7 +258,7 @@ export function Program({
                   )}
                   <ProgramRecommendation selected={row} busy={!!edit || query.isFetching} />
                   {row.program_contract && <ProgramReferences source={row} versions={query.data} />}
-                  <SourceTerms source={row} />
+                  <SourceTerms source={row} classify={classify} />
                   {row.program_contract && (
                     <ProgramTrials key={user?.actorId} source={row} editing={!!edit} />
                   )}
