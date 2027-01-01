@@ -1270,6 +1270,7 @@ it('专业分类回执丢失只查原号，刷新失败保留原路径，失权�
     definition: '9'.repeat(64),
     revision: 1,
     purpose: '私有程序说明',
+    public_classification: null,
     classification: null,
   }
   let operation = ''
@@ -1394,6 +1395,7 @@ it('连续切换能力筛选共用当前词表，明确刷新时重新查版本'
                 definition: '9'.repeat(64),
                 revision: 1,
                 purpose: '说明',
+                public_classification: null,
                 classification: null,
               },
             }
@@ -1425,6 +1427,7 @@ it('从旧版入口进详情展开命中版，详情只显示该版的归属', a
     definition: '9'.repeat(64),
     purpose: '计算自然日差',
     revision: 1,
+    public_classification: null,
     classification: {
       operation: asset_id,
       revision: 1,
@@ -1502,4 +1505,40 @@ it('查回 Skill 安装原号后，列表临时失败保留归属回执，撤权
   } finally {
     sessionStorage.removeItem(key)
   }
+})
+
+it('公共分类可作为个人调整起点，不展示维护回执', async () => {
+  const t = zh.resourceSpecialties
+  const branch = { code: 'ind_bank', label: '银行', parent: null, active: true }
+  vi.spyOn(registry, 'resourceVocabulary').mockResolvedValue({
+    classification_revision: 7,
+    industries: [branch],
+    specialties: [],
+  })
+  const unit = {
+    entry: 'cli',
+    definition: '9'.repeat(64),
+    revision: 1,
+    purpose: '公开接口',
+    classification: null,
+    public_classification: {
+      revision: 2,
+      classification_revision: 7,
+      affiliations: { ind_bank: [] },
+      paths: ['银行'],
+    },
+  }
+  vi.spyOn(registry, 'searchResources').mockImplementation(async (q) =>
+    resources([{ ...item, ...(q.view === 'units' ? { unit } : {}) }]),
+  )
+  const write = vi.spyOn(registry, 'saveSpecialty')
+  renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: t.units }))
+  expect(await screen.findByText(/银行.*公共分类/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: t.lookup })).toBeNull()
+  fireEvent.click(await screen.findByRole('button', { name: t.edit }))
+  const group = screen.getByRole('group', { name: t.edit })
+  expect(within(group).getByRole('button', { name: '移除服务行业 银行' })).toBeVisible()
+  fireEvent.click(within(group).getByRole('button', { name: zh.specialty.cancel }))
+  expect(write).not.toHaveBeenCalled()
 })

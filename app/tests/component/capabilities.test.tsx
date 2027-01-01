@@ -936,6 +936,7 @@ it.each(['connection', 'skill'] as const)(
       revision: asset.revision,
       purpose: '核对说明',
       definition: 'c'.repeat(64),
+      public_classification: null,
       classification: null,
     }
     const show = vi.fn((u: ResourceUnit | undefined) => (u ? <p>归属项 {u.entry}</p> : null))

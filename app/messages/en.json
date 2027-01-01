@@ -4818,6 +4818,7 @@
     "original": "{entry} · Version {version} · Classification {revision} · Vocabulary {catalog}",
     "cleared": "Unclassified",
     "private": "(Only you)",
+    "public": "(Public classification)",
     "whole": "Whole Skill · Follow its instructions",
     "entry": "{entry} · Version {version}",
     "edit": "Edit classification",

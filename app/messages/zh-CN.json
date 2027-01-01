@@ -4818,6 +4818,7 @@
     "original": "{entry} · 第 {version} 版 · 归属修订 {revision} · 词表修订 {catalog}",
     "cleared": "未分类",
     "private": "（仅自己可见）",
+    "public": "（公共分类）",
     "whole": "完整 Skill · 按说明使用",
     "entry": "{entry} · 第 {version} 版",
     "edit": "调整分类",

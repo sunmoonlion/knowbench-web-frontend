@@ -150,17 +150,19 @@ export function UnitClassification({
   const t = useTranslations('resourceSpecialties')
   const s = useTranslations('specialty')
   const [draft, edit] = useState<Assignment>()
-  const [base, pin] = useState(0)
+  const [base, pin] = useState<string>()
   const { save, busy, op, lookup } = edits
   if (!item.unit) return null
-  const { classification: tag, revision, entry, purpose } = item.unit
+  const { classification, public_classification, revision, entry, purpose } = item.unit
+  const tag = classification ?? public_classification
+  const basis = classification?.operation ?? String(public_classification?.revision ?? 0)
   const value = selection(tag)
   const paths = v ? selectedPaths(value, v) : tag?.paths
   const stale =
     v &&
     classificationIssue({ ...value, classification_revision: v.classification_revision }, v, true)
   const waiting = busy || !!op.waiting
-  const conflict = (tag?.revision ?? 0) !== base
+  const conflict = basis !== base
   return (
     <div className="min-w-0 space-y-2 pb-3 text-sm wrap-anywhere">
       <p className="font-semibold">
@@ -168,17 +170,17 @@ export function UnitClassification({
       </p>
       {purpose && <p>{purpose}</p>}
       <p>
-        {paths?.join(' · ') || s('unclassified')} {tag && t('private')}
+        {paths?.join(' · ') || s('unclassified')} {tag && t(classification ? 'private' : 'public')}
       </p>
       {stale && <p role="alert">{s('check')}</p>}
       {!v && <p role="alert">{t('unavailable')}</p>}
       <div className="flex flex-wrap gap-2">
-        {tag && (
+        {classification && (
           <Button
             size="sm"
             variant="outline"
             disabled={waiting}
-            onClick={() => lookup.mutate(tag.operation)}
+            onClick={() => lookup.mutate(classification.operation)}
           >
             {t('lookup')}
           </Button>
@@ -189,7 +191,7 @@ export function UnitClassification({
             size="sm"
             disabled={!v || waiting}
             onClick={() => {
-              pin(tag?.revision ?? 0)
+              pin(basis)
               edit(value)
             }}
           >

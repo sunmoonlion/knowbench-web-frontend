@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { resourceAssignment } from '@/lib/program-editor/launch'
 import {
   specialtyVocabulary,
+  methodAssignmentSchema,
   classificationCriteria,
   type Assignment,
   type SearchGroup,
@@ -24,7 +25,11 @@ const unitKey = z.strictObject({
   revision: z.int().positive(),
   definition: z.string().regex(/^[a-f0-9]{64}$/),
 })
-const unit = unitKey.extend({ purpose: z.string(), classification: resourceAssignment.nullable() })
+const unit = unitKey.extend({
+  purpose: z.string(),
+  classification: resourceAssignment.nullable(),
+  public_classification: methodAssignmentSchema.nullable(),
+})
 export type ResourceUnit = z.infer<typeof unit>
 export const resourceUnits = z
   .record(z.string(), unit)
