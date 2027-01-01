@@ -23,6 +23,24 @@ export function taskIdOf(ref: string | null): string | null {
   return z.uuid().safeParse(ref).data?.toLowerCase() ?? null
 }
 
+const target = z.tuple([
+  z.uuid(),
+  z.uuid(),
+  z
+    .string()
+    .regex(/^[1-9]\d{0,9}$/)
+    .transform(Number)
+    .pipe(z.int().max(2147483647)),
+  z.uuid().nullable(),
+])
+type Target = z.infer<typeof target>
+
+export function materialTarget(value: string): Target | null {
+  const pieces = value.split('.')
+  if (pieces.length !== 3 && pieces.length !== 4) return null
+  return target.safeParse([...pieces.slice(0, 3), pieces[3] ?? null]).data ?? null
+}
+
 export const routes = {
   home: (locale: string, mode?: Mode) => (mode ? `${at(locale)}?mode=${mode}` : at(locale)),
   chat: (locale: string, conversation: string) => at(locale, 'chat', conversation),

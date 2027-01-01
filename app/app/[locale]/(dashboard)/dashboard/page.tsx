@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import { materialTarget } from '@/lib/workbench/routes'
 import { requireBrowserSession } from '@/lib/server/auth-session'
 
 export const dynamic = 'force-dynamic'
@@ -13,11 +14,21 @@ export default async function DashboardPage({
 }: {
   params: Promise<{ locale: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
+}): Promise<never> {
   const { locale } = await params
   const query = await searchParams
   let suffix = ''
-  if ('reading' in query) {
+  if ('material_use' in query) {
+    const value = query.material_use
+    if (
+      typeof value !== 'string' ||
+      !materialTarget(value) ||
+      query.from !== 'knowbase' ||
+      Object.keys(query).length !== 2
+    )
+      notFound()
+    suffix = '?material_use=' + value + '&from=knowbase'
+  } else if ('reading' in query) {
     const reference = z.uuid().safeParse(query.reading)
     if (!reference.success || query.from !== 'knowbase' || Object.keys(query).length !== 2)
       notFound()

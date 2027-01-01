@@ -1,5 +1,6 @@
 'use client'
 
+import { MaterialReturn } from '@/components/workbench/material-return'
 import { FirstResources } from '@/components/workbench/message-resources'
 import { useTurnModel } from '@/components/workbench/turn-model'
 import { ReportRuntimeIssue } from '@/components/workbench/report-runtime-issue'
@@ -52,8 +53,9 @@ function onHashChange(listener: () => void) {
   return () => window.removeEventListener('hashchange', listener)
 }
 
-export function HomeScreen() {
+export function HomeScreen(): React.JSX.Element {
   const query = useSearchParams()
+  if (query.has('material_use')) return <MaterialReturn />
   const refs = query.getAll('ref')
   const reports = query.getAll('report')
   const readings = query.getAll('reading')

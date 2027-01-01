@@ -1,3 +1,9 @@
+import {
+  materialReceipt,
+  materialRead,
+  materialDigest,
+  type MaterialReceipt,
+} from './material-uses'
 import { personalOffer, turnReceipt } from '@/lib/program-editor/bounded-turn'
 import {
   formalMethodSelectionsSchema,
@@ -1226,38 +1232,6 @@ export const decide = (
   })
 }
 
-const materialRead = z.object({
-  task_id: z.uuid(),
-  purpose: z.string().min(1),
-  material_id: z.uuid(),
-  version_no: z.number().int().positive(),
-  path: z
-    .array(
-      z.object({
-        call_id: z.uuid(),
-        method_id: z.uuid(),
-        version: z.number().int().positive().nullable(),
-        definition_digest: z.string().regex(/^sha256:[a-f0-9]{64}$/),
-      }),
-    )
-    .min(1)
-    .max(16),
-})
-const materialDigest = z.string().regex(/^[a-f0-9]{64}$/)
-const materialReceipt = z.object({
-  grant_id: z.uuid(),
-  revision: z.number().int().positive(),
-  method_call_id: z.uuid(),
-  sha256: materialDigest,
-  read: materialRead,
-  state: z.enum(['active', 'expired', 'revoked']),
-  expires_at: z.iso.datetime({ offset: true }),
-  revoked_at: z.iso.datetime({ offset: true }).nullable(),
-  withdrawal_id: z.uuid().nullable(),
-  preview_id: z.uuid(),
-  released: z.number().int().nonnegative(),
-  in_flight: z.number().int().nonnegative(),
-})
 const materialPreview = z.object({
   expires_at: z.iso.datetime({ offset: true }),
   subject_digest: z.string(),
@@ -1266,7 +1240,6 @@ const materialPreview = z.object({
   receipt: materialReceipt.nullable(),
 })
 type MaterialPreview = z.infer<typeof materialPreview>
-type MaterialReceipt = z.infer<typeof materialReceipt>
 
 const materialPath = (call: CapabilityCall) =>
   `${base}/capability-calls/${encodeURIComponent(call.id)}/knowbase-read`
@@ -1313,30 +1286,6 @@ export async function consentMaterialRead(
     },
   })
   return checkReceipt(pending, result)
-}
-
-export async function withdrawMaterialRead(
-  receipt: MaterialReceipt,
-  operation_id: string,
-  csrfToken: string,
-) {
-  const result = await sendJson(
-    materialReceipt,
-    `${base}/knowbase-method-reads/${receipt.grant_id}/${receipt.method_call_id}/withdraw`,
-    {
-      csrfToken,
-      body: { operation_id, preview_id: receipt.preview_id, revision: receipt.revision },
-    },
-  )
-  if (
-    result.withdrawal_id !== operation_id ||
-    result.preview_id !== receipt.preview_id ||
-    result.state !== 'revoked' ||
-    result.grant_id !== receipt.grant_id ||
-    result.method_call_id !== receipt.method_call_id
-  )
-    throw new Error('Withdrawal receipt changed')
-  return result
 }
 
 export const renewConnection = (

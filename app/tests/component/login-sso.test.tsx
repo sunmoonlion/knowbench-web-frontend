@@ -118,6 +118,20 @@ describe('personal knowledge handoff', () => {
     await expect(open({ ref: reading })).rejects.toThrow('redirect:/zh-CN/workbench' + suffix)
     expect(requireBrowserSession).toHaveBeenCalledWith('zh-CN', '/zh-CN/dashboard' + suffix)
   })
+  const pin = reading + '.' + crypto.randomUUID() + '.2'
+  it.each([pin, pin + '.' + crypto.randomUUID()])(
+    'checks the signed version after login %s',
+    async (material_use) => {
+      const suffix = '?material_use=' + material_use + '&from=knowbase'
+      await expect(open({ from, material_use })).rejects.toThrow(
+        'redirect:/zh-CN/workbench' + suffix,
+      )
+      expect(requireBrowserSession).toHaveBeenCalledWith('zh-CN', '/zh-CN/dashboard' + suffix)
+      await expect(login({ next: '/zh-CN/dashboard' + suffix })).rejects.toThrow(
+        'redirect:/api/auth/web/login?return_to=' + encodeURIComponent('/zh-CN/dashboard' + suffix),
+      )
+    },
+  )
   it('keeps the locator across login without carrying text or a return URL', async () => {
     const suffix = '?reading=' + reading + '&from=knowbase'
     await expect(open({ from, reading })).rejects.toThrow('redirect:/zh-CN/workbench' + suffix)
@@ -127,6 +141,11 @@ describe('personal knowledge handoff', () => {
     )
   })
   it.each([
+    { material_use: pin, from: 'knowmart' },
+    { material_use: [pin, pin], from },
+    { material_use: pin, from, ref: reading },
+    { material_use: pin.slice(0, -1) + '0', from },
+    { material_use: pin + '.extra', from },
     { reading, from: 'knowmart' },
     { reading: 'invalid', from },
     { reading: [reading, reading], from },

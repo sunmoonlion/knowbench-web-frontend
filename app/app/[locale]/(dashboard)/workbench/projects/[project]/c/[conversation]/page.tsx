@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { MaterialReturn } from '@/components/workbench/material-return'
 import { PendingLocation } from '@/features/expert'
 import { getTranslations } from 'next-intl/server'
 
@@ -14,11 +15,13 @@ export default async function ProjectConversationPage({
   params,
   searchParams,
 }: {
-  searchParams: Promise<{ interaction?: string | string[] }>
+  searchParams: Promise<{ interaction?: string | string[]; material_use?: string | string[] }>
   params: Promise<{ project: string; conversation: string }>
-}) {
+}): Promise<React.JSX.Element> {
   const { project, conversation } = await params
-  const { interaction } = await searchParams
+  const { interaction, material_use } = await searchParams
+  if (material_use !== undefined)
+    return <MaterialReturn where={{ project: project, conversation }} />
   if (interaction !== undefined)
     return (
       <PendingLocation
