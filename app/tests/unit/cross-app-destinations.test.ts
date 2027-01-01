@@ -37,7 +37,6 @@ describe('where knowbench takes people', () => {
       'knowbase.upload': {
         target: 'knowbase',
         segments: ['upload'],
-        params: ['doc_type', 'subject', 'period_start', 'period_end', 'disclosed_on', 'edition'],
       },
     })
   })

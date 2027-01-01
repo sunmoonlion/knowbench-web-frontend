@@ -1676,10 +1676,10 @@
       "stopHint": "不想做了，就停下这件委托。",
       "status": {
         "resolved": "已有",
-        "to_confirm": "缺，要去取",
+        "to_confirm": "缺少资料，待确认",
         "ambiguous": "有几份，要选一份",
         "not_shown": "在 knowbase 里还没放开给 knowbench",
-        "not_collectable": "采不来，要到 knowbase 上传",
+        "not_collectable": "当前条件下不能补采",
         "waiting": "正在取",
         "unusable": "不能用"
       },

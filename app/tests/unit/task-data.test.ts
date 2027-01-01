@@ -7,7 +7,6 @@ import {
   periodOf,
   roughDuration,
   unchosen,
-  uploadValues,
 } from '@/lib/workbench/task-data'
 
 const need = (key: string, start: string) => ({
@@ -22,6 +21,7 @@ const need = (key: string, start: string) => ({
 })
 const item = (ref: string, needKey: string, year: string, status = 'resolved') => ({
   ref,
+  upload_ref: null,
   need_key: needKey,
   key: {
     subject: '600519.SH',
@@ -102,28 +102,13 @@ describe('预切合与直达上传（SDD 0043 第 3.2、3.3 节）', () => {
     expect(roughDuration(3600)).toEqual({ unit: 'hours', n: 1 })
     expect(roughDuration(90000)).toEqual({ unit: 'days', n: 2 })
   })
-
-  it('去 knowbase 上传按描述预填，没有的不带', () => {
-    const one = item('i9', 'req1_9', '2024', 'not_collectable')
-    expect(uploadValues(one)).toEqual({
-      doc_type: 'annual_report',
-      subject: '600519.SH',
-      period_start: '2024-01-01',
-      period_end: '2024-12-31',
-    })
-    expect(
-      uploadValues({
-        ...one,
-        key: { doc_type: 'research_company', subject: null, edition: 'full' },
-      }),
-    ).toEqual({ doc_type: 'research_company', edition: 'full' })
-  })
 })
 
 // 要哪些数（SDD 0051）：条目只有主体、期末日与科目，没有 doc_type；页面照样能读、能列
 describe('facts items', () => {
   const facts = {
     ref: 'r1-facts',
+    upload_ref: null,
     need_key: 'req1_1',
     key: {
       kind: 'facts' as const,
@@ -156,12 +141,11 @@ describe('facts items', () => {
     expect(need.period).toBeUndefined()
   })
 
-  it('shows the year of a facts item and uploads without a document type', () => {
+  it('shows the year of a facts item', () => {
     expect(periodOf(facts)).toBe('2025')
     expect(periodOf({ ...facts, key: { ...facts.key, period_end: '2025-06-30' } })).toBe(
       '2025-06-30',
     )
-    expect(uploadValues(facts)).toEqual({ subject: '300750.SZ', period_end: '2025-12-31' })
   })
 })
 

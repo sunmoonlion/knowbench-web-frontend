@@ -21,7 +21,6 @@ import {
   roughDuration,
   SUBJECT,
   unchosen,
-  uploadValues,
   useTaskDataActions,
 } from '@/lib/workbench/task-data'
 import { cn } from '@/lib/utils'
@@ -45,7 +44,7 @@ const THIS_YEAR = new Date().getFullYear()
 // 这件委托用的数据（清单 v2 的专家，SDD 0043、decisions ⑭）。委托页与项目看板的卡片共用。
 // 在定数据、在取、钉了哪几份；第 0 步或运行中专家提出的，等用户确认（能换一份、改主体或
 // 期间、去掉、自己加一样），也可以不要、照现有的做；没取到的，用户定接着做还是停。
-// 要去取的写明能不能取、预计多久、许可档（knowfeed 预切合，0043 第 3.3 节）；采不来的给去
+// 待确认的展示预查、预计时间与许可档（0043 第 3.3 节），允许本人上传时给去
 // knowbase 直达上传的链接。
 export function TaskDataPanel({
   task,
@@ -77,11 +76,10 @@ export function TaskDataPanel({
           : undefined,
       }
     : undefined
-  const identity = JSON.stringify([
-    task,
-    data.view_digest,
-    pending.map((r) => [r.id, r.needs, r.items]),
-  ])
+  const identity = JSON.stringify(
+    [task, data.view_digest, pending.map((r) => [r.id, r.needs, r.items])],
+    (key, value: unknown) => (key === 'upload_ref' ? undefined : value),
+  )
   return (
     <>
       {paused && act.confirm.isSuccess && act.confirm.context?.revision === revision && (
@@ -148,7 +146,6 @@ function TaskDataForm({
             {request.items.map((item) => (
               <ItemRow
                 key={item.ref}
-                task={task}
                 onRecheck={() => act.recheck.mutate()}
                 rechecking={act.recheck.isPending}
                 item={item}
@@ -300,7 +297,6 @@ function PrematchLine({ prematch }: { prematch: Prematch }) {
 }
 
 function ItemRow({
-  task,
   onRecheck,
   rechecking,
   item,
@@ -308,7 +304,6 @@ function ItemRow({
   changes,
   onChange,
 }: {
-  task: string
   onRecheck: () => void
   rechecking: boolean
   item: ListedItem
@@ -326,8 +321,7 @@ function ItemRow({
   const subject = edit?.subject !== undefined ? edit.subject : item.key.subject
   const period =
     edit?.from !== undefined ? `${edit.from}–${edit.to}` : (periodOf({ ...item }) ?? t('anyPeriod'))
-  // 采不来的给去 knowbase 直达上传；「不限主体」的没法说清要传哪一家，不给链接
-  const uploadable = item.status === 'not_collectable' && Boolean(item.key.subject)
+  const uploadRef = item.upload_ref
   const value = (each: { material_id: string; version_no: number }) =>
     `${each.material_id}@${each.version_no}`
 
@@ -385,17 +379,16 @@ function ItemRow({
       {!off && !edit && item.status === 'to_confirm' && item.prematch ? (
         <PrematchLine prematch={item.prematch} />
       ) : null}
-      {!off && !edit && uploadable ? (
+      {!off && !edit && uploadRef ? (
         <CrossAppLink
           to="knowbase.upload"
-          values={uploadValues(item)}
-          refValue={task}
+          refValue={uploadRef}
           className="mt-1 inline-block text-xs underline underline-offset-3"
         >
           {t('upload')}
         </CrossAppLink>
       ) : null}
-      {!off && !edit && uploadable ? (
+      {!off && !edit && uploadRef ? (
         <button
           type="button"
           className="text-muted-foreground ml-3 text-xs underline underline-offset-3"

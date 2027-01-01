@@ -1676,10 +1676,10 @@
       "stopHint": "To give up, stop this request.",
       "status": {
         "resolved": "Have it",
-        "to_confirm": "Missing; to be fetched",
+        "to_confirm": "Missing, awaiting confirmation",
         "ambiguous": "Several copies; choose one",
         "not_shown": "Not shown to knowbench in knowbase yet",
-        "not_collectable": "Cannot be fetched; upload it in knowbase",
+        "not_collectable": "Cannot fetch under the current conditions",
         "waiting": "Being fetched",
         "unusable": "Cannot be used"
       },

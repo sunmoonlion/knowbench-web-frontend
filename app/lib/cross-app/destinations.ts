@@ -34,7 +34,6 @@ export const destinations = defineDestinations({
   'knowbase.upload': {
     target: 'knowbase',
     segments: ['upload'],
-    params: ['doc_type', 'subject', 'period_start', 'period_end', 'disclosed_on', 'edition'],
   },
 })
 

@@ -53,7 +53,7 @@ export function useTaskDataActions(task: string, revision?: number) {
         }),
       onSuccess: changed,
     }),
-    // 「传好了，重新查」：去 knowbase 上传了采不来的那份，请 knowbase 重新解析
+    // 「传好了，重新查」：去 knowbase 上传了缺少的资料，请 knowbase 重新解析
     recheck: useMutation({
       mutationFn: () =>
         sendJson(answered, `/api/workbench/tasks/${seg(task)}/data-requests/recheck`, {
@@ -174,16 +174,6 @@ export function periodOf(item: ListedItem): string | null {
     return start.slice(0, 4)
   }
   return `${start} ~ ${end}`
-}
-
-// 去 knowbase 直达上传时按这一样的描述预填（没有的不带）
-export function uploadValues(item: ListedItem): Record<string, string> {
-  const { subject, doc_type, period_start, period_end, edition } = item.key
-  const out: Record<string, string> = doc_type ? { doc_type } : {}
-  for (const [name, value] of Object.entries({ subject, period_start, period_end, edition })) {
-    if (typeof value === 'string' && value) out[name] = value
-  }
-  return out
 }
 
 // 预计多久的粗写法：不到一小时按分钟，不到一天按小时，再长按天（都往上取整）

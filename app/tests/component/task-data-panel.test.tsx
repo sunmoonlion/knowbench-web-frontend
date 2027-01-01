@@ -13,6 +13,13 @@ import messages from '@/messages/zh-CN.json'
 
 type Call = { method: string; path: string; body: unknown }
 let calls: Call[] = []
+
+function onlySubmission() {
+  const writes = calls.filter((c) => c.method === 'POST')
+  expect(writes).toHaveLength(1)
+  return writes[0]
+}
+
 let replies: Record<string, unknown> = {}
 
 beforeEach(() => {
@@ -36,15 +43,16 @@ afterEach(() => vi.unstubAllGlobals())
 
 function wrap(children: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const Providers = ({ children }: { children: React.ReactNode }) => (
     <NextIntlClientProvider locale="zh-CN" messages={messages} timeZone="Asia/Shanghai">
       <QueryClientProvider client={client}>
         <WorkbenchProvider csrfToken="csrf-for-test" locale="zh-CN">
           {children}
         </WorkbenchProvider>
       </QueryClientProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   )
+  return render(children, { wrapper: Providers })
 }
 
 const TASK = '11111111-1111-4111-8111-111111111111'
@@ -88,6 +96,7 @@ const proposed: TaskData = {
       items: [
         {
           ref: 'req1_1:a',
+          upload_ref: null,
           need_key: 'req1_1',
           key: {
             subject: '600519.SH',
@@ -109,6 +118,7 @@ const proposed: TaskData = {
         },
         {
           ref: 'req1_2:b',
+          upload_ref: null,
           need_key: 'req1_2',
           key: {
             subject: '600519.SH',
@@ -133,7 +143,7 @@ describe('确认专家提出的数据（decisions ⑭）', () => {
     expect(panel.getByText('最近一年的年报')).toBeInTheDocument()
     expect(panel.getByText('600519.SH · 2025 · 必需')).toBeInTheDocument()
     expect(panel.getByText('贵州茅台2025年年度报告.pdf')).toBeInTheDocument()
-    expect(panel.getByText('缺，要去取')).toBeInTheDocument()
+    expect(panel.getByText('缺少资料，待确认')).toBeInTheDocument()
     // 改第二样的主体
     fireEvent.click(panel.getAllByRole('button', { name: '改' })[1])
     fireEvent.change(panel.getByRole('textbox', { name: '主体' }), {
@@ -151,13 +161,38 @@ describe('确认专家提出的数据（decisions ⑭）', () => {
     ])
   })
 
+  it('刷新短期上传引用不抹掉当前的编辑', () => {
+    const withLink = (digit: string) => (
+      <TaskDataPanel
+        task={TASK}
+        data={{
+          ...proposed,
+          requests: proposed.requests.map((r) => ({
+            ...r,
+            items: r.items.map((i) =>
+              i.status === 'to_confirm' ? { ...i, upload_ref: digit.repeat(64) } : i,
+            ),
+          })),
+        }}
+      />
+    )
+    const { rerender } = wrap(withLink('d'))
+    fireEvent.click(screen.getAllByRole('button', { name: '改' })[1])
+    fireEvent.change(screen.getByRole('textbox', { name: '主体' }), {
+      target: { value: '000858.sz' },
+    })
+    rerender(withLink('e'))
+    expect(screen.getByRole('textbox', { name: '主体' })).toHaveValue('000858.sz')
+    expect(calls.some((call) => call.method === 'POST')).toBe(false)
+  })
+
   it('只去掉一样：带去掉的条目编号；都不要也行', async () => {
     wrap(<TaskDataPanel task={TASK} data={proposed} />)
     const panel = within(screen.getByTestId('task-data-request'))
     fireEvent.click(panel.getAllByRole('button', { name: '不要这一样' })[1])
     fireEvent.click(panel.getByRole('button', { name: '确认使用这些数据' }))
-    await waitFor(() => expect(calls.length).toBe(1))
-    expect(calls[0].body).toEqual({ dropped: ['req1_2:b'], view_digest: proposed.view_digest })
+    const confirmed = await waitFor(onlySubmission)
+    expect(confirmed.body).toEqual({ dropped: ['req1_2:b'], view_digest: proposed.view_digest })
     fireEvent.click(panel.getByRole('button', { name: '都不要，照现有的做' }))
     await waitFor(() =>
       expect(calls.at(-1)!.path).toBe(`/api/workbench/tasks/${TASK}/data-requests/decline`),
@@ -251,39 +286,38 @@ describe('预切合与直达上传（SDD 0043 第 3.2、3.3 节）', () => {
     expect(screen.queryByTestId('task-data-eta')).toBeNull()
   })
 
-  it('采不来的给去 knowbase 直达上传的链接，按描述预填、带委托编号', async () => {
-    replies['GET /api/web/v1/cross-app/links'] = {
-      app: 'knowbench',
-      targets: { knowbase: { web_base_url: 'https://knowbase.example' } },
-    }
-    const [have, want] = proposed.requests[0].items
-    wrap(
-      <TaskDataPanel
-        task={TASK}
-        data={{
-          ...proposed,
-          requests: [
-            {
-              ...proposed.requests[0],
-              items: [have, { ...want, status: 'not_collectable' }],
-            },
-          ],
-        }}
-      />,
-    )
-    const link = await screen.findByRole('link', { name: '去 knowbase 上传' })
-    const href = new URL(link.getAttribute('href')!)
-    expect(href.origin + href.pathname).toBe('https://knowbase.example/zh-CN/upload')
-    expect(Object.fromEntries(href.searchParams)).toEqual({
-      doc_type: 'annual_report',
-      subject: '600519.SH',
-      period_start: '2024-01-01',
-      period_end: '2024-12-31',
-      from: 'knowbench',
-      ref: TASK,
-    })
-    expect(link).toHaveAttribute('target', '_blank')
-  })
+  it.each(['not_collectable', 'to_confirm'] as const)(
+    '允许本人上传时从 %s 只带短期引用转到 KnowBase',
+    async (status) => {
+      replies['GET /api/web/v1/cross-app/links'] = {
+        app: 'knowbench',
+        targets: { knowbase: { web_base_url: 'https://knowbase.example' } },
+      }
+      const [have, want] = proposed.requests[0].items
+      wrap(
+        <TaskDataPanel
+          task={TASK}
+          data={{
+            ...proposed,
+            requests: [
+              {
+                ...proposed.requests[0],
+                items: [have, { ...want, status, upload_ref: 'c'.repeat(64) }],
+              },
+            ],
+          }}
+        />,
+      )
+      const link = await screen.findByRole('link', { name: '去 knowbase 上传' })
+      const href = new URL(link.getAttribute('href')!)
+      expect(href.origin + href.pathname).toBe('https://knowbase.example/zh-CN/upload')
+      expect(Object.fromEntries(href.searchParams)).toEqual({
+        from: 'knowbench',
+        ref: 'c'.repeat(64),
+      })
+      expect(link).toHaveAttribute('target', '_blank')
+    },
+  )
 })
 
 describe('上传回来与成稿没存进 knowbase（独立审 10-30 第二轮）', () => {
@@ -295,7 +329,10 @@ describe('上传回来与成稿没存进 knowbase（独立审 10-30 第二轮）
         data={{
           ...proposed,
           requests: [
-            { ...proposed.requests[0], items: [have, { ...want, status: 'not_collectable' }] },
+            {
+              ...proposed.requests[0],
+              items: [have, { ...want, status: 'not_collectable', upload_ref: 'c'.repeat(64) }],
+            },
           ],
         }}
       />,
@@ -308,6 +345,31 @@ describe('上传回来与成稿没存进 knowbase（独立审 10-30 第二轮）
       `/api/workbench/tasks/${TASK}/data-requests/recheck`,
     )
   })
+
+  it.each(['not_collectable', 'to_confirm'] as const)(
+    '状态 %s 未给上传引用时不提供入口',
+    (status) => {
+      const request = proposed.requests[0]
+      const [have, want] = request.items
+      wrap(
+        <TaskDataPanel
+          task={TASK}
+          data={{
+            ...proposed,
+            requests: [
+              {
+                ...request,
+                items: [have, { ...want, status }],
+              },
+            ],
+          }}
+        />,
+      )
+      expect(screen.queryByRole('button', { name: '传好了，重新查' })).toBeNull()
+      expect(screen.queryByRole('link', { name: '去 knowbase 上传' })).toBeNull()
+      expect(calls.some((call) => call.method === 'POST')).toBe(false)
+    },
+  )
 
   it('不限主体的采不来条目不给直达上传，也不给重新查', () => {
     const [have, want] = proposed.requests[0].items
@@ -700,7 +762,7 @@ it('两张待确认采单同时展示并确认所见修订', async () => {
   wrap(<TaskDataPanel task={TASK} data={data} />)
   expect(screen.getByText('第二批独立核验资料')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: '确认使用这些数据' }))
-  await waitFor(() => expect(calls[0]?.body).toEqual({ view_digest: proposed.view_digest }))
+  expect((await waitFor(onlySubmission)).body).toEqual({ view_digest: proposed.view_digest })
 })
 it('只改主体，确认仍保留原固定季度', async () => {
   const data = structuredClone(proposed)
@@ -715,7 +777,7 @@ it('只改主体，确认仍保留原固定季度', async () => {
   fireEvent.click(screen.getByRole('button', { name: '好' }))
   fireEvent.click(screen.getByRole('button', { name: '保存修改并重新查找' }))
   await waitFor(() =>
-    expect((calls[0]?.body as { needs: { period: unknown }[] })?.needs[0].period).toEqual({
+    expect((onlySubmission().body as { needs: { period: unknown }[] })?.needs[0].period).toEqual({
       kind: 'fixed',
       start: '2025-04-01',
       end: '2025-06-30',

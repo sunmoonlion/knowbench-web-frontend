@@ -1058,6 +1058,10 @@ export type Prematch = z.infer<typeof prematchSchema>
 export const listedItemSchema = z
   .object({
     ref: z.string(),
+    upload_ref: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .nullable(),
     need_key: z.string(),
     key: z
       .object({
