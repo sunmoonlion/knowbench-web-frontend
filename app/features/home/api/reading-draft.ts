@@ -5,21 +5,37 @@ import { conversationKindSchema } from '@/contracts/workbench-v2'
 import { getJson, sendJson } from '@/lib/workbench/http'
 
 const index = z.number().int().nonnegative()
+const location = z.object({
+  reference: z.uuid(),
+  purpose: conversationKindSchema,
+  version_no: index.positive(),
+  number: index.positive(),
+  expires_at: z.iso.datetime({ offset: true }),
+})
 const receipt = z.object({
-  source: z.object({
-    reference: z.uuid(),
-    purpose: conversationKindSchema,
-    version_no: index.positive(),
-    kind: z.enum(['lines', 'pages', 'table']),
-    rendition: z
-      .object({ kind: z.enum(['text', 'pages']), rendition_no: index.positive() })
-      .nullable(),
-    sheet: index,
-    number: index.positive(),
-    start: index.nullable(),
-    end: index.positive().nullable(),
-    expires_at: z.iso.datetime({ offset: true }),
-  }),
+  source: z.discriminatedUnion('kind', [
+    location.extend({
+      kind: z.literal('facts'),
+      rendition: z.object({
+        kind: z.literal('table'),
+        rendition_no: index.positive(),
+        row_id: z.uuid(),
+        layer: z.enum(['standard', 'raw']),
+      }),
+      sheet: z.null(),
+      start: z.null(),
+      end: z.null(),
+    }),
+    location.extend({
+      kind: z.enum(['lines', 'pages', 'table']),
+      rendition: z
+        .object({ kind: z.enum(['text', 'pages']), rendition_no: index.positive() })
+        .nullable(),
+      sheet: index,
+      start: index.nullable(),
+      end: index.positive().nullable(),
+    }),
+  ]),
   prepared: z
     .object({
       question: z.string().min(1),

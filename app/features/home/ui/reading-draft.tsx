@@ -33,15 +33,25 @@ export function ReadingDraft({ reference }: { reference: string | null }) {
       </h1>
       <p>
         {t('version', { version: source.version_no })} ·{' '}
-        {source.rendition
-          ? t(source.rendition.kind === 'pages' ? 'pageText' : 'text') +
-            ' v' +
-            source.rendition.rendition_no
-          : t('original')}{' '}
-        · {t(source.kind, { number: source.number, sheet: source.sheet + 1 })}{' '}
-        {source.start !== null &&
-          source.end !== null &&
-          t('range', { start: source.start + 1, end: source.end })}
+        {source.kind === 'facts' ? (
+          <>
+            {t(source.rendition.layer)} ·{' '}
+            {t('facts', { revision: source.rendition.rendition_no, number: source.number })}
+            <span className="block text-sm">{source.rendition.row_id}</span>
+          </>
+        ) : (
+          <>
+            {source.rendition
+              ? t(source.rendition.kind === 'pages' ? 'pageText' : 'text') +
+                ' v' +
+                source.rendition.rendition_no
+              : t('original')}{' '}
+            · {t(source.kind, { number: source.number, sheet: source.sheet + 1 })}{' '}
+            {source.start !== null &&
+              source.end !== null &&
+              t('range', { start: source.start + 1, end: source.end })}
+          </>
+        )}
       </p>
       <p>{t('until', { time: new Date(source.expires_at).toLocaleString() })}</p>
       <p>{t('scope')}</p>

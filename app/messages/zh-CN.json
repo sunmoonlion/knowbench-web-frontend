@@ -813,6 +813,9 @@
     "retired": "外部智能体工具已停用。请从原调用记录查证在途请求。"
   },
   "readingDraft": {
+    "standard": "标准化数据",
+    "raw": "原样数据",
+    "facts": "表格读法 v{revision} · 第 {number} 行",
     "title": "准备使用原文",
     "chat": "聊天提问",
     "work": "项目工作",

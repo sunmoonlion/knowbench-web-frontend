@@ -356,19 +356,29 @@ describe('从知识库核对选段', () => {
       expect(fetch).not.toHaveBeenCalled()
     },
   )
-  it('查回准备项不调用委托或工作派发', async () => {
+  it.each(['lines', 'standard', 'raw'])('查回准备项 %s 不调用委托或工作派发', async (mode) => {
     const read = vi.fn(async () =>
       Response.json({
         source: {
           reference: TASK,
           purpose: 'chat',
           version_no: 1,
-          kind: 'lines',
-          rendition: null,
-          sheet: 0,
           number: 2,
-          start: 1,
-          end: 2,
+          ...(mode === 'lines'
+            ? { kind: 'lines', rendition: null, sheet: 0, start: 1, end: 2 }
+            : {
+                kind: 'facts',
+                rendition: {
+                  kind: 'table',
+                  row_id: OTHER,
+                  layer: mode,
+                  rendition_no: 3,
+                  sha256: '3'.repeat(64),
+                },
+                sheet: null,
+                start: null,
+                end: null,
+              }),
           expires_at: new Date(Date.now() + 120000).toISOString(),
         },
         prepared: {
@@ -382,6 +392,11 @@ describe('从知识库核对选段', () => {
     vi.stubGlobal('fetch', read)
     show('?reading=' + TASK + '&from=knowbase')
     expect(await screen.findByText('核对价格')).toBeVisible()
+    if (mode !== 'lines') {
+      expect(
+        screen.getByText(new RegExp(mode === 'raw' ? '原样数据' : '标准化数据')),
+      ).toHaveTextContent(OTHER)
+    }
     expect(read).toHaveBeenCalledTimes(1)
     expect(read).toHaveBeenCalledWith(
       '/api/workbench/reading-references/' + TASK,

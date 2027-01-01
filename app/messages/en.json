@@ -813,6 +813,9 @@
     "retired": "External agent tools have closed. Check pending requests in the original call history."
   },
   "readingDraft": {
+    "standard": "Standardized data",
+    "raw": "Raw data",
+    "facts": "Table reading v{revision} · Row {number}",
     "title": "Prepare a passage",
     "chat": "Chat",
     "work": "Project work",
