@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { z } from 'zod'
 
+import { verificationReference } from '@/contracts/workbench-v2'
 import { materialTarget } from '@/lib/workbench/routes'
 import { requireBrowserSession } from '@/lib/server/auth-session'
 
@@ -18,7 +19,11 @@ export default async function DashboardPage({
   const { locale } = await params
   const query = await searchParams
   let suffix = ''
-  if ('material_use' in query) {
+  if ('verification' in query) {
+    const value = verificationReference.safeParse(query.verification)
+    if (!value.success || query.from !== 'knowbase' || Object.keys(query).length !== 2) notFound()
+    suffix = '?verification=' + value.data + '&from=knowbase'
+  } else if ('material_use' in query) {
     const value = query.material_use
     if (
       typeof value !== 'string' ||

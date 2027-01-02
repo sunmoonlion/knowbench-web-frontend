@@ -55,6 +55,15 @@ function onHashChange(listener: () => void) {
 
 export function HomeScreen(): React.JSX.Element {
   const query = useSearchParams()
+  if (query.has('verification')) {
+    const keys = query.getAll('verification')
+    const valid =
+      keys.length === 1 &&
+      query.getAll('from').length === 1 &&
+      query.get('from') === 'knowbase' &&
+      [...query.keys()].every((k) => k === 'from' || k === 'verification')
+    return <ReturnToTask reference={valid ? keys[0] : null} verification />
+  }
   if (query.has('material_use')) return <MaterialReturn />
   const refs = query.getAll('ref')
   const reports = query.getAll('report')
@@ -73,10 +82,16 @@ export function HomeScreen(): React.JSX.Element {
   return <HomeComposer />
 }
 
-function ReturnToTask({ reference }: { reference: string | null }) {
+function ReturnToTask({
+  reference,
+  verification = false,
+}: {
+  reference: string | null
+  verification?: boolean
+}): React.JSX.Element {
   const { locale } = useWorkbench()
   const t = useTranslations('commission')
-  const { invalid, error, retry } = useOpenTaskFromRef(reference)
+  const { invalid, error, retry } = useOpenTaskFromRef(reference, verification)
   return (
     <section className="space-y-2 p-4">
       {invalid || error ? (

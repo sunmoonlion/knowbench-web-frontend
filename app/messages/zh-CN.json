@@ -1673,7 +1673,7 @@
       "asListed": "用列出的那份",
       "pick": "{name}用哪一份",
       "candidate": "{name}（第 {version} 版）",
-      "unchosen": "有 {count} 样对得上好几份，选一份或者不要它，才能确认。",
+      "unchosen": "有 {count} 项需要先核对或去掉，才能确认。",
       "missing": "这几样没取到：{items}。",
       "goOn": "照现有的接着做",
       "stopHint": "不想做了，就停下这件委托。",
@@ -1684,7 +1684,9 @@
         "not_shown": "在 knowbase 里还没放开给 knowbench",
         "not_collectable": "当前条件下不能补采",
         "waiting": "正在取",
-        "unusable": "不能用"
+        "unusable": "不能用",
+        "unverified": "选版依据待核",
+        "awaiting_reading": "已有原件，等待读法"
       },
       "problems": {
         "user_data_unavailable": "数据服务暂时无法处理，请稍后重试。采单已保留，无需修改主体或年份。",
@@ -1709,9 +1711,18 @@
       },
       "upload": "去 knowbase 上传",
       "recheck": "传好了，重新查",
+      "refreshList": "重新核对清单",
+      "checkedRevision": "已核对到清单修订 {n}。",
+      "checkUnknown": "核对回执尚未确认，请重开原委托查看清单。",
       "rechecking": "正在重新查…",
       "supplierQuery": "供应商查询参数",
-      "supplierEvidence": "这是供应商查询响应；摘要或链接不等于年报全文。"
+      "supplierEvidence": "这是供应商查询响应；摘要或链接不等于年报全文。",
+      "verification": "核验依据",
+      "through": "已核至 {time}",
+      "versionNumber": "第 {version} 版",
+      "verificationUnavailable": "暂时无法打开核验依据",
+      "accessChanged": "资料的使用权限已变化，请重新核对。",
+      "hold": "还不能证明符合本次要求。请先核对依据，本次不会自动补采。"
     },
     "plan": {
       "label": "本次任务计划",

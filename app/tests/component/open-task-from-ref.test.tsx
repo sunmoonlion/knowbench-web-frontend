@@ -405,3 +405,35 @@ describe('从知识库核对选段', () => {
     expect(replace).not.toHaveBeenCalled()
   })
 })
+
+describe('由资料库的核验依据回原任务', () => {
+  const verification = OTHER + '.2.0'
+  const route = 'verification=' + verification + '&from=knowbase'
+  it('重开按本人清单、修订和位置只查一次', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ ...where, verification }))
+    show(route)
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(destination))
+    expect(vi.mocked(fetch).mock.calls.map(([path, init]) => [path, init?.method])).toEqual([
+      ['/api/workbench/verifications/' + verification + '/location', 'GET'],
+    ])
+  })
+  it.each([
+    route + '&ref=' + TASK,
+    route + '&verification=' + verification,
+    'verification=' + verification,
+    'verification=bad&from=knowbase',
+  ])('拒绝混淆地址 %s', async (value) => {
+    show(value)
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+  })
+  it('回包不是本人原修订不定位', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ ...where, verification: OTHER + '.1.0' }),
+    )
+    show(route)
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(replace).not.toHaveBeenCalled()
+  })
+})

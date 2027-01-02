@@ -1673,7 +1673,7 @@
       "asListed": "Use the one listed",
       "pick": "Which copy for {name}",
       "candidate": "{name} (version {version})",
-      "unchosen": "{count} item(s) match several copies; choose one or drop it before confirming.",
+      "unchosen": "Review or remove {count} item(s) before confirming.",
       "missing": "These did not arrive: {items}.",
       "goOn": "Go on with what there is",
       "stopHint": "To give up, stop this request.",
@@ -1684,7 +1684,9 @@
         "not_shown": "Not shown to knowbench in knowbase yet",
         "not_collectable": "Cannot fetch under the current conditions",
         "waiting": "Being fetched",
-        "unusable": "Cannot be used"
+        "unusable": "Cannot be used",
+        "unverified": "Edition needs review",
+        "awaiting_reading": "Original available, rendition pending"
       },
       "problems": {
         "user_data_unavailable": "The data service cannot process this request right now. Try again later. Your list is kept; you do not need to change the company or years.",
@@ -1709,9 +1711,18 @@
       },
       "upload": "Upload it in knowbase",
       "recheck": "Uploaded — check again",
+      "refreshList": "Check the list again",
+      "checkedRevision": "Checked list revision {n}.",
+      "checkUnknown": "The check receipt is unconfirmed. Reopen the original task to view the list.",
       "rechecking": "Checking again…",
       "supplierQuery": "Supplier query parameters",
-      "supplierEvidence": "This is supplier response evidence; excerpts or links are not a complete annual report."
+      "supplierEvidence": "This is supplier response evidence; excerpts or links are not a complete annual report.",
+      "verification": "Verification details",
+      "through": "Verified through {time}",
+      "versionNumber": "Version {version}",
+      "verificationUnavailable": "Verification details are unavailable.",
+      "accessChanged": "Access has changed. Review this request again.",
+      "hold": "The evidence does not yet meet this request. Review it before continuing. No collection will start automatically."
     },
     "plan": {
       "label": "Plan for this task",

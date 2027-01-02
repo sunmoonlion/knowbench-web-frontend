@@ -19,9 +19,11 @@ const need = (key: string, start: string) => ({
   reading: 'pages',
   description: '',
 })
+const finding = { state: 'satisfied', mode: 'fixed', reason: 'display' } as const
 const item = (ref: string, needKey: string, year: string, status = 'resolved') => ({
   ref,
   upload_ref: null,
+  verification: null,
   need_key: needKey,
   key: {
     subject: '600519.SH',
@@ -32,13 +34,13 @@ const item = (ref: string, needKey: string, year: string, status = 'resolved') =
   status: status as 'resolved',
   chosen:
     status === 'resolved'
-      ? [{ material_id: `m-${year}`, version_no: 1, basis: 'public', name: '' }]
+      ? [{ material_id: `m-${year}`, version_no: 1, basis: 'public', name: '', finding }]
       : [],
   candidates:
     status === 'ambiguous'
       ? [
-          { material_id: 'a', version_no: 1, basis: 'display', name: '' },
-          { material_id: 'b', version_no: 1, basis: 'display', name: '' },
+          { material_id: 'a', version_no: 1, basis: 'display', name: '', finding },
+          { material_id: 'b', version_no: 1, basis: 'display', name: '', finding },
         ]
       : [],
   reason: null,
@@ -109,6 +111,7 @@ describe('facts items', () => {
   const facts = {
     ref: 'r1-facts',
     upload_ref: null,
+    verification: null,
     need_key: 'req1_1',
     key: {
       kind: 'facts' as const,

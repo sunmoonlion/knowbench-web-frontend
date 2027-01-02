@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
 import { z } from 'zod'
 
-import { conversationKindSchema } from '@/contracts/workbench-v2'
+import { conversationKindSchema, verificationReference } from '@/contracts/workbench-v2'
 import { useWorkbench } from '@/lib/workbench/context'
 import { getJson, seg } from '@/lib/workbench/http'
 import { commissionRoute, conversationRoute, taskIdOf } from '@/lib/workbench/routes'
@@ -14,6 +14,7 @@ import { commissionRoute, conversationRoute, taskIdOf } from '@/lib/workbench/ro
 const location = z
   .object({
     actor_id: z.uuid(),
+    verification: verificationReference.optional(),
     task_id: z.uuid(),
     project_id: z.uuid().nullable(),
     session_id: z.uuid(),
@@ -27,20 +28,35 @@ const location = z
       (row.kind === 'expert') === (row.commission_id !== null),
   )
 
-export function useOpenTaskFromRef(ref: string | null) {
+export function useOpenTaskFromRef(
+  ref: string | null,
+  fromVerification = false,
+): {
+  invalid: boolean
+  error: Error | null
+  retry: () => Promise<unknown>
+} {
   const router = useRouter()
   const { locale, user } = useWorkbench()
   const actor = user?.actorId
-  const task = taskIdOf(ref)
+  const task = fromVerification ? null : taskIdOf(ref)
+  const verification = fromVerification ? verificationReference.safeParse(ref).data : undefined
+  const target = verification ?? task
+  const group = fromVerification ? 'verifications' : 'tasks'
   const found = useQuery({
-    queryKey: ['workbench', 'task-where', actor, task] as const,
+    queryKey: ['workbench', 'task-where', actor, group, target] as const,
     queryFn: ({ signal }) =>
       getJson(
-        location.refine((row) => row.actor_id === actor && row.task_id === task),
-        `/api/workbench/tasks/${seg(task!)}/location`,
+        location.refine(
+          (row) =>
+            row.actor_id === actor &&
+            row.verification === verification &&
+            (!task || row.task_id === task),
+        ),
+        `/api/workbench/${group}/${seg(target!)}/location`,
         (url, init) => fetch(url, { ...init, signal }),
       ),
-    enabled: Boolean(actor && task),
+    enabled: Boolean(actor && target),
     retry: false,
     gcTime: 0,
     refetchOnMount: 'always',
@@ -48,13 +64,20 @@ export function useOpenTaskFromRef(ref: string | null) {
   })
   const where = found.isSuccess && !found.isFetching ? found.data : undefined
   useEffect(() => {
-    if (!where || where.actor_id !== actor || where.task_id !== task) return
+    if (
+      !where ||
+      !target ||
+      where.actor_id !== actor ||
+      where.verification !== verification ||
+      (task && where.task_id !== task)
+    )
+      return
     const { project_id, session_id, commission_id, kind } = where
     router.replace(
       project_id && commission_id
         ? commissionRoute(locale, { project_id, session_id, id: commission_id })
         : conversationRoute(locale, { project_id, id: session_id, kind }),
     )
-  }, [where, actor, task, locale, router])
-  return { invalid: !task || !actor, error: found.error, retry: found.refetch }
+  }, [where, actor, task, target, verification, locale, router])
+  return { invalid: !target || !actor, error: found.error, retry: found.refetch }
 }

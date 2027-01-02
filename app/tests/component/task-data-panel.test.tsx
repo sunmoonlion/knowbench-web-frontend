@@ -97,6 +97,7 @@ const proposed: TaskData = {
         {
           ref: 'req1_1:a',
           upload_ref: null,
+          verification: null,
           need_key: 'req1_1',
           key: {
             subject: '600519.SH',
@@ -107,6 +108,7 @@ const proposed: TaskData = {
           status: 'resolved',
           chosen: [
             {
+              finding: { state: 'satisfied', mode: 'fixed', reason: 'display' },
               material_id: 'm-2025',
               version_no: 1,
               basis: 'public',
@@ -119,6 +121,7 @@ const proposed: TaskData = {
         {
           ref: 'req1_2:b',
           upload_ref: null,
+          verification: null,
           need_key: 'req1_2',
           key: {
             subject: '600519.SH',
@@ -809,4 +812,117 @@ it('任务切换和同任务刷新分别使用正确的占位清单', async () =
   expect(screen.getByText('r1')).toBeInTheDocument()
   fireEvent.click(screen.getByText('switch'))
   expect(screen.getByText('loading')).toBeInTheDocument()
+})
+
+it('待核时只展示核验入口，不能借候选换版或确定本单', async () => {
+  replies['GET /api/web/v1/cross-app/links'] = {
+    app: 'knowbench',
+    targets: { knowbase: { web_base_url: 'https://knowbase.example' } },
+  }
+  const row = proposed.requests[0]
+  const first = row.items[0]
+  const reference = TASK + '.5.0'
+  const pending = {
+    ...first,
+    status: 'unverified' as const,
+    reason: 'coverage_missing',
+    verification: reference,
+    chosen: [],
+    candidates: [first.chosen[0], { ...first.chosen[0], version_no: 2 }],
+  }
+  wrap(
+    <TaskDataPanel task={TASK} data={{ ...proposed, requests: [{ ...row, items: [pending] }] }} />,
+  )
+  const link = await screen.findByRole('link', { name: '核验依据' })
+  const target = new URL(link.getAttribute('href')!)
+  expect(target.pathname).toBe('/zh-CN/library')
+  expect(target.searchParams.get('verification')).toBe(reference)
+  expect(target.searchParams.size).toBe(2)
+  expect(screen.getByText('选版依据待核')).toBeInTheDocument()
+  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.getByRole('button', { name: '确认使用这些数据' })).toBeDisabled()
+  expect(calls.every((c) => c.method === 'GET')).toBe(true)
+})
+
+describe('原清单的更新核对', () => {
+  const row = proposed.requests[0]
+  const panel: TaskData = {
+    ...proposed,
+    requests: [
+      {
+        ...row,
+        items: row.items.map((item, i) => ({
+          ...item,
+          chosen: [],
+          verification: TASK + '.1.' + i,
+          status: i ? 'awaiting_reading' : 'unverified',
+        })),
+      },
+    ],
+  }
+  const path = `/api/workbench/tasks/${TASK}/data-requests/recheck`
+  const check = () => screen.getByRole('button', { name: '重新核对清单' })
+
+  it('只有公开资料且缺少读法时也能核对一次，显示实际修订，不提交确认', async () => {
+    replies['POST ' + path] = { status: 'rechecked', revision: 3 }
+    wrap(<TaskDataPanel task={TASK} data={panel} />)
+    expect(screen.queryByRole('link', { name: '去 knowbase 上传' })).toBeNull()
+    fireEvent.click(check())
+    expect(await screen.findByText('已核对到清单修订 3。')).toBeVisible()
+    expect(onlySubmission().path).toBe(path)
+    expect(screen.getByRole('button', { name: '确认使用这些数据' })).toBeDisabled()
+  })
+
+  it('核对成功后最新清单读取失败保留回执，失权后不显示旧清单或修订', async () => {
+    const read = `/api/workbench/tasks/${TASK}/data`
+    replies['POST ' + path] = { status: 'rechecked', revision: 8 }
+    replies['GET ' + read] = panel
+    function Current() {
+      const query = useTaskData(TASK)
+      return query.data && <TaskDataPanel task={TASK} data={query.data} read={query} />
+    }
+    wrap(<Current />)
+    await screen.findByRole('button', { name: '重新核对清单' })
+    const route = vi.mocked(fetch).getMockImplementation()!
+    let status = 503
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      String(url) === read ? new Response(null, { status }) : route(url, init),
+    )
+    fireEvent.click(check())
+    expect(await screen.findByText(messages.requestFailure.unavailable)).toBeVisible()
+    expect(screen.getByText('已核对到清单修订 8。')).toBeVisible()
+    expect(screen.queryByTestId('task-data-request')).toBeNull()
+    status = 403
+    fireEvent.click(screen.getByRole('button', { name: messages.requestFailure.retry }))
+    expect(await screen.findByText(messages.requestFailure.forbidden)).toBeVisible()
+    expect(screen.queryByText('已核对到清单修订 8。')).toBeNull()
+    expect(screen.queryByTestId('task-data-request')).toBeNull()
+    expect(onlySubmission().path).toBe(path)
+  })
+
+  it.each(['断开', '错回执'])('核对%s后只读原清单，读取又失败时不重发', async (failure) => {
+    const read = `/api/workbench/tasks/${TASK}/data`
+    function Current() {
+      const query = useTaskData(TASK)
+      return query.data && <TaskDataPanel task={TASK} data={query.data} />
+    }
+    replies['GET ' + read] = panel
+    wrap(<Current />)
+    await screen.findByRole('button', { name: '重新核对清单' })
+    const route = vi.mocked(fetch).getMockImplementation()!
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      if (String(url) === path) {
+        const result = await route(url, init)
+        if (failure === '断开') throw new TypeError('connection lost')
+        return result
+      }
+      return route(url, init)
+    })
+    replies['GET ' + read] = null
+    fireEvent.click(check())
+    expect(await screen.findByText('核对回执尚未确认，请重开原委托查看清单。')).toBeVisible()
+    await waitFor(() => expect(calls.filter((c) => c.path === read)).toHaveLength(2))
+    expect(onlySubmission().path).toBe(path)
+    expect(check()).toBeDisabled()
+  })
 })

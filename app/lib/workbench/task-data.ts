@@ -14,7 +14,7 @@ import {
   taskDataSchema,
 } from '@/contracts/workbench-v2'
 import { useWorkbench } from '@/lib/workbench/context'
-import { getJson, seg, sendJson } from '@/lib/workbench/http'
+import { getJson, seg, sendJson, WorkbenchError } from '@/lib/workbench/http'
 
 export const taskDataKey = (task: string) => ['workbench', 'task-data', task] as const
 
@@ -36,6 +36,15 @@ export type ConfirmBody = {
   needs?: Record<string, unknown>[]
 }
 
+const checked = z.object({ status: z.literal('rechecked'), revision: z.number().int().positive() })
+
+export function unknownCheck(error: Error | null): boolean {
+  return (
+    error instanceof WorkbenchError &&
+    ['backend_unavailable', 'contract_invalid'].includes(error.code)
+  )
+}
+
 const answered = z.object({ status: z.string() }).loose()
 
 export function useTaskDataActions(task: string, revision?: number) {
@@ -53,13 +62,16 @@ export function useTaskDataActions(task: string, revision?: number) {
         }),
       onSuccess: changed,
     }),
-    // 「传好了，重新查」：去 knowbase 上传了缺少的资料，请 knowbase 重新解析
+    // 缺件、待核、缺读法均按原清单核对。未收到有效回执只重读原任务。
     recheck: useMutation({
       mutationFn: () =>
-        sendJson(answered, `/api/workbench/tasks/${seg(task)}/data-requests/recheck`, {
+        sendJson(checked, `/api/workbench/tasks/${seg(task)}/data-requests/recheck`, {
           csrfToken,
         }),
       onSuccess: changed,
+      onError: (error) => {
+        if (unknownCheck(error)) return client.invalidateQueries({ queryKey: taskDataKey(task) })
+      },
     }),
     // 不要提出的这几样，或者没取到的照现有的接着做
     decline: useMutation({
@@ -120,7 +132,15 @@ export function confirmBody(request: DataRequestItem, changes: Changes): Confirm
   const byNeed = new Map(request.items.map((item) => [item.ref, item.need_key]))
   const changedNeeds = new Set(Object.keys(changes.edits))
   const picks = Object.fromEntries(
-    Object.entries(changes.picks).filter(([ref]) => !changedNeeds.has(byNeed.get(ref) ?? '')),
+    Object.entries(changes.picks).filter(([ref]) => {
+      const row = request.items.find((item) => item.ref === ref)
+      return (
+        row &&
+        !changedNeeds.has(row.need_key) &&
+        !changes.dropped.includes(ref) &&
+        chosenOf(row, changes.picks).length === 1
+      )
+    }),
   )
   const body: ConfirmBody = {}
   if (Object.keys(picks).length) body.picks = picks
@@ -151,11 +171,17 @@ export function confirmBody(request: DataRequestItem, changes: Changes): Confirm
   return body
 }
 
+export function optionsFor(item: ListedItem): ListedCandidate[] {
+  if (item.status !== 'resolved' && item.status !== 'ambiguous') return []
+  return [...item.chosen, ...item.candidates].filter((row) => row.finding?.state === 'satisfied')
+}
+
 // 这一样用哪份：换过的用换的那份（要在候选里），没换用 knowbase 挑的
 export function chosenOf(item: ListedItem, picks: Record<string, Pick>): ListedCandidate[] {
   const pick = picks[item.ref]
-  if (!pick) return item.chosen
-  const found = [...item.chosen, ...item.candidates].find(
+  const pool = optionsFor(item)
+  if (!pick) return item.chosen.every((c) => pool.includes(c)) ? item.chosen : []
+  const found = pool.find(
     (each) => each.material_id === pick.material_id && each.version_no === pick.version_no,
   )
   return found ? [found] : []
@@ -183,11 +209,11 @@ export function roughDuration(seconds: number): { unit: 'minutes' | 'hours' | 'd
   return { unit: 'days', n: Math.ceil(seconds / 86400) }
 }
 
-// 有歧义、又没选也没去掉的：确认不了
+// 未证实的资料不能作为普通缺件确认补采。
 export function unchosen(request: DataRequestItem, changes: Changes): ListedItem[] {
   return request.items.filter(
     (item) =>
-      item.status === 'ambiguous' &&
+      ['ambiguous', 'resolved', 'unverified', 'awaiting_reading'].includes(item.status) &&
       !changes.dropped.includes(item.ref) &&
       !chosenOf(item, changes.picks).length &&
       !(item.need_key in changes.edits),

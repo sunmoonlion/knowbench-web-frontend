@@ -394,6 +394,7 @@ export function ExpertRunScreen({
               revision={run.data.control?.revision}
               task={task}
               data={data.data}
+              read={data}
               paused={paused}
             />
           ) : null}

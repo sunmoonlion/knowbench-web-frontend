@@ -1024,6 +1024,14 @@ export const dataRequestSchema = z
 export type DataRequest = z.infer<typeof dataRequestSchema>
 export const listedCandidateSchema = z
   .object({
+    finding: z
+      .object({
+        state: z.enum(['satisfied', 'other', 'unverified']),
+        mode: z.enum(['fixed', 'latest', 'as_of', 'subscription']),
+        reason: z.string(),
+        through: z.string().nullable().optional(),
+      })
+      .nullable(),
     material_id: z.string(),
     version_no: z.number().int(),
     basis: z.string(),
@@ -1033,6 +1041,8 @@ export const listedCandidateSchema = z
   .loose()
 export type ListedCandidate = z.infer<typeof listedCandidateSchema>
 export const listedStatusSchema = z.enum([
+  'awaiting_reading',
+  'unverified',
   'resolved',
   'not_shown',
   'to_confirm',
@@ -1055,8 +1065,13 @@ export const prematchSchema = z
   })
   .loose()
 export type Prematch = z.infer<typeof prematchSchema>
+export const verificationReference = z
+  .string()
+  .regex(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.[1-9][0-9]{0,8}\.(?:0|[1-9]\d?|1\d{2})$/i)
+
 export const listedItemSchema = z
   .object({
+    verification: verificationReference.nullable(),
     ref: z.string(),
     upload_ref: z
       .string()

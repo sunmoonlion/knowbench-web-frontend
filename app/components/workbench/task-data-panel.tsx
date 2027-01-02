@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useState } from 'react'
 
 import { DeliveryFiles } from './delivery-files'
+import { RequestFailure, requestFailureKind } from '@/components/common/request-failure'
 import { CrossAppLink } from '@/components/common/cross-app-link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,10 +18,13 @@ import {
   edited,
   noChanges,
   normalSubject,
+  optionsFor,
   periodOf,
   roughDuration,
   SUBJECT,
   unchosen,
+  unknownCheck,
+  type useTaskData,
   useTaskDataActions,
 } from '@/lib/workbench/task-data'
 import { cn } from '@/lib/utils'
@@ -50,9 +54,11 @@ export function TaskDataPanel({
   task,
   data,
   compact = false,
+  read,
   paused = false,
   revision,
 }: {
+  read?: Pick<ReturnType<typeof useTaskData>, 'error' | 'refetch'>
   paused?: boolean
   revision?: number
   task: string
@@ -60,7 +66,21 @@ export function TaskDataPanel({
   compact?: boolean
 }) {
   const schedule = useTranslations('expert.schedule')
+  const t = useTranslations('expert.data')
   const act = useTaskDataActions(task, revision)
+  const receipt = act.recheck.data ? (
+    <p role="status">{t('checkedRevision', { n: act.recheck.data.revision })}</p>
+  ) : unknownCheck(act.recheck.error) ? (
+    <p role="alert">{t('checkUnknown')}</p>
+  ) : null
+  if (read?.error) {
+    return (
+      <>
+        {requestFailureKind(read.error) === 'unavailable' && receipt}
+        <RequestFailure error={read.error} retry={() => void read.refetch()} />
+      </>
+    )
+  }
   const pending = data.requests.filter((each) => each.status === 'pending')
   const request = pending.length
     ? {
@@ -86,6 +106,7 @@ export function TaskDataPanel({
         <p role="status">{schedule('saved')}</p>
       )}
       <TaskDataForm key={identity} {...{ task, data, compact, request, act }} />
+      {receipt}
     </>
   )
 }
@@ -112,7 +133,8 @@ function TaskDataForm({
   const duration = useDuration()
   if (!data.listed) return <DeliveryFiles task={task} files={data.delivery_files} />
   const missing = data.requests.filter((each) => each.status === 'missing')
-  const busy = act.confirm.isPending || act.decline.isPending || act.recheck.isPending
+  const uncertain = unknownCheck(act.recheck.error)
+  const busy = act.confirm.isPending || act.decline.isPending || act.recheck.isPending || uncertain
   const failure = (act.confirm.error ??
     act.decline.error ??
     act.recheck.error) as WorkbenchError | null
@@ -148,6 +170,7 @@ function TaskDataForm({
                 key={item.ref}
                 onRecheck={() => act.recheck.mutate()}
                 rechecking={act.recheck.isPending}
+                busy={busy}
                 item={item}
                 need={request.needs.find((need) => need.key === item.need_key)}
                 changes={changes}
@@ -173,6 +196,18 @@ function TaskDataForm({
             ))}
           </ul>
           {request.revised === true && <p role="status">{t('reviewRevised')}</p>}
+          {!missing.length &&
+            request.items.some(
+              (item) => item.status === 'unverified' || item.status === 'awaiting_reading',
+            ) && (
+              <Button
+                variant="outline"
+                disabled={busy || revising}
+                onClick={() => act.recheck.mutate()}
+              >
+                {t('refreshList')}
+              </Button>
+            )}
           <AddItem onAdd={(add) => setChanges({ ...changes, added: [...changes.added, add] })} />
           {blocked ? (
             <p className="text-amber-700 dark:text-amber-400">
@@ -231,7 +266,7 @@ function TaskDataForm({
         </div>
       ) : null}
 
-      {failure ? (
+      {failure && !uncertain ? (
         <p role="alert" className="text-destructive">
           {t.has(`problems.${failure.code}`) ? t(`problems.${failure.code}`) : t('problem')}
         </p>
@@ -299,6 +334,7 @@ function PrematchLine({ prematch }: { prematch: Prematch }) {
 function ItemRow({
   onRecheck,
   rechecking,
+  busy,
   item,
   need,
   changes,
@@ -306,6 +342,7 @@ function ItemRow({
 }: {
   onRecheck: () => void
   rechecking: boolean
+  busy: boolean
   item: ListedItem
   need: DataRequest | undefined
   changes: Changes
@@ -316,7 +353,7 @@ function ItemRow({
   const off = changes.dropped.includes(item.ref)
   const edit = need ? changes.edits[need.key] : undefined
   const shown = need ? edited(need, edit) : undefined
-  const pool = [...item.chosen, ...item.candidates]
+  const pool = optionsFor(item)
   const chosen = chosenOf(item, changes.picks)
   const subject = edit?.subject !== undefined ? edit.subject : item.key.subject
   const period =
@@ -357,7 +394,30 @@ function ItemRow({
           <p>{t('supplierEvidence')}</p>
         </details>
       ) : null}
-      {!off && !edit && pool.length > 1 ? (
+      {!off && !edit && item.verification && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          {chosen.map((row) => (
+            <span key={value(row)}>
+              {t('versionNumber', { version: row.version_no })}
+              {row.finding?.through && ' · ' + t('through', { time: row.finding.through })}
+            </span>
+          ))}
+          <CrossAppLink
+            to="knowbase.library"
+            values={{ verification: item.verification }}
+            className="inline-flex min-h-11 items-center underline underline-offset-3"
+            fallback={<span>{t('verificationUnavailable')}</span>}
+          >
+            {t('verification')}
+          </CrossAppLink>
+        </div>
+      )}
+      {!off && !edit && item.status === 'unverified' && (
+        <p className="my-1 text-xs">
+          {t(item.reason === 'access_changed' ? 'accessChanged' : 'hold')}
+        </p>
+      )}
+      {!off && !edit && (pool.length > 1 || (item.status === 'ambiguous' && pool.length === 1)) ? (
         <select
           aria-label={t('pick', { name: shown?.name ?? item.need_key })}
           className={cn(field, 'mt-1.5 w-full')}
@@ -392,7 +452,7 @@ function ItemRow({
         <button
           type="button"
           className="text-muted-foreground ml-3 text-xs underline underline-offset-3"
-          disabled={rechecking}
+          disabled={busy}
           onClick={onRecheck}
         >
           {rechecking ? t('rechecking') : t('recheck')}
