@@ -8,6 +8,8 @@ import { fetchCrossAppLinks } from '@/lib/cross-app/client'
 import { destinations } from '@/lib/cross-app/destinations'
 import { crossAppAnchorProps, crossAppHref } from '@/lib/cross-app/links'
 import { requestJson } from '@/lib/common/api-client'
+import { sections, UnconfirmedVisit, visitReference, visitTab } from '@/lib/cross-app/visit'
+import type { Section } from '@/lib/cross-app/visit'
 import { methodSelectors } from '@/lib/workbench/formal-method-reference'
 import { DraftUnavailable, prepareVisitDraft } from '@/lib/workbench/visit-draft'
 import type { CrossAppLinks } from '@/contracts/cross-app'
@@ -80,9 +82,6 @@ function useMenuCard(open: boolean) {
   return data?.actor_id === actor ? data : undefined
 }
 
-const receipt = z.strictObject({ ref: z.uuid(), expires: z.number().int() })
-const sections = ['profile', 'account', 'inbox', 'hall'] as const
-type Section = (typeof sections)[number]
 const allowed = [
   'commission',
   'connection',
@@ -101,7 +100,10 @@ const allowed = [
   'tab',
 ]
 
-function position(app: string, locale: string) {
+function position(
+  app: string,
+  locale: string,
+): { page: string; locale: string; selectors: Record<string, string> } {
   const here = new URL(window.location.href)
   const root = '/' + locale
   if (app !== 'knowbench' || (here.pathname !== root && !here.pathname.startsWith(root + '/'))) {
@@ -132,7 +134,7 @@ export function AccountMenu({
   initial?: string
   compact?: boolean
   signedIn?: string
-}) {
+}): React.JSX.Element {
   const en = locale === 'en'
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
@@ -149,7 +151,8 @@ export function AccountMenu({
   const [draftFailed, setDraftFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [fallback, setFallback] = useState<string>()
-  const retry = useRef<{ key: string; operation: string } | null>(null)
+  const owner = useContext(MenuOwner)
+  const [unconfirmed, setUnconfirmed] = useState<UnconfirmedVisit>()
   const title = en ? 'Account menu' : '个人菜单'
   const labels = en
     ? ['User center', 'My account', 'Messages', 'Service hall']
@@ -176,10 +179,14 @@ export function AccountMenu({
     document.addEventListener('visibilitychange', hide)
     return () => document.removeEventListener('visibilitychange', hide)
   }, [open])
-  function link(section: Section, ref?: string) {
-    return links
+  function link(
+    section: Section,
+    ref?: string,
+    target: CrossAppLinks | null | undefined = links,
+  ): string | null {
+    return target
       ? crossAppHref({
-          links,
+          links: target,
           locale,
           destination: destinations['knowservice.center'],
           values: { section },
@@ -187,8 +194,8 @@ export function AccountMenu({
         })
       : null
   }
-  async function visit(section: Section) {
-    if (!links || busy) return
+  async function visit(section: Section): Promise<void> {
+    if (busy) return
     setBusy(true)
     setFailed(false)
     setFallback(undefined)
@@ -199,19 +206,13 @@ export function AccountMenu({
       if (draft) await draft.save()
       else tab = window.open('about:blank', '_blank')
       if (tab) tab.opener = null
-      const body = { ...position(links.app, locale), section, tab_draft: draft?.id }
-      const key = JSON.stringify(body)
-      if (retry.current?.key !== key) retry.current = { key, operation: crypto.randomUUID() }
-      const r = receipt.parse(
-        await requestJson('/api/web/v1/visits', {
-          method: 'POST',
-          csrfToken,
-          body: { ...body, operation_id: retry.current.operation },
-        }),
-      )
-      const url = link(section, r.ref)
+      const target = links ?? (await fetchCrossAppLinks())
+      if (target.app !== 'knowbench' || !link(section, undefined, target)) throw Error('destination')
+      if (!links) setLinks(target)
+      const origin = position(target.app, locale)
+      const body = { ...origin, section, tab_draft: draft?.id }
+      const url = link(section, await visitReference(owner, csrfToken, body), target)
       if (!url) throw Error('destination')
-      retry.current = null
       if (draft) {
         draft.check()
         if (!dialog.current?.open) return
@@ -221,18 +222,12 @@ export function AccountMenu({
         here.click()
         return
       }
-      if (!tab || tab.closed) {
+      if (visitTab(tab, url)) dialog.current?.close()
+      else {
         setFallback(url)
-        return
       }
-      const anchor = tab.document.createElement('a')
-      anchor.href = url
-      anchor.referrerPolicy = 'no-referrer'
-      anchor.rel = 'noreferrer'
-      tab.document.body.append(anchor)
-      anchor.click()
-      dialog.current?.close()
     } catch (error) {
+      setUnconfirmed(error instanceof UnconfirmedVisit ? error : undefined)
       setDraftFailed(error instanceof DraftUnavailable)
       tab?.close()
       setFailed(true)
@@ -355,13 +350,21 @@ export function AccountMenu({
         )}
         {failed && help && (
           <p role="alert" className="mt-2 border-t pt-2">
-            {draftFailed
-              ? en
-                ? 'Could not keep this draft in this tab. Retry or '
-                : '未能在本标签页保留当前草稿，请重试或'
-              : en
-                ? 'Could not save your place. Retry or '
-                : '未能保存返回位置，请重试或'}
+            {unconfirmed
+              ? unconfirmed.expired
+                ? en
+                  ? 'This return link has expired. Start a new visit or '
+                  : '这次跳转的返回链接已过期。可重新打开入口，或'
+                : en
+                  ? `Visit ${unconfirmed.operation.slice(0, 8)} unconfirmed. Select the same destination to check it or `
+                  : `跳转 ${unconfirmed.operation.slice(0, 8)} 待核。再点原入口只查这次结果，也可`
+              : draftFailed
+                ? en
+                  ? 'Could not keep this draft in this tab. Retry or '
+                  : '未能在本标签页保留当前草稿，请重试或'
+                : en
+                  ? 'Could not save your place. Try again or '
+                  : '未能保存返回位置，请重试或'}
             <a href={help} {...crossAppAnchorProps} className="underline">
               {en ? 'open help separately' : '另窗打开帮助'}
             </a>

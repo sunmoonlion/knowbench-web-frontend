@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { MenuOwner } from '@/components/platform/owner-boundary'
 import { AccountMenu } from '@/components/platform/account-menu'
 
+const actor = crypto.randomUUID()
 const item = 'da26f59d-70be-46b1-aa71-5131b571b61d'
 const project = '07d4eda6-49d9-4812-bbc1-297cf83e2b13'
 const thread = 'cdd1bcef-d87d-4584-95d1-d9b3aba2210e'
@@ -14,6 +16,14 @@ beforeEach(() => {
       return Response.json({
         app: 'knowbench',
         targets: { knowservice: { web_base_url: 'https://service.example' } },
+      })
+    if (url.endsWith('/personal-card'))
+      return Response.json({
+        actor_id: actor,
+        display_name: null,
+        revision: 1,
+        mail_revision: 1,
+        reminder: 0,
       })
     if (url.endsWith('/visits')) {
       visits.push(JSON.parse(String(req.body)))
@@ -28,9 +38,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function visit(path: string) {
+async function visit(path: string, owner: string | null = actor): Promise<void> {
   history.replaceState(null, '', '/en/' + path)
-  const { container } = render(<AccountMenu locale="en" csrfToken="test" />)
+  const { container } = render(
+    <MenuOwner.Provider value={owner}>
+      <AccountMenu locale="en" csrfToken="test" />
+    </MenuOwner.Provider>,
+  )
   const dialog = container.querySelector('dialog')!
   dialog.showModal = () => {
     dialog.open = true
@@ -71,3 +85,9 @@ it.each(['interaction=x&interaction=y', 'commission=', 'interaction=x%2Fy'])(
     expect(visits).toEqual([])
   },
 )
+
+it('does not register a position when the browser owner is unavailable', async () => {
+  await visit(page, null)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not save your place')
+  expect(visits).toEqual([])
+})
